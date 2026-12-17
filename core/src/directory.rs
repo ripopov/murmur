@@ -223,6 +223,7 @@ pub mod tests {
         run(Directory::Favorite(channel.clone(), false, false))?;
         run(Directory::Mute(channel.clone(), false))?;
         crate::sidebar::tests::exercise(s, team, &channel, &direct)?;
+        crate::manage::tests::exercise(s, team)?;
         run(Directory::Read(vec![channel.clone()]))?;
         run(Directory::Read(vec![channel.clone(), direct]))?;
         assert!(matches!(

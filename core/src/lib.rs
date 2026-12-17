@@ -47,6 +47,7 @@ use async_channel::Sender;
 pub use posts::Action;
 pub mod collections;
 pub mod file_search;
+pub mod manage;
 pub mod mentions;
 pub use collections::Collection;
 use reqwest::{
@@ -192,6 +193,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Manage(u64, manage::Scope, manage::Request),
     MemberCount(String),
     Overview(u64, activity::Request),
     Schedule(String, u64, scheduled::Request),
@@ -231,6 +233,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Managed(u64, manage::Scope, Result<manage::Reply>),
     Socket(Option<signals::Output>),
     Typing(signals::Writer),
     MemberCount(String, Result<u64>),
@@ -328,6 +331,10 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Manage(ticket, scope, request) => {
+                let result = self.manage(&scope, &request);
+                Event::Managed(ticket, scope, result)
+            }
             Command::MemberCount(id) => {
                 let count = self.member_count(&id);
                 Event::MemberCount(id, count)
