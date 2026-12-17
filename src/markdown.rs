@@ -49,10 +49,83 @@ impl MarkdownPlugin for EmojiMarks {
     }
 }
 
+use gpui_kit::{
+    Entity, Hsla, WeakEntity,
+    component::{
+        ActiveTheme,
+        text::{RangeHighlight, RenderedText, TextViewState},
+    },
+};
+use murmur_core::alerts::Keywords;
+
+#[derive(gpui_kit::IntoElement)]
+pub struct Formatted {
+    owner: WeakEntity<Murmur>,
+    host: String,
+    id: ElementId,
+    text: String,
+    marks: EmojiMarks,
+    words: Option<Keywords>,
+}
+
+// Keep only the rendered document for each visible message. Highlight ranges
+// address the text produced by Kit, so neither Markdown nor copy buffers change.
+struct Highlighted {
+    view: Entity<TextViewState>,
+    source: String,
+    last: Option<(RenderedText, Keywords, Hsla)>,
+}
+
+impl Highlighted {
+    fn build(
+        id: &ElementId,
+        text: String,
+        words: Keywords,
+        w: &mut Window,
+        cx: &mut App,
+    ) -> TextView {
+        let color = cx.theme().primary.opacity(0.23);
+        let state = w.use_keyed_state(
+            SharedString::from(format!("highlights/{id}")),
+            cx,
+            |_, cx| Self {
+                view: cx.new(|cx| TextViewState::markdown(&text, cx)),
+                source: text.clone(),
+                last: None,
+            },
+        );
+        let view = state.read(cx).view.clone();
+        if state.read(cx).source != text {
+            view.update(cx, |v, cx| v.set_text(&text, cx));
+            state.update(cx, |s, _| s.source = text);
+        }
+        let rendered = view.read(cx).rendered_text();
+        let same = state
+            .read(cx)
+            .last
+            .as_ref()
+            .is_some_and(|(previous, keys, background)| {
+                *previous == rendered && *background == color && words.same(keys)
+            });
+        if !same {
+            let hits = words
+                .ranges(rendered.as_str())
+                .map(|range| RangeHighlight::new(range, color));
+            view.update(cx, |v, cx| {
+                let _ = v.set_range_highlights(hits, cx);
+            });
+            state.update(cx, |s, _| s.last = Some((rendered, words, color)));
+        }
+        TextView::new(&view)
+    }
+}
 impl Murmur {
-    pub fn markdown(&self, id: impl Into<ElementId>, source: &str, cx: &Context<Self>) -> TextView {
-        let weak = cx.weak_entity();
-        let host = self.host.clone();
+    pub fn markdown(
+        &self,
+        id: impl Into<ElementId>,
+        source: &str,
+        cx: &Context<Self>,
+    ) -> Formatted {
         let mut marks = EmojiMarks::default();
         let text = prepare(source, &mut |name| {
             if let Some(image) = self.picture(name) {
@@ -61,7 +134,35 @@ impl Murmur {
             }
             false
         });
-        let view = TextView::markdown(id, text);
+        Formatted {
+            owner: cx.weak_entity(),
+            host: self.host.clone(),
+            id: id.into(),
+            text,
+            marks,
+            words: self
+                .contacts
+                .people
+                .get(&self.me)
+                .and_then(|p| p.keywords.clone()),
+        }
+    }
+}
+impl RenderOnce for Formatted {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Self {
+            owner: weak,
+            host,
+            id,
+            text,
+            marks,
+            words,
+        } = self;
+        let view = if let Some(words) = words {
+            Highlighted::build(&id, text, words, w, cx)
+        } else {
+            TextView::markdown(id, text)
+        };
         let view = if marks.0.is_empty() {
             view
         } else {

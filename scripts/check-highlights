@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Highlight the rendered Markdown while preserving selection and non-mention semantics."""
+import os
+import subprocess as sp
+import time
+from PIL import ImageGrab
+from gui import channel, data, logged_in, post, reader, url, wait_for, writer, xdo
+from notification_bus import received
+
+notify=reader.get(url+'users/me',timeout=5).json()['notify_props']
+notify['highlight_keys']='review deadline,orbit'
+reader.put(url+'users/me/patch',json={'notify_props':notify},timeout=5).raise_for_status()
+item=post(writer,'posts',dict(channel_id=channel,message='**Orbit** review **deadline** is Friday.'))
+
+
+def painted():
+    bounds={k:int(v) for k,v in (p.split('=') for p in xdo('getwindowgeometry','--shell',window).splitlines())}
+    x,y=bounds['X']+335,bounds['Y']+654
+    image=ImageGrab.grab(xdisplay=os.environ['DISPLAY']).crop((x,y,x+305,y+30))
+    return sum(count for count,(r,g,b) in image.convert('RGB').getcolors(65536)
+               if abs(r-36)<=3 and abs(g-74)<=3 and abs(b-79)<=3)
+
+
+with logged_in() as window:
+    wait_for(lambda:painted()>1050,'Missing highlights across formatted text')
+    xdo('mousemove','--window',window,368,667,'click','--repeat',2,'--delay',85,1)
+    time.sleep(.35)
+    xdo('key','ctrl+c')
+    time.sleep(.35)
+    copied=sp.check_output(['xclip','-selection','clipboard','-out'],timeout=3,text=True)
+    assert copied.strip()=='Orbit',copied
+    xdo('key','Escape')
+    address=url+'posts/'+item['id']+'/patch'
+    writer.put(address,json={'message':'Revised deadline'},timeout=5).raise_for_status()
+    wait_for(lambda:painted()<100,'Old highlights survived an edit')
+    writer.put(address,json={'message':'Review deadline'},timeout=5).raise_for_status()
+    wait_for(lambda:painted()>700,'The edited range did not update')
+    post(writer,'posts',dict(channel_id=data['channels'][1],message='Orbit review deadline'))
+    time.sleep(.75)
+    assert not received,'A highlight triggered a desktop notification'
+print('Markdown highlights, clipboard, live edits and silent keywords passed')

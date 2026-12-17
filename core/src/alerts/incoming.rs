@@ -61,22 +61,23 @@ fn attached(raw: &Value) -> &str {
         .unwrap_or_default()
 }
 
-fn word(text: &str, needle: &str) -> bool {
-    if needle.is_empty() {
-        return false;
-    }
+pub(super) fn complete_word(text: &str, range: std::ops::Range<usize>) -> bool {
     let boundary = |c: char| !c.is_alphanumeric() && !matches!(c, '_' | '-' | '@');
-    text.match_indices(needle).any(|(i, _)| {
-        let rest = &text[i + needle.len()..];
-        let continuing = needle.starts_with('@')
-            && rest
-                .strip_prefix('.')
-                .and_then(|r| r.chars().next())
-                .is_some_and(char::is_alphanumeric);
-        !continuing
-            && text[..i].chars().next_back().is_none_or(boundary)
-            && rest.chars().next().is_none_or(boundary)
-    })
+    let rest = &text[range.end..];
+    let continuing = text[range.clone()].starts_with('@')
+        && rest
+            .strip_prefix('.')
+            .and_then(|r| r.chars().next())
+            .is_some_and(char::is_alphanumeric);
+    !continuing
+        && text[..range.start].chars().next_back().is_none_or(boundary)
+        && rest.chars().next().is_none_or(boundary)
+}
+fn word(text: &str, needle: &str) -> bool {
+    !needle.is_empty()
+        && text
+            .match_indices(needle)
+            .any(|(i, _)| complete_word(text, i..i + needle.len()))
 }
 
 impl Incoming {

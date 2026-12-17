@@ -22,6 +22,7 @@ pub enum Role {
 }
 #[derive(Default, Clone)]
 pub struct Profile {
+    pub keywords: Option<crate::alerts::Keywords>,
     pub alerts: crate::alerts::Preferences,
     pub id: String,
     pub username: String,
@@ -40,6 +41,7 @@ impl Profile {
         let auto = tz["useAutomaticTimezone"] != "false" && tz["useAutomaticTimezone"] != false;
         let props = &row["notify_props"];
         Self {
+            keywords: None,
             alerts: crate::alerts::Preferences::parse(props),
             presence: String::new(),
             id: field(row, "id"),
@@ -241,6 +243,9 @@ impl Session {
         let mut rows = Vec::new();
         for user in &users {
             let mut row = Profile::parse(user);
+            if row.id == self.me {
+                row.keywords = crate::alerts::Keywords::compile(&row);
+            }
             if let Some(s) = statuses.get(&row.id) {
                 row.presence.clone_from(s);
             }

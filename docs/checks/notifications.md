@@ -32,3 +32,9 @@ Open **Notifications** in the account menu or use Ctrl+comma. Ctrl+Alt+N goes di
 Device preferences are local to the signed-in account. For account updates Murmur fetches a current copy and changes only the edited properties. A channel update sends only the changed properties. These two API calls are independent. If the second fails, account changes may already be visible on other devices. The form stays open for a retry.
 
 `scripts/check-alert-settings` runs in the same private environment. It intercepts one save with HTTP 503, verifies that retry preserves the user's edits, checks the channel membership and user profile on the real server, and restarts the desktop. An explicit channel block silences a mention. A mention in a different channel displays a private alert with sound suppression and no sender or body. Tests in `core/src/alerts/tests.rs` cover per-thread overrides and muted channels.
+
+## Highlighting
+
+![Keywords in a conversation](notification-highlights.png)
+
+Murmur uses GPUI Kit's rendered Markdown ranges for username mentions, account keywords and highlight-only words. `scripts/check-highlights` checks words split across formatting, double-click and copy, remote edits and silent matching in a different channel. The clipboard returned the selected word alone. Editing the post removed the old highlights and added the new ones. `scripts/check-quotes` verified partial selection and reply drafts after restart.

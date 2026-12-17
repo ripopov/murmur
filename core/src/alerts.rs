@@ -1,6 +1,8 @@
 //! Decide what may reach the desktop from verified, account-local events.
 //! Keep raw payloads and navigation identifiers out of notification text.
 mod incoming;
+mod keywords;
+pub use keywords::Keywords;
 mod preferences;
 pub use preferences::{Comments, Edit, Mail, MentionRules, Preferences, PushWhen, Room, Save};
 #[cfg(test)]

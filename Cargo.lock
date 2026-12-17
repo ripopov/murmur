@@ -4424,6 +4424,7 @@ dependencies = [
  "jiff 0.2.46",
  "keyring",
  "markdown",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",
