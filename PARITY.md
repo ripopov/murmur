@@ -477,9 +477,9 @@ newMarkerInvalidatesPreviousHighWater | tests/ManualUnreadVisibilityGateTest.cpp
 initiallyHiddenMarkReadsOnFirstEntry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
 missingCredentialsFailClosed | tests/McpStdioBridgeTest.cpp | D+A | base | open | —
 forwardsJsonRpcAndDoesNotRespondToNotifications | tests/McpStdioBridgeTest.cpp | D+A | base | open | —
-completionRangeReplacesTheFullToken | tests/MentionAutocompleteTest.cpp | D+A | base | open | —
-emojiCompletionPreservesPunctuationAndUsesCanonicalNames | tests/MentionAutocompleteTest.cpp | D+A | base | open | —
-matchingUsesMattermostStylePrefixes | tests/MentionAutocompleteTest.cpp | D+A | base | open | —
+completionRangeReplacesTheFullToken | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
+emojiCompletionPreservesPunctuationAndUsesCanonicalNames | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
+matchingUsesMattermostStylePrefixes | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
 localCandidatesAreBoundedToChannelMembers | tests/MentionAutocompleteTest.cpp | D+A | base | open | —
 bubbleMeasurementDoesNotRelayoutDisplayedDocument | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 wrappedProseCannotScrollIndependently | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
@@ -568,9 +568,9 @@ growsAndShrinksWithExplicitLines | tests/MessageTextEditWidgetTest.cpp | D+A | b
 capsGrowthAtMaximumComposerHeight | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
 submitShortcutFollowsLiveOption | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 formattingShortcutsChangeVisibilityWithoutChangingPin | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
-completesAtMentionWithoutReplacingSurroundingMessage | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
+completesAtMentionWithoutReplacingSurroundingMessage | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
 completionStaysHiddenWhileBackspaceRepeats | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-completionQueryChangesAreDeduplicatedAndCancelled | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
+completionQueryChangesAreDeduplicatedAndCancelled | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
 append | tests/MobileTimelineTest.cpp | D+A | base | open | —
 removingAttachmentPreservesInlineImageIdentity | tests/MobileTimelineTest.cpp | D+A | base | open | —
 ktalkMeetingPayload | tests/MobileTimelineTest.cpp | D+A | base | open | —

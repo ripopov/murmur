@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Exercise capture order, active selection, server commands and rejection recovery."""
+import time
+from gui import click_in, data, history, logged_in, wait_for, xdo
+
+
+def messages():
+    return [p['message'].strip() for p in history()]
+
+
+def tab(text):
+    xdo('type', text)
+    time.sleep(.7)
+    xdo('key', 'Tab')
+    time.sleep(.2)
+
+
+with logged_in() as window:
+    click_in(window, 450, 727)
+    tab('Hello @alex')
+    tab('in ~eng')
+    xdo('type', ':wav')
+    time.sleep(.5)
+    xdo('key', 'Down', 'Up', 'Return')
+    time.sleep(.3)
+    xdo('key', 'Return')
+    completed = f'Hello @{data["author"]} in ~engineering :wave:'
+    wait_for(lambda: completed in messages(), 'Completion lost text or moved focus')
+    tab('/shru')
+    xdo('type', 'Command integration')
+    xdo('key', 'Return')
+    wait_for(lambda: any('Command integration' in p and 'ツ' in p for p in messages()), 'Slash command did not run')
+    xdo('type', '/murmur_unknown_command')
+    xdo('key', 'Return')
+    time.sleep(.7)
+    xdo('key', 'Home')
+    xdo('type', 'Recovered ')
+    xdo('key', 'Return')
+    wait_for(lambda: 'Recovered /murmur_unknown_command' in messages(), 'Rejected command draft lost')
+    xdo('type', 'Documentation')
+    xdo('key', 'ctrl+a', 'ctrl+shift+k')
+    time.sleep(.3)
+    xdo('type', 'https://example.com/doc')
+    xdo('key', 'Return')
+    time.sleep(.4)
+    xdo('key', 'Return')
+    wait_for(lambda: '[Documentation](https://example.com/doc)' in messages(), 'Link insertion failed')
+    assert all(not p.startswith('/') for p in messages()), 'An invocation leaked as message text'
+    assert messages().count(completed) == 1

@@ -1,0 +1,410 @@
+use crate::{Murmur, markup::Edit, status::emoji, theme::icon};
+use gpui_kit::{
+    Focusable, KeystrokeEvent, Task, Window,
+    assets::IconName as I,
+    component::{ActiveTheme, Icon, Sizable, h_flex, v_flex},
+    div,
+    prelude::*,
+    px,
+};
+use murmur_core::{Command, CommandReply, Feature, Invocation, Kind, Suggestion, Token};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Default)]
+pub struct Completion {
+    generation: u64,
+    token: Option<Token>,
+    timer: Option<Task<()>>,
+    suggestions: Vec<Suggestion>,
+    selected: usize,
+    running: HashSet<String>,
+    replies: HashMap<String, CommandReply>,
+}
+impl Completion {
+    pub fn clear(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        self.suggestions.clear();
+        self.timer = None;
+        self.selected = 0;
+        self.token = None;
+    }
+    fn accept(&mut self, generation: u64, rows: Vec<Suggestion>) {
+        if generation != self.generation || self.token.is_none() {
+            return;
+        }
+        for row in rows {
+            if !self.suggestions.iter().any(|a| a.value == row.value) {
+                self.suggestions.push(row);
+            }
+        }
+        self.suggestions.truncate(18);
+    }
+}
+fn local(token: &Token) -> Vec<Suggestion> {
+    let term = token.term.to_lowercase();
+    let mut list = vec![];
+    match token.kind {
+        Kind::User => {
+            for (name, meaning) in [
+                ("here", "Online in this channel"),
+                ("channel", "Everyone in the channel"),
+                ("all", "All channel members"),
+            ] {
+                if !term.is_empty() && name.starts_with(&term) {
+                    list.push(Suggestion {
+                        value: name.into(),
+                        detail: meaning.into(),
+                        id: String::new(),
+                    });
+                }
+            }
+        }
+        Kind::Emoji => {
+            for glyph in emojis::iter() {
+                if let Some(name) = glyph.shortcodes().find(|code| code.starts_with(&term)) {
+                    list.push(Suggestion {
+                        value: name.into(),
+                        detail: glyph.name().into(),
+                        id: String::new(),
+                    });
+                }
+            }
+            list.sort_by_cached_key(|s| (s.value.len(), s.value.clone()));
+            list.truncate(8);
+        }
+        _ => {}
+    }
+    list
+}
+impl Murmur {
+    pub fn complete(&mut self, cx: &Context<Self>) {
+        let input = self.composer.read(cx);
+        let token = Token::at(&input.value(), input.cursor());
+        if self.completion.token == token {
+            return;
+        }
+        self.completion.clear();
+        let Some(token) = token else {
+            return;
+        };
+        let generation = self.completion.generation;
+        let query = token.request(generation, &self.team, &self.channel, &self.reply);
+        self.completion.suggestions = local(&token);
+        let fetch = match token.kind {
+            Kind::Command => self.config.enabled(Feature::Commands),
+            Kind::Emoji => self.config.enabled(Feature::CustomEmoji),
+            _ => true,
+        };
+        self.completion.token = Some(token);
+        if fetch {
+            self.completion.timer = Some(cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(135))
+                    .await;
+                let _ = this.update(cx, |v, _| {
+                    if v.completion.generation == generation {
+                        v.request(query);
+                    }
+                });
+            }));
+        }
+    }
+    pub fn suggestions(&mut self, generation: u64, rows: Vec<Suggestion>) {
+        if generation != self.completion.generation {
+            return;
+        }
+        if self
+            .completion
+            .token
+            .as_ref()
+            .is_some_and(|t| t.kind == Kind::User)
+        {
+            self.load_profiles(rows.iter().map(|r| r.id.clone()), false);
+        }
+        self.completion.accept(generation, rows);
+    }
+    fn choose(&mut self, index: usize, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(item) = self.completion.suggestions.get(index) else {
+            return;
+        };
+        let Some(token) = self.completion.token.as_ref() else {
+            return;
+        };
+        let field = self.composer.read(cx);
+        let text = field.value();
+        if Token::at(&text, field.cursor()).as_ref() != Some(token) {
+            self.completion.clear();
+            cx.notify();
+            return;
+        }
+        let edit = Edit::replace(token.range.clone(), token.replacement(&text, &item.value));
+        self.completion.clear();
+        self.apply_edit(edit, w, cx);
+    }
+    pub fn completion_key(
+        &mut self,
+        e: &KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.composer.read(cx).focus_handle(cx).is_focused(w) || self.completion.token.is_none()
+        {
+            return false;
+        }
+        let m = e.keystroke.modifiers;
+        if m.control || m.alt || m.shift {
+            return false;
+        }
+        let key = e.keystroke.key.as_str();
+        let n = self.completion.suggestions.len();
+        match key {
+            "escape" => self.completion.clear(),
+            "up" | "down" if n != 0 => {
+                self.completion.selected =
+                    (self.completion.selected + if key == "up" { n - 1 } else { 1 }) % n;
+            }
+            "enter" | "tab" if n != 0 => {
+                let selected = self.completion.selected;
+                if key == "enter"
+                    && self.completion.token.as_ref().is_some_and(|t| {
+                        t.kind == Kind::Command
+                            && t.term == self.completion.suggestions[selected].value
+                    })
+                {
+                    return false;
+                }
+                self.choose(selected, w, cx);
+            }
+            "left" | "right" | "home" | "end" => {
+                self.completion.clear();
+                cx.notify();
+                return false;
+            }
+            _ => return false,
+        }
+        true
+    }
+    fn suggestion_row(
+        &self,
+        index: usize,
+        row: &Suggestion,
+        kind: Kind,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let prefix = match kind {
+            Kind::Command => "/",
+            Kind::User => "@",
+            Kind::Channel => "~",
+            Kind::Emoji => ":",
+        };
+        let label = if kind == Kind::Emoji {
+            format!(":{}:", row.value)
+        } else {
+            format!("{prefix}{}", row.value)
+        };
+        let selected = self.completion.selected == index;
+        h_flex()
+            .id(("complete", index))
+            .gap_2()
+            .px_2()
+            .h(px(36.))
+            .rounded_md()
+            .cursor_pointer()
+            .when(selected, |d| {
+                d.bg(cx.theme().sidebar_accent)
+                    .text_color(cx.theme().sidebar_accent_foreground)
+            })
+            .hover(|d| d.bg(cx.theme().accent))
+            .map(|d| match kind {
+                Kind::User if !row.id.is_empty() => d.child(self.avatar(&row.id, 26., cx)),
+                Kind::Emoji => d.child(div().w(px(25.)).truncate().child(emoji(&row.value))),
+                _ => d.child(
+                    Icon::new(match kind {
+                        Kind::Channel => I::Hash,
+                        Kind::Command => I::Terminal,
+                        _ => I::AtSign,
+                    })
+                    .small(),
+                ),
+            })
+            .child(div().truncate().child(label))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .truncate()
+                    .child(row.detail.clone()),
+            )
+            .when(selected, |d| d.child(Icon::new(I::CornerDownLeft).small()))
+            .on_click(cx.listener(move |v, _, w, cx| v.choose(index, w, cx)))
+    }
+    pub fn completion_list(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let n = if compact { 3 } else { 5 };
+        let start = (self.completion.selected + 1).saturating_sub(n);
+        v_flex().when_some(self.completion.token.as_ref(), |d, t| {
+            d.when(!self.completion.suggestions.is_empty(), |d| {
+                d.gap_1()
+                    .p_1()
+                    .border_b_1()
+                    .border_color(cx.theme().border)
+                    .children(
+                        self.completion
+                            .suggestions
+                            .iter()
+                            .enumerate()
+                            .skip(start)
+                            .take(n)
+                            .map(|(i, row)| self.suggestion_row(i, row, t.kind, cx)),
+                    )
+            })
+        })
+    }
+}
+impl Murmur {
+    pub fn invoke(&mut self, text: String, cx: &mut Context<Self>) {
+        let slot = self.slot();
+        if self
+            .state
+            .files
+            .get(&slot)
+            .is_some_and(|files| !files.is_empty())
+        {
+            self.notice = "Remove attachments before running a command";
+        } else if self.completion.running.insert(slot.clone()) {
+            self.completion.replies.remove(&slot);
+            self.completion.clear();
+            self.save(cx);
+            self.request(Command::Invoke(Invocation {
+                channel: self.channel.clone(),
+                root: self.reply.clone(),
+                team: self.team.clone(),
+                text,
+            }));
+        }
+        cx.notify();
+    }
+    pub fn executed(
+        &mut self,
+        job: &Invocation,
+        result: Result<CommandReply, &'static str>,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let slot = job.slot();
+        self.completion.running.remove(&slot);
+        match result {
+            Ok(reply) => {
+                if !reply.redirect.is_empty() || !reply.message.is_empty() {
+                    self.completion.replies.insert(slot.clone(), reply);
+                }
+                if job.consume(&mut self.state) {
+                    if slot == self.slot() && self.composer.read(cx).value() == job.text {
+                        self.composer.update(cx, |s, cx| s.set_value("", w, cx));
+                    }
+                    self.persist();
+                }
+                if slot == self.slot() {
+                    self.notice = "";
+                    self.refresh_history();
+                }
+            }
+            Err(reason) => {
+                self.completion.replies.insert(
+                    slot,
+                    CommandReply {
+                        message: format!("Command failed. {reason}"),
+                        redirect: String::new(),
+                    },
+                );
+            }
+        }
+    }
+    pub fn command_result(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let slot = self.slot();
+        v_flex()
+            .when(self.completion.running.contains(&slot), |d| {
+                d.text_sm().px_2().child("Running command…")
+            })
+            .when_some(self.completion.replies.get(&slot), |d, reply| {
+                let url = reply.redirect.clone();
+                d.child(
+                    h_flex()
+                        .gap_1()
+                        .items_start()
+                        .px_2()
+                        .child(
+                            v_flex()
+                                .id("reply-card")
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_y_scroll()
+                                .max_h(px(144.))
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(cx.theme().muted_foreground)
+                                        .child("Only visible to you"),
+                                )
+                                .child(crate::markdown::view("command-reply", &reply.message))
+                                .when(!url.is_empty(), |d| {
+                                    d.child(
+                                        div()
+                                            .id("command-redirect")
+                                            .cursor_pointer()
+                                            .text_color(cx.theme().link)
+                                            .child(url.clone())
+                                            .on_click(
+                                                cx.listener(move |_, _, _, cx| cx.open_url(&url)),
+                                            ),
+                                    )
+                                }),
+                        )
+                        .child(
+                            icon("close-response", I::X, "Dismiss response")
+                                .small()
+                                .on_click(cx.listener(move |v, _, _, cx| {
+                                    v.completion.replies.remove(&slot);
+                                    cx.notify();
+                                })),
+                        ),
+                )
+            })
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn stale_results_cannot_replace_the_active_prefix() {
+        let mut c = Completion {
+            token: Token::at("@a", 2),
+            ..Completion::default()
+        };
+        let rows = || {
+            vec![Suggestion {
+                value: "alice".into(),
+                id: "1".into(),
+                detail: "Alice".into(),
+            }]
+        };
+        c.accept(0, rows());
+        assert_eq!(c.suggestions.len(), 1);
+        c.clear();
+        c.token = Token::at("~other", 6);
+        c.accept(0, rows());
+        assert!(c.suggestions.is_empty());
+    }
+    #[test]
+    fn local_prefix_suggestions_are_bounded() -> Result<(), &'static str> {
+        let options = local(&Token::at(":wa", 3).ok_or("token")?);
+        assert!(options.iter().any(|entry| entry.value == "wave"));
+        assert!(options.len() <= 8);
+        assert_eq!(
+            local(&Token::at("@ch", 3).ok_or("channel")?)[0].value,
+            "channel"
+        );
+        Ok(())
+    }
+}

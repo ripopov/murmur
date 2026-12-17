@@ -44,6 +44,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-read
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-thread
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-compose
   android:
     runs-on: ubuntu-24.04
     steps:

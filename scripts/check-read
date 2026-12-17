@@ -1,34 +1,8 @@
 #!/usr/bin/env python3
 """Verify what a user reads against independent server-side state on an isolated X display."""
-import os
-import runpy
 import subprocess as sp
 import time
-import requests
-
-assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
-os.environ.pop('WAYLAND_DISPLAY', None)
-scenario = runpy.run_path('scripts/scenario')
-data = scenario['seed'](12)
-url = scenario['URL']
-password = scenario['PASSWORD']
-channel = data['channels'][0]
-post = scenario['request']
-
-
-def login(user):
-    session = requests.Session()
-    token = session.post(url+'users/login', json=dict(login_id=user, password=password), timeout=10).headers['Token']
-    session.headers.update(Authorization='Bearer '+token)
-    return session
-
-
-def xdo(*args):
-    return sp.check_output(['xdotool', *map(str, args)], text=True, timeout=30).strip()
-
-
-reader = login(data['user'])
-writer = login(data['author'])
+from gui import channel, launch, post, reader, sign_in, url, writer, xdo
 
 
 def unread():
@@ -50,15 +24,9 @@ post(reader, 'channels/members/me/view', dict(channel_id=channel))
 post(writer, 'posts', dict(channel_id=channel, message='\n\n'.join(f'Paragraph {i}' for i in range(38))))
 post(writer, 'posts', dict(channel_id=channel, message='End of the document'))
 wait_count(2)
-client = sp.Popen(['target/debug/murmur'])
+client, window = launch()
 try:
-    window = xdo('search', '--onlyvisible', '--sync', '--name', '^Murmur$').splitlines()[0]
-    xdo('windowfocus', window)
-    time.sleep(2)
-    for y, value in [(332, url.removesuffix('/api/v4/')), (415, data['user']), (457, password)]:
-        xdo('mousemove', '--window', window, 470, y, 'click', 1, 'type', value)
-    xdo('key', 'Return')
-    time.sleep(3)
+    sign_in(window)
     assert unread() == 2, 'The unseen bottom of a tall post was marked read'
     xdo('mousemove', '--window', window, 550, 380, 'click', '--repeat', 60, '--delay', 18, 5)
     wait_count(0)

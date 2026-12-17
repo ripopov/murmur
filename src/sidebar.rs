@@ -730,7 +730,12 @@ impl Murmur {
             self.navigate(&row, false, w, cx);
         }
     }
-    pub fn shortcut(&mut self, e: &gpui_kit::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn shortcut(
+        &mut self,
+        e: &gpui_kit::KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.me.is_empty() {
             return;
         }

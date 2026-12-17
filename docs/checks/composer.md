@@ -9,3 +9,7 @@ The [local server](../parity/README.md) returned a limit of 262,144 characters. 
 - Run `cargo test --workspace --all-features` for Unicode boundaries, prefixing selected lines, toggling markers and selection, links, quoting and alias handling. The shared storage test also exercises a retry after starting a new reply.
 
 These checks do not cover every keyboard layout, IME or hardware device.
+
+## Completion and commands
+
+Run `scripts/check-compose` under the same Xvfb setup. The test types a partial username, channel and emoji and accepts suggestions with Tab and Enter, including moving the highlight down and back up. It checks the exact combined message on the server. It runs the server's shrug command, attempts an unknown command and recovers the draft by prepending text. No raw invocation should appear as a post. It also checks the final Markdown of a link inserted using the link dialog. Reproduced locally on Linux. Core fixtures cover changes to a draft during an invocation and the GUI unit tests discard stale results from a different query.

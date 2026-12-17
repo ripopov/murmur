@@ -4,7 +4,7 @@ use crate::{
     theme::icon,
 };
 use gpui_kit::{
-    ClipboardItem, Entity, Focusable, KeyDownEvent, Window,
+    ClipboardItem, Entity, Focusable, KeystrokeEvent, Window,
     assets::IconName as I,
     component::{
         ActiveTheme, Sizable,
@@ -32,7 +32,7 @@ pub struct Formatting {
     link: Option<Link>,
 }
 impl Murmur {
-    fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
         self.composer.update(cx, |v, cx| {
             v.set_selected_range(edit.remove, cx);
             v.replace(edit.text, w, cx);
@@ -80,12 +80,15 @@ impl Murmur {
     }
     pub fn composer_shortcut(
         &mut self,
-        e: &KeyDownEvent,
+        e: &KeystrokeEvent,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
         if self.inbox.open || self.contacts.open() || self.tools.query.is_some() {
             return false;
+        }
+        if self.completion_key(e, w, cx) {
+            return true;
         }
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
@@ -343,6 +346,8 @@ impl Murmur {
             .when(self.state.compose.toolbar, |d| {
                 d.child(self.format_toolbar(cx))
             })
+            .child(self.command_result(cx))
+            .child(self.completion_list(compact, cx))
             .child(self.compose_line(cx))
             .when(length.saturating_add(100) >= limit, |d| {
                 d.child(

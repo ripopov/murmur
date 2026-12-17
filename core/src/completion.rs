@@ -1,0 +1,367 @@
+//! Only send the active prefix for completion. Executing a slash command is
+//! a separate operation and must never fall back to sending its literal text.
+use crate::{Command, Feature, Result, Session, Workspace, field, response};
+use reqwest::Method;
+use serde_json::{Value, json};
+use std::ops::Range;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    User,
+    Channel,
+    Emoji,
+    Command,
+}
+impl Kind {
+    const fn accepts(self, c: char) -> bool {
+        match c {
+            '+' if matches!(self, Self::Emoji) => true,
+            '.' if matches!(self, Self::Emoji | Self::User) => true,
+            '-' | '_' => true,
+            _ => c.is_ascii_alphanumeric() || !c.is_ascii(),
+        }
+    }
+}
+#[derive(Clone, PartialEq, Eq)]
+pub struct Token {
+    pub kind: Kind,
+    pub term: String,
+    pub range: Range<usize>,
+}
+impl Token {
+    #[must_use]
+    pub fn at(text: &str, cursor: usize) -> Option<Self> {
+        let before = text.get(..cursor)?;
+        let (start, c) = before
+            .char_indices()
+            .rev()
+            .take(100)
+            .find(|(_, c)| matches!(c, '@' | '~' | ':' | '/'))?;
+        if start > 0
+            && before[..start].chars().next_back().is_some_and(|c| {
+                !c.is_whitespace() && !matches!(c, '(' | '[' | '{' | '>' | '"' | '\'' | '*' | '_')
+            })
+        {
+            return None;
+        }
+        let kind = match c {
+            '@' => Kind::User,
+            '~' => Kind::Channel,
+            ':' => Kind::Emoji,
+            '/' if start == 0 => Kind::Command,
+            _ => return None,
+        };
+        let term = &before[start + 1..];
+        if (kind == Kind::Emoji && term.len() < 2)
+            || !term.chars().all(|v| kind.accepts(v) && !v.is_whitespace())
+        {
+            return None;
+        }
+        // A URL, email address, closing colon, or verbatim code span is not a query.
+        if before.matches('`').count() % 2 == 1
+            || before
+                .lines()
+                .filter(|l| l.trim_start().starts_with("~~~"))
+                .count()
+                % 2
+                == 1
+        {
+            return None;
+        }
+        let tail =
+            text[cursor..].trim_start_matches(|v: char| kind.accepts(v) && !v.is_whitespace());
+        let mut end = text.len() - tail.len();
+        if kind == Kind::Emoji && tail.starts_with(':') {
+            end += 1;
+        }
+        while end > cursor && text[..end].ends_with('.') {
+            end -= 1;
+        }
+        Some(Self {
+            kind,
+            term: term.into(),
+            range: start..end,
+        })
+    }
+    #[must_use]
+    pub fn replacement(&self, text: &str, value: &str) -> String {
+        let mut word = match self.kind {
+            Kind::User => format!("@{value}"),
+            Kind::Channel => format!("~{value}"),
+            Kind::Emoji => format!(":{value}:"),
+            Kind::Command => format!("/{value}"),
+        };
+        if self.range.end == text.len() {
+            word.push(' ');
+        }
+        word
+    }
+    #[must_use]
+    pub fn request(&self, serial: u64, team: &str, channel: &str, root: &str) -> Command {
+        Command::Complete(Query {
+            serial,
+            team: team.into(),
+            channel: channel.into(),
+            root: root.into(),
+            kind: self.kind,
+            term: self.term.clone(),
+        })
+    }
+}
+
+pub struct Query {
+    pub serial: u64,
+    pub team: String,
+    pub channel: String,
+    pub root: String,
+    pub kind: Kind,
+    pub term: String,
+}
+#[derive(Clone)]
+pub struct Suggestion {
+    pub value: String,
+    pub detail: String,
+    pub id: String,
+}
+impl Suggestion {
+    fn prefix(row: &Value, term: &str) -> bool {
+        let term = term.to_lowercase();
+        term.is_empty()
+            || ["username", "first_name", "last_name", "nickname"]
+                .iter()
+                .any(|key| {
+                    let value = field(row, key).to_lowercase();
+                    value.starts_with(&term)
+                        || value
+                            .split(|c: char| !c.is_alphanumeric())
+                            .any(|part| part.starts_with(&term))
+                })
+    }
+    fn person(row: &Value, outsider: bool) -> Self {
+        let mut name = format!("{} {}", field(row, "first_name"), field(row, "last_name"))
+            .trim()
+            .to_owned();
+        if name.is_empty() {
+            name = field(row, "nickname");
+        }
+        if outsider {
+            name = format!("{name} · Outside this channel");
+        }
+        Self {
+            value: field(row, "username"),
+            detail: name,
+            id: field(row, "id"),
+        }
+    }
+}
+impl Session {
+    pub(super) fn complete(&self, q: &Query) -> Result<Vec<Suggestion>> {
+        let mut list = Vec::new();
+        let term = q.term.as_str();
+        match q.kind {
+            Kind::User => {
+                let data = response(self.get("users/autocomplete").query(&[
+                    ("in_team", q.team.as_str()),
+                    ("in_channel", q.channel.as_str()),
+                    ("name", term),
+                    ("limit", "10"),
+                ]))?;
+                for field in ["users", "out_of_channel"] {
+                    for user in data[field].as_array().into_iter().flatten() {
+                        if Suggestion::prefix(user, term) {
+                            list.push(Suggestion::person(user, field != "users"));
+                        }
+                    }
+                }
+            }
+            Kind::Channel | Kind::Emoji => {
+                let path = if q.kind == Kind::Channel {
+                    format!("teams/{}/channels/autocomplete", q.team)
+                } else {
+                    if !self.config.enabled(Feature::CustomEmoji) {
+                        return Ok(list);
+                    }
+                    "emoji/autocomplete".into()
+                };
+                let rows = response(self.get(&path).query(&[("name", term)]))?;
+                for row in rows.as_array().into_iter().flatten() {
+                    list.push(Suggestion {
+                        value: field(row, "name"),
+                        id: field(row, "id"),
+                        detail: field(row, "display_name"),
+                    });
+                }
+            }
+            Kind::Command => {
+                if !self.config.enabled(Feature::Commands) {
+                    return Ok(list);
+                }
+                let data = response(
+                    self.get(&format!(
+                        "teams/{}/commands/autocomplete_suggestions",
+                        q.team
+                    ))
+                    .query(&[
+                        ("user_input", format!("/{term}")),
+                        ("channel_id", q.channel.clone()),
+                        ("root_id", q.root.clone()),
+                    ]),
+                )?;
+                for row in data.as_array().into_iter().flatten() {
+                    list.push(Suggestion {
+                        value: field(row, "Complete"),
+                        detail: format!("{} {}", field(row, "Hint"), field(row, "Description"))
+                            .trim()
+                            .into(),
+                        id: String::new(),
+                    });
+                }
+            }
+        }
+        list.retain(|v| !v.value.is_empty() && !v.value.chars().any(char::is_control));
+        list.truncate(25);
+        Ok(list)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Invocation {
+    pub team: String,
+    pub channel: String,
+    pub root: String,
+    pub text: String,
+}
+impl Invocation {
+    #[must_use]
+    pub fn slot(&self) -> String {
+        Workspace::slot(&self.channel, &self.root)
+    }
+    /// Never clear edits made while waiting for the server.
+    pub fn consume(&self, workspace: &mut Workspace) -> bool {
+        let key = self.slot();
+        if workspace.drafts.get(&key) != Some(&self.text) {
+            return false;
+        }
+        workspace.drafts.remove(&key);
+        true
+    }
+}
+#[derive(Default)]
+pub struct CommandReply {
+    pub message: String,
+    pub redirect: String,
+}
+impl Session {
+    pub(super) fn invoke(&self, job: &Invocation) -> Result<CommandReply> {
+        if !self.config.enabled(Feature::Commands) {
+            return Err("Commands are disabled on this server");
+        }
+        let result = response(self.request(Method::POST, "commands/execute").json(&json!({
+            "team_id":job.team,"channel_id":job.channel,"root_id":job.root,"command":job.text,
+        })))?;
+        let redirect = field(&result, "goto_location");
+        Ok(CommandReply {
+            message: if result["response_type"] == "in_channel" {
+                String::new()
+            } else {
+                field(&result, "text")
+            },
+            redirect: if redirect.starts_with("https://") || redirect.starts_with("http://") {
+                redirect
+            } else {
+                String::new()
+            },
+        })
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use crate::Event;
+    #[test]
+    fn username_nickname_and_name_word_prefixes() {
+        let row = json!({"username":"rick.target-user","first_name":"Alice","last_name":"Example Person","nickname":"The Boss"});
+        for term in [
+            "rick", "target", "user", "ali", "exa", "person", "boss", "RICK.T",
+        ] {
+            assert!(Suggestion::prefix(&row, term));
+        }
+        for term in ["arget", "lice"] {
+            assert!(!Suggestion::prefix(&row, term));
+        }
+    }
+    #[test]
+    fn exact_range_follows_cursor_and_preserves_surrounding_text() -> Result<()> {
+        let mut s = "hello @aliXce later".to_owned();
+        let token = Token::at(&s, 10).ok_or("mention")?;
+        assert_eq!(token.term, "ali");
+        s.replace_range(token.range.clone(), &token.replacement(&s, "alice"));
+        assert_eq!(s, "hello @alice later");
+        let text = ":thinking_face:,";
+        let emoji = Token::at(text, 6).ok_or("emoji")?;
+        assert_eq!(emoji.term, "think");
+        assert_eq!(&text[emoji.range.clone()], ":thinking_face:");
+        assert_eq!(emoji.replacement(text, "smile"), ":smile:");
+        for invalid in [
+            "email@example",
+            ":thinking_face:",
+            "https://example",
+            "hello /test",
+            "~~~\n@joe",
+            "`@alice",
+            ":a",
+            "@two words",
+            "~a b",
+            "a:hi",
+        ] {
+            assert!(Token::at(invalid, invalid.len()).is_none(), "{invalid}");
+        }
+        assert!(Token::at("🙂", 1).is_none());
+        let ch = Token::at("~town", 5).ok_or("channel")?;
+        assert_eq!(ch.replacement("~town", "town-square"), "~town-square ");
+        let slash = Token::at("/sh", 3).ok_or("command")?;
+        assert_eq!(slash.replacement("/sh", "shrug"), "/shrug ");
+        assert_eq!(
+            Suggestion::person(&json!({"nickname":"A"}), true).detail,
+            "A · Outside this channel"
+        );
+        Ok(())
+    }
+    pub fn exercise(s: &Session, team: &str, channel: &str, user: &str) -> Result<()> {
+        let query = |text: &str| -> Result<Vec<Suggestion>> {
+            let command = Token::at(text, text.len())
+                .ok_or("completion")?
+                .request(12, team, channel, "");
+            let Event::Suggestions(12, items) = s.execute(command)? else {
+                return Err("missing suggestions");
+            };
+            Ok(items)
+        };
+        assert!(query(&format!("@{user}"))?.iter().any(|row| row.id == s.me));
+        assert!(query("~town")?.iter().any(|row| row.value == "town-square"));
+        assert!(query("/shru")?.iter().any(|row| row.value == "shrug"));
+        let _ = query(":murmur")?;
+        let mut job = Invocation {
+            team: team.into(),
+            channel: channel.into(),
+            root: String::new(),
+            text: "/shrug Sent from Murmur".into(),
+        };
+        let mut state = Workspace::default();
+        state.edit(channel, job.text.clone());
+        assert!(matches!(
+            s.execute(Command::Invoke(job.clone()))?,
+            Event::Executed(_, Ok(_))
+        ));
+        assert!(job.consume(&mut state));
+        state.edit(channel, "new draft".into());
+        assert!(!job.consume(&mut state));
+        job.text = "/murmur_unknown_command".into();
+        assert!(matches!(
+            s.execute(Command::Invoke(job))?,
+            Event::Executed(_, Err(_))
+        ));
+        Ok(())
+    }
+}

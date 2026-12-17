@@ -74,3 +74,7 @@ Select the conversation title to see the purpose and header, change favorite or 
 Use the T button or Ctrl+Up to open the formatting toolbar, and Ctrl+Down to hide it. Pin it to keep it open after sending. Choose Enter or Ctrl+Enter in the toolbar to change the send shortcut. Shift+Enter always inserts a line break. The toolbar also includes headings, bulleted and numbered lists and quotes. Ctrl+B toggles bold, Ctrl+I italic, Ctrl+Shift+X strikethrough, Ctrl+Alt+C inline code and Ctrl+Shift+C a code block. Select a label and use Ctrl+Shift+K to insert a link, or paste an HTTP or HTTPS address over it. Ctrl+Shift+P toggles a [live preview](docs/checks/compose.png).
 
 The composer checks the server's maximum message length in Unicode code points before sending, with a fallback of 16,383. Markdown is kept in drafts and sent in its original form. The display and preview preserve hard line breaks, substitute built-in emoji aliases outside code, and include syntax highlighting and copy buttons for code blocks.
+
+## Suggestions and commands
+
+Type @ for a person, ~ for a channel or a colon and at least two letters for emoji. Start a message with / to list matching server commands. Use the arrow keys to select, Tab or Enter to accept, or Escape to close. Click or tap a suggestion to insert it. A complete slash command runs on Enter with the usual send shortcut. Remove pending files first. A failed command keeps its text. Private responses are shown above the composer. Links returned by commands require a click.

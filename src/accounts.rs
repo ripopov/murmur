@@ -22,11 +22,32 @@ impl EventEmitter<AccountEvent> for Murmur {}
 /// Inactive workers update their original entity, never a global current account.
 pub struct Accounts {
     tabs: Vec<Entity<Murmur>>,
+    _shortcuts: gpui_kit::Subscription,
     active: usize,
     notify: fn(),
 }
 impl Accounts {
-    pub fn new(w: &Window, cx: &Context<Self>, notify: fn()) -> Self {
+    pub fn new(w: &Window, cx: &mut Context<Self>, notify: fn()) -> Self {
+        // Intercept before Kit dispatches Enter, Tab and cursor actions to the
+        // text area. Only the active account in this window may consume a key.
+        let accounts = cx.weak_entity();
+        let id = w.window_handle();
+        let shortcuts = cx.intercept_keystrokes(move |e, w, cx| {
+            if w.window_handle() != id
+                || matches!(
+                    e.input_preference,
+                    gpui_kit::InputPreference::CharacterInput
+                )
+            {
+                return;
+            }
+            if let Some(owner) = accounts.upgrade() {
+                let group = owner.read(cx);
+                if let Some(active) = group.tabs.get(group.active).cloned() {
+                    active.update(cx, |v, cx| v.shortcut(e, w, cx));
+                }
+            }
+        });
         let load = cx.background_spawn(async { saved_sessions() });
         cx.spawn_in(w, async move |this, cx| {
             let entries = load.await;
@@ -45,6 +66,7 @@ impl Accounts {
         .detach();
         Self {
             tabs: vec![],
+            _shortcuts: shortcuts,
             active: 0,
             notify,
         }

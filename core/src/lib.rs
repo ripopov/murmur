@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod completion;
+pub use completion::{CommandReply, Invocation, Kind, Query, Suggestion, Token};
 mod capabilities;
 pub use capabilities::{Capabilities, Feature};
 mod searches;
@@ -148,6 +150,8 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Complete(Query),
+    Invoke(Invocation),
     Preferences,
     WriteSearch(SearchWrite),
     Download(String, std::path::PathBuf),
@@ -172,6 +176,8 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Suggestions(u64, Vec<Suggestion>),
+    Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
     PreferencesChanged,
     SearchWritten(SearchWrite),
@@ -249,6 +255,13 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Complete(q) => {
+                Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
+            }
+            Command::Invoke(job) => {
+                let response = self.invoke(&job);
+                Event::Executed(job, response)
+            }
             Command::Preferences => return self.preferences(),
             Command::WriteSearch(row) => return self.write_search(row),
             Command::Organize(team, action) => return self.organize(team, &action),
@@ -457,34 +470,49 @@ pub fn connect_with_notifications(
                 thread::sleep(Duration::from_secs(3));
             }
         });
-        let background = profile_worker(session.clone(), tx.clone());
-        while let Ok(cmd) = rx.recv_blocking() {
-            if matches!(cmd, Command::Profiles(_) | Command::Picture(_)) {
-                if background.send_blocking(cmd).is_err() {
-                    break;
-                }
-                continue;
-            }
-            if matches!(cmd, Command::Logout) {
-                if persisted && session.forget().is_err() {
-                    let _ = tx.send_blocking(Event::Notice("Unable to clear saved credentials"));
-                    continue;
-                }
-                let _ = tx.send_blocking(Event::SignedOut);
-                break;
-            }
-            if tx
-                .send_blocking(session.execute(cmd).unwrap_or_else(Event::Notice))
-                .is_err()
-            {
-                break;
-            }
-        }
+        command_worker(&session, &tx, &rx, persisted);
     });
     (commands, events)
 }
 
-fn profile_worker(session: std::sync::Arc<Session>, tx: Sender<Event>) -> Sender<Command> {
+fn command_worker(
+    session: &std::sync::Arc<Session>,
+    tx: &Sender<Event>,
+    rx: &async_channel::Receiver<Command>,
+    persisted: bool,
+) {
+    let background = side_worker(session.clone(), tx.clone());
+    let complete = side_worker(session.clone(), tx.clone());
+    while let Ok(cmd) = rx.recv_blocking() {
+        if matches!(cmd, Command::Complete(_)) {
+            if complete.send_blocking(cmd).is_err() {
+                break;
+            }
+            continue;
+        }
+        if matches!(cmd, Command::Profiles(_) | Command::Picture(_)) {
+            if background.send_blocking(cmd).is_err() {
+                break;
+            }
+            continue;
+        }
+        if matches!(cmd, Command::Logout) {
+            if persisted && session.forget().is_err() {
+                let _ = tx.send_blocking(Event::Notice("Unable to clear saved credentials"));
+                continue;
+            }
+            let _ = tx.send_blocking(Event::SignedOut);
+            break;
+        }
+        if tx
+            .send_blocking(session.execute(cmd).unwrap_or_else(Event::Notice))
+            .is_err()
+        {
+            break;
+        }
+    }
+}
+fn side_worker(session: std::sync::Arc<Session>, tx: Sender<Event>) -> Sender<Command> {
     let (queue, rx) = async_channel::unbounded();
     thread::spawn(move || {
         while let Ok(cmd) = rx.recv_blocking() {
@@ -763,6 +791,7 @@ mod tests {
         };
         let channel = channels.first().ok_or("empty team")?.id.clone();
         directory::tests::exercise(&s, &field(&team, "id"), &name)?;
+        completion::tests::exercise(&s, &field(&team, "id"), &channel, &name)?;
         let direct = response(
             http.post(format!("{base}/api/v4/channels/direct"))
                 .bearer_auth(&s.token)

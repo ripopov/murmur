@@ -1,6 +1,7 @@
 mod accounts;
 use accounts::AccountEvent;
 mod chat;
+mod complete;
 mod composer;
 mod conversation;
 mod directory;
@@ -50,6 +51,7 @@ struct Murmur {
     shelf: chat::Shelf,
     config: murmur_core::Capabilities,
     formatting: composer::Formatting,
+    completion: complete::Completion,
     filter: Entity<InputState>,
     category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
@@ -90,6 +92,7 @@ impl Murmur {
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::Change) {
                 this.save(cx);
+                this.complete(cx);
                 cx.notify();
             } else if let InputEvent::PressEnter { secondary, shift } = ev {
                 if *secondary && !this.state.compose.ctrl_enter {
@@ -163,6 +166,7 @@ impl Murmur {
             shelf: chat::Shelf::None,
             config: murmur_core::Capabilities::default(),
             formatting: composer::Formatting::default(),
+            completion: complete::Completion::default(),
             filter,
             category,
             commands: None,
@@ -288,6 +292,7 @@ impl Murmur {
         self.reply = root;
         self.inbox.open = false;
         self.shelf = chat::Shelf::None;
+        self.completion.clear();
         self.formatting = composer::Formatting::default();
         self.notice = "";
         self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
@@ -399,6 +404,8 @@ impl Murmur {
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
                 self.preference_event(e);
             }
+            Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
+            Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
                 self.scroll.invalidate();
@@ -521,12 +528,17 @@ impl Murmur {
             cx.notify();
             return;
         }
+        if body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
+            self.invoke(body, cx);
+            return;
+        }
         let mut p = outgoing(
             self.channel.clone(),
             self.me.clone(),
             body,
             self.reply.clone(),
         );
+        self.completion.clear();
         self.formatting = composer::Formatting::default();
         if !self.state.compose.pinned {
             self.state.compose.toolbar = false;
@@ -618,7 +630,6 @@ impl Render for Murmur {
         self.observe_reads(window, cx);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()
-            .capture_key_down(cx.listener(Self::shortcut))
             .size_full()
             .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
             .bg(cx.theme().background)
