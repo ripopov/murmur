@@ -37,7 +37,7 @@ impl Source {
             Self::Users | Self::Channels => safe_id(value),
         }
     }
-    pub(super) fn select(raw: &Value) -> Option<Self> {
+    pub(crate) fn select(raw: &Value) -> Option<Self> {
         match raw["data_source"].as_str().unwrap_or_default() {
             "" => {
                 let mut seen = HashSet::new();

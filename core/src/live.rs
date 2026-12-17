@@ -12,6 +12,14 @@ use std::{
 };
 use tungstenite::{Error, Message, WebSocket, client::IntoClientRequest, stream::MaybeTlsStream};
 
+fn private_event(kind: &str, data: &Value) -> Option<Event> {
+    if kind == "open_dialog" {
+        return crate::dialog::Open::parse(data).map(Event::OpenDialog);
+    }
+    let raw = serde_json::from_str::<Value>(data["post"].as_str()?).ok()?;
+    crate::Ephemeral::parse(&raw).map(Event::Private)
+}
+
 fn profile_change(data: &Value) -> Event {
     let user = &data["user"];
     let id = user
@@ -182,14 +190,11 @@ impl Stream {
                 "scheduled_post_created" | "scheduled_post_updated" | "scheduled_post_deleted",
             ) => Event::ScheduleChanged,
             Some("draft_created" | "draft_updated" | "draft_deleted") => Event::DraftsChanged,
-            Some("ephemeral_message") => {
-                let Some(row) = serde_json::from_str::<Value>(&field(data, "post"))
-                    .ok()
-                    .and_then(|v| crate::Ephemeral::parse(&v))
-                else {
+            Some(kind @ ("open_dialog" | "ephemeral_message")) => {
+                let Some(event) = private_event(kind, data) else {
                     return Ok(());
                 };
-                Event::Private(row)
+                event
             }
             Some("emoji_added") => Event::Custom(crate::custom::Reply::Added),
             Some("post_acknowledgement_added" | "post_acknowledgement_removed") => {
@@ -319,6 +324,27 @@ mod tests {
     use super::*;
     fn hello(id: &str, seq: u64) -> Value {
         json!({"event":"hello","seq":seq,"data":{"connection_id":id}})
+    }
+    #[test]
+    fn dialog_socket_messages_are_isolated_from_commands() -> crate::fixture::Test {
+        let (tx, rx) = async_channel::unbounded();
+        let mut stream = Stream::default();
+        stream.dispatch(&hello("hello", 0), "me", &tx, || {})?;
+        assert!(matches!(rx.try_recv()?, Event::Connected));
+        for (seq, data) in [
+            (1, json!("bad")),
+            (2, json!({"trigger_id":"abc"}).to_string().into()),
+        ] {
+            stream.dispatch(
+                &json!({"event":"open_dialog","seq":seq,"data":{"dialog":data}}),
+                "me",
+                &tx,
+                || {},
+            )?;
+        }
+        assert!(matches!(rx.try_recv()?, Event::OpenDialog(_)));
+        assert!(rx.try_recv().is_err());
+        Ok(())
     }
     #[test]
     fn handshake_replay_and_gap() -> Result<()> {

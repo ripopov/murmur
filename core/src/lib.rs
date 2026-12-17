@@ -5,6 +5,7 @@ mod attention;
 pub mod auth;
 pub mod bookmarks;
 pub mod burn;
+pub mod dialog;
 pub mod drafts;
 pub mod integration;
 pub mod links;
@@ -240,6 +241,7 @@ pub enum Command {
     Bookmarks(String, bookmarks::Request, transfer::Control),
     Burn(burn::Request, transfer::Control),
     Interact(integration::Press),
+    Dialog(transfer::Id, Box<dialog::Request>),
     HidePreview(String, String),
     Choices(transfer::Id, String, integration::Lookup, String),
     Schedule(String, u64, scheduled::Request),
@@ -303,6 +305,8 @@ pub enum Event {
     Burn(transfer::Id, Result<burn::Reply>),
     BurnChanged(burn::Change),
     Interacted(transfer::Id, Result<CommandReply>),
+    OpenDialog(dialog::Open),
+    Dialog(transfer::Id, Result<dialog::Reply>),
     Choices(transfer::Id, Result<Vec<Item>>),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
@@ -436,6 +440,7 @@ impl Session {
             Command::Choices(ticket, team, source, query) => {
                 Event::Choices(ticket, self.integration_choices(team, source, query))
             }
+            Command::Dialog(ticket, job) => Event::Dialog(ticket, self.dialog_request(*job)),
             Command::HidePreview(id, target) => return self.remove_preview(&id, &target),
             Command::Interact(p) => Event::Interacted(p.ticket(), self.interact(&p)),
             Command::Burn(request, control) => {
@@ -739,6 +744,7 @@ fn command_worker(
                 control.observe(tx);
                 Some(&downloads)
             }
+            Command::Dialog(_, job) if job.uploading() => Some(&downloads),
             Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) => Some(&images),
@@ -746,6 +752,7 @@ fn command_worker(
             Command::Complete(_) | Command::Choices(..) => Some(&complete),
             Command::Burn(_, _)
             | Command::HidePreview(..)
+            | Command::Dialog(..)
             | Command::Interact(_)
             | Command::AlertContext(..)
             | Command::Profiles(_)

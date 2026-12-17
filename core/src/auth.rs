@@ -1,6 +1,7 @@
 //! Public sign-in metadata, one-time actions and session validation.
 //! Never forward credentials through a redirect or display an API error body.
 mod access;
+pub(crate) use access::email;
 mod browser;
 #[cfg(test)]
 mod tests;

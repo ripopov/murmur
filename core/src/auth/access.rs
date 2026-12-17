@@ -61,7 +61,7 @@ pub enum Outcome {
     UsePassword,
     Signed(Login),
 }
-fn email(value: &str) -> Result<&str> {
+pub fn email(value: &str) -> Result<&str> {
     let value = value.trim();
     if value.contains(char::is_whitespace)
         || !value.split_once('@').is_some_and(|(local, domain)| {
