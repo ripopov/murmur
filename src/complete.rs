@@ -17,7 +17,7 @@ pub struct Completion {
     timer: Option<Task<()>>,
     suggestions: Vec<Suggestion>,
     selected: usize,
-    running: HashSet<String>,
+    running: HashMap<String, usize>,
     replies: HashMap<String, CommandReply>,
     rejected: HashSet<String>,
 }
@@ -280,6 +280,7 @@ impl Murmur {
         &mut self,
         text: String,
         target: Option<murmur_core::Post>,
+        w: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let slot = self.slot();
@@ -290,7 +291,7 @@ impl Murmur {
             .is_some_and(|files| !files.is_empty())
         {
             self.notice = "Remove attachments before running a command";
-        } else if self.completion.running.insert(slot.clone()) {
+        } else {
             self.completion.clear_failure(&slot);
             self.completion.replies.remove(&slot);
             self.completion.clear();
@@ -301,6 +302,13 @@ impl Murmur {
                 team: self.team.clone(),
                 text,
             };
+            if !job.hold(&mut self.state) {
+                return;
+            }
+            *self.completion.running.entry(slot.clone()).or_default() += 1;
+            self.persist();
+            self.composer
+                .update(cx, |field, cx| field.set_value("", w, cx));
             self.request(if let Some(p) = target {
                 Command::ReactTo(Box::new(p), job)
             } else {
@@ -317,7 +325,17 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         let slot = job.slot();
-        self.completion.running.remove(&slot);
+        if let Some(count) = self.completion.running.get_mut(&slot) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                self.completion.running.remove(&slot);
+            }
+        }
+        let restored = job.finish(&mut self.state, result.is_ok());
+        if restored && self.slot() == slot {
+            self.restore_draft_text(w, cx);
+        }
+        self.persist();
         match result {
             Ok(reply) => {
                 if let Some((name, true)) = murmur_core::reaction_expression(&job.text) {
@@ -326,12 +344,7 @@ impl Murmur {
                 if !reply.redirect.is_empty() || !reply.message.is_empty() {
                     self.completion.replies.insert(slot.clone(), reply);
                 }
-                if job.consume(&mut self.state) {
-                    if slot == self.slot() && self.composer.read(cx).value() == job.text {
-                        self.composer.update(cx, |s, cx| s.set_value("", w, cx));
-                    }
-                    self.draft_changed(&slot, cx);
-                }
+                self.delay_drafts(cx);
                 if slot == self.slot() {
                     self.notice = "";
                     self.refresh_history();
@@ -349,12 +362,68 @@ impl Murmur {
             }
         }
     }
+    fn unconfirmed_controls(cx: &Context<Self>) -> impl IntoElement + use<> {
+        use gpui_kit::component::button::{Button, ButtonVariants};
+        h_flex()
+            .flex_wrap()
+            .gap_1()
+            .px_2()
+            .text_sm()
+            .child(
+                div()
+                    .flex_1()
+                    .child("Command unconfirmed • check before retry"),
+            )
+            .child(
+                Button::new("recover-command")
+                    .small()
+                    .label("Restore")
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        let slot = v.slot();
+                        if v.state.resolve_command(&slot, true) {
+                            v.draft_changed(&slot, cx);
+                            v.restore_draft_text(w, cx);
+                            v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                        } else {
+                            v.notice = "Finish your current draft before restoring this command";
+                        }
+                        cx.notify();
+                    })),
+            )
+            .child(
+                icon("copy-command", I::Copy, "Copy command")
+                    .small()
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(command) = v.state.unconfirmed_command(&v.slot()) {
+                            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
+                                command.to_owned(),
+                            ));
+                        }
+                    })),
+            )
+            .child(
+                Button::new("dismiss-command")
+                    .ghost()
+                    .small()
+                    .label("Discard")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        let _ = v.state.resolve_command(&v.slot(), false);
+                        v.persist();
+                        cx.notify();
+                    })),
+            )
+    }
     pub fn command_result(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let slot = self.slot();
         v_flex()
-            .when(self.completion.running.contains(&slot), |d| {
+            .when(self.completion.running.contains_key(&slot), |d| {
                 d.text_sm().px_2().child("Running command…")
             })
+            .when(
+                !self.completion.running.contains_key(&slot)
+                    && self.state.unconfirmed_command(&slot).is_some(),
+                |d| d.child(Self::unconfirmed_controls(cx)),
+            )
             .when_some(self.completion.replies.get(&slot), |d, reply| {
                 let url = reply.redirect.clone();
                 d.child(

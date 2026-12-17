@@ -238,13 +238,62 @@ impl Invocation {
     pub fn slot(&self) -> String {
         Workspace::slot(&self.channel, &self.root)
     }
-    /// Never clear edits made while waiting for the server.
-    pub fn consume(&self, workspace: &mut Workspace) -> bool {
-        let key = self.slot();
-        if workspace.drafts.get(&key) != Some(&self.text) {
+    /// Move the submitted command into the encrypted workspace before clearing
+    /// the editor. Interrupted commands are never replayed automatically.
+    pub fn hold(&self, workspace: &mut Workspace) -> bool {
+        let slot = self.slot();
+        if self.text.is_empty() || workspace.drafts.get(&slot) != Some(&self.text) {
             return false;
         }
-        workspace.drafts.remove(&key);
+        workspace.drafts.remove(&slot);
+        workspace
+            .unconfirmed
+            .entry(slot.clone())
+            .or_default()
+            .push(self.text.clone());
+        workspace.changed_draft(&slot);
+        true
+    }
+    /// Return true only if a rejected command was restored to an empty editor.
+    pub fn finish(&self, workspace: &mut Workspace, success: bool) -> bool {
+        let slot = self.slot();
+        let Some(index) = workspace
+            .unconfirmed
+            .get(&slot)
+            .and_then(|list| list.iter().position(|v| v == &self.text))
+        else {
+            return false;
+        };
+        workspace.release_command(&slot, index, !success) && !success
+    }
+}
+impl Workspace {
+    #[must_use]
+    pub fn unconfirmed_command(&self, slot: &str) -> Option<&str> {
+        self.unconfirmed.get(slot)?.first().map(String::as_str)
+    }
+    pub fn resolve_command(&mut self, slot: &str, restore: bool) -> bool {
+        self.release_command(slot, 0, restore)
+    }
+    fn release_command(&mut self, slot: &str, index: usize, restore: bool) -> bool {
+        if restore && (self.draft(slot).is_some() || self.conflict(slot).is_some()) {
+            return false;
+        }
+        let Some(list) = self
+            .unconfirmed
+            .get_mut(slot)
+            .filter(|list| list.len() > index)
+        else {
+            return false;
+        };
+        let text = list.remove(index);
+        if list.is_empty() {
+            self.unconfirmed.remove(slot);
+        }
+        if restore {
+            self.edit(slot, text);
+            self.changed_draft(slot);
+        }
         true
     }
 }
@@ -281,6 +330,41 @@ impl Session {
 pub mod tests {
     use super::*;
     use crate::Event;
+    #[test]
+    fn late_ack_and_rejection_preserve_same_text_edits_and_recover_after_restart()
+    -> crate::fixture::Test {
+        let job = Invocation {
+            channel: "channel".into(),
+            root: "thread".into(),
+            team: "team".into(),
+            text: "/test private".into(),
+        };
+        let mut state = Workspace::default();
+        for success in [true, false] {
+            state.edit(&job.slot(), job.text.clone());
+            assert!(job.hold(&mut state));
+            assert!(state.draft(&job.slot()).is_none());
+            assert!(state.unconfirmed_command("channel").is_none());
+            state.edit(&job.slot(), job.text.clone());
+            assert!(!job.finish(&mut state, success));
+            assert_eq!(state.drafts[&job.slot()], job.text);
+            assert_eq!(state.unconfirmed_command(&job.slot()).is_none(), success);
+        }
+        let mut state: Workspace = serde_json::from_slice(&serde_json::to_vec(&state)?)?;
+        assert!(!state.resolve_command(&job.slot(), true));
+        state.discard_draft(&job.slot());
+        assert!(state.resolve_command(&job.slot(), true));
+        assert_eq!(state.drafts[&job.slot()], job.text);
+        assert!(job.hold(&mut state));
+        assert!(job.finish(&mut state, false));
+        assert_eq!(state.drafts[&job.slot()], job.text);
+        assert!(!job.finish(&mut state, false));
+        assert!(job.hold(&mut state));
+        assert!(state.resolve_command(&job.slot(), false));
+        assert!(!state.resolve_command(&job.slot(), false));
+        assert!(state.draft(&job.slot()).is_none());
+        Ok(())
+    }
     #[test]
     fn username_nickname_and_name_word_prefixes() {
         let row = json!({"username":"rick.target-user","first_name":"Alice","last_name":"Example Person","nickname":"The Boss"});
@@ -359,9 +443,10 @@ pub mod tests {
             s.execute(Command::Invoke(job.clone()))?,
             Event::Executed(_, Ok(_))
         ));
-        assert!(job.consume(&mut state));
+        assert!(job.hold(&mut state));
+        assert!(!job.finish(&mut state, true));
         state.edit(channel, "new draft".into());
-        assert!(!job.consume(&mut state));
+        assert!(!job.hold(&mut state));
         job.text = "/murmur_unknown_command".into();
         assert!(matches!(
             s.execute(Command::Invoke(job))?,

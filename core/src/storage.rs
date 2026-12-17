@@ -51,6 +51,8 @@ pub struct Workspace {
     pub quotes: HashMap<String, Box<crate::Quote>>,
     pub drafts: HashMap<String, String>,
     #[serde(default)]
+    pub(super) unconfirmed: HashMap<String, Vec<String>>,
+    #[serde(default)]
     pub files: HashMap<String, Vec<crate::Attachment>>,
     #[serde(default)]
     pub save_dir: Option<PathBuf>,

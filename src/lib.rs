@@ -643,7 +643,7 @@ impl Murmur {
         }
         let quoting = self.state.quotes.contains_key(&self.slot()) || priority.active();
         if !quoting && body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
-            self.invoke(body, None, cx);
+            self.invoke(body, None, w, cx);
             return;
         }
         if !quoting
@@ -655,7 +655,7 @@ impl Murmur {
                 .last_message(&self.channel, &self.reply, None)
                 .cloned()
         {
-            self.invoke(body, Some(p), cx);
+            self.invoke(body, Some(p), w, cx);
             return;
         }
         let mut p = outgoing(

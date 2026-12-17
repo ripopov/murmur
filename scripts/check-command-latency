@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Exercise editing and submitting while slash command responses are delayed."""
+from threading import Event
+import time
+import json
+import gui
+from feature_server import feature_server
+from gui import click_in, history, logged_in, reader, url, wait_for, xdo
+
+hold, release = Event(), Event()
+attempts = []
+commands = ['/shrug First invocation', '/murmur_unknown_command', '/murmur_rejected_late']
+messages = ['Next draft', 'Recovered /murmur_unknown_command']
+
+
+def observe(method, path, body, _headers):
+    if method == 'POST' and path == 'commands/execute':
+        command = json.loads(body)['command']
+        attempts.append(command)
+        if command == commands[2]:
+            hold.set()
+            assert release.wait(12)
+            return 403, {}
+        if command == commands[0] and len(attempts) == 1:
+            reply = reader.post(url+path, json=json.loads(body), timeout=6)
+            reply.raise_for_status()
+            hold.set()
+            assert release.wait(12)
+            return reply.status_code, reply.json()
+    return None
+
+
+def sent(expected):
+    return any(p['message'] == expected for p in history())
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window:
+    click_in(window, 442, 727)
+    xdo('type', commands[0])
+    xdo('key', 'Return')
+    assert hold.wait(7)
+    xdo('type', messages[0])
+    time.sleep(.5)
+    release.set()
+    time.sleep(.9)
+    xdo('key', 'Return')
+    wait_for(lambda:sent(messages[0]), 'Pending invocation consumed or prefixed the next message')
+    xdo('type', commands[1])
+    xdo('key', 'Return')
+    wait_for(lambda:commands[1] in attempts,'Second command not attempted')
+    time.sleep(.6)
+    xdo('key', 'Home')
+    xdo('type', 'Recovered ')
+    xdo('key', 'Return')
+    wait_for(lambda:sent(messages[1]),'Rejected command draft lost')
+    hold.clear()
+    release.clear()
+    xdo('type', commands[2])
+    xdo('key', 'Return')
+    assert hold.wait(7)
+    xdo('type', 'Keep my newer draft')
+    release.set()
+    time.sleep(.8)
+    xdo('key', 'Return')
+    wait_for(lambda:sent('Keep my newer draft'), 'Late rejection overwrote the new draft')
+    time.sleep(.7)
+    click_in(window, 935, 683)
+    xdo('key', 'Home')
+    xdo('type', 'Review ')
+    xdo('key', 'Return')
+    wait_for(lambda:sent('Review '+commands[2]), 'Cannot restore the older failed command')
+    assert attempts==commands, attempts
+print('Verified draft isolation across delayed and rejected command results')
