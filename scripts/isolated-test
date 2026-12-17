@@ -12,7 +12,9 @@ export ALSA_CONFIG_PATH="$home/alsa.conf"
 printf 'pcm.!default { type null }\n' >"$ALSA_CONFIG_PATH"
 if [[ "${1:-}" == cargo ]]; then unset DISPLAY WAYLAND_DISPLAY; export GIO_USE_VFS=local; fi
 dbus-run-session -- bash -ec '
-printf test | GIO_USE_VFS=local gnome-keyring-daemon --unlock --components=secrets >/dev/null
+# Keep the fixture independent of Xvfb display resets between app processes.
+export MURMUR_TEST_BUS="$DBUS_SESSION_BUS_ADDRESS"
+printf test | env -u DISPLAY -u WAYLAND_DISPLAY GIO_USE_VFS=local gnome-keyring-daemon --unlock --components=secrets >/dev/null
 gdbus wait --session --timeout 12 org.freedesktop.secrets
 export MURMUR_TEST_KEYRING=isolated
 exec "$@"

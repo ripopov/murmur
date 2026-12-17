@@ -163,6 +163,12 @@ with run() as main:
     visit(original,'design')
     click(450,725)
     wait_for_editor('Parent draft')
+# Simulate a lost unlock between processes. The test harness must restore the
+# same temporary keyring, preserving credentials and both encrypted workspaces.
+sp.run(['gdbus', 'call', '--session', '--dest', 'org.freedesktop.secrets',
+        '--object-path', '/org/freedesktop/secrets',
+        '--method', 'org.freedesktop.Secret.Service.Lock',
+        '["/org/freedesktop/secrets/aliases/default"]'], check=True, timeout=8)
 with run() as main:
     time.sleep(1)
     assert not windows(), 'The user-closed thread was reopened'
