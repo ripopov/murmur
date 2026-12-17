@@ -276,7 +276,12 @@ impl Murmur {
     }
 }
 impl Murmur {
-    pub fn invoke(&mut self, text: String, cx: &mut Context<Self>) {
+    pub fn invoke(
+        &mut self,
+        text: String,
+        target: Option<murmur_core::Post>,
+        cx: &mut Context<Self>,
+    ) {
         let slot = self.slot();
         if self
             .state
@@ -290,12 +295,17 @@ impl Murmur {
             self.completion.replies.remove(&slot);
             self.completion.clear();
             self.save(cx);
-            self.request(Command::Invoke(Invocation {
+            let job = Invocation {
                 channel: self.channel.clone(),
                 root: self.reply.clone(),
                 team: self.team.clone(),
                 text,
-            }));
+            };
+            self.request(if let Some(p) = target {
+                Command::ReactTo(Box::new(p), job)
+            } else {
+                Command::Invoke(job)
+            });
         }
         cx.notify();
     }
@@ -310,6 +320,9 @@ impl Murmur {
         self.completion.running.remove(&slot);
         match result {
             Ok(reply) => {
+                if let Some((name, true)) = murmur_core::reaction_expression(&job.text) {
+                    self.state.reactions.record(name);
+                }
                 if !reply.redirect.is_empty() || !reply.message.is_empty() {
                     self.completion.replies.insert(slot.clone(), reply);
                 }

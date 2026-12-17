@@ -117,6 +117,7 @@ impl Session {
                     .ok_or("Malformed profiles")?
                     .iter()
                     .map(|u| Item {
+                        slug: field(u, "username"),
                         id: field(u, "id"),
                         name: field(u, "username"),
                     })

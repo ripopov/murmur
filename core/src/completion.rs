@@ -37,7 +37,9 @@ impl Token {
             .rev()
             .take(100)
             .find(|(_, c)| matches!(c, '@' | '~' | ':' | '/'))?;
+        let react = start == 1 && c == ':' && matches!(before.as_bytes()[0], b'+' | b'-');
         if start > 0
+            && !react
             && before[..start].chars().next_back().is_some_and(|c| {
                 !c.is_whitespace() && !matches!(c, '(' | '[' | '{' | '>' | '"' | '\'' | '*' | '_')
             })
@@ -318,6 +320,7 @@ pub mod tests {
             assert!(Token::at(invalid, invalid.len()).is_none(), "{invalid}");
         }
         assert!(Token::at("🙂", 1).is_none());
+        assert_eq!(Token::at("+:he", 4).ok_or("react")?.range, 1..4);
         assert_eq!(Token::at(":+1", 3).ok_or("thumb")?.term, "+1");
         assert_eq!(Token::at("@alex.s.", 3).ok_or("name")?.range, 0..7);
         let ch = Token::at("~town", 5).ok_or("channel")?;

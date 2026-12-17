@@ -20,6 +20,8 @@ mod accounts;
 pub use accounts::saved_sessions;
 mod people;
 mod posts;
+mod revise;
+pub use revise::{Revision, RevisionResult, reaction_expression};
 mod threads;
 pub use threads::{Thread, ThreadAction, Threads};
 mod read;
@@ -59,6 +61,7 @@ fn origin(input: &str) -> Result<String> {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Item {
+    pub slug: String,
     pub id: String,
     pub name: String,
 }
@@ -77,6 +80,7 @@ fn items(v: &Value) -> Vec<Item> {
                 name = field(v, "name");
             }
             Item {
+                slug: field(v, "name"),
                 id: field(v, "id"),
                 name,
             }
@@ -154,9 +158,11 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Revise(u64, Revision),
     Custom(custom::Request),
     Complete(Query),
     Invoke(Invocation),
+    ReactTo(Box<Post>, Invocation),
     Preferences,
     WriteSearch(SearchWrite),
     Download(String, std::path::PathBuf),
@@ -207,7 +213,7 @@ pub enum Event {
     ThreadState(String, String, Option<Box<Thread>>),
     Followed(String, String, bool),
     ThreadsChanged(String),
-    Edited(Post),
+    Revised(u64, Result<RevisionResult>),
     Changed(Post, &'static str),
     Saved(String, bool),
     Channels(String, Vec<Item>, Memberships, Vec<Category>),
@@ -261,9 +267,14 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
             Command::Complete(q) => {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
+            }
+            Command::ReactTo(post, job) => {
+                let result = self.react_to(*post, &job);
+                Event::Executed(job, result)
             }
             Command::Invoke(job) => {
                 let response = self.invoke(&job);
@@ -925,9 +936,7 @@ mod tests {
         act(Action::Save(false))?;
         act(Action::React("+1".into(), true))?;
         act(Action::React("+1".into(), false))?;
-        assert!(
-            matches!(act(Action::Edit("Changed".into()))?,Event::Edited(row) if row.body=="Changed")
-        );
+        revise::tests::exercise(session, p)?;
         assert!(matches!(act(Action::Delete)?, Event::Deleted(_)));
         Ok(())
     }

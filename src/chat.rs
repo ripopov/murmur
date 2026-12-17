@@ -361,8 +361,8 @@ impl Murmur {
                 .when(self.timeline.detached(), |d| {
                     d.child(Self::forward_buttons(cx))
                 })
-                .when(self.tools.edit.is_some(), |d| {
-                    d.child(div().mx_4().child(self.editor(cx)))
+                .when_some(self.tools.edit.as_ref(), |d, e| {
+                    d.child(div().mx_4().child(e.render(self, cx)))
                 })
                 .when(
                     self.state

@@ -86,3 +86,9 @@ Click the face by Send or press Ctrl+Shift+E. Search for words in order, browse 
 Hover over a post and click the grinning face to add or remove a reaction. Message actions also include three quick choices, initially thumbs up, fire and heart. Repeated choices stay near the top longer. Click a reaction chip to toggle your own.
 
 On servers with custom emoji enabled, the palette tab in the picker lists server icons. Use More for additional pages. Search works across built-in and custom emoji. Add emoji opens an image chooser and name field. Use up to 64 letters, digits, hyphens, underscores or plus signs. Static images are scaled down to fit 80×80. The client limits images to 512 KiB, and the server can impose additional limits. Use Remove and select an icon to review deletion. Confirming deletes it for the entire server if authorized.
+
+## Editing and last-message shortcuts
+
+With an empty composer, press Up to edit your latest loaded message. Shift+Up opens the latest thread. Ctrl+Shift+backslash opens reactions for the newest message. Sending `+:eyes:` adds a reaction to that message and `-:eyes:` removes it. Substitute any available emoji name.
+
+Edit from the message menu to work on an older post. The editor supports line breaks, formatting shortcuts, Ctrl+Shift+P for preview and removing attachments. Your normal draft stays separate. Saving an empty edit with no attachments asks you to click Delete. Escape dismisses the confirmation. If the content changed on the server, choose Load latest to replace your text or Keep my text to retain it. Both choices reload the server's attachments. Review the result before saving. Use Copy text or Copy link from the message menu to share a post.

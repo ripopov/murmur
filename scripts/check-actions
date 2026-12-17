@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Check independent composer and edit fields, conflicts and last-post shortcuts."""
+from gui import channel, click_in, history, logged_in, post, reader, url, wait_for, writer, xdo
+import time
+
+
+def key(combo):
+    xdo('key',combo)
+    time.sleep(.4)
+
+
+with logged_in() as window:
+    click_in(window,450,727)
+    xdo('type','First version')
+    key('Return')
+    wait_for(lambda:history()[0]['message']=='First version', 'Initial post missing')
+    target=history()[0]['id']
+    address=url+'posts/'+target
+    key('Up')
+    key('ctrl+a')
+    xdo('type','My revision')
+    key('shift+Return')
+    xdo('type','Second line')
+    key('ctrl+shift+p')
+    remote='Edited in another session'
+    reader.put(address+'/patch',json={'message':remote},timeout=5).raise_for_status()
+    key('Return')
+    time.sleep(.6)
+    assert reader.get(address,timeout=5).json()['message']==remote,'Overwrote newer edit'
+    click_in(window,450,545) # acknowledge the new version but keep local text
+    assert reader.get(address,timeout=5).json()['message']==remote,'Saved without review'
+    click_in(window,450,725)
+    xdo('type','Separate draft')
+    click_in(window,1051,551)
+    wait_for(lambda:reader.get(address,timeout=5).json()['message']=='My revision\nSecond line',
+             'Edit or conflict resolution lost text')
+    key('Return')
+    wait_for(lambda:history()[0]['message']=='Separate draft','Editor cleared the channel draft')
+    latest=post(writer,'posts',dict(channel_id=channel,message='Another author'))
+    time.sleep(1)
+    reactions=url+'posts/'+latest['id']+'/reactions'
+
+    def reacted():
+        return {r['emoji_name'] for r in reader.get(reactions,timeout=5).json() or []}
+
+    key('ctrl+shift+backslash')
+    xdo('type','rocket')
+    key('Return')
+    wait_for(lambda:'rocket' in reacted(),'Keyboard picker missed the latest post')
+    xdo('type','+:eyes:')
+    key('Return')
+    wait_for(lambda:'eyes' in reacted(),'Reaction expression missed the latest post')
+    xdo('type','--','-:eyes:')
+    key('Return')
+    wait_for(lambda:reacted()=={'rocket'},'Removing one reaction disturbed another')
+    time.sleep(.6)
+    own=history()[1]['id']
+    for confirm in (False,True):
+        for combo in ('Up','ctrl+a','BackSpace','Return','Return'):
+            key(combo)
+        assert any(p['id']==own for p in history()),'Deleted without clicking Delete'
+        if confirm:
+            click_in(window,1046,623)
+            wait_for(lambda:all(p['id']!=own for p in history()),'Deletion failed')
+        else:
+            click_in(window,978,623)
+            assert any(p['id']==own for p in history()),'Cancel deleted the post'
+    assert history()[0]['id']==latest['id'],'Deleted the wrong post'
+    click_in(window,450,727)
+    key('shift+Up')
+    time.sleep(.5)
+    xdo('type','Reply by shortcut')
+    key('Return')
+    wait_for(lambda:any(p['root_id']==latest['id'] and p['message']=='Reply by shortcut'
+                        for p in history()),'Shift+Up replied to the wrong message')

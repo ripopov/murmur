@@ -443,7 +443,7 @@ MM-T4843_2 · go threads view threads view penultimate view leave	e2e-tests/cypr
 open thread dm · open thread thread footer reply button clicked DM	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/open_thread_dm_spec.ts:49	D+A	threads	open	—
 MM-T4142 · show number replies thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:68	D+A	threads	partial	docs/checks/threads.md
 MM-T4646 · open popover avatar clicked	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:135	D+A	threads	open	—
-MM-T4143 · Emoji reaction - type + +1	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:160	D+A	threads	open	—
+MM-T4143 · Emoji reaction - type + +1	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:160	D+A	threads	partial	scripts/check-actions, core/src/revise.rs
 MM-T5413 · auto-scroll bottom upon pasting long text reply	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:185	D+A	threads	open	—
 MM-T4144_1 · show new messages line for unread thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:55	D+A	threads	partial	docs/checks/threads.md
 MM-T4144_2 · not show new messages line after viewing thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:86	D+A	threads	open	—
@@ -1203,13 +1203,13 @@ MM-T1278 · - CTRL CMD+SHIFT+K	e2e-tests/cypress/tests/integration/channels/keyb
 MM-T4452 · - CTRL CMD+SHIFT+ Expand or collapse RHS RHS	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/keyboard_shortcuts_1_spec.js:416	D+A	base	open	—
 MM-T4452 · - CTRL CMD+SHIFT+ Expand or collapse RHS RHS	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/keyboard_shortcuts_1_spec.js:436	D+A	base	open	—
 MM-T1575 · - Ability Switch Teams	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/keyboard_shortcuts_3_spec.js:46	D+A	base	open	—
-MM-T1277 · SHIFT+UP	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/shift_up_focuses_on_rhs_spec.js:22	D+A	base	open	—
+MM-T1277 · SHIFT+UP	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/shift_up_focuses_on_rhs_spec.js:22	D+A	base	partial	scripts/check-actions
 MM-T1265 · UP - System message does not open for	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/system_message_not_open_for_edit_spec.js:25	D+A	base	open	—
 MM-T1261 · UP arrow	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_rhs_spec.js:21	D+A	base	open	—
 MM-T1235 · Arrow up key - no Edit modal open	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:37	D+A	base	open	—
-MM-T1236 · Arrow up key - Edit Input opens up	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:59	D+A	base	open	—
-MM-T1271_1 · UP - Removing all text edit deletes post	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:94	D+A	base	open	—
-MM-T1271_2 · UP - Removing all text edit does not	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:140	D+A	base	open	—
+MM-T1236 · Arrow up key - Edit Input opens up	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:59	D+A	base	partial	scripts/check-actions
+MM-T1271_1 · UP - Removing all text edit deletes post	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:94	D+A	base	partial	scripts/check-actions
+MM-T1271_2 · UP - Removing all text edit does not	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:140	D+A	base	partial	core/src/files.rs round_trip
 MM-T1272 · Arrow up key - Removing all text edit	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:196	D+A	base	open	—
 MM-T1269 · Arrow up key - Edit code block	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:234	D+A	base	open	—
 MM-T1264 · Arrow up key - Ephemeral message does not	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:257	D+A	base	open	—

@@ -779,7 +779,7 @@ impl Murmur {
                     self.tools.menu.clear();
                     self.scroll.invalidate();
                 } else if self.tools.edit.is_some() {
-                    self.tools.edit = None;
+                    self.cancel_edit(w, cx);
                 } else if self.tools.query.is_some() {
                     self.tools.query = None;
                 } else if self.shelf != crate::chat::Shelf::None {

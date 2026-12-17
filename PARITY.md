@@ -67,7 +67,7 @@ typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerL
 nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
 nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 postTimePresets | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 serverDialogsRetainActionContextAndRequireBothEvents | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -706,7 +706,7 @@ timestampPresentationMatchesMattermostContexts | tests/PostAuthorGroupingTest.cp
 fullTimestampContainsOnlyLocalDateAndTime | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 dateBoundaryUsesLocalCalendarAndIsResilientToSparseHistory | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
 collectionUsesVisibleRegionalFullTimestamp | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-editMarkerTracksAuthoritativePostEdits | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+editMarkerTracksAuthoritativePostEdits | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs, [edit conflict](docs/checks/edits.png)
 dayDividerIsPresentationOnlyAndCanBeReclassified | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 unreadDividerIsOutsideBubbleAndIndependentOfDate | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 existingReactionCountFollowsPalette | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
@@ -743,7 +743,7 @@ currentUserMembershipEventsRemainVisible | tests/PostFilterPolicyTest.cpp | D+A 
 meaningfulSystemPostsRemainVisible | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
 permissionBoundary_data | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
 permissionBoundary | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-canonicalPermalinkMatchesServerRecognizer | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
+canonicalPermalinkMatchesServerRecognizer | tests/PostForwardPolicyTest.cpp | D+A | base | partial | core/src/revise.rs
 serverAuthorizedPreviewHidesOnlyItsOwnPermalink | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
 incomingStandaloneForwardMetadata | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
 standaloneCopyPayload | tests/PostForwardPolicyTest.cpp | D+A | base | open | —

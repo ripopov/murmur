@@ -6,6 +6,7 @@ mod complete;
 mod composer;
 mod conversation;
 mod directory;
+mod edit;
 mod files;
 mod history;
 mod markdown;
@@ -472,31 +473,23 @@ impl Murmur {
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
                 self.results_loaded(&query, rows);
             }
+            Event::Revised(ticket, result) => self.revised(ticket, result, w, cx),
             Event::Saved(id, enabled) => self.set_saved(id, enabled),
             e => self.post_update(e),
         }
     }
     fn post_update(&mut self, event: Event) {
         match event {
-            Event::Edited(p) => {
-                if self
-                    .tools
-                    .edit
-                    .as_ref()
-                    .is_some_and(|(row, _)| row.id == p.id)
-                {
-                    self.tools.edit = None;
-                }
-                if p.channel == self.channel {
-                    self.route_post(p);
-                }
-            }
             Event::Changed(p, msg) if p.channel == self.channel => {
                 self.route_post(p);
                 self.scroll.invalidate();
                 self.notice = msg;
             }
             Event::Deleted(p) => {
+                if self.tools.edit.as_ref().is_some_and(|e| e.targets(&p.id)) {
+                    self.tools.edit = None;
+                    self.notice = "The edited post was deleted";
+                }
                 self.state.remove_cached(&p);
                 self.persist();
                 if p.channel == self.channel {
@@ -537,7 +530,18 @@ impl Murmur {
             return;
         }
         if body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
-            self.invoke(body, cx);
+            self.invoke(body, None, cx);
+            return;
+        }
+        if let Some((name, _)) = murmur_core::reaction_expression(&body)
+            && (murmur_core::emoji::lookup(name).is_some() || self.art.records.contains_key(name))
+            && self.state.files.get(&self.slot()).is_none_or(Vec::is_empty)
+            && let Some(p) = self
+                .timeline
+                .last_message(&self.channel, &self.reply, None)
+                .cloned()
+        {
+            self.invoke(body, Some(p), cx);
             return;
         }
         let mut p = outgoing(

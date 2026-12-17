@@ -87,7 +87,11 @@ impl Murmur {
         if self.inbox.open || self.contacts.open() || self.tools.query.is_some() {
             return false;
         }
-        if self.picker_key(e, w, cx) || self.completion_key(e, w, cx) {
+        if self.edit_key(e, w, cx)
+            || self.picker_key(e, w, cx)
+            || self.completion_key(e, w, cx)
+            || self.last_key(e, w, cx)
+        {
             return true;
         }
         let key = e.keystroke.key.as_str();

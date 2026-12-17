@@ -338,6 +338,7 @@ pub mod tests {
         let rows: Vec<_> = ["a", "b", "c", "d"]
             .into_iter()
             .map(|id| Item {
+                slug: id.into(),
                 id: id.into(),
                 name: id.into(),
             })

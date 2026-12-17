@@ -239,7 +239,14 @@ impl Murmur {
             return;
         };
         if let Some(id) = picker.post {
-            if let Some(post) = self.timeline.rows.iter().find(|p| p.id == id).cloned() {
+            if let Some(post) = self
+                .timeline
+                .rows
+                .iter()
+                .chain(self.timeline.parent.iter())
+                .find(|p| p.id == id)
+                .cloned()
+            {
                 self.react(&post, name);
             } else {
                 self.notice = "This message is no longer visible";

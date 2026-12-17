@@ -12,7 +12,6 @@ pub enum Collection {
 
 #[derive(Clone)]
 pub enum Action {
-    Edit(String),
     Delete,
     Pin(bool),
     Save(bool),
@@ -61,13 +60,6 @@ impl Session {
     pub(super) fn action(&self, post: Post, action: Action) -> Result<Event> {
         let path = format!("posts/{}", post.id);
         let result = match action {
-            Action::Edit(body) => {
-                let v = response(
-                    self.request(Method::PUT, &format!("{path}/patch"))
-                        .json(&json!({"message":body})),
-                )?;
-                return Ok(Event::Edited(Post::parse(&v)));
-            }
             Action::Delete => {
                 response(self.request(Method::DELETE, &path))?;
                 return Ok(Event::Deleted(post));

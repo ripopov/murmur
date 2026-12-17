@@ -248,6 +248,7 @@ pub mod tests {
         }
     }
     pub fn round_trip(s: &Session, channel: &str) -> Result<()> {
+        use crate::{Revision, RevisionResult};
         let dir = tempfile::tempdir().map_err(|_| FILE_ERROR)?;
         let path = dir.path().join("message.txt");
         let mut outgoing = crate::outgoing(
@@ -270,6 +271,20 @@ pub mod tests {
         assert!(
             matches!(s.preview(file.id.clone())?,Event::Preview(_,Preview::Text(t)) if t=="Test text")
         );
+        let edit = |p: &crate::Post, body: &str, keep: &[Attachment]| match s
+            .revise(&Revision::new(p, body.to_owned(), keep))?
+        {
+            RevisionResult::Saved(row) => Ok(row),
+            _ => Err("Unexpected conflict"),
+        };
+        let with_text = edit(&Post::parse(&v), "Test caption", &outgoing.files)?;
+        let cleared = edit(&with_text, "", &with_text.files)?;
+        assert_eq!(cleared.files[0].id, file.id);
+        assert_eq!(cleared.body, "");
+        let detached = edit(&cleared, "Text only", &[])?;
+        assert!(detached.files.is_empty());
+        let delete = Revision::new(&detached, String::new(), &[]).confirm_delete();
+        assert!(matches!(s.revise(&delete)?, RevisionResult::Deleted(_)));
         Ok(())
     }
 }

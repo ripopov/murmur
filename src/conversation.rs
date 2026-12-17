@@ -1,12 +1,10 @@
-use super::{Murmur, Post, input};
+use super::{Murmur, Post};
 use gpui_kit::{
-    Entity, SharedString,
+    SharedString,
     component::{
         ActiveTheme, Sizable,
         button::{Button, ButtonVariants},
-        h_flex,
-        input::{Input, InputState},
-        v_flex,
+        h_flex, v_flex,
     },
     div,
     prelude::*,
@@ -20,7 +18,8 @@ pub struct Tools {
     pub saved: HashSet<String>,
     pub query: Option<Collection>,
     pub results: Vec<Post>,
-    pub edit: Option<(Post, Entity<InputState>)>,
+    pub edit: Option<crate::edit::Editor>,
+    pub ticket: u64,
     pub deleting: String,
 }
 
@@ -60,6 +59,34 @@ impl Murmur {
                 v.scroll.invalidate();
                 cx.notify();
             }))
+    }
+    fn copy_tools(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let body = (!p.body.is_empty()).then(|| p.body.clone());
+        let url = self
+            .teams
+            .iter()
+            .find(|t| t.id == self.team)
+            .and_then(|t| p.permalink(&self.host, &t.slug));
+        h_flex().gap_1().children(
+            [("Copy text", body), ("Copy link", url)]
+                .into_iter()
+                .filter_map(|(label, text)| {
+                    let value = text?;
+                    Some(
+                        Button::new(label)
+                            .small()
+                            .label(label)
+                            .on_click(cx.listener(move |v, _, _, cx| {
+                                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
+                                    value.clone(),
+                                ));
+                                v.tools.menu.clear();
+                                v.scroll.invalidate();
+                                cx.notify();
+                            })),
+                    )
+                }),
+        )
     }
     fn quick(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let mut buttons = h_flex().gap_1();
@@ -143,19 +170,18 @@ impl Murmur {
                         cx.notify();
                     })),
             );
-        buttons = buttons.child(self.quick(p, cx));
-        if p.author == self.me {
+        buttons = buttons
+            .child(self.copy_tools(p, cx))
+            .child(self.quick(p, cx));
+        if p.author == self.me && p.ordinary() {
             let post = p.clone();
             let id = p.id.clone();
-            buttons = buttons.child(Button::new("edit").small().label("Edit").on_click(
-                cx.listener(move |this, _, w, cx| {
-                    let editor = input("Edit message", w, cx);
-                    editor.update(cx, |v, cx| v.set_value(post.body.clone(), w, cx));
-                    this.tools.edit = Some((post.clone(), editor));
-                    this.tools.menu.clear();
-                    cx.notify();
-                }),
-            ));
+            buttons = buttons.child(
+                Button::new("edit")
+                    .small()
+                    .label("Edit")
+                    .on_click(cx.listener(move |v, _, w, cx| v.edit_post(&post, w, cx))),
+            );
             buttons =
                 if self.tools.deleting == p.id {
                     buttons.child(Self::act(p, "Confirm delete", Action::Delete, cx))
@@ -169,33 +195,6 @@ impl Murmur {
                 };
         }
         buttons
-    }
-    pub fn editor(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let mut row = h_flex().gap_1();
-        if let Some((_, editor)) = &self.tools.edit {
-            row = row
-                .child(Input::new(editor))
-                .child(
-                    Button::new("apply")
-                        .primary()
-                        .label("Update")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if let Some((post, editor)) = &this.tools.edit {
-                                let text = editor.read(cx).value().to_string();
-                                if !text.trim().is_empty() {
-                                    this.request(Command::Action(post.clone(), Action::Edit(text)));
-                                }
-                            }
-                        })),
-                )
-                .child(Button::new("discard").label("Cancel").on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.tools.edit = None;
-                        cx.notify();
-                    },
-                )));
-        }
-        row
     }
     pub fn results(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let title = match self.tools.query {
