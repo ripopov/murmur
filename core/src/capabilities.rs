@@ -6,6 +6,7 @@ use std::collections::HashSet;
 #[derive(Clone, Copy, Hash, Eq, PartialEq)]
 pub enum Feature {
     Uploads,
+    PersonalTokens,
     CustomEmoji,
     OverrideUsername,
     OverrideIcon,
@@ -50,6 +51,7 @@ impl Default for Capabilities {
 impl Capabilities {
     pub(super) fn parse(config: &Value, pref: &str) -> Self {
         let flags = [
+            ("EnableUserAccessTokens", Feature::PersonalTokens, false),
             ("EnableFileAttachments", Feature::Uploads, true),
             ("EnableCustomEmoji", Feature::CustomEmoji, false),
             (

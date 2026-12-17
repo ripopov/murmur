@@ -66,7 +66,7 @@ fn network(error: &reqwest::Error) -> &'static str {
     }
 }
 pub(crate) fn read(reply: Response) -> Result<Value> {
-    let mut body = vec![];
+    let mut body = zeroize::Zeroizing::new(Vec::new());
     reply
         .take(131_073)
         .read_to_end(&mut body)

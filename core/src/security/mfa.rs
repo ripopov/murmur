@@ -1,6 +1,6 @@
 //! Mattermost owns both the enrollment secret and verification. Keep the
 //! enrollment material transient and bind its use to the signed-in account.
-use super::{Result, Session, Target, response};
+use super::{Result, Session, Target, response, take_string};
 use crate::{auth, media};
 use data_encoding::{BASE32_NOPAD, BASE64};
 use reqwest::Method;
@@ -85,13 +85,6 @@ pub struct Setup {
     owner: Target,
     secret: Zeroizing<String>,
     pub qr: Option<media::Raster>,
-}
-fn take_string(row: &mut Value, key: &str) -> Zeroizing<String> {
-    if let Value::String(value) = row.get_mut(key).map_or(Value::Null, Value::take) {
-        Zeroizing::new(value)
-    } else {
-        Zeroizing::default()
-    }
 }
 impl Setup {
     fn parse(owner: Target, mut data: Value) -> Result<Self> {

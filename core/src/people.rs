@@ -22,6 +22,7 @@ pub enum Role {
 }
 #[derive(Default, Clone)]
 pub struct Profile {
+    pub token_role: bool,
     pub keywords: Option<crate::alerts::Keywords>,
     pub alerts: crate::alerts::Preferences,
     pub id: String,
@@ -64,6 +65,7 @@ impl Profile {
             status: serde_json::from_str(&field(&row["props"], "customStatus")).unwrap_or_default(),
             picture: row["last_picture_update"].as_i64().unwrap_or_default(),
             active: row["delete_at"].as_i64().unwrap_or_default() == 0,
+            token_role: crate::security::tokens::granted(row),
             role: if row["is_bot"] == true {
                 Role::Bot
             } else if field(row, "roles")

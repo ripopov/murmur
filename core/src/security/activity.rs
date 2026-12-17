@@ -43,7 +43,7 @@ fn rows(data: &Value) -> Result<&[Value]> {
         _ => Err(INVALID),
     }
 }
-fn check_user(s: &Session, row: &Value) -> Result<()> {
+pub(super) fn check_user(s: &Session, row: &Value) -> Result<()> {
     if row["user_id"] != s.me {
         return Err(INVALID);
     }
@@ -117,7 +117,7 @@ fn action(row: &Value) -> String {
     kind.to_owned()
 }
 
-fn page<T>(
+pub(super) fn page<T>(
     s: &Session,
     resource: &str,
     index: u32,

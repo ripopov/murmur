@@ -3,6 +3,7 @@
 mod activity;
 mod admission;
 mod mfa;
+pub mod tokens;
 pub use admission::{Answer, Requirement, Terms};
 pub(crate) use admission::{DECLINED, Policy, admit};
 pub use mfa::{Activation, Factor, Setup};
@@ -15,6 +16,15 @@ use crate::{Result, Session, field, quote::safe_id, response, storage::account};
 pub use activity::{Application, Audit, Device, Page};
 use reqwest::blocking::RequestBuilder;
 use serde_json::Value;
+use zeroize::Zeroizing;
+
+fn take_string(row: &mut Value, key: &str) -> Zeroizing<String> {
+    if let Value::String(value) = row.get_mut(key).map_or(Value::Null, Value::take) {
+        Zeroizing::new(value)
+    } else {
+        Zeroizing::default()
+    }
+}
 
 #[derive(Clone)]
 pub struct Target {
@@ -53,6 +63,8 @@ pub enum Request {
     Sessions,
     History(u32),
     Apps(u32),
+    Tokens(u32),
+    Token(tokens::Action),
     Revoke(Target),
     Disconnect(Target),
 }
@@ -66,6 +78,9 @@ pub enum Reply {
     Sessions(Vec<Device>),
     History(Page<Audit>),
     Apps(Page<Application>),
+    Tokens(tokens::Tokens),
+    Issued(tokens::Issued),
+    TokenChanged(tokens::Operation),
     Revoked,
     Disconnected,
 }
@@ -84,6 +99,7 @@ impl Request {
                 | Self::Revoke(_)
                 | Self::Disconnect(_)
                 | Self::Activate(_)
+                | Self::Token(_)
                 | Self::RemoveFactor(_)
         )
     }
@@ -96,6 +112,8 @@ impl Request {
                 .map(|required| Reply::Removed { required }),
             Self::Identity => identity::load(s).map(Box::new).map(Reply::Identity),
             Self::Change(change) => change.execute(s),
+            Self::Tokens(index) => tokens::load(s, *index),
+            Self::Token(action) => action.submit(s),
             Self::Sessions => activity::sessions(s).map(Reply::Sessions),
             Self::History(page) => activity::history(s, *page).map(Reply::History),
             Self::Apps(page) => activity::apps(s, *page).map(Reply::Apps),
