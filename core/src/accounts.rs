@@ -46,6 +46,15 @@ pub struct Account {
 }
 
 impl Account {
+    /// Opaque identifier. The workspace catalog never receives a vault token.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.key
+    }
+    #[must_use]
+    pub fn verified_id(server: &str, user: &str) -> String {
+        account(server, user)
+    }
     pub(super) fn matches(&self, base: &str, user: &str) -> bool {
         self.server == base && self.key == account(base, user)
     }

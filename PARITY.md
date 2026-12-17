@@ -12,9 +12,9 @@ reorderAndRemoveDoNotResetModels | tests/AccountListModelTest.cpp | D+A | base |
 preservesBackgroundAttentionAndAggregatesAcrossAccounts | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 saturatesInsteadOfOverflowingAndDropsOnlyRemovedAccount | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 accountAliasesAndViewOrderUpdateIncrementally | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
-removingServerFromViewDiscardsOnlyItsNavigation | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
-verifiedRemoteAccountIdentityCannotBeEditedFromLayout | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
-invalidViewMembershipDoesNotChangeCatalog | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
+removingServerFromViewDiscardsOnlyItsNavigation | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
+verifiedRemoteAccountIdentityCannotBeEditedFromLayout | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
+invalidViewMembershipDoesNotChangeCatalog | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 layoutEditorShowsAllAccountsAndEditsMembershipInOneDialog | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
 inlineServerActionsHandleClicksWithoutOpeningServer | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
 serversPageUsesSharedTreeAndProvidesLayoutControls | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
@@ -1090,7 +1090,7 @@ legacyMigrationImportsOnlyPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A
 detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 removingAccountPrunesDetachedWindowsWithoutModelReset | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 sameChannelIdFromTwoAccountsNeverCollides | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-separateViewsRetainIndependentHistoryAndPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+separateViewsRetainIndependentHistoryAndPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 historyIncludesCollectionsAndUsesAccountQualifiedLocations | tests/ViewNavigationSessionTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 bookmarkAndInvalidOperationDoNotRebuildModel | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 stateTransferKeepsAccountsDistinctAndUsesIncrementalSignals | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
@@ -1128,22 +1128,22 @@ reauthenticationDoesNotDuplicateAccountOrDiscardViews | tests/WorkspaceAccountCa
 preservesLastGoodLayoutOnInvalidImport | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 resolvesLegacyAccountWithoutChangingItsNavigationIdentity | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 rejectsMalformedIdentityWithoutChangingLayout | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
-stagedTopologyEditing | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+stagedTopologyEditing | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 savedSearchesRoundTripAndIsolation | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | searches::tests::round_trip_and_isolation
 serverBookmarkSnapshotsAndPendingWrites | tests/WorkspaceLayoutTest.cpp | D+A | base | partial | searches::tests::older_ack_and_snapshot_cannot_undo_delete, exercise
 localOnlyBookmarksAreNotMigrated | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 uniqueServerAccountAndActiveProfile | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-viewSwitchKeepsAllProfileAccountsConnected | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+viewSwitchKeepsAllProfileAccountsConnected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 exclusiveProfileSwitchPlansDisconnectBeforeConnect | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-overlappingViewsShareConnections | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-overlappingProfilesReuseSharedAccount | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+overlappingViewsShareConnections | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
+overlappingProfilesReuseSharedAccount | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 mergedDmSortingBelongsToTheViewNotIndividualAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-stableIdsSurviveRenameAndRoundTrip | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+stableIdsSurviveRenameAndRoundTrip | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 persistedAccountIdentityAndLegacyMigration | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 rejectsPartialDuplicateAndInvalidRemoteAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-badMembershipIsRejectedWithoutPartialActivation | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-invalidIdsAndUnknownViewsAreRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-malformedOrFutureJsonIsRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+badMembershipIsRejectedWithoutPartialActivation | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
+invalidIdsAndUnknownViewsAreRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
+malformedOrFutureJsonIsRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 hierarchyUsesStableViewOccurrences | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
 oldSingletonSimultaneousIsDisplayedAsRootServer | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
 explicitGroupingAddsProfileHierarchyIncrementally | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —

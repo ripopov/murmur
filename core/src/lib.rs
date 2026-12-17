@@ -57,6 +57,7 @@ pub mod manage;
 pub mod mentions;
 pub mod navigation;
 pub mod teams;
+pub mod workspaces;
 pub use collections::Collection;
 use reqwest::{
     Url,
@@ -586,7 +587,7 @@ pub fn connect_with_notifications(
             Ok((mut store, state)) => {
                 let notices = tx.clone();
                 let owner = claim.clone();
-                let save = Writer::new(move |next| {
+                let save = Writer::new(move |next: &Workspace| {
                     let _claim = &owner;
                     if let Err(e) = store.save(next) {
                         let _ = notices.send_blocking(Event::Notice(e));

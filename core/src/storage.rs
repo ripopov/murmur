@@ -1,4 +1,5 @@
 //! Store per-account drafts under independent keys in the OS credential vault.
+mod views;
 mod writer;
 use crate::{Post, Result};
 use chacha20poly1305::{
@@ -23,6 +24,8 @@ pub struct ComposerOptions {
 pub struct Workspace {
     #[serde(default)]
     pub tabs: crate::navigation::Tabs,
+    #[serde(default)]
+    views: views::Views,
     #[serde(default)]
     pub alerts: crate::alerts::Settings,
     #[serde(default)]
@@ -131,8 +134,7 @@ impl Workspace {
     /// while the user was reading a different team or while Murmur was offline.
     pub fn retain_teams(&mut self, items: &[crate::Item]) {
         let available: std::collections::HashSet<_> = items.iter().map(|t| t.id.as_str()).collect();
-        self.tabs
-            .retain(|p| p.valid() && available.contains(p.team.as_str()));
+        self.retain_targets(|p| p.valid() && available.contains(p.team.as_str()));
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -150,8 +152,7 @@ impl Workspace {
         });
     }
     pub fn retain_rooms(&mut self, team: &str, items: &crate::Memberships) {
-        self.tabs
-            .retain(|p| p.team != team || items.contains_key(&p.channel));
+        self.retain_targets(|p| p.team != team || items.contains_key(&p.channel));
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -163,7 +164,7 @@ impl Workspace {
         }
     }
     pub fn evict_team(&mut self, team: &str) {
-        self.tabs.retain(|p| p.team != team);
+        self.retain_targets(|p| p.team != team);
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -177,12 +178,12 @@ impl Workspace {
     /// Purge downloaded history and server references after losing access.
     /// Keep a user's own draft text and locally selected attachments.
     pub fn evict_room(&mut self, channel: &str) {
-        self.tabs.retain(|p| p.channel != channel);
+        self.retain_targets(|p| p.channel != channel);
         self.owners.remove(channel);
         let related =
             |s: &str| s == channel || s.split_once(':').is_some_and(|(id, _)| id == channel);
         self.recent.retain(|(slot, _)| !related(slot));
-        self.anchors.retain(|slot, _| !related(slot));
+        self.remove_anchors(related);
         self.rewound.remove(channel);
         self.quotes.retain(|slot, _| !related(slot));
     }
@@ -303,9 +304,11 @@ pub fn account_path(id: &str) -> Result<PathBuf> {
 }
 impl Store {
     pub fn open(server: &str, user: &str) -> Result<Self> {
-        let id = account(server, user);
-        let path = account_path(&id)?;
-        let entry = keyring::Entry::new("murmur-drafts", &id).map_err(|_| UNAVAILABLE)?;
+        Self::open_named("murmur-drafts", &account(server, user))
+    }
+    pub(crate) fn open_named(service: &str, id: &str) -> Result<Self> {
+        let path = account_path(id)?;
+        let entry = keyring::Entry::new(service, id).map_err(|_| UNAVAILABLE)?;
         let cipher = match entry.get_secret() {
             Ok(key) => XChaCha20Poly1305::new_from_slice(&key).map_err(|_| CORRUPT)?,
             Err(keyring::Error::NoEntry) if !path.exists() => {
@@ -321,14 +324,10 @@ impl Store {
             cipher,
         })
     }
-    pub fn load(&mut self) -> Result<Workspace> {
+    pub(crate) fn read<T: serde::de::DeserializeOwned + Default>(&self) -> Result<T> {
         let bytes = match fs::read(&self.path) {
             Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                self.manifest
-                    .loaded(&self.path, std::collections::HashSet::new());
-                return Ok(Workspace::default());
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
             Err(_) => return Err(CORRUPT),
         };
         let (nonce, data) = bytes.split_at_checked(24).ok_or(CORRUPT)?;
@@ -336,7 +335,10 @@ impl Store {
             .cipher
             .decrypt(XNonce::from_slice(nonce), data)
             .map_err(|_| CORRUPT)?;
-        let mut state: Workspace = serde_json::from_slice(&plain).map_err(|_| CORRUPT)?;
+        serde_json::from_slice(&plain).map_err(|_| CORRUPT)
+    }
+    pub fn load(&mut self) -> Result<Workspace> {
+        let mut state: Workspace = self.read()?;
         // An interrupted POST may already be on the server. Never replay it automatically.
         for post in state.pending.values_mut() {
             post.failed = true;
@@ -344,7 +346,7 @@ impl Store {
         self.manifest.loaded(&self.path, state.captures());
         Ok(state)
     }
-    pub fn save(&mut self, state: &Workspace) -> Result<()> {
+    pub(crate) fn write<T: Serialize>(&self, state: &T) -> Result<()> {
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
         let plain = serde_json::to_vec(state).map_err(|_| UNAVAILABLE)?;
         let encrypted = self
@@ -358,6 +360,10 @@ impl Store {
             .and_then(|()| file.as_file().sync_all())
             .map_err(|_| UNAVAILABLE)?;
         file.persist(&self.path).map_err(|_| UNAVAILABLE)?;
+        Ok(())
+    }
+    pub fn save(&mut self, state: &Workspace) -> Result<()> {
+        self.write(state)?;
         self.manifest.saved(&self.path, state.captures());
         Ok(())
     }
