@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Real channel members, permission checks and a simulated licensed group directory."""
+from threading import Event
+import time
+from urllib.parse import parse_qs, urlsplit
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, history, logged_in, reader, url, wait_for, wait_for_editor, xdo
+
+config = reader.get(url+'config/client?format=old', timeout=8).json()
+config['EnableCustomGroups'] = 'true'
+names, lookups, rosters = [], [], []
+hold, release = Event(), Event()
+options = [
+    dict(id='ops'+str(i), name=name, display_name=title, source='custom',
+         delete_at=0, allow_reference=True, member_count=i+2, channel_member_count=i+1)
+    for i, (name, title) in enumerate([
+        ('ops','Operations'), ('ops-data','Data services'), ('ops-deploy','Deploys'),
+        ('ops-design','Design operations'), ('ops-emea','EMEA operations'),
+        ('ops-eu','EU operations'), ('ops-na','North America operations'),
+        ('ops-planning','Planning and scheduling'), ('ops-status','Status updates')])
+]
+options += [dict(options[0], id='old', name='ops-archived', delete_at=7),
+            dict(options[0], id='private', name='ops-blocked', allow_reference=False)]
+
+
+def service(method, path, body, headers):
+    if path == 'config/client?format=old':
+        return 200, config
+    if path == 'license/client?format=old':
+        return 200, {'IsLicensed':'true'}
+    route = urlsplit(path)
+    q = parse_qs(route.query, keep_blank_values=True)
+    if route.path == 'users' and q.get('in_channel'):
+        rosters.append(q['in_channel'][0])
+    if route.path == 'users/autocomplete':
+        names.append(q['name'][0])
+        return 503, {}
+    if route.path == 'groups':
+        assert method == 'GET' and headers['Authorization'].startswith('Bearer ')
+        assert q['filter_allow_reference'] == ['true']
+        assert q['include_member_count'] == ['true']
+        term = q['q'][0]
+        if term == 'ops-data':
+            hold.set()
+            assert release.wait(10)
+        lookups.append(term)
+        return 200, options
+    return None
+
+
+def type_text(text):
+    xdo('key', 'ctrl+a')
+    xdo('type', text)
+    time.sleep(.62)
+
+
+def choose(expected, *keys):
+    xdo('key', *keys, 'Tab')
+    wait_for_editor(expected)
+
+
+with feature_server(url, service) as gui.url, logged_in() as window:
+    click_in(window, 479, 725)
+    type_text('Review with @ops')
+    wait_for(lambda: 'ops' in lookups, 'No group lookup')
+    time.sleep(.6)
+    choose('Review with @ops-eu ', 'Page_Down')
+    type_text('Review with @ops')
+    xdo('mousemove', '--window', window, 580, 621, 'click', '5')
+    time.sleep(.38)
+    choose('Review with @ops-data ')
+    type_text('Hello @Alex H')
+    choose('Hello @'+data['author']+' ')
+    assert not any(' ' in s for s in names + lookups), 'Sent message prose as a name prefix'
+    type_text('Ask @chan')
+    choose('Ask @channel ')
+    type_text('Review with @ops-data')
+    assert hold.wait(5)
+    type_text('Hello @hart')
+    release.set()
+    time.sleep(.6)
+    choose('Hello @'+data['author']+' ')
+    assert rosters == [channel], rosters
+    xdo('type', 'please check with @ops')
+    time.sleep(.7)
+    choose('Hello @'+data['author']+' please check with @ops ')
+    xdo('key', 'Return')
+    message = 'Hello @'+data['author']+' please check with @ops'
+    wait_for(lambda: any(p['message'].strip() == message for p in history()), 'Missing completed post')
+    print('Verified local and full-name mentions, broadcasts, filtered groups, paging and stale responses')

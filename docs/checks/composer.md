@@ -18,6 +18,14 @@ Run `scripts/check-command-latency` to delay an accepted invocation, reject a se
 
 `scripts/check-invalid` tests [unknown commands in a reply](unknown-command.png) and the main channel. Only a specific command-not-found response offers “Send as message” or a second send keystroke. Edits and navigation clear that offer. The test retypes the last character, checks that the next send still invokes the command and verifies the parent ID and exact text of every confirmed post. It repeats permission and unrelated routing failures and checks that neither publishes the argument.
 
+### Names and groups
+
+Type @ and a username, first name, last name or nickname. The editor accepts both @ and ＠. A [full name](member-completion.png) can narrow the list of known members. Murmur keeps at most one page of 40 active members per open composer for two minutes and suggests up to 25 from that page. It also queries Mattermost by prefix. Only the local list matches text after a space. Guests, bots and people outside the conversation are identified in the list. Use ~ to complete a joined channel or search for a different one.
+
+When allowed by the server, suggestions include @here, @all, @channel and [group mentions](group-mentions.png). The editor resolves permissions from assigned roles and filters archived and non-referenceable groups. A constrained team or channel uses its own directory associations. Use the wheel or arrow keys to move through suggestions. Page Up and Page Down move five entries. Click, Tab or Enter completes a token. Escape dismisses the menu.
+
+`scripts/check-completion` exercises real users, roles and posts on Preview with synthetic licensed group results. It disables the user autocomplete endpoint to force the local path, checks wheel and keyboard selection, and delays a response across a change of prefix. `scripts/check-compose` also tests a working user endpoint. The core tests cover constrained groups, member bounds, missing permissions, direct and group conversations and invalid responses. Verification on a licensed directory and the complete guest permission matrix remains open.
+
 ## Emoji
 
 `scripts/index-emoji /path/to/mattermost` reads the [pinned web client](../parity/README.md) and indexes the server's Unicode sequences, categories and identifiers. The 3,300 entries include skin variants and aliases. The index omits artwork and the non-Unicode Mattermost logo. Some Linux installations mix color and monochrome glyphs depending on font fallback.

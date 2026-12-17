@@ -7,6 +7,7 @@ pub mod bookmarks;
 pub mod burn;
 pub mod dialog;
 pub mod drafts;
+pub mod groups;
 pub mod integration;
 pub mod links;
 mod reactions;
@@ -18,7 +19,9 @@ pub use reactions::Ranking;
 mod completion;
 pub mod custom;
 pub mod emoji;
-pub use completion::{CommandReply, Invocation, Kind, Query, Suggestion, Token};
+pub use completion::{
+    CommandReply, Invocation, Kind, Origin, Query, Suggestion, Token, references,
+};
 mod capabilities;
 pub use capabilities::{Capabilities, Feature};
 mod searches;
@@ -255,6 +258,7 @@ pub enum Command {
     Revise(u64, Revision),
     Custom(custom::Request),
     Complete(Query),
+    Mentions(references::Request),
     Invoke(Invocation),
     ReactTo(Box<Post>, Invocation),
     Preferences,
@@ -320,6 +324,8 @@ pub enum Event {
     Located(u64, Result<Box<Post>>),
     Custom(custom::Reply),
     Suggestions(u64, Vec<Suggestion>),
+    MentionScope(transfer::Id, Box<references::Roster>),
+    GroupsChanged,
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
     Visibility(direct::Write, Result<()>),
@@ -462,6 +468,7 @@ impl Session {
             Command::Locate(ticket, id) => Event::Located(ticket, self.locate(&id)),
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
+            Command::Mentions(job) => job.execute(self),
             Command::Complete(q) => {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
             }
@@ -759,6 +766,7 @@ fn command_worker(
             | Command::Profiles(_)
             | Command::Picture(_)
             | Command::Overview(..)
+            | Command::Mentions(_)
             | Command::MemberCount(_) => Some(&background),
             _ => None,
         };

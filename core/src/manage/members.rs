@@ -24,7 +24,7 @@ pub struct Page {
     pub truncated: bool,
 }
 impl Query {
-    fn fetch(&self, scope: &Scope, session: &Session) -> Result<Value> {
+    pub(crate) fn fetch(&self, scope: &Scope, session: &Session) -> Result<Value> {
         let id = scope.id();
         if self.invite && !scope.team() && !safe_id(&self.team) {
             return Err("Choose a team to invite from");

@@ -479,8 +479,8 @@ missingCredentialsFailClosed | tests/McpStdioBridgeTest.cpp | D+A | base | open 
 forwardsJsonRpcAndDoesNotRespondToNotifications | tests/McpStdioBridgeTest.cpp | D+A | base | open | —
 completionRangeReplacesTheFullToken | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
 emojiCompletionPreservesPunctuationAndUsesCanonicalNames | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
-matchingUsesMattermostStylePrefixes | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
-localCandidatesAreBoundedToChannelMembers | tests/MentionAutocompleteTest.cpp | D+A | base | open | —
+matchingUsesMattermostStylePrefixes | tests/MentionAutocompleteTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs, [Composer](docs/checks/composer.md), scripts/check-completion, core/src/completion/references/tests.rs
+localCandidatesAreBoundedToChannelMembers | tests/MentionAutocompleteTest.cpp | D+A | base | partial | [Composer](docs/checks/composer.md), scripts/check-completion, core/src/completion/references/tests.rs
 bubbleMeasurementDoesNotRelayoutDisplayedDocument | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 wrappedProseCannotScrollIndependently | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 codeOverlayDoesNotAffectLayoutAndCopiesFullSource | tests/MessageContentWidgetTest.cpp | D+A | base | open | —

@@ -78,7 +78,10 @@ impl Session {
         Grants::resolve(&roles, &rows)
     }
     pub(super) fn grants(&self, info: &Info, membership: &Value) -> Grants {
-        if info.kind == "team" || info.channel() {
+        let direct = matches!(info.kind.as_str(), "G" | "D")
+            && info.access != Access::Outside
+            && membership["roles"].as_str().is_some();
+        if info.kind == "team" || info.channel() || direct {
             Grants(self.permissions(info, membership))
         } else {
             Grants(Some(HashSet::new()))
@@ -86,6 +89,9 @@ impl Session {
     }
 }
 impl Info {
+    pub(crate) fn permitted(&self, name: &str) -> bool {
+        !self.archived && self.access != Access::Outside && self.grants.has(name)
+    }
     #[must_use]
     pub fn bookmark_rights(&self) -> crate::bookmarks::Rights {
         use crate::bookmarks::{Action, Rights};

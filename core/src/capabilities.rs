@@ -18,6 +18,8 @@ pub enum Feature {
     Priority,
     FileSearch,
     GroupMentions,
+    CustomGroups,
+    DirectoryGroups,
     Permalinks,
     Acknowledgements,
     Persistent,
@@ -79,6 +81,8 @@ impl Capabilities {
             ("EnableFileSearch", Feature::FileSearch, false),
             ("EnableCustomGroups", Feature::GroupMentions, false),
             ("EnableLdap", Feature::GroupMentions, false),
+            ("EnableCustomGroups", Feature::CustomGroups, false),
+            ("EnableLdap", Feature::DirectoryGroups, false),
         ];
         let val = &config["MaxPostSize"];
         let post_limit = val
@@ -147,12 +151,24 @@ impl Session {
         let license = response(self.get("license/client?format=old")).unwrap_or_default();
         if license["IsLicensed"] == true || license["IsLicensed"] == "true" {
             caps.features.insert(Feature::Bookmarks);
+            if license["LDAPGroups"] == true || license["LDAPGroups"] == "true" {
+                caps.features.insert(Feature::GroupMentions);
+                caps.features.insert(Feature::DirectoryGroups);
+            } else {
+                caps.features.remove(&Feature::DirectoryGroups);
+                if !caps.enabled(Feature::CustomGroups) {
+                    caps.features.remove(&Feature::GroupMentions);
+                }
+            }
             if license["SkuShortName"] == "advanced"
                 && (config["EnableBurnOnRead"] == "true" || config["EnableBurnOnRead"] == true)
             {
                 caps.features.insert(Feature::Burn);
             }
         } else {
+            caps.features.remove(&Feature::GroupMentions);
+            caps.features.remove(&Feature::CustomGroups);
+            caps.features.remove(&Feature::DirectoryGroups);
             caps.features.remove(&Feature::Scheduled);
             caps.features.remove(&Feature::Acknowledgements);
         }

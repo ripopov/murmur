@@ -4,6 +4,7 @@ use crate::{Command, Feature, Result, Session, Workspace, field, response};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::ops::Range;
+pub mod references;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -36,7 +37,7 @@ impl Token {
             .char_indices()
             .rev()
             .take(100)
-            .find(|(_, c)| matches!(c, '@' | '~' | ':' | '/'))?;
+            .find(|(_, c)| matches!(c, '@' | '＠' | '~' | ':' | '/'))?;
         let react = start == 1 && c == ':' && matches!(before.as_bytes()[0], b'+' | b'-');
         if start > 0
             && !react
@@ -47,13 +48,13 @@ impl Token {
             return None;
         }
         let kind = match c {
-            '@' => Kind::User,
+            '@' | '＠' => Kind::User,
             '~' => Kind::Channel,
             ':' => Kind::Emoji,
             '/' if start == 0 => Kind::Command,
             _ => return None,
         };
-        let term = &before[start + 1..];
+        let term = &before[start + c.len_utf8()..];
         if (kind == Kind::Emoji && term.len() < 2)
             || !term.chars().all(|v| kind.accepts(v) && !v.is_whitespace())
         {
@@ -119,8 +120,19 @@ pub struct Query {
     pub kind: Kind,
     pub term: String,
 }
-#[derive(Clone)]
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum Origin {
+    #[default]
+    Standard,
+    Member,
+    Outside,
+    Group,
+    Broadcast,
+}
+
+#[derive(Clone, Default)]
 pub struct Suggestion {
+    pub origin: Origin,
     pub value: String,
     pub detail: String,
     pub id: String,
@@ -146,12 +158,29 @@ impl Suggestion {
         if name.is_empty() {
             name = field(row, "nickname");
         }
+        let mut labels = Vec::new();
+        if !name.is_empty() {
+            labels.push(name.as_str());
+        }
+        if row["is_bot"] == true {
+            labels.push("Bot");
+        } else if field(row, "roles")
+            .split_ascii_whitespace()
+            .any(|r| r == "system_guest")
+        {
+            labels.push("Guest");
+        }
         if outsider {
-            name = format!("{name} · Outside this channel");
+            labels.push("Outside this channel");
         }
         Self {
+            origin: if outsider {
+                Origin::Outside
+            } else {
+                Origin::Member
+            },
             value: field(row, "username"),
-            detail: name,
+            detail: labels.join(" · "),
             id: field(row, "id"),
         }
     }
@@ -170,7 +199,10 @@ impl Session {
                 ]))?;
                 for field in ["users", "out_of_channel"] {
                     for user in data[field].as_array().into_iter().flatten() {
-                        if Suggestion::prefix(user, term) {
+                        if user["delete_at"].as_i64().unwrap_or_default() == 0
+                            && crate::quote::safe_id(&crate::field(user, "id"))
+                            && Suggestion::prefix(user, term)
+                        {
                             list.push(Suggestion::person(user, field != "users"));
                         }
                     }
@@ -187,7 +219,12 @@ impl Session {
                 };
                 let rows = response(self.get(&path).query(&[("name", term)]))?;
                 for row in rows.as_array().into_iter().flatten() {
+                    if q.kind == Kind::Channel && row["delete_at"].as_i64().unwrap_or_default() != 0
+                    {
+                        continue;
+                    }
                     list.push(Suggestion {
+                        origin: Origin::Standard,
                         value: field(row, "name"),
                         id: field(row, "id"),
                         detail: field(row, "display_name"),
@@ -211,6 +248,7 @@ impl Session {
                 )?;
                 for row in data.as_array().into_iter().flatten() {
                     list.push(Suggestion {
+                        origin: Origin::Standard,
                         value: field(row, "Complete"),
                         detail: format!("{} {}", field(row, "Hint"), field(row, "Description"))
                             .trim()
@@ -395,6 +433,15 @@ pub mod tests {
         for term in ["arget", "lice"] {
             assert!(!Suggestion::prefix(&row, term));
         }
+        let guest = json!({"first_name":"Sam","roles":"system_guest"});
+        assert_eq!(
+            Suggestion::person(&guest, true).detail,
+            "Sam · Guest · Outside this channel"
+        );
+        assert_eq!(
+            Suggestion::person(&json!({"is_bot":true}), false).detail,
+            "Bot"
+        );
     }
     #[test]
     fn exact_range_follows_cursor_and_preserves_surrounding_text() -> Result<()> {
@@ -423,6 +470,10 @@ pub mod tests {
             assert!(Token::at(invalid, invalid.len()).is_none(), "{invalid}");
         }
         assert!(Token::at("🙂", 1).is_none());
+        let international = "Hey ＠alice";
+        let at = Token::at(international, international.len()).ok_or("fullwidth")?;
+        assert_eq!(at.term, "alice");
+        assert_eq!(at.replacement(international, "alice"), "@alice ");
         assert_eq!(Token::at("+:he", 4).ok_or("react")?.range, 1..4);
         assert_eq!(Token::at(":+1", 3).ok_or("thumb")?.term, "+1");
         assert_eq!(Token::at("@alex.s.", 3).ok_or("name")?.range, 0..7);
@@ -447,6 +498,9 @@ pub mod tests {
             Ok(items)
         };
         assert!(query(&format!("@{user}"))?.iter().any(|row| row.id == s.me));
+        let roster = s.mention_scope(team.into(), channel.into());
+        assert!(roster.local(user).iter().any(|r| r.id == s.me));
+        assert!(roster.local("chan").iter().any(|r| r.value == "channel"));
         assert!(query("~town")?.iter().any(|row| row.value == "town-square"));
         assert!(query("/shru")?.iter().any(|row| row.value == "shrug"));
         let _ = query(":murmur")?;

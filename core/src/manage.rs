@@ -183,6 +183,9 @@ impl Session {
         let membership =
             response(self.get(&format!("{path}/members/{}", self.me))).unwrap_or_default();
         let joined = membership["user_id"] == self.me
+            && membership[if team { "team_id" } else { "channel_id" }]
+                .as_str()
+                .is_none_or(|id| id == scope.id())
             && membership["delete_at"].as_i64().unwrap_or_default() == 0;
         let mut info = Info {
             fields: Fields::parse(&row, team),

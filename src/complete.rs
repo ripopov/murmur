@@ -1,3 +1,4 @@
+mod references;
 use crate::{Murmur, markup::Edit, theme::icon};
 use gpui_kit::{
     Focusable, KeystrokeEvent, Task, Window,
@@ -7,7 +8,10 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use murmur_core::{Command, CommandReply, Feature, Invocation, Kind, Suggestion, Token};
+use murmur_core::{
+    Command, CommandReply, Feature, Invocation, Kind, Origin, Suggestion, Token,
+    references::Roster, transfer::Id,
+};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -17,6 +21,11 @@ pub struct Completion {
     timer: Option<Task<()>>,
     suggestions: Vec<Suggestion>,
     selected: usize,
+    moved: bool,
+    sent: bool,
+    allow_name: bool,
+    pub fetching: Option<Id>,
+    roster: Option<Box<Roster>>,
     running: HashMap<String, usize>,
     replies: HashMap<String, CommandReply>,
     rejected: HashSet<String>,
@@ -33,6 +42,9 @@ impl Completion {
         self.suggestions.clear();
         self.timer = None;
         self.selected = 0;
+        self.sent = false;
+        self.allow_name = false;
+        self.moved = false;
         self.token = None;
     }
     pub fn as_literal(&self, slot: &str, body: &str) -> bool {
@@ -62,67 +74,58 @@ impl Completion {
                 self.suggestions.push(row);
             }
         }
-        self.suggestions.truncate(18);
+        self.sort();
+        self.suggestions.truncate(64);
+        self.selected = self.selected.min(self.suggestions.len().saturating_sub(1));
     }
 }
 fn local(token: &Token) -> Vec<Suggestion> {
     let term = token.term.to_lowercase();
     let mut list = vec![];
-    match token.kind {
-        Kind::User => {
-            for (name, meaning) in [
-                ("here", "Online in this channel"),
-                ("channel", "Everyone in the channel"),
-                ("all", "All channel members"),
-            ] {
-                if !term.is_empty() && name.starts_with(&term) {
-                    list.push(Suggestion {
-                        value: name.into(),
-                        detail: meaning.into(),
-                        id: String::new(),
-                    });
-                }
+    if token.kind == Kind::Emoji {
+        for glyph in
+            murmur_core::emoji::all().filter(|s| s.group != "tone" || term.contains("_skin"))
+        {
+            if glyph.names().any(|code| code.starts_with(&term)) {
+                list.push(Suggestion {
+                    origin: Origin::Standard,
+                    value: glyph.name.into(),
+                    detail: glyph.name.replace(['_', '-'], " "),
+                    id: String::new(),
+                });
             }
         }
-        Kind::Emoji => {
-            for glyph in
-                murmur_core::emoji::all().filter(|s| s.group != "tone" || term.contains("_skin"))
-            {
-                if glyph.names().any(|code| code.starts_with(&term)) {
-                    list.push(Suggestion {
-                        value: glyph.name.into(),
-                        detail: glyph.name.replace(['_', '-'], " "),
-                        id: String::new(),
-                    });
-                }
-            }
-            list.sort_by_cached_key(|s| (s.value.len(), s.value.clone()));
-            list.truncate(8);
-        }
-        _ => {}
+        list.sort_by_cached_key(|s| (s.value.len(), s.value.clone()));
+        list.truncate(8);
     }
     list
 }
 impl Murmur {
     pub fn complete(&mut self, cx: &Context<Self>) {
-        let input = self.composer.read(cx);
-        let token = Token::at(&input.value(), input.cursor());
+        let token = self.active_token(cx);
         if self.completion.token == token {
             return;
         }
         self.completion.clear();
         let Some(token) = token else {
+            self.completion.allow_name = self.completion.fetching.is_some();
             return;
         };
         let generation = self.completion.generation;
         let query = token.request(generation, &self.team, &self.channel, &self.reply);
-        self.completion.suggestions = local(&token);
+        match token.kind {
+            Kind::User => self.prepare_mentions(&token),
+            Kind::Channel => self.completion.suggestions = self.local_channels(&token),
+            _ => self.completion.suggestions = local(&token),
+        }
         let fetch = match token.kind {
             Kind::Command => self.config.enabled(Feature::Commands),
             Kind::Emoji => self.config.enabled(Feature::CustomEmoji),
-            _ => true,
+            Kind::User => !token.term.contains(' '),
+            Kind::Channel => true,
         };
         self.completion.token = Some(token);
+        self.completion.sort();
         if fetch {
             let id = self.composer.entity_id();
             self.completion.timer = Some(cx.spawn(async move |this, cx| {
@@ -132,7 +135,9 @@ impl Murmur {
                 let _ = this.update(cx, |v, _| {
                     v.in_chat(id, |v| {
                         if v.completion.generation == generation {
+                            v.completion.sent = true;
                             v.request(query);
+                            v.search_groups();
                         }
                     });
                 });
@@ -149,7 +154,12 @@ impl Murmur {
             .as_ref()
             .is_some_and(|t| t.kind == Kind::User)
         {
-            self.load_profiles(rows.iter().map(|r| r.id.clone()), false);
+            self.load_profiles(
+                rows.iter()
+                    .filter(|r| matches!(r.origin, Origin::Member | Origin::Outside))
+                    .map(|r| r.id.clone()),
+                false,
+            );
         }
         self.completion.accept(generation, rows);
     }
@@ -162,7 +172,7 @@ impl Murmur {
         };
         let field = self.composer.read(cx);
         let text = field.value();
-        if Token::at(&text, field.cursor()).as_ref() != Some(token) {
+        if self.active_token(cx).as_ref() != Some(token) {
             self.completion.clear();
             cx.notify();
             return;
@@ -189,7 +199,16 @@ impl Murmur {
         let n = self.completion.suggestions.len();
         match key {
             "escape" => self.completion.clear(),
+            "pageup" | "pagedown" if n != 0 => {
+                self.completion.moved = true;
+                self.completion.selected = if key == "pageup" {
+                    self.completion.selected.saturating_sub(5)
+                } else {
+                    (self.completion.selected + 5).min(n - 1)
+                };
+            }
             "up" | "down" if n != 0 => {
+                self.completion.moved = true;
                 self.completion.selected =
                     (self.completion.selected + if key == "up" { n - 1 } else { 1 }) % n;
             }
@@ -246,6 +265,7 @@ impl Murmur {
             })
             .hover(|d| d.bg(cx.theme().accent))
             .map(|d| match kind {
+                Kind::User if row.origin == Origin::Group => d.child(Icon::new(I::Users).small()),
                 Kind::User if !row.id.is_empty() => d.child(self.avatar(&row.id, 26., cx)),
                 Kind::Emoji => d.child(
                     div()
@@ -272,29 +292,61 @@ impl Murmur {
                     .truncate()
                     .child(row.detail.clone()),
             )
-            .when(selected, |d| d.child(Icon::new(I::CornerDownLeft).small()))
+            .when(selected, |d| {
+                d.when(self.completion.suggestions.len() > 5, |d| {
+                    d.child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(format!(
+                                "{} / {}",
+                                index + 1,
+                                self.completion.suggestions.len()
+                            )),
+                    )
+                })
+                .child(Icon::new(I::CornerDownLeft).small())
+            })
             .on_click(self.listen(cx, move |v, _, w, cx| v.choose(index, w, cx)))
     }
     pub fn completion_list(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let n = if compact { 3 } else { 5 };
         let start = (self.completion.selected + 1).saturating_sub(n);
-        v_flex().when_some(self.completion.token.as_ref(), |d, t| {
-            d.when(!self.completion.suggestions.is_empty(), |d| {
-                d.gap_1()
-                    .p_1()
-                    .border_b_1()
-                    .border_color(cx.theme().border)
-                    .children(
-                        self.completion
-                            .suggestions
-                            .iter()
-                            .enumerate()
-                            .skip(start)
-                            .take(n)
-                            .map(|(i, row)| self.suggestion_row(i, row, t.kind, cx)),
-                    )
+        let count = self.completion.suggestions.len();
+        v_flex()
+            .id("composer-choices")
+            .when_some(self.completion.token.as_ref(), |d, t| {
+                d.when(!self.completion.suggestions.is_empty(), |d| {
+                    d.gap_1()
+                        .p_1()
+                        .when(count > n, |d| {
+                            d.on_scroll(self.listen(cx, |v, e: &gpui_kit::ScrollEvent, _, cx| {
+                                let delta = e.delta.pixel_delta(px(24.)).y;
+                                let menu = &mut v.completion;
+                                menu.moved = true;
+                                if delta < px(0.) {
+                                    menu.selected = (menu.selected + 1)
+                                        .min(menu.suggestions.len().saturating_sub(1));
+                                } else if delta > px(0.) {
+                                    menu.selected = menu.selected.saturating_sub(1);
+                                }
+                                cx.stop_propagation();
+                                cx.notify();
+                            }))
+                        })
+                        .border_b_1()
+                        .border_color(cx.theme().border)
+                        .children(
+                            self.completion
+                                .suggestions
+                                .iter()
+                                .enumerate()
+                                .skip(start)
+                                .take(n)
+                                .map(|(i, row)| self.suggestion_row(i, row, t.kind, cx)),
+                        )
+                })
             })
-        })
     }
 }
 impl Murmur {
@@ -558,6 +610,7 @@ mod tests {
         let rows = || {
             vec![Suggestion {
                 value: "alice".into(),
+                origin: Origin::Member,
                 id: "1".into(),
                 detail: "Alice".into(),
             }]
@@ -570,14 +623,42 @@ mod tests {
         assert!(c.suggestions.is_empty());
     }
     #[test]
+    fn group_matches_preserve_manual_selection_and_expire_on_role_changes() {
+        let row = |name: &str, origin| Suggestion {
+            origin,
+            value: name.into(),
+            ..Suggestion::default()
+        };
+        let mut c = Completion {
+            token: Token::at("@ops", 4),
+            ..Completion::default()
+        };
+        c.accept(
+            0,
+            vec![
+                row("ops-east", Origin::Member),
+                row("ops-self", Origin::Outside),
+            ],
+        );
+        c.selected = 1;
+        c.moved = true;
+        c.accept(
+            0,
+            vec![row("ops", Origin::Group), row("ops-east", Origin::Member)],
+        );
+        assert_eq!(c.suggestions.len(), 3);
+        assert_eq!(c.suggestions[0].value, "ops");
+        assert_eq!(c.suggestions[c.selected].value, "ops-self");
+        c.invalidate_members();
+        c.accept(0, vec![row("ops", Origin::Group)]);
+        assert!(c.suggestions.is_empty());
+    }
+    #[test]
     fn local_prefix_suggestions_are_bounded() -> Result<(), &'static str> {
         let options = local(&Token::at(":wa", 3).ok_or("token")?);
         assert!(options.iter().any(|entry| entry.value == "wave"));
         assert!(options.len() <= 8);
-        assert_eq!(
-            local(&Token::at("@ch", 3).ok_or("channel")?)[0].value,
-            "channel"
-        );
+        assert!(local(&Token::at("@ch", 3).ok_or("channel")?).is_empty());
         Ok(())
     }
 }

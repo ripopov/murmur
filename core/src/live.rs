@@ -143,6 +143,7 @@ impl Stream {
                 };
                 Event::BurnChanged(change)
             }
+            Some(name) if crate::groups::changed(name) => Event::GroupsChanged,
             Some("typing") => {
                 let Some(writer) = crate::signals::Writer::parse(v, me) else {
                     return Ok(());

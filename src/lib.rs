@@ -338,6 +338,7 @@ impl Murmur {
         self.gallery.clear();
         self.integrations = integration::Interactions::default();
         self.completion.disarm();
+        self.completion.invalidate_members();
         self.leave_typing();
         self.contacts.close();
         self.browser = directory::Browser::default();
@@ -407,6 +408,7 @@ impl Murmur {
             return;
         }
         if self.channel != id {
+            self.completion.invalidate_members();
             self.signals.members = None;
             self.request(Command::MemberCount(id.clone()));
         }
@@ -539,6 +541,7 @@ impl Murmur {
             Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
             _ => {}
         }
+        self.observe_membership(&event);
         self.observe_overview(&event);
         self.observe_indicator(&event, cx);
         self.observe_alerts(&event, w, cx);
@@ -646,6 +649,8 @@ impl Murmur {
             }
             Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
+            Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
+            Event::GroupsChanged => {}
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),

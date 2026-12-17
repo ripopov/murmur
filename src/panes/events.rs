@@ -20,6 +20,7 @@ impl Murmur {
                         .is_some_and(|(t, r)| *t == at.team && *r == at.root),
                     Event::Typing(t) => t.channel == at.channel && t.root == at.root,
                     Event::Executed(job, _) => job.channel == at.channel && job.root == at.root,
+                    Event::MentionScope(ticket, _) => p.completion.fetching == Some(*ticket),
                     Event::Suggestions(ticket, _) => p.completion.generation == *ticket,
                     Event::Revised(ticket, _) => {
                         p.tools.edit.as_ref().is_some_and(|e| e.ticket == *ticket)
