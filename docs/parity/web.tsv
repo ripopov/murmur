@@ -80,7 +80,7 @@ MM-T2084 · Password Cancel out password changes causes no changes	e2e-tests/cyp
 MM-T2086 · Password Timestamp email	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:116	D+A	base	open	—
 MM-T1720 · Cannot add reactions existing reactions	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_add_reaction_spec.ts:23	D+A	base	open	—
 MM-T1717 · Archived channel details cannot edited	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_header_spec.ts:38	D+A	base	open	—
-MM-T1719 · Archived channel members cannot managed	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_member_spec.ts:21	D+A	base	open	—
+MM-T1719 · Archived channel members cannot managed	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_member_spec.ts:21	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 MM-T1718 · Reaction icon not visible for archived channel posts	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_reaction_spec.ts:23	D+A	base	open	—
 MM-T1707 · Unarchived channels searched same as before they where	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:37	D+A	base	open	—
 MM-T1708 · archived channel searched since archived channels are always	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:60	D+A	base	open	—
@@ -227,7 +227,7 @@ channel bookmarks · overflow recalculates bookmark renamed much longer name	e2e
 channel bookmarks · channel switch preserves overflow detection	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:865	D+A	bookmarks enabled	open	—
 channel bookmarks · dot menu Open action fires exactly once	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:882	D+A	bookmarks enabled	open	—
 channel bookmarks · max bookmarks	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:906	D+A	bookmarks enabled	open	—
-channel header modal · Create channel modify header verify preview button functionality	e2e-tests/cypress/tests/integration/channels/channel/channel_header_modal_spec.js:26	D+A	base	open	—
+channel header modal · Create channel modify header verify preview button functionality	e2e-tests/cypress/tests/integration/channels/channel/channel_header_modal_spec.js:26	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 channel info rhs · open RHS	e2e-tests/cypress/tests/integration/channels/channel/channel_info_rhs_spec.ts:82	D+A	base	open	—
 channel info rhs · show correct tooltips for all buttons	e2e-tests/cypress/tests/integration/channels/channel/channel_info_rhs_spec.ts:95	D+A	base	open	—
 channel info rhs · toggle favorite channel	e2e-tests/cypress/tests/integration/channels/channel/channel_info_rhs_spec.ts:120	D+A	base	open	—
@@ -257,15 +257,15 @@ channel info rhs · NOT copy link	e2e-tests/cypress/tests/integration/channels/c
 channel info rhs · display other user name position	e2e-tests/cypress/tests/integration/channels/channel/channel_info_rhs_spec.ts:509	D+A	base	open	—
 channel info rhs · display header	e2e-tests/cypress/tests/integration/channels/channel/channel_info_rhs_spec.ts:519	D+A	base	open	—
 channel members rhs · open RHS channel info	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:69	D+A	base	open	—
-channel members rhs · open RHS members icon	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:77	D+A	base	open	—
-channel members rhs · display number members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:90	D+A	base	open	—
+channel members rhs · open RHS members icon	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:77	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
+channel members rhs · display number members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:90	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 channel members rhs · go back previous RHS switching channel DM	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:98	D+A	base	open	—
 channel members rhs · close RHS switching channel DM	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:116	D+A	base	open	—
 channel members rhs · display search number members 20 or above	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:135	D+A	base	open	—
-channel members rhs · hide deactivated members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:172	D+A	base	open	—
+channel members rhs · hide deactivated members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:172	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 channel members rhs · open RHS channel menu	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:203	D+A	base	open	—
-channel members rhs · invite new members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:216	D+A	base	open	—
-channel members rhs · manage members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:227	D+A	base	open	—
+channel members rhs · invite new members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:216	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
+channel members rhs · manage members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:227	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 channel members rhs · open RHS channel menu	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:262	D+A	base	open	—
 channel members rhs · not invite new members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:272	D+A	base	open	—
 channel members rhs · not manage members	e2e-tests/cypress/tests/integration/channels/channel/channel_members_rhs_spec.ts:280	D+A	base	open	—
@@ -287,10 +287,10 @@ MM-T1001 · Channel Settings menu visible for users permissions	e2e-tests/cypres
 MM-T1002 · Channel Settings menu hidden for users without permissions	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_menu_permissions_spec.ts:68	D+A	base	open	—
 MM-T1 · open close channel settings modal	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:46	D+A	base	open	—
 MM-T2 · navigate between tabs	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:62	D+A	base	open	—
-MM-T3 · edit channel name URL	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:86	D+A	base	open	—
-MM-T31 · Channel name changes do not auto-update URL URL	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:140	D+A	base	open	—
+MM-T3 · edit channel name URL	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:86	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
+MM-T31 · Channel name changes do not auto-update URL URL	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:140	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 MM-T4 · Shows error for invalid channel name	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:233	D+A	base	open	—
-MM-T6 · edit channel purpose header	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:249	D+A	base	open	—
+MM-T6 · edit channel purpose header	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:249	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 MM-T7 · Shows error purpose exceeds character limit	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:273	D+A	base	open	—
 MM-T8 · Shows error header exceeds character limit	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:287	D+A	base	open	—
 MM-T9 · archive channel stay archived channel view	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:301	D+A	base	open	—
@@ -317,7 +317,7 @@ MM-T3348-3 · - Team admin convert public private by default	e2e-tests/cypress/t
 MM-T3348-4 · - Team admin cannot convert permission removed	e2e-tests/cypress/tests/integration/channels/channel/convert_channel_type_spec.ts:470	D+A	base	open	—
 MM-T3349-1 · - Channel admin convert public private permission enabled	e2e-tests/cypress/tests/integration/channels/channel/convert_channel_type_spec.ts:505	D+A	base	open	—
 MM-T3349-2 · - Channel admin cannot convert public private permission	e2e-tests/cypress/tests/integration/channels/channel/convert_channel_type_spec.ts:534	D+A	base	open	—
-convert group message to private · GM conversion	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:57	D+A	base	open	—
+convert group message to private · GM conversion	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:57	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 convert group message to private · users belong only one common team	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:87	D+A	base	open	—
 convert group message to private · users have no common team	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:122	D+A	base	open	—
 convert group message to private · websocket event update channel category correctly channel	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:154	D+A	base	open	—
@@ -338,7 +338,7 @@ restrict dm channels · allow direct messages between any users RestrictDirectMe
 restrict dm channels · restrict direct messages team members RestrictDirectMessage set team	e2e-tests/cypress/tests/integration/channels/channel/restrict_dm_channels_spec.ts:55	D+A	base	open	—
 restrict dm channels · not allow direct messages users no longer share	e2e-tests/cypress/tests/integration/channels/channel/restrict_dm_channels_spec.ts:105	D+A	base	open	—
 user to admin updates manage channel members rhs · MM-20164 - Going Member Admin update modal	e2e-tests/cypress/tests/integration/channels/channel/user_to_admin_updates_manage_channel_members_rhs_spec.ts:14	D+A	base	open	—
-MM-T4174 · User role channel admin member updates channel member	e2e-tests/cypress/tests/integration/channels/channel/user_to_channel_admin_member_updates_manage_channel_members_rhs_spec.ts:79	D+A	base	open	—
+MM-T4174 · User role channel admin member updates channel member	e2e-tests/cypress/tests/integration/channels/channel/user_to_channel_admin_member_updates_manage_channel_members_rhs_spec.ts:79	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
 MM-T856_1 · Add existing users public channel drop-down Add Members	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:103	D+A	base	open	—
 MM-T856_2 · Existing users cannot added public channel drop-down Add	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:154	D+A	base	open	—
 add users to channel · Add group members channel	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:185	D+A	base	open	—

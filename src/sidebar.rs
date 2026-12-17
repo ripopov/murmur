@@ -222,6 +222,17 @@ impl Murmur {
                     .text_color(cx.theme().muted_foreground)
                     .child("Switch team"),
             )
+            .when(!self.team.is_empty(), |d| {
+                d.child(
+                    Button::new("manage-team")
+                        .small()
+                        .icon(I::Settings)
+                        .label("Team settings")
+                        .on_click(cx.listener(|v, _, w, cx| {
+                            v.manage_team(crate::manage::Tab::Details, w, cx);
+                        })),
+                )
+            })
             .children(self.teams.iter().enumerate().map(|(i, row)| {
                 let target = row.clone();
                 Button::new(("team", i))
@@ -906,27 +917,42 @@ impl Murmur {
             self.navigate(&row, false, w, cx);
         }
     }
+    fn handled_by_panel(
+        &mut self,
+        e: &gpui_kit::KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.me.is_empty() {
+            return true;
+        }
+        if self.manage.is_some() {
+            self.manage_key(e, w, cx);
+            return true;
+        }
+        if self.schedule.form.is_some() {
+            self.schedule_key(e, w, cx);
+            return true;
+        }
+        if self.tools.forward.is_some() {
+            self.forward_key(e, w, cx);
+            return true;
+        }
+        if self.composer_shortcut(e, w, cx) {
+            cx.stop_propagation();
+            w.prevent_default();
+            cx.notify();
+            return true;
+        }
+        false
+    }
     pub fn shortcut(
         &mut self,
         e: &gpui_kit::KeystrokeEvent,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.me.is_empty() {
-            return;
-        }
-        if self.schedule.form.is_some() {
-            self.schedule_key(e, w, cx);
-            return;
-        }
-        if self.tools.forward.is_some() {
-            self.forward_key(e, w, cx);
-            return;
-        }
-        if self.composer_shortcut(e, w, cx) {
-            cx.stop_propagation();
-            w.prevent_default();
-            cx.notify();
+        if self.handled_by_panel(e, w, cx) {
             return;
         }
         let key = e.keystroke.key.as_str();
@@ -942,6 +968,8 @@ impl Murmur {
                 self.schedule_new(&self.slot(), w, cx);
             }
             "f5" if self.drafts.open => self.sync_drafts(),
+            "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
+            "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
             "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),
             "d" if m.control && m.shift => self.show_drafts(w, cx),
             "y" if m.control && m.shift => self.personal(w, cx),

@@ -171,14 +171,14 @@ shortRandomMemberPageCannotRedefineLargeCount | tests/ChannelMemberInviteTest.cp
 effectivePermission_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 effectivePermission | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 permissionFailuresAndArchivedChannelsHideTheAction_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-memberDialogOffersSharedPickerWhenAllowed | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-searchLoadsUncachedChannelRolesInOneBatch | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+memberDialogOffersSharedPickerWhenAllowed | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+searchLoadsUncachedChannelRolesInOneBatch | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 channelRolePermissionRequiresBothRights_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 channelRolePermissionRequiresBothRights | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 sharedMembershipSearchAndBatchCanRunWithoutPicker | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
@@ -191,7 +191,7 @@ rawEphemeralDispatchRoutesToConsumerOrFallback | tests/ChannelMemberInviteTest.c
 ephemeralHandlerOwnersAreGuardedDuringDispatch | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 groupConstrainedMentionHasNoInviteAction | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 membershipPolicySuppressesMentionInvite | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-headerMembersDialogIsReusedAndCanReopen | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+headerMembersDialogIsReusedAndCanReopen | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 chatAndThreadMenusHaveResourceIcons | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 malformedSuccessDoesNotAdmitMembership | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 mixedNavigationStopsLoadingWhenViewportIsSatisfied | tests/ChannelPostSourceHiddenHistoryTest.cpp | D+A | base | open | —

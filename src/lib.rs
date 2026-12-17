@@ -13,6 +13,7 @@ mod files;
 mod forward;
 mod history;
 mod idle;
+mod manage;
 mod markdown;
 mod markup;
 mod mentions;
@@ -57,6 +58,7 @@ struct Murmur {
     mentions: mentions::Panel,
     overview: overview::Overview,
     signals: signals::Session,
+    manage: Option<manage::Panel>,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -180,6 +182,7 @@ impl Murmur {
             mentions: mentions::Panel::default(),
             overview: overview::Overview::default(),
             signals: signals::Session::default(),
+            manage: None,
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -436,6 +439,7 @@ impl Murmur {
         let before = self.badge_count();
         self.observe_overview(&event);
         match event {
+            Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
             other => self.apply_account(other, w, cx),
         }
@@ -752,6 +756,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(cx))
+        } else if let Some(form) = &self.manage {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.schedule.form {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.tools.forward {

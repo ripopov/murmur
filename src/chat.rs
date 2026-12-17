@@ -180,6 +180,9 @@ impl Murmur {
                 )
             })
             .child(self.channel_title(cx))
+            .when(!compact && member.is_some(), |d| {
+                d.child(self.members_button(cx))
+            })
             .when_some(Some(self.schedule_count()).filter(|n| *n > 0), |d, n| {
                 d.child(Self::scheduled_button(n, cx))
             })
@@ -304,6 +307,15 @@ impl Murmur {
                                 cx.listener(move |v, _, _, cx| v.show_profile(peer.clone(), cx)),
                             ))
                         })
+                        .child(
+                            Button::new("manage-room")
+                                .icon(I::Settings)
+                                .label("Manage")
+                                .small()
+                                .on_click(cx.listener(|v, _, w, cx| {
+                                    v.manage_channel(crate::manage::Tab::Details, w, cx);
+                                })),
+                        )
                         .child(
                             Button::new("favorite")
                                 .label(if m.favorite {

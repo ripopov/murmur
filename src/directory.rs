@@ -17,7 +17,7 @@ pub struct Browser {
     query: Option<Directory>,
     results: Vec<Item>,
     selected: Vec<Item>,
-    opening: Option<String>,
+    pub opening: Option<String>,
 }
 
 impl Browser {

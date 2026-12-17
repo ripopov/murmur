@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Exercise team and channel controls against a local Mattermost server."""
+import time
+from gui import channel, click_in, data, logged_in, reader, url, wait_for, writer, xdo
+
+room = 'channels/'+channel
+team = 'teams/'+data['team']
+
+
+def get(path):
+    r = reader.get(url+path, timeout=5)
+    r.raise_for_status()
+    return r.json()
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.65)
+
+
+def replace(value):
+    xdo('key', 'ctrl+a')
+    xdo('type', value)
+    time.sleep(.25)
+
+
+alex = writer.get(url+'users/me', timeout=5).json()['id']
+path = room+'/members/'+alex
+
+with logged_in() as window:
+    key('ctrl+shift+i')
+    click(225, 203)
+    replace('Design system')
+    click(388, 349)
+    replace('See the **release notes** for updates.')
+    click(312, 453)
+    replace('Plan the next release')
+    click(853, 310)
+    key('ctrl+s')
+    wait_for(lambda: get(room)['display_name'] == 'Design system', 'Channel name did not change')
+    assert get(room)['header'] == 'See the **release notes** for updates.'
+    assert get(room)['purpose'] == 'Plan the next release'
+    # Do not let stale edits silently overwrite someone else's changes.
+    click(255, 203)
+    replace('My revision')
+    reader.put(url+room+'/patch', json={'display_name':'Remote revision'}, timeout=5).raise_for_status()
+    key('ctrl+s')
+    assert get(room)['display_name'] == 'Remote revision'
+    key('F5')
+    click(268, 80)
+    xdo('type', data['author'])
+    key('Return')
+    click(790, 191)
+    key('Escape')
+    assert not get(path)['scheme_admin']
+    click(790, 191)
+    click(705, 431)
+    wait_for(lambda: get(path)['scheme_admin'], 'Admin permission did not change')
+    time.sleep(.6)
+    click(893, 192)
+    click(708, 427)
+    wait_for(lambda: reader.get(url+path, timeout=5).status_code == 404, 'User still a member')
+    time.sleep(.6)
+    click(382, 80)
+    time.sleep(.5)
+    click(911, 193)
+    wait_for(lambda: reader.get(url+path, timeout=5).ok, 'User was not added back')
+    assert not get(path)['scheme_admin']
+    time.sleep(.6)
+    key('Escape')
+    key('ctrl+alt+i')
+    click(231, 278)
+    replace('The product design team')
+    key('ctrl+s')
+    wait_for(lambda: get(team)['description'] == 'The product design team', 'Team description')

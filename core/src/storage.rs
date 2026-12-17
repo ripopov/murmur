@@ -107,6 +107,16 @@ impl Workspace {
             .find(|(id, _)| id == channel)
             .map_or(&[], |(_, rows)| rows.as_slice())
     }
+    /// Purge downloaded history and server references after losing access.
+    /// Keep a user's own draft text and locally selected attachments.
+    pub fn evict_room(&mut self, channel: &str) {
+        let related =
+            |s: &str| s == channel || s.split_once(':').is_some_and(|(id, _)| id == channel);
+        self.recent.retain(|(slot, _)| !related(slot));
+        self.anchors.retain(|slot, _| !related(slot));
+        self.rewound.remove(channel);
+        self.quotes.retain(|slot, _| !related(slot));
+    }
     pub fn remove_cached(&mut self, post: &Post) {
         for (_, rows) in &mut self.recent {
             if rows
@@ -318,6 +328,22 @@ mod tests {
         assert!(state.cached("a:root").is_empty());
         assert_eq!(state.cached("a").len(), 1);
         assert_eq!(state.cached("a:other").len(), 1);
+    }
+    #[test]
+    fn lost_membership_invalidates_the_room_and_threads_only() {
+        let mut state = Workspace::default();
+        for name in ["a", "a:t", "ab"] {
+            state.cache(name, &[]);
+            state.anchors.insert(name.into(), ("post".into(), 0.));
+            state.edit(name, "unsent".into());
+        }
+        state.rewound.insert("a".into());
+        state.evict_room("a");
+        assert_eq!(state.recent.len(), 1);
+        assert!(state.anchors.contains_key("ab"));
+        assert!(!state.anchors.contains_key("a:t"));
+        assert!(!state.rewound.contains("a"));
+        assert_eq!(state.drafts["a:t"], "unsent");
     }
     #[test]
     fn cache_bounds_and_delete() {
