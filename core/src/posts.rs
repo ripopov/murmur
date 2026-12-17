@@ -27,6 +27,24 @@ impl Session {
             .request(method, format!("{}/api/v4/{path}", self.base))
             .bearer_auth(&self.token)
     }
+    pub(super) fn set_reaction(&self, id: &str, emoji: &str, add: bool) -> Result<()> {
+        if !crate::quote::safe_id(id)
+            || !(crate::custom::allowed(emoji) || crate::emoji::lookup(emoji).is_some())
+        {
+            return Err("Invalid reaction target");
+        }
+        let request = if add {
+            self.request(Method::POST, "reactions")
+                .json(&json!({"post_id":id,"user_id":self.me,"emoji_name":emoji}))
+        } else {
+            self.request(
+                Method::DELETE,
+                &format!("users/me/posts/{id}/reactions/{emoji}"),
+            )
+        };
+        response(request)?;
+        Ok(())
+    }
     pub(super) fn action(&self, post: Post, action: Action) -> Result<Event> {
         let path = format!("posts/{}", post.id);
         let result = match action {
@@ -49,17 +67,7 @@ impl Session {
                 return Ok(Event::Saved(post.id, save));
             }
             Action::React(emoji, add) => {
-                if add {
-                    response(
-                        self.request(Method::POST, "reactions")
-                            .json(&json!({"post_id":post.id,"user_id":self.me,"emoji_name":emoji})),
-                    )?;
-                } else {
-                    response(self.request(
-                        Method::DELETE,
-                        &format!("users/me/posts/{}/reactions/{emoji}", post.id),
-                    ))?;
-                }
+                self.set_reaction(&post.id, &emoji, add)?;
                 "Reaction updated"
             }
         };

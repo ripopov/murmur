@@ -106,22 +106,18 @@ impl Revision {
 impl Session {
     pub(super) fn react_to(
         &self,
-        post: Post,
+        post: &Post,
         job: &crate::Invocation,
     ) -> Result<crate::CommandReply> {
         let (name, add) = reaction_expression(&job.text).ok_or("Malformed reaction")?;
         if post.channel != job.channel
-            || !(crate::custom::allowed(name) || crate::emoji::lookup(name).is_some())
+            || (!job.root.is_empty() && ![&post.root, &post.id].contains(&&job.root))
         {
             return Err("Invalid reaction target");
         }
-        let present = post
-            .reactions
-            .iter()
-            .any(|(s, u)| *u == self.me && s == name);
-        if add != present {
-            self.action(post, crate::Action::React(name.into(), add))?;
-        }
+        // Explicit +/- expressions are idempotent on the server. An earlier
+        // change may still be in flight when the next expression is entered.
+        self.set_reaction(&post.id, name, add)?;
         Ok(crate::CommandReply::default())
     }
     pub(super) fn revise(&self, edit: &Revision) -> Result<RevisionResult> {
@@ -230,6 +226,24 @@ pub mod tests {
         assert_eq!(t.last_message("c", "r", None).ok_or("root")?.id, "r");
         Ok(())
     }
+    #[test]
+    fn expression_is_scoped_to_the_originating_thread() -> crate::fixture::Test {
+        let p = message("a", "peer");
+        let mut job = crate::Invocation {
+            team: "dev".into(),
+            channel: "c".into(),
+            root: "other".into(),
+            text: "-:eyes:".into(),
+        };
+        crate::fixture::run(vec![], |s| {
+            assert!(s.react_to(&p, &job).is_err());
+            job.root.clear();
+            job.channel = "other".into();
+            assert!(s.react_to(&p, &job).is_err());
+            assert!(s.set_reaction("../a", "eyes", false).is_err());
+            Ok(())
+        })
+    }
     pub fn exercise(session: &Session, p: &Post) -> Result<()> {
         let react = |post: &Post, body: &str| {
             session.execute(Command::ReactTo(
@@ -257,6 +271,23 @@ pub mod tests {
             react(&fetched, "+:../:")?,
             Event::Executed(_, Err(_))
         ));
+        // A stale local row still has eyes even after the last removal.
+        assert!(matches!(
+            react(&fetched, "+:eyes:")?,
+            Event::Executed(_, Ok(_))
+        ));
+        let on_server = || {
+            response(session.get(&format!("posts/{}", p.id))).map(|v| {
+                Post::parse(&v)
+                    .reactions
+                    .iter()
+                    .any(|(key, user)| key == "eyes" && user == &session.me)
+            })
+        };
+        assert!(on_server()?);
+        // Immediately remove from the stale row without waiting for a refresh.
+        assert!(matches!(react(p, "-:eyes:")?, Event::Executed(_, Ok(_))));
+        assert!(!on_server()?);
         let revision = |text: &str| Revision::new(p, text, &p.files);
         assert!(revision("Changed").changed());
         assert!(!revision(&p.body).changed());

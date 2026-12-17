@@ -390,7 +390,7 @@ impl Session {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
             }
             Command::ReactTo(post, job) => {
-                let result = self.react_to(*post, &job);
+                let result = self.react_to(&post, &job);
                 Event::Executed(job, result)
             }
             Command::Invoke(job) => {
