@@ -449,6 +449,7 @@ impl Murmur {
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         let before = self.badge_count();
         self.observe_overview(&event);
+        self.observe_indicator(&event, cx);
         self.observe_alerts(&event, w, cx);
         self.observe_playback(&event, cx);
         match event {

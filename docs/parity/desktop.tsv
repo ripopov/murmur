@@ -265,16 +265,16 @@ MM-T4403_3 · NOT restore window bounds if y outside view	e2e/specs/startup/wind
 MM-T4049 · Use app tiled full screen position	e2e/specs/startup/window_position.test.ts:261	D	base	open	—
 MM-T4049 · tiled full screen chrome without live server	e2e/specs/startup/window_position.test.ts:304	D	base	open	—
 MM-T2636 · Reposition Desktop app	e2e/specs/startup/window_reposition.test.ts:23	D	base	open	—
-tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system/tray_menu.test.ts:20	D	base	open	—
-tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system/tray_menu.test.ts:45	D	base	open	—
-tray restore · main window hidden tray restored	e2e/specs/system/tray_restore.test.ts:14	D	base	open	—
+tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system/tray_menu.test.ts:20	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
+tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system/tray_menu.test.ts:45	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
+tray restore · main window hidden tray restored	e2e/specs/system/tray_restore.test.ts:14	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
 window close tray · WIN-02 close button shows quit dialog keeps app	e2e/specs/system/window_close_tray.test.ts:20	D	base	open	—
-MM-T6194 · main window hidden tray restored	e2e/specs/system_tray_icon/hide_to_tray.test.ts:18	D	base	open	—
-tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system_tray_icon/tray_menu.test.ts:21	D	base	open	—
-tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system_tray_icon/tray_menu.test.ts:46	D	base	open	—
+MM-T6194 · main window hidden tray restored	e2e/specs/system_tray_icon/hide_to_tray.test.ts:18	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
+tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system_tray_icon/tray_menu.test.ts:21	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
+tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system_tray_icon/tray_menu.test.ts:46	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
 MM-T1300 · System tray open Settings page	e2e/specs/system_tray_icon/tray_menu.test.ts:83	D	base	open	—
-MM-T1301 · System tray exit quits app	e2e/specs/system_tray_icon/tray_menu.test.ts:92	D	base	open	—
-MM-T1302 · System tray choose server	e2e/specs/system_tray_icon/tray_menu.test.ts:119	D	base	open	—
+MM-T1301 · System tray exit quits app	e2e/specs/system_tray_icon/tray_menu.test.ts:92	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
+MM-T1302 · System tray choose server	e2e/specs/system_tray_icon/tray_menu.test.ts:119	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
 MM-T6195 · close button shows quit dialog keeps app running	e2e/specs/system_tray_icon/window_close_tray.test.ts:20	D	base	open	—
 MM-T5747 · Attributes are shown user profile settings same order	e2e/specs/user_attributes/user_attributes.test.ts:112	D	base	open	—
 MM-T5748 · Long attribute names descriptions are displayed correctly user	e2e/specs/user_attributes/user_attributes.test.ts:148	D	base	open	—

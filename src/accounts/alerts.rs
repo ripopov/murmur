@@ -183,8 +183,7 @@ impl Accounts {
             Action::Open => {
                 self.select(index, w, cx);
                 self.tabs[index].update(cx, |v, cx| v.open_alert(route, w, cx));
-                cx.activate(true);
-                w.activate_window();
+                self.present(w, cx);
             }
         }
         cx.notify();

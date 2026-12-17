@@ -1,6 +1,7 @@
 mod activity;
 mod alerts;
 mod links;
+mod tray;
 use super::Murmur;
 use gpui_kit::{
     Entity, EventEmitter, Window,
@@ -29,6 +30,7 @@ impl EventEmitter<AccountEvent> for Murmur {}
 /// Inactive workers update their original entity, never a global current account.
 pub struct Accounts {
     alerts: alerts::Center,
+    tray: tray::Tray,
     tabs: Vec<Entity<Murmur>>,
     _shortcuts: gpui_kit::Subscription,
     input: crate::signals::InputClock,
@@ -40,7 +42,7 @@ pub struct Accounts {
 }
 impl Accounts {
     pub fn new(
-        w: &Window,
+        w: &mut Window,
         cx: &mut Context<Self>,
         notify: fn(),
         links: Option<async_channel::Receiver<String>>,
@@ -129,6 +131,7 @@ impl Accounts {
         .detach();
         Self {
             alerts: alerts::Center::new(w, cx),
+            tray: tray::Tray::new(w, cx),
             tabs: vec![],
             _shortcuts: shortcuts,
             _idle: idle,
@@ -158,6 +161,7 @@ impl Accounts {
             }
             view
         });
+        tab.update(cx, |v, cx| v.watch_indicator(self.tray.online, cx));
         cx.subscribe_in(&tab, window, |this, source, event, window, cx| {
             match event {
                 AccountEvent::Alerts(change) => {
@@ -216,6 +220,7 @@ impl Accounts {
                 AccountEvent::Link(url) => this.open_link(url, window, cx),
                 AccountEvent::Label => {}
             }
+            this.update_tray(cx);
             if let Some(active) = this.tabs.get(this.active) {
                 let light = active.read(cx).state.light;
                 if light == cx.theme().is_dark() {
@@ -231,11 +236,12 @@ impl Accounts {
 }
 impl Render for Accounts {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.update_tray(cx);
         for (i, account) in self.tabs.iter().enumerate() {
             account
                 .read(cx)
                 .foreground
-                .set(i == self.active && self.activity.is_none());
+                .set(i == self.active && self.activity.is_none() && !self.tray.hidden());
         }
         let mut font = gpui_kit::font(cx.theme().font_family.clone());
         // Emoji-only fonts lack Latin metrics and can only be fallback faces.

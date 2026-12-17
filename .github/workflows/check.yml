@@ -14,7 +14,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev fonts-noto-core libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool x11-utils xvfb python3-requests python3-pil python3-websocket xclip python3-gi gir1.2-gtk-3.0 libglib2.0-bin
+          sudo apt-get install -y ffmpeg libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev fonts-noto-core libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool x11-utils xvfb python3-requests python3-pil python3-xlib python3-websocket xclip python3-gi gir1.2-gtk-3.0 libglib2.0-bin
       - run: rustup toolchain install 1.100.1 --profile minimal -c clippy,rustfmt,llvm-tools-preview
       - if: runner.os == 'Linux'
         run: scripts/remaining > "$RUNNER_TEMP/remaining.tsv"
@@ -98,3 +98,4 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-playback
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-video
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-voice
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-tray

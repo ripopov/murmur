@@ -1,4 +1,5 @@
 //! Each session owns its network work. The window merges visible rows only.
+mod indicator;
 use crate::{AccountEvent, Murmur};
 use gpui_kit::{Context, Window};
 use murmur_core::{
@@ -7,6 +8,7 @@ use murmur_core::{
 };
 #[derive(Default)]
 pub struct Overview {
+    indicator: indicator::Indicator,
     pub snapshot: Snapshot,
     pub message: String,
     pub issue: Option<&'static str>,
@@ -155,6 +157,10 @@ impl Murmur {
         }
     }
     pub fn receive_overview(&mut self, ticket: u64, data: Response, cx: &mut Context<Self>) {
+        if let Response::Badge(result) = data {
+            self.receive_indicator(ticket, result, cx);
+            return;
+        }
         self.overview_result(ticket, data);
         cx.emit(AccountEvent::Label);
     }

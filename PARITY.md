@@ -9,8 +9,8 @@ Behavior | Reference | Platform | Requires | Status | Evidence
 ---|---|---|---|---|---
 statusesUpdateRolesWithoutRecreatingRows | tests/AccountListModelTest.cpp | D+A | base | open | —
 reorderAndRemoveDoNotResetModels | tests/AccountListModelTest.cpp | D+A | base | open | —
-preservesBackgroundAttentionAndAggregatesAcrossAccounts | tests/AccountTrayBadgeModelTest.cpp | D+A | base | open | —
-saturatesInsteadOfOverflowingAndDropsOnlyRemovedAccount | tests/AccountTrayBadgeModelTest.cpp | D+A | base | open | —
+preservesBackgroundAttentionAndAggregatesAcrossAccounts | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+saturatesInsteadOfOverflowingAndDropsOnlyRemovedAccount | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 accountAliasesAndViewOrderUpdateIncrementally | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
 removingServerFromViewDiscardsOnlyItsNavigation | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
 verifiedRemoteAccountIdentityCannotBeEditedFromLayout | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
@@ -905,10 +905,10 @@ teamButtonsSwitchAndPersistThroughExistingController | tests/TeamToolbarTest.cpp
 manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 namedSchemesHaveReadableChatColors | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-trayBadgePriorityAndChannelEligibility | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-trayBadgesCutAnActualTransparentHalo | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-trayBadgePainterKeepsLogicalGeometryAtHighDpi | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-applicationTrayIconUsesOnlyOneBadge | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
+trayBadgePriorityAndChannelEligibility | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+trayBadgesCutAnActualTransparentHalo | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+trayBadgePainterKeepsLogicalGeometryAtHighDpi | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+applicationTrayIconUsesOnlyOneBadge | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 iconsRenderWithoutAnyImageformatPlugins | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 unreadFilterUsesCompassSvgInsteadOfSystemFonts | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 sidebarToolbarIconsUseSharedPaletteTinting | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
@@ -1038,7 +1038,7 @@ coldThreadSummaryPreservesNavigationIntent_data | tests/ThreadTabsIntegrationTes
 coldThreadSummaryPreservesNavigationIntent | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 closingSourceDuringRootRetrievalIsSafe | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 accountNotificationsObserveOnlyRegisteredSessions | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-trayMonitorCountsAccountsOutsideCurrentQueue | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+trayMonitorCountsAccountsOutsideCurrentQueue | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 consumedRootMentionKeepsOnlyReadSelection | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 queueProjectionsPreserveAccountQualifiedRows | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 permanentWindowOpensVisibleChatsFromSidebar_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1049,9 +1049,9 @@ permanentWindowSurvivesAccountDetachAndViewSwitch | tests/ThreadTabsIntegrationT
 oneCentralSurfaceAdmitsTwoAccountsWithCollidingIds | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 detachedThreadsDoNotCrossAccountIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 rejectedAutoDeletingLoginDoesNotLeaveDanglingTrayTarget | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
-logoutCannotReactivateAnOldButStillAliveMainWindow | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
-preservesGeometryAcrossTrayToggleAndWindowClose | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
-toggleAStillAliveWindow | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
+logoutCannotReactivateAnOldButStillAliveMainWindow | tests/TrayWindowControllerTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+preservesGeometryAcrossTrayToggleAndWindowClose | tests/TrayWindowControllerTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
+toggleAStillAliveWindow | tests/TrayWindowControllerTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 acceptsSignedLibraryAndRejectsAlterations | tests/TrustedPluginLoadTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 tracksUsersAndContextsIndependently | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
 postingOnlyRemovesMatchingUserAndThread | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
@@ -1287,7 +1287,7 @@ GPUI window | README.md | D | base | partial | Linux scripts/smoke and core loca
 Kit themes | README.md | D | base | open | —
 classic layout | README.md | D | base | open | —
 bubbles | README.md | D | base | open | —
-tray | README.md | D | base | open | —
+tray | README.md | D | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 notifications | README.md | D | base | open | —
 DEB | README.md | D | base | open | —
 RPM | README.md | D | base | open | —

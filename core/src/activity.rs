@@ -1,5 +1,8 @@
 //! An account's read-only activity projection. Reading a snapshot never posts
 //! view events. Explicit bulk actions carry the identities the user confirmed.
+mod badge;
+pub use badge::Badge;
+
 use crate::{
     Event, Membership, Result, Session, Thread, ThreadAction, field, quote::safe_id, response,
 };
@@ -136,11 +139,19 @@ pub fn snippet(body: &str) -> String {
 }
 
 pub enum Request {
-    Load { teams: Vec<String>, pages: usize },
+    Load {
+        teams: Vec<String>,
+        pages: usize,
+    },
+    Badge {
+        teams: Vec<String>,
+        manual: std::collections::BTreeSet<String>,
+    },
     Read(Vec<Target>),
 }
 pub enum Response {
     Listed(Result<Snapshot>),
+    Badge(Result<Badge>),
     Marked { count: usize, total: usize },
 }
 
@@ -169,14 +180,16 @@ impl Session {
             page = page.saturating_add(1);
         }
     }
-    fn activity_rooms(&self) -> Result<HashMap<String, Room>> {
+    fn activity_rooms(&self, names: bool) -> Result<HashMap<String, Room>> {
         let mut data = response(self.get("users/me/channels"))?;
         let members = self.member_pages()?;
         let mut state = self.membership_index(&data, &members)?;
         let joined: HashSet<_> = members.iter().map(|m| field(m, "channel_id")).collect();
         let rooms = data.as_array_mut().ok_or("Malformed channels")?;
         rooms.retain(|v| joined.contains(&field(v, "id")) && v["delete_at"] == 0);
-        self.name_directs(&mut data)?;
+        if names {
+            self.name_directs(&mut data)?;
+        }
         let mut result = HashMap::new();
         for row in data.as_array().ok_or("Malformed channels")? {
             let id = field(row, "id");
@@ -205,9 +218,9 @@ impl Session {
         &self,
         team: &str,
         pages: usize,
-        rooms: &HashMap<String, Room>,
-        snapshot: &mut Snapshot,
-    ) -> Result<()> {
+        unread: bool,
+        mut visit: impl FnMut(&Thread),
+    ) -> Result<bool> {
         if !safe_id(team) {
             return Err("Invalid team");
         }
@@ -216,34 +229,26 @@ impl Session {
         for _ in 0..pages.max(1) {
             let cmd = ThreadAction::List {
                 before: cursor,
-                unread: false,
+                unread,
             };
             let Event::Threads(_, list) = self.threads(team.into(), cmd)? else {
                 return Err("Thread list unavailable");
             };
             for t in &list.rows {
-                let Some(room) = rooms.get(&t.root.channel) else {
-                    continue;
-                };
-                if !room.team.is_empty() && room.team != team {
-                    continue;
-                }
-                let item = room.thread(team, t);
-                snapshot.rows.entry(item.target.key.clone()).or_insert(item);
+                visit(t);
             }
             let Some(ThreadAction::List { before, .. }) = list.next() else {
-                return Ok(());
+                return Ok(false);
             };
             if !seen.insert(before.clone()) {
                 return Err("Thread cursor stopped moving");
             }
             cursor = before;
         }
-        snapshot.more = true;
-        Ok(())
+        Ok(true)
     }
     fn activity_snapshot(&self, teams: &[String], pages: usize) -> Result<Snapshot> {
-        let rooms = self.activity_rooms()?;
+        let rooms = self.activity_rooms(true)?;
         let mut list = Snapshot::default();
         for (id, room) in &rooms {
             let item = room.entry(id);
@@ -253,11 +258,19 @@ impl Session {
         }
         if self.config.collapsed {
             for team in teams {
-                if self
-                    .activity_threads(team, pages, &rooms, &mut list)
-                    .is_err()
-                {
-                    list.failed_teams += 1;
+                let fetched = self.activity_threads(team, pages, false, |t| {
+                    let Some(room) = rooms.get(&t.root.channel) else {
+                        return;
+                    };
+                    if !room.team.is_empty() && room.team != *team {
+                        return;
+                    }
+                    let item = room.thread(team, t);
+                    list.rows.entry(item.target.key.clone()).or_insert(item);
+                });
+                match fetched {
+                    Ok(more) => list.more |= more,
+                    Err(_) => list.failed_teams += 1,
                 }
             }
         }
@@ -336,6 +349,7 @@ impl Session {
             Request::Load { teams, pages } => {
                 Response::Listed(self.activity_snapshot(teams, *pages))
             }
+            Request::Badge { teams, manual } => Response::Badge(self.badge(teams, manual)),
             Request::Read(targets) => self.mark_activity(targets),
         }
     }
@@ -439,7 +453,7 @@ mod tests {
             },
         )
     }
-    fn memberships(values: Value) -> Exchange {
+    pub(super) fn memberships(values: Value) -> Exchange {
         Exchange::new(
             "GET",
             "users/me/channel_members?page=0&per_page=200",

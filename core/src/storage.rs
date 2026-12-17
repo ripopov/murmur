@@ -38,6 +38,8 @@ pub struct Workspace {
     #[serde(default)]
     pub light: bool,
     #[serde(default)]
+    pub quit_on_close: bool,
+    #[serde(default)]
     pub bubbles: Option<bool>,
     #[serde(default)]
     pub forward_link: Option<bool>,
@@ -376,12 +378,15 @@ mod tests {
         let mut recovered = store.load()?;
         assert_eq!(std::fs::read(&store.path)?, file);
         assert!(recovered.alerts.enabled);
+        assert!(!recovered.quit_on_close);
         assert_eq!(recovered.drafts["design"], "unfinished");
         assert_eq!(recovered.drafts["design:thread"], "private reply");
         recovered.alerts.enabled = false;
+        recovered.quit_on_close = true;
         store.save(&recovered)?;
         let saved = store.load()?;
         assert!(!saved.alerts.enabled);
+        assert!(saved.quit_on_close);
         assert_eq!(saved.drafts, recovered.drafts);
         assert_eq!(saved.channel, "design");
         assert_eq!(saved.team, "work");

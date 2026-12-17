@@ -31,9 +31,7 @@ impl Accounts {
                 return;
             }
         }
-        cx.activate(true);
-        w.activate_window();
-        cx.notify();
+        self.present(w, cx);
     }
 
     pub(super) fn select(&mut self, i: usize, w: &mut Window, cx: &mut Context<Self>) {

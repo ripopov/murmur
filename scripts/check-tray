@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Act as the isolated desktop panel. Inspect actual D-Bus pixmaps and menu events."""
+from threading import Thread
+import subprocess as sp
+import time
+from gi.repository import Gio, GLib
+from Xlib import X, display, protocol
+from gui import click_in, data, launch, post, reader, sign_in, url, wait_for, writer, xdo
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+panel = 'org.kde.StatusNotifierWatcher'
+interface = 'org.kde.StatusNotifierItem'
+path = '/StatusNotifierItem'
+spec = Gio.DBusNodeInfo.new_for_xml(f'''<node>
+<interface name="{panel}">
+  <method name="RegisterStatusNotifierItem"><arg type="s"/></method>
+  <property name="IsStatusNotifierHostRegistered" type="b" access="read"/>
+</interface></node>''')
+services = []
+
+
+def incoming(bus, sender, object_path, interface, method, params, invocation):
+    services.append(params.unpack()[0])
+    invocation.return_value(None)
+
+
+def call(service, path, interface, method, args=None):
+    return bus.call_sync(service, path, interface, method, args, None,
+                         Gio.DBusCallFlags.NONE, 3000).unpack()
+
+
+def watcher(on):
+    args = GLib.Variant('(su)', (panel, 4)) if on else GLib.Variant('(s)', (panel,))
+    reply = call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                 'RequestName' if on else 'ReleaseName', args)
+    assert reply == (1,), 'Expected an isolated test session'
+
+
+def get(key):
+    return call(services[-1], path, 'org.freedesktop.DBus.Properties', 'Get',
+                GLib.Variant('(ss)', (interface, key)))[0]
+
+
+def activate():
+    call(services[-1], path, interface, 'Activate', GLib.Variant('(ii)', (0, 0)))
+
+
+def menu():
+    _, (_, _, items) = call(services[-1], get('Menu'), 'com.canonical.dbusmenu', 'GetLayout',
+                            GLib.Variant('(iias)', (0, -1, [])))
+    return {p['label']: (item, p) for item, p, _ in items if 'label' in p}
+
+
+def choose(label):
+    item, _ = menu()[label]
+    args = GLib.Variant('(isvu)', (item, 'clicked', GLib.Variant('i', 0), 0))
+    call(services[-1], get('Menu'), 'com.canonical.dbusmenu', 'Event', args)
+    time.sleep(.45)
+
+
+def badge(prefix, expected):
+    def ready():
+        return get('ToolTip')[3].startswith(prefix)
+    wait_for(ready, 'Expected '+prefix)
+    pictures = get('IconPixmap')
+    assert {w for w, _, _ in pictures} >= {16, 32, 48, 64}
+    for width, height, image in pictures:
+        assert len(image) == width*height*4
+        pixels = [tuple(image[i:i+4]) for i in range(0, len(image), 4)]
+        red = any(a>200 and r>180 and b<120 for a,r,g,b in pixels)
+        blue = any(a>200 and b>210 and r<100 and g<170 for a,r,g,b in pixels)
+        assert (red, blue) == expected, (width, red, blue, get('ToolTip')[3])
+
+
+def close():
+    wm = screen.intern_atom('WM_PROTOCOLS')
+    delete = screen.intern_atom('WM_DELETE_WINDOW')
+    card.send_event(protocol.event.ClientMessage(window=card,client_type=wm,
+                    data=(32,[delete,X.CurrentTime,0,0,0])))
+    screen.sync()
+
+
+def visible(expected):
+    wait_for(lambda: (card.get_attributes().map_state == X.IsViewable) == expected,
+             'Window visibility did not follow tray action')
+
+
+def geometry():
+    area = card.get_geometry()
+    return area.x, area.y, area.width, area.height
+
+
+def account(name):
+    return next((label for label in menu() if label.startswith('@'+name)), None)
+
+
+bus.register_object('/StatusNotifierWatcher', spec.interfaces[0], incoming,
+                    lambda *_: GLib.Variant('b', True))
+Thread(target=GLib.MainLoop().run, daemon=True).start()
+watcher(True)
+# The server counts automatic invitation messages as mentions for invitees.
+rooms=writer.get(url+'users/me/channels', timeout=6).json()
+post(writer,'channels/members/me/mark_read',[room['id'] for room in rooms])
+writer.put(url+f"users/me/teams/{data['team']}/threads/read",timeout=6).raise_for_status()
+screen = display.Display()
+client, window = launch()
+try:
+    card = screen.create_resource_object('window', int(window))
+    wait_for(lambda: services, 'Tray did not register')
+    assert get('Title') == 'Murmur'
+    sign_in(window)
+    wait_for(lambda: account(data['user']), 'Missing first account in tray')
+    badge('Unread channels', (False, True))
+    original = geometry()
+    close()
+    visible(False)
+    engineering, launch_room = data['channels'][1:3]
+    for n in range(2):
+        post(writer, 'posts', dict(channel_id=engineering, message=f"@{data['user']} Review {n}"))
+    badge('1 conversation ', (True, False))
+    visible(False)
+    activate()
+    visible(True)
+    assert geometry() == original
+    xdo('windowfocus', window)
+    click_in(window, 240, 728)
+    click_in(window, 120, 621)
+    sign_in(window, data['author'], second=True)
+    wait_for(lambda: account(data['author']), 'Missing second account in tray')
+    post(reader, 'posts', dict(channel_id=launch_room, message=f"@{data['author']} Release review"))
+    badge('2 conversations ', (True, False))
+    activate()
+    visible(False)
+    choose(account(data['user']))
+    visible(True)
+    assert geometry() == original
+    xdo('windowfocus', window)
+    click_in(window, 240, 728)
+    click_in(window, 120, 657)
+    wait_for(lambda: not account(data['user']), 'Logout left a tray entry')
+    badge('1 conversation ', (True, False))
+    xdo('windowmove',window,30,40)
+    xdo('windowsize',window,960,700)
+    time.sleep(.45)
+    resized = geometry()
+    assert resized != original
+    close()
+    visible(False)
+    watcher(False)
+    visible(True)
+    assert geometry()==resized
+    watcher(True)
+    wait_for(lambda: len(services) > 1, 'No registration after a panel restart')
+    badge('1 conversation ', (True, False))
+    activate()
+    visible(False)
+    sp.run(['target/debug/murmur'], timeout=6, check=True)
+    visible(True)
+    choose('Keep running on close')
+    assert menu()['Keep running on close'][1]['toggle-state'] == 0
+    close()
+    assert client.wait(timeout=6) == 0
+    client, window = launch()
+    wait_for(lambda: len(services)>2 and account(data['author']), 'Missing restored account')
+    assert menu()['Keep running on close'][1]['toggle-state'] == 0
+    choose('Keep running on close')
+    assert menu()['Keep running on close'][1]['toggle-state'] == 1
+    choose('Quit Murmur')
+    assert client.wait(timeout=6) == 0
+    watcher(False)
+    client, window = launch()
+    card = screen.create_resource_object('window', int(window))
+    assert len(services)==3
+    close()
+    assert client.wait(timeout=6)==0, 'Lost window on a desktop without a tray'
+finally:
+    if client.poll() is None:
+        client.terminate()
+        client.wait(timeout=5)
+    screen.close()
+print('Tray priority, two accounts, panel loss and return, geometry, login restoration and exit passed')
