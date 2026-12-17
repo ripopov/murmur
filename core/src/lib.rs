@@ -46,6 +46,7 @@ mod storage;
 use async_channel::Sender;
 pub use posts::Action;
 pub mod collections;
+pub mod file_search;
 pub mod mentions;
 pub use collections::Collection;
 use reqwest::{

@@ -41,6 +41,17 @@ impl Attachment {
             local: Some(path),
         }
     }
+    pub(super) fn from_result(info: &Value) -> Option<Self> {
+        let id = info["id"].as_str()?;
+        if id.is_empty() || id.len() > 128 || !id.bytes().all(|c| c.is_ascii_alphanumeric()) {
+            return None;
+        }
+        Some(Self {
+            id: id.into(),
+            name: safe_name(info["name"].as_str()?),
+            local: None,
+        })
+    }
     pub(super) fn parse(post: &Value) -> Vec<Self> {
         post["file_ids"]
             .as_array()
@@ -281,6 +292,20 @@ pub mod tests {
         let file = &outgoing.files[0];
         let v = response(s.get(&format!("posts/{}", outgoing.id)))?;
         assert_eq!(Post::parse(&v).files[0].id, file.id);
+        let mut feed = crate::collections::Feed::default();
+        let crate::Command::Collection(query) = feed.open(crate::Collection::Files(
+            String::new(),
+            format!("in:{channel}"),
+            crate::file_search::Kind::Documents,
+        )) else {
+            return Err("Expected file search");
+        };
+        let batch = s.collection(&query)?;
+        feed.apply(&query, Ok(batch));
+        assert!(feed.files.iter().any(|hit| hit.file.id == file.id
+            && hit.post == outgoing.id
+            && hit.channel == channel
+            && hit.size == 9));
         assert!(s.download(&file.id, &path).is_err());
         let dest = dir.path().join("copy.txt");
         s.download(&file.id, &dest)?;

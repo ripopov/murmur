@@ -1,6 +1,10 @@
 //! Search and saved results are references to real posts. They never imply
 //! adjacency in a conversation or change the reader's channel checkpoint.
-use crate::{Command, Post, Profile, Result, Session, response};
+use crate::{
+    Command, Post, Profile, Result, Session,
+    file_search::{Hit, Kind},
+    response,
+};
 use jiff::{Timestamp, tz::TimeZone};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -11,6 +15,7 @@ const PAGE: usize = 20;
 #[derive(Clone, PartialEq, Eq)]
 pub enum Collection {
     Search(String, String),
+    Files(String, String, Kind),
     Mentions(crate::mentions::Filters),
     Saved,
     Pinned(String),
@@ -32,6 +37,8 @@ struct Params {
 }
 pub struct Batch {
     pub rows: Vec<Post>,
+    pub files: Vec<Hit>,
+    pub limited: bool,
     more: bool,
     params: Option<Params>,
 }
@@ -40,6 +47,8 @@ pub struct Batch {
 #[derive(Default)]
 pub struct Feed {
     pub rows: Vec<Post>,
+    pub files: Vec<Hit>,
+    pub limited: bool,
     pub query: Option<Collection>,
     serial: u64,
     page: u32,
@@ -51,6 +60,10 @@ pub struct Feed {
 }
 
 impl Feed {
+    #[must_use]
+    pub const fn count(&self) -> usize {
+        self.rows.len() + self.files.len()
+    }
     pub fn close(&mut self) {
         *self = Self {
             serial: self.serial,
@@ -104,12 +117,21 @@ impl Feed {
         };
         let mut seen: HashSet<_> = self.rows.iter().map(|p| p.id.clone()).collect();
         seen.extend(self.dismissed.iter().cloned());
-        let before = self.rows.len();
+        let before = self.count();
+        self.limited |= batch.limited;
+        if !batch.files.is_empty() {
+            let mut ids: HashSet<_> = self.files.iter().map(|f| f.file.id.clone()).collect();
+            self.files.extend(batch.files.into_iter().filter(|hit| {
+                !self.dismissed.contains(&hit.post) && ids.insert(hit.file.id.clone())
+            }));
+            self.files
+                .sort_by(|a, b| b.time.cmp(&a.time).then_with(|| b.file.id.cmp(&a.file.id)));
+        }
         self.rows
             .extend(batch.rows.into_iter().filter(|p| seen.insert(p.id.clone())));
         self.params = batch.params;
         // A legacy database search may ignore both pagination parameters.
-        self.more = batch.more && self.rows.len() > before;
+        self.more = batch.more && self.count() > before;
         self.page = req.page.saturating_add(1);
         if matches!(req.target, Collection::Saved) && !self.dismissed.is_empty() {
             self.adjust_offset();
@@ -130,6 +152,7 @@ impl Feed {
         }
         self.dismissed.insert(id.to_owned());
         self.rows.retain(|p| p.id != id);
+        self.files.retain(|hit| hit.post != id);
         // Flagged posts use offset paging. Revisit the shifted page so removing a
         // visible bookmark cannot skip the first post of the next page.
         if self.more && self.query == Some(Collection::Saved) {
@@ -150,6 +173,18 @@ impl Params {
 }
 impl Load {
     fn parse(&self, raw: &Value, params: Option<Params>) -> Result<Batch> {
+        if matches!(self.target, Collection::Files(..)) {
+            let (files, count) = crate::file_search::page(raw)?;
+            return Ok(Batch {
+                rows: vec![],
+                files,
+                more: count == PAGE,
+                params,
+                limited: raw["first_inaccessible_file_time"]
+                    .as_i64()
+                    .is_some_and(|t| t > 0),
+            });
+        }
         let posts = raw["posts"].as_object().ok_or("Malformed results")?;
         let order = raw["order"].as_array().filter(|o| !o.is_empty());
         let mut seen = HashSet::new();
@@ -176,7 +211,15 @@ impl Load {
             self.target,
             Collection::Search(..) | Collection::Mentions(_) | Collection::Saved
         ) && count == PAGE;
-        Ok(Batch { rows, more, params })
+        Ok(Batch {
+            rows,
+            files: vec![],
+            limited: raw["first_inaccessible_post_time"]
+                .as_i64()
+                .is_some_and(|t| t > 0),
+            more,
+            params,
+        })
     }
 }
 
@@ -192,6 +235,7 @@ impl Session {
         }
         let terms = match &request.target {
             Collection::Search(_, terms) => terms.clone(),
+            Collection::Files(_, terms, kind) => kind.terms(terms),
             Collection::Mentions(f) => self.mentions(&profile, f)?,
             _ => return Err("Expected message search"),
         };
@@ -204,19 +248,34 @@ impl Session {
         let page = request.page;
         let mut params = None;
         let builder = match &request.target {
-            Collection::Search(..) | Collection::Mentions(_) => {
-                let path = match &request.target {
+            Collection::Search(..) | Collection::Mentions(_) | Collection::Files(..) => {
+                let (team, kind) = match &request.target {
                     Collection::Search(team, _)
-                    | Collection::Mentions(crate::mentions::Filters { team, .. })
-                        if !team.is_empty() =>
-                    {
-                        format!("teams/{team}/posts/search")
+                    | Collection::Mentions(crate::mentions::Filters { team, .. }) => {
+                        (team, "posts")
                     }
-                    _ => "posts/search".into(),
+                    Collection::Files(team, _, _) => {
+                        if !self.config.enabled(crate::Feature::FileSearch)
+                            || !self.config.enabled(crate::Feature::Uploads)
+                        {
+                            return Err("File search is disabled on this server");
+                        }
+                        (team, "files")
+                    }
+                    _ => return Err("Expected search"),
+                };
+                let path = if team.is_empty() {
+                    format!("{kind}/search")
+                } else if crate::quote::safe_id(team) {
+                    format!("teams/{team}/{kind}/search")
+                } else {
+                    return Err("Invalid team");
                 };
                 let Some(p) = self.search_params(request)? else {
                     return Ok(Batch {
                         rows: vec![],
+                        files: vec![],
+                        limited: false,
                         more: false,
                         params: None,
                     });
