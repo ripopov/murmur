@@ -9,6 +9,7 @@ gpui-kit={version="=1.0.0",features=["syntect"]}
 rust-embed={version="8",features=["debug-embed"]}
 jiff="0.2"
 murmur-core={path="core"}
+murmur-documents={path="documents"}
 async-channel="2"
 dirs="6"
 raw-window-handle="0.6"
@@ -52,7 +53,7 @@ winsafe={version="0.0.29",features=["user"]}
 debug=0
 
 [workspace]
-members=["core"]
+members=["core","documents"]
 [lints]
 workspace=true
 [workspace.lints.rust]

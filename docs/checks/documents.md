@@ -1,0 +1,17 @@
+# Document previews
+
+## Renderer
+
+Run `cargo test -p murmur-documents` and `cargo test --test document_worker`.
+The second test exercises the shipped executable, including process startup and error recovery, without starting GPUI or contacting a server. Regenerate the synthetic files with `uv run documents/tests/fixtures.py`. The tests cover the first and last pages of a ten-page PDF, a two-sheet workbook, a slide deck, a Word document with a table and multilingual text, XML, quoted CSV, TSV, Unicode across page boundaries, damaged inputs and invalid worker output.
+
+The desktop gives each document page a fresh process. Only the format, page number and bytes go over standard input. The worker starts with a cleared environment (Windows retains SystemRoot). It never needs a login, server address, clipboard or temporary copy of the input. Limits apply before parsing starts. Linux uses resource limits and disables core dumps. Windows uses a Job Object. This contains ordinary parser crashes and excessive resource use. It provides no OS sandbox against malicious code execution.
+
+- The source limit is 24 MiB. One worker has an 18-second deadline and a 1 GiB memory ceiling. Canceling kills and reaps it.
+- A page can contain up to four million pixels. Long text is split into parts of up to 256 KiB. Tables stop at 10,000 cells or 256 KiB with up to 64 columns and 2,048 bytes per cell. A limit indicator accompanies partial output.
+- PDF pages are raster previews. Word previews use extracted text and tables. Slide fonts and unsupported elements can differ. The worksheet shows extracted values. Legacy Office and macro-enabled variants depend on the parser's format support. No macros or hyperlinks are executed. Password-protected files that require a password need an external reader.
+- UTF-8 and BOM-marked UTF-16 are supported. HTTP links, XML, SVG and HTML remain inert text.
+
+## Crates
+
+The pinned versions are in Cargo.lock. Hayro 0.10 (MIT or Apache-2.0) renders PDF. Undoc 0.31 (MIT) reads Office files and renders slides. csv 1.4 (MIT or Unlicense) parses delimited data. encoding_rs 0.8 (MIT or Apache-2.0, plus BSD-3-Clause) handles BOMs and Unicode. image 0.25 checks raster dimensions. rustix 1.1 and job-limits 0.1 apply native resource limits. wait-timeout 0.2 polls the worker. These last four crates offer MIT or Apache-2.0 terms.

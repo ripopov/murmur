@@ -6,7 +6,14 @@ fn main() {
     let mut args = std::env::args_os().skip(1);
     let request = args.next().unwrap_or_default();
     let Some(link) = request.to_str() else { return };
-    if args.next().is_some() || (!link.is_empty() && !link.starts_with("mattermost://")) {
+    let extra = args.next().is_some();
+    if !extra && link == murmur_documents::SWITCH {
+        if murmur_documents::worker().is_err() {
+            std::process::exit(1);
+        }
+        return;
+    }
+    if extra || (!link.is_empty() && !link.starts_with("mattermost://")) {
         eprintln!("Usage: murmur [mattermost://…]");
         return;
     }
