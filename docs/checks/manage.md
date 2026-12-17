@@ -6,10 +6,18 @@ The [members list](channel-members.png) fetches 40 users per page and resolves r
 
 Run `scripts/isolated-test scripts/check-manage` inside Xvfb at 1280×900. It edits a team and channel, checks the server, introduces a conflicting edit through a second client, reloads, finds a member, cancels and then confirms promotion, removes the member and adds them again. `core/src/manage/tests.rs` exercises both membership scopes against Mattermost Preview, including privacy, archive, browse, restore and leave. Fixtures cover group conversion requests, malformed identities and denied writes. The workspace test checks local thread and channel eviction while retaining unsent text.
 
-Remaining checks include Windows interaction, custom roles and licensed policies, multiple simultaneous invitations, legacy server support and live group conversion across teams.
+Remaining checks include Windows interaction, custom roles on licensed deployments, legacy server support and live group conversion across teams.
 
 ## Live changes
 
 `scripts/check-access` uses two real users and a loopback relay. It holds a channel list from before a removal until after the removal event, checks navigation away from the closed settings panel and confirms there is no second history request for the removed channel. An invitation from the second user restores access. Only the original conversation receives the unsent draft, exactly once. The test removes and re-adds the reader to the team as well. This runs on Linux with the same Xvfb setup as the management test.
 
 Reconnecting refreshes the account's teams and channels. Losing access invalidates older directory requests, removes cached posts and reading positions and clears the affected views. The local draft text stays on the device. Older workspace snapshots without team associations discard the cached timeline and reload from the server. These changes do not revoke copies a user previously saved outside the client.
+
+## Inviting multiple people
+
+Choose **Select** to [keep people from different searches](invite-selection.png) in the same selection. Remove a name with its cross, clear the whole list, or press Ctrl+Enter to submit up to 32 invitations. **Add** remains a shortcut for one person. The client looks up the assigned system, team and channel roles before presenting actions. Missing or incomplete permission data disables administrative controls. An administrator badge alone grants no permission.
+
+The client checks permissions and the roster again on each submission. Verified successes and existing members leave the selection. [Retry selected](invite-retry.png) operates only on the remaining people. Hover over a name for the reason. A connection failure or rate limit stops further attempts in that batch. The next check catches a membership created even if the original response could not be verified.
+
+`scripts/check-invite` uses real role and membership APIs and a relay that denies one person once. It checks the final roster, each recipient’s request count and repeated role checks. Core tests include grants from custom roles, missing assignments, deletion, a changed identity, a malformed success, loss of permission on retry, rate limiting, and the same user selected twice.

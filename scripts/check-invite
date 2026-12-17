@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Check that the picker keeps failed invitations and rechecks access."""
+from collections import Counter
+import json
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, reader, url, wait_for, xdo
+
+members = f'channels/{channel}/members'
+users = reader.get(url+'users', params={'in_team':data['team']},timeout=10).json()
+peers = {u['username']:u['id'] for u in users if u['username']!=data['user']}
+assert len(peers)==2
+first, second = sorted(peers)
+for user in peers.values():
+    reader.delete(url+members+'/'+user,timeout=10).raise_for_status()
+attempts = Counter()
+roles = []
+
+
+def observe(method,path,body,_headers):
+    if method=='POST' and path=='roles/names':
+        roles.append(json.loads(body))
+    if method=='POST' and path==members:
+        user = json.loads(body)['user_id']
+        attempts[user] += 1
+        if user==peers[second] and attempts[user]==1:
+            return 403, {'message':'Denied for this user'}
+    return None
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.65)
+
+
+def select(name):
+    key('ctrl+f')
+    xdo('key','ctrl+a')
+    xdo('type',name)
+    key('Return')
+    click_in(window,845,193)
+
+
+def member(name):
+    return reader.get(url+members+'/'+peers[name],timeout=5).ok
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    key('ctrl+shift+i')
+    click_in(window,370,80)
+    time.sleep(.5)
+    select(first)
+    select(second)
+    assert not attempts
+    key('ctrl+Return')
+    time.sleep(.8)
+    wait_for(lambda:sum(attempts.values())==2,'Missing or duplicate invitations')
+    assert member(first) and not member(second)
+    key('ctrl+Return')
+    wait_for(lambda:member(second),'Retry did not add the remaining member')
+    assert attempts==Counter({peers[first]:1,peers[second]:2})
+    assert len(roles)>=3 and 'channel_admin' in roles[-1]

@@ -14,7 +14,7 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use murmur_core::manage::{Access, Member};
+use murmur_core::manage::{Access, Member, Right};
 
 impl Murmur {
     pub fn members_button(&self, cx: &Context<Self>) -> Button {
@@ -49,14 +49,6 @@ fn confirm_button(id: impl Into<ElementId>, action: Confirm, cx: &Context<Murmur
         }))
 }
 impl Panel {
-    pub(super) fn editable(&self, info: &Info) -> bool {
-        !info.archived
-            && if self.scope.team() {
-                info.access == Access::Admin
-            } else {
-                info.channel() && matches!(info.access, Access::Admin | Access::Member)
-            }
-    }
     fn title(&self) -> String {
         self.info.as_ref().map_or_else(
             || {
@@ -81,10 +73,7 @@ impl Panel {
     }
     fn tabs(&self, info: &Info, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let team = self.scope.team();
-        let invite = !info.archived
-            && !info.grouped
-            && (team || info.channel())
-            && matches!(info.access, Access::Member | Access::Admin);
+        let invite = info.allows(Right::Add);
         let members = info
             .count
             .map_or_else(|| "Members".into(), |n| format!("Members · {n}"));
@@ -160,7 +149,7 @@ impl Panel {
                     .on_click(cx.listener(|v,_,_,cx|v.manage_send(Request::Inspect,cx)))))
     }
     fn details(&self, info: &Info, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
-        let editable = self.editable(info)
+        let editable = info.allows(Right::Edit)
             || info.kind == "G"
                 && !info.archived
                 && matches!(info.access, Access::Member | Access::Admin);
@@ -181,6 +170,12 @@ impl Panel {
         v_flex()
             .gap_3()
             .child(note(about, cx))
+            .when(!info.permissions_loaded(), |d| {
+                d.child(note(
+                    "Permissions unavailable. Reload to check your access.",
+                    cx,
+                ))
+            })
             .when(editable, |d| d.child(self.editor(info, app, cx)))
             .when(!editable, |d| {
                 d.when(!info.fields.header.is_empty(), |d| {
@@ -194,12 +189,9 @@ impl Panel {
                     d.child(section("About")).child(info.fields.purpose.clone())
                 })
             })
-            .when(
-                self.scope.team()
-                    && !info.grouped
-                    && matches!(info.access, Access::Admin | Access::Member),
-                |d| d.child(self.share(info, app, cx)),
-            )
+            .when(info.allows(Right::Share), |d| {
+                d.child(self.share(info, app, cx))
+            })
             .when(info.grouped, |d| {
                 d.child(note("Membership is managed by your organization.", cx))
             })
@@ -225,7 +217,7 @@ impl Panel {
                         cx.notify();
                     })),
             )
-            .when(info.access == Access::Admin, |d| {
+            .when(info.allows(Right::ResetInvite), |d| {
                 d.child(
                     confirm_button(
                         "replace-link",
@@ -248,7 +240,6 @@ impl Panel {
         let team = self.scope.team();
         let busy = self.pending.is_some();
         let title = self.title();
-        let admin = info.access == Access::Admin;
         let public = info.kind == "O";
         h_flex().gap_2().flex_wrap().pt_3().border_t_1().border_color(cx.theme().border)
             .when(!info.archived && !info.grouped && info.access!=Access::Outside,|d|d.child(
@@ -259,19 +250,18 @@ impl Panel {
                     else{"You will need an invitation to return to this private channel."}.into(),
                     label:if team{"Leave team"}else{"Leave channel"},request:Request::Leave,
                 },cx).disabled(busy)))
-            .when(info.channel() && admin && !info.archived,|d|d
-                .when(!info.grouped, |d|d.child(confirm_button("privacy",Confirm{
+            .when(info.allows(Right::Privacy), |d|d.child(confirm_button("privacy",Confirm{
                     title:format!("Change access to {title}?"),
                     message:if public{"Only invited members will be able to access the channel."}
                         else{"Everyone on this team will be able to read past and future messages."}.into(),
                     label:if public{"Make private"}else{"Make public"},request:Request::Privacy(public),
                 },cx).disabled(busy)))
-                .child(confirm_button("archive",Confirm{
+            .when(info.allows(Right::Archive), |d|d.child(confirm_button("archive",Confirm{
                     title:format!("Archive {title}?"),
                     message:"This closes the channel for all members. Past messages will remain on the server.".into(),
                     label:"Archive channel",request:Request::Archive,
                 },cx).disabled(busy)))
-            .when(info.archived,|d|d.child(confirm_button("restore",Confirm{
+            .when(info.allows(Right::Restore),|d|d.child(confirm_button("restore",Confirm{
                 title:format!("Restore {title}?"),
                 message:"This channel and its history will be available to its members again.".into(),
                 label:"Restore channel",request:Request::Restore,
@@ -290,14 +280,8 @@ impl Panel {
         let user = &row.profile;
         let me = user.id == app.me;
         let invite = self.tab == Tab::Invite;
-        let controls = !invite
-            && !info.archived
-            && !info.grouped
-            && info.access == Access::Admin
-            && (info.channel() || self.scope.team())
-            && !me;
+        let controls = !invite && !me;
         let busy = self.pending.is_some();
-        let id = user.id.clone();
         let label = if invite {
             ""
         } else if row.admin {
@@ -338,19 +322,8 @@ impl Panel {
                     )
                     .child(note(username, cx)),
             )
-            .when(invite, |d| {
-                d.child(
-                    Button::new(gpui_kit::SharedString::from(format!("invite-{id}")))
-                        .small()
-                        .primary()
-                        .disabled(busy)
-                        .label("Add")
-                        .on_click(cx.listener(move |v, _, _, cx| {
-                            v.manage_send(Request::Add(id.clone()), cx);
-                        })),
-                )
-            })
-            .when(controls && !row.guest, |d| {
+            .when(invite, |d| d.child(self.add_controls(user, cx)))
+            .when(controls && !row.guest && info.allows(Right::Roles), |d| {
                 d.child(
                     confirm_button(
                         gpui_kit::SharedString::from(format!("role-{}", user.id)),
@@ -368,7 +341,7 @@ impl Panel {
                     .disabled(busy),
                 )
             })
-            .when(controls, |d| {
+            .when(controls && info.allows(Right::Remove), |d| {
                 d.child(
                     confirm_button(
                         gpui_kit::SharedString::from(format!("remove-{}", user.id)),
@@ -589,6 +562,9 @@ impl Panel {
                         _ => d.child(self.directory(i, app, cx)),
                     }),
             )
+            .when(self.tab == Tab::Invite && !self.selection.is_empty(), |d| {
+                d.child(self.review_selection(cx))
+            })
             .when(!label.is_empty(), |d| {
                 d.child(
                     div()

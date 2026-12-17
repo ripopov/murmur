@@ -169,7 +169,7 @@ absolutePageCannotEraseUnprovenGap | tests/ChannelGapReconciliationTest.cpp | D+
 exampleDoesNotCollapseMissingDAndE | tests/ChannelGapReconciliationTest.cpp | D+A | base | open | —
 shortRandomMemberPageCannotRedefineLargeCount | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 effectivePermission_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-effectivePermission | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+effectivePermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 permissionFailuresAndArchivedChannelsHideTheAction_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 memberDialogOffersSharedPickerWhenAllowed | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
@@ -177,13 +177,13 @@ memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberIn
 channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 searchLoadsUncachedChannelRolesInOneBatch | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 channelRolePermissionRequiresBothRights_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-channelRolePermissionRequiresBothRights | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+channelRolePermissionRequiresBothRights | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
-sharedMembershipSearchAndBatchCanRunWithoutPicker | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+sharedMembershipSearchAndBatchCanRunWithoutPicker | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
+quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-multipleAdditionsRetainFailuresAndRetryOnlyRemainingPeople | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
+multipleAdditionsRetainFailuresAndRetryOnlyRemainingPeople | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 conversationPickerKeepsItsOwnActionsAndSizeLimit | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 inlineCustomStatusUpdatesAndEscapesUserText | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 outOfChannelMentionIsTransientAndInvitable | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
@@ -193,7 +193,7 @@ groupConstrainedMentionHasNoInviteAction | tests/ChannelMemberInviteTest.cpp | D
 membershipPolicySuppressesMentionInvite | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 headerMembersDialogIsReusedAndCanReopen | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 chatAndThreadMenusHaveResourceIcons | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-malformedSuccessDoesNotAdmitMembership | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+malformedSuccessDoesNotAdmitMembership | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 mixedNavigationStopsLoadingWhenViewportIsSatisfied | tests/ChannelPostSourceHiddenHistoryTest.cpp | D+A | base | open | —
 newestTargetUsesOnePageAndSkipsStartupValidation | tests/ChannelPostSourceHiddenHistoryTest.cpp | D+A | base | open | —
 reopeningSourceRehydratesEvictedTail | tests/ChannelPostSourceHiddenHistoryTest.cpp | D+A | base | open | —

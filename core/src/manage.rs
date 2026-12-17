@@ -1,10 +1,14 @@
 //! Ordinary member-facing team and channel controls. All writes address the
 //! original scope. A server permission change is authoritative on every request.
 mod changes;
+mod invite;
 mod members;
+pub use invite::{Invitations, SELECTION_LIMIT};
+mod permissions;
 use crate::{Result, Session, field, quote::safe_id, response};
 pub use changes::Change;
 pub use members::{Member, Page, Query};
+pub use permissions::Right;
 use reqwest::Method;
 use serde_json::{Value, json};
 
@@ -125,6 +129,7 @@ pub struct Info {
     pub grouped: bool,
     pub archived: bool,
     pub invite: String,
+    grants: permissions::Grants,
 }
 impl Info {
     #[must_use]
@@ -141,7 +146,7 @@ pub enum Request {
     },
     Members(Query),
     Archives(u32),
-    Add(String),
+    Add(Vec<String>),
     Remove(String),
     Admin(String, bool),
     Leave,
@@ -161,6 +166,7 @@ pub enum Reply {
     Archives(Vec<crate::Item>, bool),
     Changed,
     NewInvite(String),
+    Invited(Invitations),
     Left,
     Archived,
     Converted(String),
@@ -178,7 +184,7 @@ impl Session {
             response(self.get(&format!("{path}/members/{}", self.me))).unwrap_or_default();
         let joined = membership["user_id"] == self.me
             && membership["delete_at"].as_i64().unwrap_or_default() == 0;
-        Ok(Info {
+        let mut info = Info {
             fields: Fields::parse(&row, team),
             team_id: field(&row, if team { "id" } else { "team_id" }),
             kind: if team {
@@ -204,7 +210,10 @@ impl Session {
             },
             grouped: row["group_constrained"] == true,
             archived: row["delete_at"].as_i64().unwrap_or_default() != 0,
-        })
+            grants: permissions::Grants::default(),
+        };
+        info.grants = self.grants(&info, &membership);
+        Ok(info)
     }
     fn edit_scope(
         &self,
@@ -256,16 +265,7 @@ impl Session {
                     .managed_members(scope, &path, query)
                     .map(Reply::Members);
             }
-            Request::Add(user) if safe_id(user) => {
-                let mut body = json!({"user_id":user});
-                if scope.team() {
-                    body["team_id"] = json!(scope.id());
-                }
-                response(
-                    self.request(Method::POST, &format!("{path}/members"))
-                        .json(&body),
-                )?;
-            }
+            Request::Add(users) => return self.invite_people(&path, scope, users),
             Request::Remove(user) if safe_id(user) && *user != self.me => {
                 response(self.request(Method::DELETE, &format!("{path}/members/{user}")))?;
             }

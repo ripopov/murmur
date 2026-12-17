@@ -47,6 +47,7 @@ fn route_and_role_guards_apply_before_changes() -> Test {
                 "channels/c/members/reader",
                 json!({"user_id":"reader","scheme_guest":true}),
             ),
+            Exchange::new("GET", "users/me", json!({})).status(403),
             Exchange::new("PUT", "channels/c/privacy", json!({}))
                 .expect(json!({"privacy":"O"}))
                 .status(403),
@@ -61,7 +62,7 @@ fn route_and_role_guards_apply_before_changes() -> Test {
             for r in [
                 Request::Admin("peer".into(), true),
                 Request::Remove(s.me.clone()),
-                Request::Add("../x".into()),
+                Request::Add(vec!["../x".into()]),
                 Request::Members(Query {
                     invite: true,
                     ..Query::default()
@@ -81,6 +82,7 @@ fn route_and_role_guards_apply_before_changes() -> Test {
                 return Err("missing info".into());
             };
             assert!(info.channel() && info.access == Access::Guest && info.count.is_none());
+            assert!(!info.permissions_loaded() && !info.allows(Right::Add));
             assert!(run(Request::Privacy(false)).is_err());
             assert!(run(Request::Inspect).is_err());
             assert!(
@@ -121,6 +123,7 @@ fn check_details(s: &Session, scope: &Scope) -> Result<()> {
         return Err("missing details");
     };
     assert!(info.access == Access::Admin);
+    assert!(info.allows(Right::Edit) && info.allows(Right::Roles) && info.allows(Right::Add));
     let mut fields = info.fields.clone();
     fields.display = "Visual review".into();
     fields.purpose = "Manage project reviews".into();
@@ -158,7 +161,9 @@ fn check_members(s: &Session, scope: &Scope, team: &str, peer: &str, name: &str)
     };
     assert!(found.rows.iter().any(|r| r.profile.id == peer));
     members(true, "")?;
-    s.manage(scope, &Request::Add(peer.into()))?;
+    let add = Request::Add(vec![peer.into(), peer.into()]);
+    assert!(matches!(s.manage(scope,&add)?,Reply::Invited(r) if r.added==1 && r.failed.is_empty()));
+    assert!(matches!(s.manage(scope,&add)?,Reply::Invited(r) if r.existing==1 && r.added==0));
     let Reply::Members(all) = members(false, "")? else {
         return Err("members");
     };
@@ -186,7 +191,7 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     check_details(s, &c)?;
     check_members(s, &c, team, &peer.me, &name)?;
     s.manage(&c, &Request::Remove(peer.me.clone()))?;
-    s.manage(&c, &Request::Add(peer.me.clone()))?;
+    s.manage(&c, &Request::Add(vec![peer.me.clone()]))?;
     assert!(matches!(peer.manage(&c, &Request::Leave)?, Reply::Left));
     s.manage(&c, &Request::Privacy(true))?;
     assert!(matches!(s.manage(&c, &Request::Archive)?, Reply::Archived));

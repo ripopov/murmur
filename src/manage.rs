@@ -1,6 +1,7 @@
 //! Team and conversation controls. Inputs and network tickets stay with one
 //! account and one explicit scope even when the sidebar changes underneath.
 mod access;
+mod invite;
 mod view;
 use crate::{Murmur, input};
 use gpui_kit::{
@@ -44,6 +45,7 @@ pub struct Panel {
     purpose: Entity<TextareaState>,
     filter: Entity<InputState>,
     people: Page,
+    selection: std::collections::BTreeMap<String, invite::Pick>,
     archives: Vec<Item>,
     page: u32,
     preview: bool,
@@ -78,6 +80,7 @@ impl Panel {
             purpose,
             filter,
             people: Page::default(),
+            selection: std::collections::BTreeMap::new(),
             archives: vec![],
             page: 0,
             preview: false,
@@ -233,7 +236,10 @@ impl Murmur {
         let Some(info) = form.info.as_deref() else {
             return;
         };
-        if form.tab != Tab::Details || !form.editable(info) || form.pending.is_some() {
+        if form.tab != Tab::Details
+            || !info.allows(murmur_core::manage::Right::Edit)
+            || form.pending.is_some()
+        {
             return;
         }
         let base = Box::new(info.fields.clone());
@@ -257,6 +263,7 @@ impl Murmur {
             "escape" if form.confirm.is_some() => self.manage_confirm(false, cx),
             "escape" => self.manage_close(w, cx),
             _ if form.confirm.is_some() || form.writing() => return,
+            "enter" | "return" if m.control && form.tab == Tab::Invite => self.invite_selected(cx),
             "s" if m.control && form.tab == Tab::Details => self.manage_save(cx),
             "f5" if form.tab == Tab::Details => self.manage_send(Request::Inspect, cx),
             "f5" => self.manage_page(0, cx),
@@ -313,14 +320,13 @@ impl Murmur {
                 }
                 form.message = "Invitation link replaced. Copy the new link to share it.".into();
             }
+            Ok(Reply::Invited(outcome)) => self.invited(&outcome, cx),
             Ok(Reply::Changed) => {
                 let details = form.tab == Tab::Details;
-                if let Some(count) = form.info.as_deref_mut().and_then(|i| i.count.as_mut()) {
-                    match request {
-                        Request::Add(_) => *count = count.saturating_add(1),
-                        Request::Remove(_) => *count = count.saturating_sub(1),
-                        _ => {}
-                    }
+                if matches!(request, Request::Remove(_))
+                    && let Some(count) = form.info.as_deref_mut().and_then(|i| i.count.as_mut())
+                {
+                    *count = count.saturating_sub(1);
                 }
                 if !scope.team() && !self.team.is_empty() {
                     self.request(Command::Channels(self.access_revision, self.team.clone()));
@@ -333,7 +339,6 @@ impl Murmur {
                 }
                 if let Some(f) = &mut self.manage {
                     f.message = match request {
-                        Request::Add(_) => "Member added",
                         Request::Remove(_) => "Member removed",
                         Request::Admin(..) => "Role updated",
                         Request::Restore => "Channel restored",
