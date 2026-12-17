@@ -2,7 +2,7 @@
 
 This is a review of [389b06e](https://github.com/ripopov/murmur/tree/389b06e) on 17 December 2026 with the desktop-only [scope changes](../../goal.md#current-scope-exceptions). Subsequent work is tracked in the [MatterLeast checklist](../../PARITY.md) and [official client comparisons](README.md). These lists include edge cases, settings, server capabilities and failure paths. Run `scripts/remaining > remaining.tsv` for the current searchable list with source, reference path, platform, prerequisites, status and evidence.
 
-The snapshot has 3,949 desktop checks awaiting full evidence across the reference clients. The same feature appears in several suites, and a working feature can have untested cases. There are 1,275 MatterLeast checks, 282 desktop, 2,387 web and five additional manual checks. Review the user-facing part of mixed cases even when the administration steps are deferred.
+The snapshot has 3,946 desktop checks awaiting full evidence across the reference clients. The same feature appears in several suites, and a working feature can have untested cases. There are 1,272 MatterLeast checks, 282 desktop, 2,387 web and five additional manual checks. Review the user-facing part of mixed cases even when the administration steps are deferred.
 
 ## Missing workflows
 
@@ -16,7 +16,7 @@ Channels | Rename, edit header, purpose and address, invite or remove members, r
 Groups and identity | Custom user group editor, membership, group mentions, user directory and profile recovery, automatic activity and idle presence
 Destinations | Canonical Personal self-chat, Recent Mentions, combined Activity across accounts, filtering and grouping by conversation and followed thread, scoped bulk read, counters on hidden or collapsed rows and the tray
 Finding messages | Search result paging, file search, recent searches, modifier suggestions and date controls, direct activation of favorite searches from the sidebar, channel bookmarks for links and files
-Live conversation | Send and receive typing activity, unread and follow state across independent panes, read and delivery receipts when supplied by the server, notification preferences per thread
+Live conversation | Send and receive typing activity, unread and follow state across independent panes, pending and accepted delivery indicators, notification preferences per thread
 Message composition | Spell checking, language and custom dictionaries, rich clipboard and attachment paste, enhanced autocomplete including group mentions, GIF provider where supported, rich-text editing and formatting shortcuts still missing from the toolbar
 Message display | Interactive buttons, menus, forms and dialogs, rich attachments and blocks from existing bots and webhooks, post actions for reporting content, protected or disappearing messages, handling redacted files, translation display, classification warnings and policy-driven visibility
 Files | Drop and paste files, image grids, gallery with zoom and navigation, richer image and document previews, audio and video playback, voice recording and playback, open in another app and share

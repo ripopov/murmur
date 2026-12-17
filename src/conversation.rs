@@ -34,6 +34,7 @@ impl Murmur {
         self.drafts.close();
         self.inbox.open = false;
         self.picker = None;
+        self.mentions.close();
         self.tools.result_list = crate::results::Rows::default();
         self.tools.menu.clear();
         self.tools.link = None;
@@ -44,6 +45,12 @@ impl Murmur {
         }
         let command = self.tools.feed.open(query);
         self.request(command);
+        if !matches!(
+            self.tools.feed.query,
+            Some(Collection::Pinned(_) | Collection::Thread(_))
+        ) {
+            self.resolve_rooms();
+        }
     }
     pub fn body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));

@@ -14,6 +14,7 @@ use gpui_kit::{
     px,
 };
 use gpui_kit::{Focusable, component::Disableable};
+use murmur_core::mentions::Filters;
 use murmur_core::{
     Category, Collection, Command, Directory, Item, Membership, Organize, Section, Sort,
 };
@@ -66,7 +67,7 @@ impl Murmur {
                 "personal" => self.personal(w, cx),
                 "saved" => self.open_results(Collection::Saved, w, cx),
                 "drafts" => self.show_drafts(w, cx),
-                _ => self.open_results(Collection::Mentions, w, cx),
+                _ => self.open_results(Collection::Mentions(Filters::default()), w, cx),
             }
         } else if let Some(item) = self
             .sections(cx)
@@ -196,20 +197,23 @@ impl Murmur {
             self.directory(Directory::Direct(vec![self.me.clone()]));
         }
     }
-    fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn unread_label(&self) -> String {
         let count = self
             .browser
             .members
             .values()
             .filter(|m| m.attention())
             .count();
-        let unread = if count == 0 {
+        if count == 0 {
             "Unread".into()
         } else if count > 99 {
             "Unread 99+".into()
         } else {
             format!("Unread {count}")
-        };
+        }
+    }
+    fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let unread = self.unread_label();
         let personal = self
             .browser
             .members
@@ -237,10 +241,12 @@ impl Murmur {
             .small()
             .label("Mentions")
             .when(
-                matches!(self.tools.feed.query, Some(Collection::Mentions)),
+                matches!(self.tools.feed.query, Some(Collection::Mentions(_))),
                 ButtonVariants::primary,
             )
-            .on_click(cx.listener(|v, _, w, cx| v.open_results(Collection::Mentions, w, cx)));
+            .on_click(cx.listener(|v, _, w, cx| {
+                v.open_results(Collection::Mentions(Filters::default()), w, cx);
+            }));
         v_flex()
             .gap_1()
             .text_sm()
@@ -855,7 +861,9 @@ impl Murmur {
             "f5" if self.drafts.open => self.sync_drafts(),
             "d" if m.control && m.shift => self.show_drafts(w, cx),
             "y" if m.control && m.shift => self.personal(w, cx),
-            "m" if m.control && m.shift => self.open_results(Collection::Mentions, w, cx),
+            "m" if m.control && m.shift => {
+                self.open_results(Collection::Mentions(Filters::default()), w, cx);
+            }
             "s" if m.control && m.shift => self.open_results(Collection::Saved, w, cx),
             "f5" => self.reload_conversation(),
             "k" if m.control => {
@@ -897,6 +905,8 @@ impl Murmur {
                     self.scroll.invalidate();
                 } else if self.tools.edit.is_some() {
                     self.cancel_edit(w, cx);
+                } else if self.tools.feed.query.is_some() && self.mentions.editing() {
+                    self.mentions.close();
                 } else if self.tools.feed.query.is_some() || self.shelf != crate::chat::Shelf::None
                 {
                     self.hide_shelf(w, cx);

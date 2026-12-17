@@ -213,6 +213,19 @@ impl Murmur {
         }
     }
     pub fn reveal(&mut self, post: &Post, w: &mut Window, cx: &mut Context<Self>) {
+        if !self.browser.members.contains_key(&post.channel)
+            && let Some(room) = self.mentions.get(&post.channel)
+            && !room.team.is_empty()
+            && room.team != self.team
+        {
+            if !self.teams.iter().any(|t| t.id == room.team) {
+                self.notice = "This team is no longer available";
+                return;
+            }
+            let team = room.team.clone();
+            self.save(cx);
+            self.team(team);
+        }
         self.state.anchors.insert(
             murmur_core::Workspace::slot(&post.channel, &post.root),
             (post.id.clone(), 0.),

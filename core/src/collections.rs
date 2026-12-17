@@ -11,7 +11,7 @@ const PAGE: usize = 20;
 #[derive(Clone, PartialEq, Eq)]
 pub enum Collection {
     Search(String, String),
-    Mentions,
+    Mentions(crate::mentions::Filters),
     Saved,
     Pinned(String),
     Thread(String),
@@ -138,31 +138,6 @@ impl Feed {
     }
 }
 
-impl Profile {
-    #[must_use]
-    pub fn mention_terms(&self) -> String {
-        let mut keys = Vec::new();
-        let handle = format!("@{}", self.username);
-        let first = self.mention_first.then_some(self.details.first.as_str());
-        for key in self
-            .mention_keys
-            .split(',')
-            .chain(first)
-            .chain((!self.username.is_empty()).then_some(handle.as_str()))
-        {
-            let key = key.trim();
-            if key.is_empty() || matches!(key, "@channel" | "@here" | "@all") || keys.contains(&key)
-            {
-                continue;
-            }
-            keys.push(key);
-        }
-        keys.into_iter()
-            .map(|key| format!("\"{}\"", key.replace('"', "\\\"")))
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
-}
 impl Params {
     fn new(profile: &Profile, terms: String) -> Result<Self> {
         let zone = TimeZone::get(&profile.timezone).unwrap_or_else(|_| TimeZone::system());
@@ -199,16 +174,16 @@ impl Load {
         }
         let more = matches!(
             self.target,
-            Collection::Search(..) | Collection::Mentions | Collection::Saved
+            Collection::Search(..) | Collection::Mentions(_) | Collection::Saved
         ) && count == PAGE;
         Ok(Batch { rows, more, params })
     }
 }
 
 impl Session {
-    fn search_params(&self, request: &Load) -> Result<Params> {
+    fn search_params(&self, request: &Load) -> Result<Option<Params>> {
         if let Some(params) = &request.params {
-            return Ok(params.clone());
+            return Ok(Some(params.clone()));
         }
         // users/ids omits private notification settings even for the current user.
         let profile = Profile::parse(&response(self.get("users/me"))?);
@@ -217,23 +192,36 @@ impl Session {
         }
         let terms = match &request.target {
             Collection::Search(_, terms) => terms.clone(),
-            _ => profile.mention_terms(),
+            Collection::Mentions(f) => self.mentions(&profile, f)?,
+            _ => return Err("Expected message search"),
         };
-        Params::new(&profile, terms)
+        if terms.is_empty() {
+            return Ok(None);
+        }
+        Params::new(&profile, terms).map(Some)
     }
     pub(super) fn collection(&self, request: &Load) -> Result<Batch> {
         let page = request.page;
         let mut params = None;
         let builder = match &request.target {
-            Collection::Search(..) | Collection::Mentions => {
+            Collection::Search(..) | Collection::Mentions(_) => {
                 let path = match &request.target {
-                    Collection::Search(team, _) if !team.is_empty() => {
+                    Collection::Search(team, _)
+                    | Collection::Mentions(crate::mentions::Filters { team, .. })
+                        if !team.is_empty() =>
+                    {
                         format!("teams/{team}/posts/search")
                     }
                     _ => "posts/search".into(),
                 };
-                let p = self.search_params(request)?;
-                let body = json!({"terms":p.terms,"is_or_search":request.target==Collection::Mentions,
+                let Some(p) = self.search_params(request)? else {
+                    return Ok(Batch {
+                        rows: vec![],
+                        more: false,
+                        params: None,
+                    });
+                };
+                let body = json!({"terms":p.terms,"is_or_search":matches!(request.target, Collection::Mentions(_)),
                     "include_deleted_channels":true, "time_zone_offset":p.offset,
                     "page":page,"per_page":PAGE});
                 params = Some(p);
@@ -305,7 +293,7 @@ mod tests {
             ],
             |session| {
                 let mut feed = Feed::default();
-                let first = feed.open(Collection::Mentions);
+                let first = feed.open(Collection::Mentions(crate::mentions::Filters::default()));
                 assert!(feed.loading && feed.next_page().is_none());
                 let Event::Collection(q, b) = session.execute(first)? else {
                     return Err("Missing list".into());
@@ -385,7 +373,9 @@ mod tests {
         fixture::run(
             vec![Exchange::new("GET", "users/me", json!({"id":"stranger"}))],
             |session| {
-                let req = load(Feed::default().open(Collection::Mentions))?;
+                let req = load(
+                    Feed::default().open(Collection::Mentions(crate::mentions::Filters::default())),
+                )?;
                 assert!(session.collection(&req).is_err());
                 Ok(())
             },

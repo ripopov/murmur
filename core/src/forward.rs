@@ -47,6 +47,16 @@ pub struct Destination {
     pub team: String,
     pub slug: String,
 }
+impl Destination {
+    #[must_use]
+    pub fn channel(&self) -> Option<&str> {
+        match &self.target {
+            Target::Channel(id) => Some(id),
+            Target::Person(_) => None,
+        }
+    }
+}
+
 pub struct Delivery {
     pub post: Post,
     pub team: String,
@@ -132,7 +142,7 @@ impl Session {
             Request::Deliver(job) => Reply::Posted(self.deliver(*job)),
         }
     }
-    fn destinations(&self) -> Result<Vec<Destination>> {
+    pub(super) fn destinations(&self) -> Result<Vec<Destination>> {
         let mut data = response(self.get("users/me/channels"))?;
         self.name_directs(&mut data)?;
         let mut rows: Vec<_> = data

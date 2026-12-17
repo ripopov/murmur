@@ -124,3 +124,7 @@ When your server permits synced drafts, Murmur follows your Mattermost account p
 On a licensed server with scheduled posts enabled, use the calendar beside Send or Ctrl+Shift+Enter with a draft. Choose a preset or enter a future local date and time. If supported, turn on weekly delivery to repeat at the same local time in the displayed time zone. Ctrl+Enter confirms and Escape returns to the original draft. Scheduling requires a server connection.
 
 Open Drafts → Scheduled or press Ctrl+Shift+Enter with an empty composer to review queued messages for the team and direct conversations. Edit the text or date, cancel delivery, or confirm Send now. Sending immediately creates a post and then removes the schedule in a separate request. If removal fails, check the list before trying again. An outstanding schedule can still deliver a duplicate. See [verification and limitations](docs/checks/composer.md).
+
+## Filtering mentions
+
+Open Mentions → Filters. Choose a team, type part of a channel name to narrow the choices, select one or more destinations and apply. Direct matches @username, Keyword matches your notification words and enabled first name, and Group uses mentionable groups on supporting servers. Click a filter chip to remove it. Select Mentions again to clear all filters. Opening a cross-team result switches the current team.

@@ -13,6 +13,7 @@ pub enum Feature {
     Typing,
     Priority,
     FileSearch,
+    GroupMentions,
     Permalinks,
     Acknowledgements,
     Persistent,
@@ -59,6 +60,8 @@ impl Capabilities {
             ),
             ("EnablePermalinkPreviews", Feature::Permalinks, true),
             ("EnableFileSearch", Feature::FileSearch, false),
+            ("EnableCustomGroups", Feature::GroupMentions, false),
+            ("EnableLdap", Feature::GroupMentions, false),
         ];
         let val = &config["MaxPostSize"];
         let post_limit = val

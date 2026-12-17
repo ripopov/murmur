@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Verify two-team mention filters and origin routing over real loopback requests."""
+import json
+import time
+import uuid
+import gui
+from gui import click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+from feature_server import feature_server
+
+queries = []
+
+
+def observe(method, path, body, _headers):
+    if method=='POST' and path.endswith('posts/search'):
+        queries.append((path, json.loads(body)))
+    return None
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.65)
+
+
+team = post(reader, 'teams', dict(name='studio'+uuid.uuid4().hex[:8],
+                                  display_name='Studio B',type='O'))['id']
+peer = writer.get(url+'users/me',timeout=5).json()['id']
+post(reader,f'teams/{team}/members',dict(user_id=peer,team_id=team))
+other = post(reader,'channels',dict(team_id=team,name='proofs',display_name='Proofs',type='O'))['id']
+post(reader,f'channels/{other}/members',dict(user_id=peer))
+post(writer,'posts',dict(channel_id=other,message='@'+data['user']+' Review page one.'))
+
+
+def received():
+    posts = reader.get(url+f'channels/{other}/posts',timeout=8).json()['posts']
+    return any(p['message']=='Ready to print' for p in posts.values())
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    key('ctrl+shift+m')
+    wait_for(lambda:len(queries)==1,'All-team search missing')
+    exact = '"@'+data['user']+'"'
+    assert queries[0][0]=='posts/search' and exact in queries[0][1]['terms']
+    click(1007,23)
+    click(325,76)
+    click(948,76)
+    click(518,109)
+    click(438,143)
+    xdo('type','Proofs')
+    time.sleep(.4)
+    click(333,177)
+    click(1046,209)
+    wait_for(lambda:len(queries)==2,'Filter not sent')
+    path, body = queries[-1]
+    assert path==f'teams/{team}/posts/search', path
+    assert body['is_or_search'] and body['terms'].startswith(exact+' in:'+other+' on:'), body['terms']
+    click(323,63)
+    wait_for(lambda:len(queries)==3,'Team filter not removed')
+    path, body = queries[-1]
+    assert path=='posts/search' and ' in:' not in body['terms'] and ' on:' in body['terms']
+    key('ctrl+shift+m')
+    wait_for(lambda:len(queries)>=4,'Reset failed')
+    assert queries[-1]==queries[0]
+    click(366,165)
+    time.sleep(.8)
+    click(439,727)
+    xdo('type','Ready to print')
+    key('Return')
+    wait_for(received,'Cross-team link did not reach the correct channel')

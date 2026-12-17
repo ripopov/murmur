@@ -64,7 +64,7 @@ cachedPixmapUsesEncodedContentIdentity | tests/AvatarImageTest.cpp | D+A | base 
 decodeKeepsSourceResolution | tests/AvatarImageTest.cpp | D+A | base | open | —
 ephemeralProtocolEventIsIndependentOfPresentation | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | core/src/drafts.rs missing_text_draft_recovers_only_after_a_successful_list
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
@@ -720,7 +720,7 @@ bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | b
 receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 modernPendingDimmingDoesNotChangeRowHeight | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 avatarSpacingUsesLayoutInset | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 widgetCanMutateBetweenHeadAndContinuation | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
@@ -1312,8 +1312,8 @@ Audio | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 video | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 call presentation | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 Snow | plugins/seasonal-snow | D | plugin | deferred | Scope decision, 2026-12-17
-Delivery indicators | README.md | D+A | extensions | open | —
-read receipts | README.md | D+A | extensions | open | —
+Delivery indicators | README.md | D+A | base | open | Server acceptance only. Plugin receipt providers deferred.
+read receipts | README.md | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, real challenge pending

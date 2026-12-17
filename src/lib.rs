@@ -14,6 +14,7 @@ mod forward;
 mod history;
 mod markdown;
 mod markup;
+mod mentions;
 mod message;
 mod picker;
 mod profiles;
@@ -50,6 +51,7 @@ struct Murmur {
     browser: directory::Browser,
     search: Entity<InputState>,
     panel: search::SearchPanel,
+    mentions: mentions::Panel,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -169,6 +171,7 @@ impl Murmur {
             browser: directory::Browser::default(),
             search,
             panel: search::SearchPanel::new(window, cx),
+            mentions: mentions::Panel::default(),
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -512,6 +515,7 @@ impl Murmur {
     }
     fn post_update(&mut self, event: Event) {
         match event {
+            Event::Destinations(ticket, rooms) => self.mentions.receive(ticket, rooms),
             Event::Collection(query, result) if self.tools.feed.accepts(&query) => {
                 if let Ok(batch) = &result {
                     self.authors(&batch.rows);

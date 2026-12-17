@@ -44,6 +44,7 @@ mod storage;
 use async_channel::Sender;
 pub use posts::Action;
 pub mod collections;
+pub mod mentions;
 pub use collections::Collection;
 use reqwest::{
     Url,
@@ -211,6 +212,7 @@ pub enum Command {
     Teams,
 
     Collection(collections::Load),
+    Destinations(u64),
     Threads(String, ThreadAction),
     Parent(String),
     Action(Post, Action),
@@ -255,6 +257,7 @@ pub enum Event {
     ),
     Teams(Vec<Item>),
     Collection(collections::Load, Result<collections::Batch>),
+    Destinations(u64, Result<Vec<forward::Destination>>),
     Threads(String, Threads),
     Parent(Post),
     ThreadState(String, String, Option<Box<Thread>>),
@@ -362,6 +365,7 @@ impl Session {
                 Event::Parent(Post::parse(&v["posts"][&root]))
             }
             Command::Threads(team, action) => return self.threads(team, action),
+            Command::Destinations(ticket) => Event::Destinations(ticket, self.destinations()),
             Command::Collection(q) => {
                 let page = self.collection(&q);
                 Event::Collection(q, page)
@@ -1000,7 +1004,13 @@ mod tests {
                 .any(|row| row.id == p.id)
         );
         let _ = query(Collection::Search(team.into(), "hello".into()))?;
-        let _ = query(Collection::Mentions)?;
+        let _ = query(Collection::Mentions(mentions::Filters::default()))?;
+        let Event::Destinations(25, Ok(destinations)) =
+            session.execute(Command::Destinations(25))?
+        else {
+            return Err("No destinations");
+        };
+        assert!(destinations.iter().any(|d| d.channel() == Some(&p.channel)));
         assert!(matches!(act(Action::Pin(true))?,Event::Changed(p,_) if p.pinned));
         assert!(
             query(Collection::Pinned(channel))?

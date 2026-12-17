@@ -51,7 +51,7 @@ impl Murmur {
             .channels
             .iter()
             .find(|r| r.id == p.channel)
-            .map_or_else(|| "Conversation".to_owned(), |r| self.room_title(r));
+            .map_or_else(|| self.result_origin(&p.channel), |r| self.room_title(r));
         let user = self
             .contacts
             .people
@@ -128,6 +128,10 @@ impl Murmur {
                             .ghost()
                             .icon(I::ArrowUpRight)
                             .label("Show in context")
+                            .disabled(
+                                self.mentions.loading()
+                                    && !self.browser.members.contains_key(&p.channel),
+                            )
                             .on_click(cx.listener(move |v, _, w, cx| {
                                 v.save(cx);
                                 v.reveal(&post, w, cx);
@@ -177,6 +181,9 @@ impl Murmur {
                 )
             })
             .child(div().flex_1())
+            .when(matches!(feed.query, Some(Collection::Mentions(_))), |d| {
+                d.child(self.mention_filter_button(cx))
+            })
             .when(!compact, |d| {
                 d.child(
                     icon("refresh-results", I::RefreshCw, "Refresh (F5)")
@@ -193,7 +200,7 @@ impl Murmur {
         let feed = &self.tools.feed;
         let (title, empty, mark) = match &feed.query {
             Some(Collection::Saved) => ("Saved", "Save a message to keep it here.", I::Bookmark),
-            Some(Collection::Mentions) => {
+            Some(Collection::Mentions(_)) => {
                 ("Recent mentions", "No personal mentions found.", I::AtSign)
             }
             Some(Collection::Pinned(_)) => {
@@ -212,6 +219,7 @@ impl Murmur {
             .min_h_0()
             .gap_1()
             .child(self.results_title(compact, title, cx))
+            .when_some(self.mention_filters(cx), gpui_kit::ParentElement::child)
             .when(count == 0 && !feed.loading && feed.error.is_none(), |d| {
                 d.child(
                     v_flex()
