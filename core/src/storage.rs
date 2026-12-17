@@ -19,6 +19,7 @@ pub struct ComposerOptions {
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
+    #[serde(default)]
     pub alerts: crate::alerts::Settings,
     #[serde(default)]
     pub sources: crate::activity::Sources,
@@ -350,6 +351,40 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn encrypted_workspace_predating_notification_preferences() -> crate::fixture::Test {
+        let dir = tempfile::tempdir()?;
+        let mut store = Store {
+            manifest: crate::files::Manifest::default(),
+            path: dir.path().join("old-version"),
+            cipher: XChaCha20Poly1305::new(&XChaCha20Poly1305::generate_key(&mut OsRng)),
+        };
+        // Use the original wire format. Serializing today's Workspace here
+        // would hide any newly added fields that forgot a migration default.
+        let original = br#"{"team":"work","channel":"design","drafts":{"design":"unfinished","design:thread":"private reply"}}"#;
+        let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
+        let mut file = nonce.to_vec();
+        file.extend(
+            store
+                .cipher
+                .encrypt(&nonce, original.as_slice())
+                .map_err(|_| CORRUPT)?,
+        );
+        std::fs::write(&store.path, &file)?;
+        let mut recovered = store.load()?;
+        assert_eq!(std::fs::read(&store.path)?, file);
+        assert!(recovered.alerts.enabled);
+        assert_eq!(recovered.drafts["design"], "unfinished");
+        assert_eq!(recovered.drafts["design:thread"], "private reply");
+        recovered.alerts.enabled = false;
+        store.save(&recovered)?;
+        let saved = store.load()?;
+        assert!(!saved.alerts.enabled);
+        assert_eq!(saved.drafts, recovered.drafts);
+        assert_eq!(saved.channel, "design");
+        assert_eq!(saved.team, "work");
+        Ok(())
+    }
     #[test]
     fn recover_drafts_and_reject_tampering() -> Result<()> {
         let dir = tempfile::tempdir().map_err(|_| UNAVAILABLE)?;
