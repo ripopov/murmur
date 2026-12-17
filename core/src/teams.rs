@@ -2,6 +2,7 @@
 //! A pasted invitation never determines where the HTTP request is sent.
 mod invite;
 use crate::{Item, Result, Session, field, quote::safe_id, response};
+pub(crate) use invite::registration;
 pub use invite::{Offer, invite_link};
 use reqwest::Method;
 use serde_json::{Value, json};

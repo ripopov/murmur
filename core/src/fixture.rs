@@ -13,6 +13,8 @@ pub struct Exchange {
     status: u16,
     payload: Option<Value>,
     response: Value,
+    auth: bool,
+    header: &'static str,
 }
 impl Exchange {
     pub fn new(method: &str, path: &str, response: Value) -> Self {
@@ -21,7 +23,17 @@ impl Exchange {
             status: 200,
             payload: None,
             response,
+            auth: true,
+            header: "",
         }
+    }
+    pub const fn public(mut self) -> Self {
+        self.auth = false;
+        self
+    }
+    pub const fn header(mut self, value: &'static str) -> Self {
+        self.header = value;
+        self
     }
     pub const fn status(mut self, code: u16) -> Self {
         self.status = code;
@@ -63,9 +75,16 @@ impl Exchange {
             if let Some(raw) = header.strip_prefix("content-length: ") {
                 size = raw.parse::<usize>().map_err(io::Error::other)?;
             }
-            auth |= header == "authorization: bearer test";
+            if header.starts_with("authorization:") {
+                assert!(self.auth);
+                assert_eq!(header, "authorization: bearer test");
+                auth = true;
+            }
+            if !self.auth {
+                assert!(!header.starts_with("cookie:"));
+            }
         }
-        assert!(auth);
+        assert_eq!(auth, self.auth);
         if let Some(expected) = self.payload {
             let mut body = vec![0; size];
             reader.read_exact(&mut body)?;
@@ -74,8 +93,9 @@ impl Exchange {
         let text = self.response.to_string();
         write!(
             stream,
-            "HTTP/1.1 {} Test\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{text}",
+            "HTTP/1.1 {} Test\r\n{}Content-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{text}",
             self.status,
+            self.header,
             text.len()
         )
     }

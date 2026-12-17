@@ -1,6 +1,7 @@
 //! Account-local Mattermost transport and conversation state.
 pub mod activity;
 mod attention;
+pub mod auth;
 pub mod drafts;
 mod reactions;
 pub mod scheduled;
@@ -448,19 +449,7 @@ pub struct Login {
     pub secret: String,
     pub code: String,
 }
-pub const MFA_REQUIRED: &str = "Enter your password again with a current authentication code.";
-fn login_error(error: &Value) -> &'static str {
-    match error["id"].as_str() {
-        Some(id)
-            if id
-                .split('.')
-                .any(|part| part.starts_with("mfa") || part.contains("_mfa")) =>
-        {
-            MFA_REQUIRED
-        }
-        _ => "Sign in failed. Check credentials.",
-    }
-}
+pub const MFA_REQUIRED: &str = auth::MFA;
 impl Login {
     fn password_request(&self) -> Value {
         let mut data = json!({"login_id":self.user,"password":self.secret});
@@ -479,28 +468,15 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
     } else {
         saved_sessions().into_iter().next().ok_or("")?
     };
-    let base = origin(&login.server)?;
-    let http = Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|_| "Network unavailable")?;
+    let base = auth::address(&login.server)?;
+    let http = auth::client()?;
     let token = if login.user.is_empty() {
-        login.secret
-    } else {
-        let res = http
-            .post(format!("{base}/api/v4/users/login"))
-            .json(&login.password_request())
-            .send()
-            .map_err(|_| "Cannot reach server")?;
-        if !res.status().is_success() {
-            return Err(login_error(&res.json().unwrap_or_default()));
+        if login.secret.trim().is_empty() {
+            return Err("Enter an access token.");
         }
-        res.headers()
-            .get("Token")
-            .and_then(|t| t.to_str().ok())
-            .ok_or("Sign in failed. Check credentials.")?
-            .to_owned()
+        login.secret.trim().to_owned()
+    } else {
+        auth::sign_in(&http, &base, &login)?
     };
     let mut session = Session {
         immediate: std::sync::Mutex::default(),
@@ -510,13 +486,15 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         me: String::new(),
         config: crate::Capabilities::default(),
     };
-    let me = response(session.get("users/me"))?;
-    session.me = field(&me, "id");
-    if session.me.is_empty() {
-        return Err("Missing profile identifier");
-    }
+    session.me = auth::who(
+        session
+            .get("users/me")
+            .send()
+            .map_err(|_| auth::INTERRUPTED)?,
+    )?;
     session.config = session.configure();
-    Ok((session, field(&me, "id")))
+    let id = session.me.clone();
+    Ok((session, id))
 }
 
 /// A fresh channel pair isolates each session, including late responses.
@@ -732,11 +710,11 @@ mod tests {
         login.code.clear();
         assert!(login.password_request().get("token").is_none());
         assert_eq!(
-            login_error(&json!({"id":"api.user.login.mfa_required.app_error"})),
+            auth::login_error(&json!({"id":"api.user.login.mfa_required.app_error"})),
             MFA_REQUIRED
         );
         assert_ne!(
-            login_error(&json!({"id":"invalid","message":"secret"})),
+            auth::login_error(&json!({"id":"invalid","message":"secret"})),
             MFA_REQUIRED
         );
     }
@@ -947,31 +925,45 @@ mod tests {
             .unwrap_or(18065);
         format!("http://127.0.0.1:{listen_port}")
     }
+    fn register(base: &str, name: &str) -> Result<(Session, String)> {
+        let password = Uuid::new_v4().to_string() + "Aa!";
+        let site = auth::Site::discover(base)?;
+        assert!(site.password && site.signup == auth::Signup::Open);
+        let created = auth::Action::Create {
+            username: name.to_owned(),
+            email: format!("{name}@example.invalid"),
+            password: password.clone(),
+            invite: String::new(),
+        }
+        .run(base)?;
+        assert!(matches!(created,auth::Outcome::Created(user) if user==name));
+        let rejected = authenticate(Some(Login {
+            server: base.into(),
+            user: name.to_owned(),
+            code: String::new(),
+            secret: "invalid".into(),
+        }));
+        assert_eq!(
+            rejected.err(),
+            Some("Check your sign-in details and try again.")
+        );
+        let (s, id) = authenticate(Some(Login {
+            server: base.into(),
+            user: name.to_owned(),
+            code: String::new(),
+            secret: password,
+        }))?;
+        token_login(base, &s, &id)?;
+        Ok((s, id))
+    }
     #[test]
     #[ignore = "Creates synthetic user and team on disposable local server"]
     fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
         let host = local_server();
         let base = host.as_str();
         let name = format!("test{}", Uuid::new_v4().simple());
-        let password = Uuid::new_v4().to_string() + "Aa!";
         let http = Client::new();
-        response(http.post(format!("{base}/api/v4/users")).json(
-            &json!({"username":name,"email":format!("{name}@example.invalid"),"password":password}),
-        ))?;
-        let rejected = authenticate(Some(Login {
-            server: base.into(),
-            user: name.clone(),
-            code: String::new(),
-            secret: "invalid".into(),
-        }));
-        assert_eq!(rejected.err(), Some("Sign in failed. Check credentials."));
-        let (s, id) = authenticate(Some(Login {
-            server: base.into(),
-            user: name.clone(),
-            code: String::new(),
-            secret: password,
-        }))?;
-        token_login(base, &s, &id)?;
+        let (s, id) = register(base, &name)?;
         let team = response(
             http.post(format!("{base}/api/v4/teams"))
                 .bearer_auth(&s.token)

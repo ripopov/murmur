@@ -67,6 +67,12 @@ impl Key {
         key.ok_or(INVALID)
     }
 }
+pub fn registration(server: &str, raw: &str) -> Result<(&'static str, String)> {
+    Ok(match Key::parse(server, raw)? {
+        Key::Id(id) => ("iid", id),
+        Key::Token(t) => ("t", t),
+    })
+}
 impl Session {
     pub(super) fn preview_invite(&self, raw: &str) -> Result<Offer> {
         let key = Key::parse(&self.base, raw)?;
