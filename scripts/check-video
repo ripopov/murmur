@@ -33,7 +33,14 @@ def click(x,y):
 
 def popup():
     def visible():
-        windows=xdo('search','--onlyvisible','--pid',pid).splitlines()
+        # A player can disappear during the search itself, between XQueryTree
+        # and XGetWindowProperty. Discard only that transient X11 snapshot.
+        cmd=['xdotool','search','--onlyvisible','--pid',pid]
+        result=sp.run(cmd,capture_output=True,text=True,timeout=10,check=False)
+        if result.returncode and 'BadWindow' in result.stderr:
+            result=sp.run(cmd,capture_output=True,text=True,timeout=10,check=True)
+        result.check_returncode()
+        windows=result.stdout.splitlines()
         assert window in windows, 'The main window closed with the player'
         return windows
 
