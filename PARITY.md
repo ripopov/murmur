@@ -1,6 +1,9 @@
 # MatterLeast a6ca36e7
 
-D = Linux and Windows, A = Android ARM64. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans and screen sharing remain outside baseline. Platform and capability assignments preliminary.
+See the [official Mattermost checklists](docs/parity/README.md) for additional mandatory scenarios. Use the pinned clients together with this baseline.
+
+
+D = Linux and Windows, A = Android ARM64. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans are roadmap items. Screen sharing is tracked against the official Calls client. Platform and capability assignments preliminary.
 
 Behavior | Reference | Platform | Requires | Status | Evidence
 ---|---|---|---|---|---

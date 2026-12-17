@@ -1,0 +1,664 @@
+Scenario	Reference	Platform	Requires	Status	Evidence
+agent mention · display regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:170	A	Agents	open	—
+agent mention · not display AGENT tag for regular bot at-mention	detox/e2e/test/products/agents/agent_mention.e2e.ts:192	A	Agents	open	—
+agent mention · select regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:212	A	Agents	open	—
+agent mention · display agent AGENT tag at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:284	A	Agents	open	—
+agent mention · not display BOT tag for agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:310	A	Agents	open	—
+agent mention · display agent display name at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:336	A	Agents	open	—
+agent mention · select agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:359	A	Agents	open	—
+dm call button · MM-70370_1 - display call button header direct message	detox/e2e/test/products/calls/dm_call_button.e2e.ts:94	A	Calls	open	—
+dm call button · MM-70370_2 - not display call button header group	detox/e2e/test/products/calls/dm_call_button.e2e.ts:107	A	Calls	open	—
+dm call button · MM-70370_3 - not display call button header public	detox/e2e/test/products/calls/dm_call_button.e2e.ts:120	A	Calls	open	—
+dm call button · MM-70370_4 - not display start call option channel	detox/e2e/test/products/calls/dm_call_button.e2e.ts:131	A	Calls	open	—
+MM-T5104_1 · - match elements about screen	detox/e2e/test/products/channels/account/about.e2e.ts:125	A	base	open	—
+MM-T4988_1 · - match elements account screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:62	A	base	open	—
+MM-T4988_2 · - set user presence	detox/e2e/test/products/channels/account/account_menu.e2e.ts:76	A	base	open	—
+MM-T3251 · - set status account screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:129	A	base	open	—
+MM-T4988_3 · - go custom status screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:150	A	base	open	—
+MM-T4988_4 · - go edit profile screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:161	A	base	open	—
+MM-T4988_5 · - go settings screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:172	A	base	open	—
+MM-T3472 · - add Nickname	detox/e2e/test/products/channels/account/account_menu.e2e.ts:183	A	base	open	—
+MM-T3472 · - show error Username updated invalid characters	detox/e2e/test/products/channels/account/account_menu.e2e.ts:210	A	base	open	—
+MM-T2056 · - Username changes viewed by other user	detox/e2e/test/products/channels/account/account_menu.e2e.ts:223	A	base	open	—
+MM-T288_1 · - navigate profile picture picker allow uploading file	detox/e2e/test/products/channels/account/account_profile_picture.e2e.ts:48	A	base	open	—
+MM-T289_1 · - show Remove Photo option user has custom	detox/e2e/test/products/channels/account/account_profile_picture.e2e.ts:95	A	base	open	—
+MM-T290_1 · - show error invalid username entered	detox/e2e/test/products/channels/account/account_profile_picture.e2e.ts:136	A	base	open	—
+MM-T5103_1 · - match elements advanced settings screen	detox/e2e/test/products/channels/account/advanced_settings.e2e.ts:54	A	base	open	—
+MM-T3262_1 · - show confirmation dialog for delete local files	detox/e2e/test/products/channels/account/advanced_settings.e2e.ts:60	A	base	open	—
+MM-T5110_1 · - match elements auto-responder notification settings screen	detox/e2e/test/products/channels/account/auto_responder_notification_settings.e2e.ts:64	A	base	open	—
+MM-T5110_2 · - change auto-responder notification settings save by tapping	detox/e2e/test/products/channels/account/auto_responder_notification_settings.e2e.ts:78	A	base	open	—
+MM-T5112_1 · - match elements clock display settings screen	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:57	A	base	open	—
+MM-T5112_2 · - select clock display save by tapping navigation	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:64	A	base	open	—
+MM-T291_1 · - display time 12-hour format 12-hour clock selected	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:94	A	base	open	—
+MM-T292_1 · - display time 24-hour format 24-hour clock selected	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:110	A	base	open	—
+MM-T4990_1 · - match elements custom status screen	detox/e2e/test/products/channels/account/custom_status.e2e.ts:132	A	custom status enabled	open	—
+MM-T4990_2 · - set status via suggestions	detox/e2e/test/products/channels/account/custom_status.e2e.ts:149	A	custom status enabled	open	—
+MM-T4990_3 · - set status via emoji picker custom status	detox/e2e/test/products/channels/account/custom_status.e2e.ts:182	A	custom status enabled	open	—
+MM-T4990_4 · - clear custom status account	detox/e2e/test/products/channels/account/custom_status.e2e.ts:233	A	custom status enabled	open	—
+MM-T3890 · - select reselect suggested status	detox/e2e/test/products/channels/account/custom_status.e2e.ts:267	A	custom status enabled	open	—
+MM-T3891 · - set custom status emoji picker manage	detox/e2e/test/products/channels/account/custom_status.e2e.ts:315	A	custom status enabled	open	—
+MM-T3892 · - manage recent custom statuses correctly	detox/e2e/test/products/channels/account/custom_status.e2e.ts:391	A	custom status enabled	open	—
+MM-T4091 · - set custom status expiry time verify various	detox/e2e/test/products/channels/account/custom_status.e2e.ts:456	A	custom status enabled	open	—
+MM-T5102_1 · - match elements display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:56	A	base	open	—
+MM-T5102_2 · - go theme display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:64	A	base	open	—
+MM-T5102_3 · - go clock display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:75	A	base	open	—
+MM-T5102_4 · - go timezone display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:86	A	base	open	—
+MM-T4989_1 · - match elements edit profile screen	detox/e2e/test/products/channels/account/edit_profile.e2e.ts:49	A	base	open	—
+MM-T4989_2 · - edit profile save	detox/e2e/test/products/channels/account/edit_profile.e2e.ts:79	A	base	open	—
+MM-T3250 · - update display edited profile information account screen	detox/e2e/test/products/channels/account/edit_profile.e2e.ts:127	A	base	open	—
+MM-T5109_1 · - match elements email notification settings screen	detox/e2e/test/products/channels/account/email_notification_settings.e2e.ts:57	A	mail	open	—
+MM-T5109_2 · - change email notification settings save by tapping	detox/e2e/test/products/channels/account/email_notification_settings.e2e.ts:65	A	mail	open	—
+MM-T5107_1 · - match elements mention notification settings screen	detox/e2e/test/products/channels/account/mention_notification_settings.e2e.ts:75	A	base	open	—
+MM-T5107_2 · - change mention notification settings save by tapping	detox/e2e/test/products/channels/account/mention_notification_settings.e2e.ts:85	A	base	open	—
+MM-T5101_1 · - match elements notification settings screen	detox/e2e/test/products/channels/account/notification_settings.e2e.ts:62	A	base	open	—
+MM-T5101_2 · - go mention notification settings screen	detox/e2e/test/products/channels/account/notification_settings.e2e.ts:78	A	base	open	—
+MM-T5101_3 · - go push notification settings screen	detox/e2e/test/products/channels/account/notification_settings.e2e.ts:89	A	base	open	—
+MM-T5101_4 · - go email notification settings screen	detox/e2e/test/products/channels/account/notification_settings.e2e.ts:100	A	base	open	—
+MM-T5101_5 · - go auto-responder notification settings screen	detox/e2e/test/products/channels/account/notification_settings.e2e.ts:111	A	base	open	—
+MM-T5108_1 · - match elements push notification settings screen	detox/e2e/test/products/channels/account/push_notification_settings.e2e.ts:56	A	push service	open	—
+MM-T5108_2 · - change push notification settings save by tapping	detox/e2e/test/products/channels/account/push_notification_settings.e2e.ts:68	A	push service	open	—
+MM-T3251 · - set user status Away DND Online	detox/e2e/test/products/channels/account/set_status.e2e.ts:48	A	base	open	—
+MM-T3251 · - show first user status another user	detox/e2e/test/products/channels/account/set_status_other_user.e2e.ts:83	A	base	open	—
+MM-T4991_1 · - match elements settings screen	detox/e2e/test/products/channels/account/settings.e2e.ts:55	A	base	open	—
+MM-T4991_2 · - go notification settings screen	detox/e2e/test/products/channels/account/settings.e2e.ts:65	A	base	open	—
+MM-T4991_3 · - go display settings screen	detox/e2e/test/products/channels/account/settings.e2e.ts:76	A	base	open	—
+MM-T4991_4 · - go advanced settings screen	detox/e2e/test/products/channels/account/settings.e2e.ts:87	A	base	open	—
+MM-T4991_5 · - go about screen	detox/e2e/test/products/channels/account/settings.e2e.ts:98	A	base	open	—
+MM-T4991_6 · - go report problem screen	detox/e2e/test/products/channels/account/settings.e2e.ts:109	A	base	open	—
+MM-T280 · - Theme Colors - Color picker custom theme	detox/e2e/test/products/channels/account/theme_color_picker.e2e.ts:96	A	base	open	—
+MM-T294 · - RN apps Custom theme select custom then	detox/e2e/test/products/channels/account/theme_color_picker.e2e.ts:142	A	base	open	—
+MM-T5111_1 · - match elements theme display settings screen	detox/e2e/test/products/channels/account/theme_display_settings.e2e.ts:56	A	base	open	—
+MM-T5111_2 · - select theme save by tapping navigation back	detox/e2e/test/products/channels/account/theme_display_settings.e2e.ts:65	A	base	open	—
+MM-T5113_1 · - match elements timezone display settings screen	detox/e2e/test/products/channels/account/timezone_display_settings.e2e.ts:57	A	base	open	—
+MM-T5113_2 · - select timezone save by tapping navigation back	detox/e2e/test/products/channels/account/timezone_display_settings.e2e.ts:63	A	base	open	—
+MM-T5781_1 · - display custom attribute fields Edit Profile allow	detox/e2e/test/products/channels/account/user_attributes.e2e.ts:119	A	base	open	—
+MM-T5781_2 · - display user attribute values profile pop-over tapping	detox/e2e/test/products/channels/account/user_attributes.e2e.ts:171	A	base	open	—
+MM-T4878_1 · - suggest user based username	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:78	A	base	open	—
+MM-T4878_2 · - suggest user based nickname	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:93	A	base	open	—
+MM-T4878_3 · - suggest user based first name	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:108	A	base	open	—
+MM-T4878_4 · - suggest user based last name	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:123	A	base	open	—
+MM-T4878_5 · - suggest user based lowercase first name	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:138	A	base	open	—
+MM-T4878_6 · - suggest user based lowercase last name	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:153	A	base	open	—
+MM-T4878_7 · - suggest user based full name space	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:168	A	base	open	—
+MM-T4878_8 · - suggest user based partial full name space	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:183	A	base	open	—
+MM-T4878_9 · - stop suggesting user after full name trailing	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:198	A	base	open	—
+MM-T4878_10 · - stop suggesting user keyword not associated any	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:220	A	base	open	—
+MM-T4878_11 · - select at-mention multiple times	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:236	A	base	open	—
+MM-T4878_12 · - not autocomplete deactivated user	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:260	A	base	open	—
+MM-T4878_13 · - autocomplete out channel user	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:292	A	base	open	—
+MM-T4878_14 · - include current user autocomplete	detox/e2e/test/products/channels/autocomplete/at_mention.e2e.ts:310	A	base	open	—
+MM-T3409_1 · - suggest user based username	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:67	A	base	open	—
+MM-T3409_2 · - suggest user based nickname	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:81	A	base	open	—
+MM-T3409_3 · - suggest user based camel case first name	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:96	A	base	open	—
+MM-T3409_4 · - suggest user based camel case last name	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:111	A	base	open	—
+MM-T3409_5 · - suggest user based lower case first name	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:126	A	base	open	—
+MM-T3409_6 · - suggest user based lower case last name	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:141	A	base	open	—
+MM-T3409_7 · - suggest user based full name space	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:156	A	base	open	—
+MM-T3409_8 · - suggest user based partial full name space	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:171	A	base	open	—
+MM-T3409_9 · - stop suggesting user after full name trailing	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:186	A	base	open	—
+MM-T3409_10 · - stop suggesting user keyword not associated any	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:210	A	base	open	—
+MM-T3409_11 · - select at-mention multiple times	detox/e2e/test/products/channels/autocomplete/at_mention_name_matching.e2e.ts:226	A	base	open	—
+MM-T511_1 · - not show deactivated user @ mention autocomplete	detox/e2e/test/products/channels/autocomplete/at_mention_user_filters.e2e.ts:69	A	base	open	—
+MM-T2349_1 · - match user by nickname @ autocomplete	detox/e2e/test/products/channels/autocomplete/at_mention_user_filters.e2e.ts:92	A	base	open	—
+MM-T132_1 · - show autocomplete independently each channel draft	detox/e2e/test/products/channels/autocomplete/at_mention_user_filters.e2e.ts:128	A	base	open	—
+MM-T4878_1 · - suggest user based username	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:80	A	base	open	—
+MM-T4878_2 · - suggest user based nickname	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:94	A	base	open	—
+MM-T4878_3 · - suggest user based first name	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:109	A	base	open	—
+MM-T4878_4 · - suggest user based last name	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:124	A	base	open	—
+MM-T4878_5 · - suggest user based lowercase first name	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:139	A	base	open	—
+MM-T4878_6 · - suggest user based lowercase last name	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:154	A	base	open	—
+MM-T4878_7 · - suggest user based full name space	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:169	A	base	open	—
+MM-T4878_8 · - suggest user based partial full name space	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:184	A	base	open	—
+MM-T4878_9 · - stop suggesting user after full name trailing	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:199	A	base	open	—
+MM-T4878_10 · - stop suggesting user keyword not associated any	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:225	A	base	open	—
+MM-T4878_11 · - select at-mention multiple times	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:241	A	base	open	—
+MM-T4878_12 · - not autocomplete deactivated user	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:270	A	base	open	—
+MM-T4878_13 · - autocomplete out channel user	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:302	A	base	open	—
+MM-T4878_14 · - include current user autocomplete	detox/e2e/test/products/channels/autocomplete/at_mention_user_suggestions.e2e.ts:320	A	base	open	—
+MM-T4879_1 · - suggest channel based channel name	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:102	A	base	open	—
+MM-T4879_2 · - suggest channel based channel display name	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:117	A	base	open	—
+MM-T4879_3 · - suggest channel based lowercase channel display name	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:132	A	base	open	—
+MM-T4879_4 · - suggest channel based partial channel display name	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:147	A	base	open	—
+MM-T4879_5 · - stop suggesting channel after channel display name	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:162	A	base	open	—
+MM-T4879_6 · - stop suggesting channel keyword not associated any	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:184	A	base	open	—
+MM-T4879_7 · - select channel mention multiple times	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:199	A	base	open	—
+MM-T4879_8 · - autocomplete archived channel	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:234	A	base	open	—
+MM-T4879_9 · - not autocomplete out team channel	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:266	A	base	open	—
+MM-T4879_10 · - include current channel autocomplete	detox/e2e/test/products/channels/autocomplete/channel_mention.e2e.ts:284	A	base	open	—
+MM-T4882_1 · - render at-mention autocomplete post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:70	A	drafts	open	—
+MM-T4882_2 · - render channel mention autocomplete post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:81	A	drafts	open	—
+MM-T4882_3 · - render emoji suggestion autocomplete post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:92	A	drafts	open	—
+MM-T4882_4 · - render slash suggestion autocomplete post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:103	A	drafts	open	—
+MM-T3392_1 · - render emoji suggestion component typing post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:117	A	drafts	open	—
+MM-T3392_2 · - render at-mention component typing @ post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:128	A	drafts	open	—
+MM-T3392_3 · - render channel mention component typing post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:139	A	drafts	open	—
+MM-T3392_4 · - render slash suggestion component typing post input	detox/e2e/test/products/channels/autocomplete/channel_post_draft.e2e.ts:150	A	drafts	open	—
+MM-T4904_1 · - render at-mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/create_channel.e2e.ts:54	A	base	open	—
+MM-T4904_2 · - render channel mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/create_channel.e2e.ts:65	A	base	open	—
+MM-T4904_3 · - render emoji suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/create_channel.e2e.ts:76	A	base	open	—
+MM-T4904_4 · - not render slash suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/create_channel.e2e.ts:87	A	base	open	—
+MM-T4885_1 · - render at-mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel.e2e.ts:88	A	base	open	—
+MM-T4885_2 · - render channel mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel.e2e.ts:99	A	base	open	—
+MM-T4885_3 · - render emoji suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel.e2e.ts:110	A	base	open	—
+MM-T4885_4 · - not render slash suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel.e2e.ts:121	A	base	open	—
+MM-T3390_1 · - render autocomplete channel header edit screen	detox/e2e/test/products/channels/autocomplete/edit_channel.e2e.ts:132	A	base	open	—
+MM-T4884_1 · - render at-mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel_header.e2e.ts:60	A	base	open	—
+MM-T4884_2 · - render channel mention autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel_header.e2e.ts:72	A	base	open	—
+MM-T4884_3 · - render emoji suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel_header.e2e.ts:83	A	base	open	—
+MM-T4884_4 · - not render slash suggestion autocomplete header input	detox/e2e/test/products/channels/autocomplete/edit_channel_header.e2e.ts:94	A	base	open	—
+MM-T4883_1 · - render at-mention autocomplete message input	detox/e2e/test/products/channels/autocomplete/edit_post.e2e.ts:72	A	base	open	—
+MM-T4883_2 · - render channel mention autocomplete message input	detox/e2e/test/products/channels/autocomplete/edit_post.e2e.ts:83	A	base	open	—
+MM-T4883_3 · - render emoji suggestion autocomplete message input	detox/e2e/test/products/channels/autocomplete/edit_post.e2e.ts:94	A	base	open	—
+MM-T4883_4 · - not render slash suggestion autocomplete message input	detox/e2e/test/products/channels/autocomplete/edit_post.e2e.ts:105	A	base	open	—
+MM-T3391_1 · - render autocomplete post edit screen	detox/e2e/test/products/channels/autocomplete/edit_post.e2e.ts:116	A	base	open	—
+MM-T4880_1 · - suggest emoji based emoji name	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:64	A	base	open	—
+MM-T4880_2 · - suggest emoji based uppercase emoji name	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:79	A	base	open	—
+MM-T4880_3 · - suggest emoji based partial emoji name	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:94	A	base	open	—
+MM-T4880_4 · - stop suggesting emoji after emoji name trailing	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:109	A	base	open	—
+MM-T4880_5 · - stop suggesting emoji keyword not associated any	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:131	A	base	open	—
+MM-T4880_6 · - select emoji suggestion multiple times	detox/e2e/test/products/channels/autocomplete/emoji_suggestion.e2e.ts:146	A	base	open	—
+MM-T3393_2 · - render channel mention autocomplete tapping modifier search	detox/e2e/test/products/channels/autocomplete/search.e2e.ts:49	A	base	open	—
+MM-T4881_1 · - suggest slash command based slash command name	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:62	A	base	open	—
+MM-T4881_2 · - suggest slash command based partial slash command	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:77	A	base	open	—
+MM-T4881_3 · - stop suggesting slash command after uppercase slash	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:92	A	base	open	—
+MM-T4881_4 · - stop suggesting slash command after slash command	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:107	A	base	open	—
+MM-T4881_5 · - stop suggesting slash command keyword not associated	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:129	A	base	open	—
+MM-T4881_6 · - not select slash suggestion multiple times	detox/e2e/test/products/channels/autocomplete/slash_suggestion.e2e.ts:144	A	base	open	—
+MM-T4905_1 · - render at-mention autocomplete post input	detox/e2e/test/products/channels/autocomplete/thread_post_draft.e2e.ts:72	A	drafts, threads	open	—
+MM-T4905_2 · - render channel mention autocomplete post input	detox/e2e/test/products/channels/autocomplete/thread_post_draft.e2e.ts:84	A	drafts, threads	open	—
+MM-T4905_3 · - render emoji suggestion autocomplete post input	detox/e2e/test/products/channels/autocomplete/thread_post_draft.e2e.ts:96	A	drafts, threads	open	—
+MM-T4905_4 · - render slash suggestion autocomplete post input	detox/e2e/test/products/channels/autocomplete/thread_post_draft.e2e.ts:108	A	drafts, threads	open	—
+MM-T6301_1 · - render attribute chip channel header value set	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:115	A	base	open	—
+MM-T6302_1 · - not render chip for unset optional attribute	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:148	A	base	open	—
+MM-T6303_1 · - render both chips inline exactly 2 attributes	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:193	A	base	open	—
+MM-T6304_1 · - not render attribute chips DM channel	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:240	A	base	open	—
+MM-T6305_1 · - show set attribute Channel Info even no	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:286	A	base	open	—
+MM-T6307_1 · - not show optional unset attribute row Channel	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:321	A	base	open	—
+MM-T6308_1 · - render channel attribute banner designated display_banner_top	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:371	A	base	open	—
+MM-T6310_1 · - update chip attribute value changes	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:438	A	base	open	—
+MM-T6312_1 · - render each value multi-valued header attribute as	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:484	A	base	open	—
+MM-T6313_1 · - overflow single attribute s excess values list	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:528	A	base	open	—
+MM-T6314_1 · - render each value multi-valued attribute as its	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:580	A	base	open	—
+MM-T6330_1 · - list required creator-settable attribute above Purpose gate	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:160	A	base	open	—
+MM-T6330_4 · - not offer any attribute feature disabled	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:212	A	base	open	—
+MM-T6330_2 · - not offer optional attribute at creation	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:241	A	base	open	—
+MM-T6330_3 · - drop required attribute creator cannot set still	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:259	A	base	open	—
+MM-T6320_1 · - set value Set attribute sheet persist server	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:205	A	base	open	—
+MM-T6320_2 · - show new value channel header chip as	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:226	A	base	open	—
+MM-T6320_3 · - keep value across restart having written database	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:245	A	base	open	—
+MM-T6320_4 · - clear value under any policy	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:270	A	base	open	—
+MM-T6320_5 · - not offer clearing for required attribute	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:289	A	base	open	—
+MM-T6321_1 · - offer only higher options no clear under	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:306	A	base	open	—
+MM-T6321_2 · - render read-only reason once raise_only policy exhausted	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:328	A	base	open	—
+MM-T6321_3 · - lock set value under never policy but	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:343	A	base	open	—
+MM-T6322_1 · - not offer editing for field whose permission	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:362	A	base	open	—
+MM-T6322_2 · - never offer editing for none-tier field	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:374	A	base	open	—
+MM-T6323_1 · - reflect value changed server while app screen	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:386	A	base	open	—
+MM-T6325_1 · - show valued attribute Channel Info even has	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:401	A	base	open	—
+MM-T6326_1 · - show valued attribute regular member but without	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:518	A	base	open	—
+MM-T6326_2 · - hide admin-tier required-unset attribute regular member	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:555	A	base	open	—
+MM-T6306_1 · - show Not set for required attribute no	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:105	A	base	open	—
+MM-T6300_1 · - not render attribute chips header ChannelAttributes flag	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:163	A	base	open	—
+MM-T6309_1 · - not show channel attribute banner flag off	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:192	A	base	open	—
+MM-T6311_1 · - not show attribute chips ChannelAttributes off even	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:223	A	base	open	—
+MM-T6324_1 · - not offer editing ChannelAttributes flag off	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:253	A	base	open	—
+MM-T838_1 · - create channel 2 non-latin characters display name	detox/e2e/test/products/channels/channel_settings/channel_copy_tests.e2e.ts:51	A	base	open	—
+MM-T868_1 · - show Copy option long-pressing channel purpose text	detox/e2e/test/products/channels/channel_settings/channel_copy_tests.e2e.ts:82	A	base	open	—
+MM-T869_1 · - show Copy URL option long-pressing URL channel	detox/e2e/test/products/channels/channel_settings/channel_copy_tests.e2e.ts:124	A	base	open	—
+MM-T3201 · - RN apps Create public channel	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:87	A	base	open	—
+MM-T3203 · - RN apps Create private channel	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:123	A	base	open	—
+MM-T3199 · - RN apps Edit public channel	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:160	A	base	open	—
+MM-T3206 · - RN apps Edit private channel	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:201	A	base	open	—
+MM-T854 · - RN apps Channel created using 2 non-latin	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:242	A	base	open	—
+MM-T867 · - RN apps Copying channel header text	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:269	A	base	open	—
+MM-T865 · - RN apps Copying channel purpose text	detox/e2e/test/products/channels/channel_settings/channel_create_edit.e2e.ts:295	A	base	open	—
+MM-T3200 · - RN apps Join existing channel	detox/e2e/test/products/channels/channel_settings/channel_join_leave.e2e.ts:66	A	base	open	—
+MM-T3202 · - RN apps Leave public channel	detox/e2e/test/products/channels/channel_settings/channel_join_leave.e2e.ts:77	A	base	open	—
+MM-T3207 · - RN apps Leave private channel	detox/e2e/test/products/channels/channel_settings/channel_join_leave.e2e.ts:96	A	base	open	—
+MM-T3188 · - RN apps Search for public channel Cancel	detox/e2e/test/products/channels/channel_settings/channel_join_leave.e2e.ts:114	A	base	open	—
+MM-T3195 · - RN apps Add members channel	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:162	A	base	open	—
+MM-T856 · - Add existing users public channel drop-down Add	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:194	A	base	open	—
+MM-T3196_1 · - RN apps Manage members channel	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:225	A	base	open	—
+MM-T3204 · - RN apps Add user private channel	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:259	A	base	open	—
+MM-T3205 · - RN apps Remove user private channel	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:292	A	base	open	—
+MM-T878 · - RN apps View Members GM	detox/e2e/test/products/channels/channel_settings/channel_members.e2e.ts:326	A	base	open	—
+MM-T3189 · - RN apps Display channel list	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:65	A	base	open	—
+MM-T3190 · - RN apps Display Channel Info	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:70	A	base	open	—
+MM-T3191 · - RN apps Change channel	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:82	A	base	open	—
+MM-T850 · - RN apps Favorite channel	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:100	A	base	open	—
+MM-T3192 · - RN apps Un-favorite channel	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:120	A	base	open	—
+MM-T3197 · - RN apps Archive public or private channel	detox/e2e/test/products/channels/channel_settings/channel_navigation.e2e.ts:136	A	base	open	—
+MM-T3119 · - set channel-specific mobile push notification preferences	detox/e2e/test/products/channels/channel_settings/channel_notifications.e2e.ts:51	A	base	open	—
+MM-T844 · - RN apps Display channel list	detox/e2e/test/products/channels/channel_settings/channel_settings_smoke.e2e.ts:65	A	base	open	—
+MM-T847 · - RN apps Change channel	detox/e2e/test/products/channels/channel_settings/channel_settings_smoke.e2e.ts:73	A	base	open	—
+MM-T849 · - RN apps Display Channel Info	detox/e2e/test/products/channels/channel_settings/channel_settings_smoke.e2e.ts:98	A	base	open	—
+MM-T851 · - RN apps Pinned Messages	detox/e2e/test/products/channels/channel_settings/channel_settings_smoke.e2e.ts:114	A	base	open	—
+MM-T858 · - Combined joinleave messages public channel	detox/e2e/test/products/channels/channel_settings/channel_system_messages.e2e.ts:99	A	base	open	—
+share with connected workspaces · TC-MOB-01 Section visible all conditions are met	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:194	A	base	open	—
+share with connected workspaces · TC-MOB-02 Section hidden feature disabled	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:212	A	base	open	—
+share with connected workspaces · TC-MOB-03 No connected workspaces no remotes exist	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:226	A	base	open	—
+share with connected workspaces · TC-MOB-04 Section hidden for users without Shared channel	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:245	A	base	open	—
+share with connected workspaces · TC-MOB-06 Enable sharing toggle	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:271	A	base	open	—
+share with connected workspaces · TC-MOB-07 Disable sharing toggle	detox/e2e/test/products/channels/channel_settings/share_with_connected_workspaces.e2e.ts:322	A	base	open	—
+MM-T4932_1 · - archive public channel confirm	detox/e2e/test/products/channels/channels/archive_channel.e2e.ts:57	A	base	open	—
+MM-T4932_2 · - archive public channel cancel	detox/e2e/test/products/channels/channels/archive_channel.e2e.ts:90	A	base	open	—
+MM-T4932_3 · - archive private channel confirm	detox/e2e/test/products/channels/channels/archive_channel.e2e.ts:111	A	base	open	—
+MM-T4932_1 · - archive public channel confirm	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:102	A	base	open	—
+MM-T4932_2 · - archive public channel cancel	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:136	A	base	open	—
+MM-T4932_3 · - archive private channel confirm	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:155	A	base	open	—
+MM-T3208 · - show confirmation dialog archiving channel archive confirm	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:187	A	base	open	—
+MM-T1697_1 · - show archived channels option browse public channels	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:221	A	base	open	—
+MM-T1703_1 · - open archived channels verify read-only state	detox/e2e/test/products/channels/channels/archive_channel_from_settings.e2e.ts:250	A	base	open	—
+MM-T1671_1 · - view members archived channel	detox/e2e/test/products/channels/channels/archived_channel_interactions.e2e.ts:80	A	base	open	—
+MM-T1685_1 · - leave archived public channel channel info	detox/e2e/test/products/channels/channels/archived_channel_interactions.e2e.ts:112	A	base	open	—
+MM-T1679_1 · - open archived channel search results	detox/e2e/test/products/channels/channels/archived_channel_interactions.e2e.ts:147	A	base	open	—
+MM-T1719_1 · - not remove members archived channel	detox/e2e/test/products/channels/channels/archived_channel_interactions.e2e.ts:212	A	base	open	—
+MM-T1718_1 · - not show add reaction option post options	detox/e2e/test/products/channels/channels/archived_channel_post_interactions.e2e.ts:62	A	base	open	—
+MM-T4729_1 · - match elements browse channels screen	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:73	A	base	open	—
+MM-T4729_2 · - browse join unjoined public channel	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:86	A	base	open	—
+MM-T4729_3 · - display empty search state for browse channels	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:123	A	base	open	—
+MM-T4729_4 · - not browse direct group message channels	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:143	A	base	open	—
+MM-T4729_5 · - browse archived channel	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:177	A	base	open	—
+MM-T4729_6 · - not browse joined public channel	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:222	A	base	open	—
+MM-T4729_7 · - not browse joined unjoined private channel	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:238	A	base	open	—
+MM-T864_1 · - search for public channel cancel search join	detox/e2e/test/products/channels/channels/browse_channels.e2e.ts:261	A	base	open	—
+MM-T5600_1 · - show Add bookmark option channel info licensed	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:262	A	bookmarks enabled	open	—
+MM-T5601_1 · - show Add bookmark option no bookmarks exist	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:281	A	bookmarks enabled	open	—
+MM-T5602_1 · - add bookmark link via channel info	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:300	A	bookmarks enabled	open	—
+MM-T5608_1 · - show error adding bookmark invalid URL	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:369	A	bookmarks enabled	open	—
+MM-T5604_1 · - auto-populate title page adding bookmark link	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:408	A	bookmarks enabled	open	—
+MM-T5605_1 · - show fallback bookmark icon no favicon found	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:454	A	bookmarks enabled	open	—
+MM-T5606_1 · - change icon emoji bookmark	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:480	A	bookmarks enabled	open	—
+MM-T5607_1 · - revert bookmark icon emoji default	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:563	A	bookmarks enabled	open	—
+MM-T5609_1 · - display bookmark bar below channel header	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:617	A	bookmarks enabled	open	—
+MM-T5612_1 · - show scroll indicator bookmarks exceed visible limit	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:675	A	bookmarks enabled	open	—
+MM-T69455_1 · - open file preview tap options long press	detox/e2e/test/products/channels/channels/channel_bookmarks.e2e.ts:806	A	bookmarks enabled	open	—
+MM-T5615_1 · - users without manage permissions not see add	detox/e2e/test/products/channels/channels/channel_bookmarks_permissions.e2e.ts:110	A	bookmarks enabled	open	—
+MM-T5725_1 · - not add edit or delete bookmarks archived	detox/e2e/test/products/channels/channels/channel_bookmarks_permissions.e2e.ts:172	A	bookmarks enabled	open	—
+MM-T5610_2 · - delete bookmark via channel info	detox/e2e/test/products/channels/channels/channel_bookmarks_search.e2e.ts:120	A	bookmarks enabled	open	—
+MM-T5613_1 · - file bookmarks searchable Search Results Files tab	detox/e2e/test/products/channels/channels/channel_bookmarks_search.e2e.ts:157	A	bookmarks enabled	open	—
+MM-T5614_1 · - file bookmark no longer appear search after	detox/e2e/test/products/channels/channels/channel_bookmarks_search.e2e.ts:191	A	bookmarks enabled	open	—
+MM-T4928_1 · - match elements channel info screen	detox/e2e/test/products/channels/channels/channel_info.e2e.ts:54	A	base	open	—
+MM-T849_4 · - match elements channel settings screen	detox/e2e/test/products/channels/channels/channel_info.e2e.ts:93	A	base	open	—
+MM-T4928_2 · - view channel info by tapping intro channel	detox/e2e/test/products/channels/channels/channel_info.e2e.ts:122	A	base	open	—
+MM-T4928_3 · - view channel info channel quick actions	detox/e2e/test/products/channels/channels/channel_info.e2e.ts:135	A	base	open	—
+MM-T4728_1 · - match elements channel list screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:64	A	base	open	—
+MM-T4728_2 · - switch between channels	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:78	A	base	open	—
+MM-T4728_3 · - collapse expand categories	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:109	A	base	open	—
+MM-T4728_4 · - go browse channels screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:139	A	base	open	—
+MM-T4728_5 · - go create direct message screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:151	A	base	open	—
+MM-T4728_6 · - go create channel screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:163	A	base	open	—
+MM-T4728_7 · - go global threads screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:176	A	base	open	—
+MM-T4728_8 · - go find channels screen	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:187	A	base	open	—
+MM-T3249 · - switch between teams	detox/e2e/test/products/channels/channels/channel_list.e2e.ts:198	A	base	open	—
+MM-T4773_1 · - match elements channel screen	detox/e2e/test/products/channels/channels/channel_post_list.e2e.ts:51	A	base	open	—
+MM-T4773_2 · - add message post list delete message post	detox/e2e/test/products/channels/channels/channel_post_list.e2e.ts:113	A	base	open	—
+MM-T1733_1 · - not render markdown channel purpose info screen	detox/e2e/test/products/channels/channels/channel_purpose_markdown.e2e.ts:73	A	base	open	—
+MM-T4972_1 · - convert public channel private confirm	detox/e2e/test/products/channels/channels/convert_to_private_channel.e2e.ts:69	A	base	open	—
+MM-T4972_2 · - convert public channel private cancel	detox/e2e/test/products/channels/channels/convert_to_private_channel.e2e.ts:91	A	base	open	—
+MM-T4731_1 · - match elements create channel screen	detox/e2e/test/products/channels/channels/create_channel_and_edit_channel_header.e2e.ts:47	A	base	open	—
+MM-T4731_2 · - create public channel edit channel header	detox/e2e/test/products/channels/channels/create_channel_and_edit_channel_header.e2e.ts:66	A	base	open	—
+MM-T4731_3 · - create private channel edit channel header	detox/e2e/test/products/channels/channels/create_channel_and_edit_channel_header.e2e.ts:118	A	base	open	—
+MM-T4730_1 · - match elements create direct message screen	detox/e2e/test/products/channels/channels/create_direct_message.e2e.ts:57	A	base	open	—
+MM-T4730_2 · - create direct message	detox/e2e/test/products/channels/channels/create_direct_message.e2e.ts:71	A	base	open	—
+MM-T4730_3 · - create group message	detox/e2e/test/products/channels/channels/create_direct_message.e2e.ts:115	A	base	open	—
+MM-T4730_4 · - display empty search state for create direct	detox/e2e/test/products/channels/channels/create_direct_message.e2e.ts:167	A	base	open	—
+MM-T63374 · - not display deactivated users create direct message	detox/e2e/test/products/channels/channels/create_direct_message.e2e.ts:190	A	base	open	—
+MM-T4906_1 · - match elements edit channel screen	detox/e2e/test/products/channels/channels/edit_channel.e2e.ts:87	A	base	open	—
+MM-T4906_2 · - edit public channel	detox/e2e/test/products/channels/channels/edit_channel.e2e.ts:106	A	base	open	—
+MM-T4906_3 · - edit direct message channel	detox/e2e/test/products/channels/channels/edit_channel.e2e.ts:156	A	base	open	—
+MM-T4906_4 · - edit group message channel	detox/e2e/test/products/channels/channels/edit_channel.e2e.ts:185	A	base	open	—
+MM-T4929_2 · - favorite unfavorite channel channel info screen	detox/e2e/test/products/channels/channels/favorite_and_unfavorite_channel.e2e.ts:114	A	base	open	—
+MM-T4907_1 · - match elements find channels screen	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:61	A	base	open	—
+MM-T4907_2 · - find navigate public channel	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:74	A	base	open	—
+MM-T4907_3 · - display empty search state for find channels	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:90	A	base	open	—
+MM-T4907_4 · - find direct group message channels	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:106	A	base	open	—
+MM-T4907_5 · - find archived channel	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:156	A	base	open	—
+MM-T4907_6 · - find joined private channel not find unjoined	detox/e2e/test/products/channels/channels/find_channels.e2e.ts:194	A	base	open	—
+MM-T4931_1 · - leave channel channel info screen confirm	detox/e2e/test/products/channels/channels/leave_channel.e2e.ts:56	A	base	open	—
+MM-T4931_2 · - leave channel channel info screen cancel	detox/e2e/test/products/channels/channels/leave_channel.e2e.ts:71	A	base	open	—
+MM-T4931_3 · - leave channel channel quick actions	detox/e2e/test/products/channels/channels/leave_channel.e2e.ts:89	A	base	open	—
+manage own channel membership · MM-66375 - see manage own membership channel members	detox/e2e/test/products/channels/channels/manage_own_channel_membership.e2e.ts:57	A	base	open	—
+MM-T4930_1 · - mute unmute channel channel quick actions	detox/e2e/test/products/channels/channels/mute_and_unmute_channel.e2e.ts:50	A	base	open	—
+MM-T4930_2 · - mute unmute channel channel info screen	detox/e2e/test/products/channels/channels/mute_and_unmute_channel.e2e.ts:82	A	base	open	—
+MM-T4944_1 · - unarchive public channel confirm	detox/e2e/test/products/channels/channels/unarchive_channel.e2e.ts:51	A	base	open	—
+MM-T4944_2 · - unarchive private channel confirm	detox/e2e/test/products/channels/channels/unarchive_channel.e2e.ts:92	A	base	open	—
+MM-T6209_1 · - display classification banner Recent Mentions screen	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:82	A	licensed feature	open	—
+MM-T6210_1 · - display classification banner Saved Messages screen	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:93	A	licensed feature	open	—
+MM-T6211_1 · - display classification banner Search screen	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:104	A	licensed feature	open	—
+MM-T6212_1 · - display classification banner Account screen	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:115	A	licensed feature	open	—
+MM-T6213_1 · - display classification banner Thread screen	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:126	A	licensed feature	open	—
+MM-T6214_1 · - display classification banner expanded Table screen without	detox/e2e/test/products/channels/classification_banner/classification_banner_across_screens.e2e.ts:150	A	licensed feature	open	—
+MM-T6206_1 · - display banner DB cache API unreachable reload	detox/e2e/test/products/channels/classification_banner/classification_banner_offline.e2e.ts:83	A	licensed feature	open	—
+MM-T6208_1 · - not display banner there no cached data	detox/e2e/test/products/channels/classification_banner/classification_banner_offline.e2e.ts:109	A	licensed feature	open	—
+MM-T6197_1 · - render banner channel list screen classification configured	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:61	A	licensed feature	open	—
+MM-T6198_1 · - render banner channel screen classification configured	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:75	A	licensed feature	open	—
+MM-T6199_1 · - render banner global threads screen classification configured	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:94	A	licensed feature	open	—
+MM-T6200_1 · - not render banner no classification value set	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:111	A	licensed feature	open	—
+MM-T6201_1 · - persist banner across channel navigation	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:119	A	licensed feature	open	—
+MM-T6202_1 · - update banner classification level changes	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:144	A	licensed feature	open	—
+MM-T6203_1 · - remove banner classification configuration deleted	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:172	A	licensed feature	open	—
+MM-T6205_1 · - not render banner channel screen classification removed	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:192	A	licensed feature	open	—
+MM-T6204_1 · - remove banner feature flag toggled off	detox/e2e/test/products/channels/classification_banner/global_classification_banner.e2e.ts:217	A	licensed feature	open	—
+MM-T5001_1 · stack child dialog keep parent mounted	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:458	A	base	open	—
+MM-T5002_1 · preserve parent field values while child dialog open	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:482	A	base	open	—
+MM-T5003_1 · unwind stack one dialog at time	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:511	A	base	open	—
+MM-T5004_1 · keep parent open after submitting child dialog	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:544	A	base	open	—
+MM-T5007_1 · show change saved child dialog parent keep its	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:565	A	base	open	—
+MM-T5008_1 · save note staged Add Note only once	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:591	A	base	open	—
+MM-T5005_1 · show loader ignore repeat taps while action flight	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:626	A	base	open	—
+MM-T5006_1 · surface error open no child action fails	detox/e2e/test/products/channels/interactive_dialog/action_button_dialogs.e2e.ts:682	A	base	open	—
+MM-T5115 · toggle checkbox_group boxes submit comma-joined values	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:344	A	base	open	—
+MM-T5116 · pre-check checkbox_group values default	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:367	A	base	open	—
+MM-T5117 · block submit while required checkbox_group empty	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:383	A	base	open	—
+MM-T5118 · place checkbox after label label_position after	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:402	A	base	open	—
+MM-T5119 · show Clear selection only once optional radio has	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:423	A	base	open	—
+MM-T5120 · toggle matrix cells submit row col entries	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:443	A	base	open	—
+MM-T5121 · allow only one column per row row_selection single	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:469	A	base	open	—
+MM-T5122 · keep row labels pinned while matrix scrolls horizontally	detox/e2e/test/products/channels/interactive_dialog/checkbox_fields.e2e.ts:485	A	base	open	—
+interactive dialog collapsible · MM-T collapsible -1 show expanded section fields hide	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:55	A	base	open	—
+interactive dialog collapsible · MM-T collapsible -2 reveal nested fields expanding sections	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:72	A	base	open	—
+interactive dialog collapsible · MM-T collapsible -3 fill fields across sections submit	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:98	A	base	open	—
+interactive dialog collapsible · MM-T collapsible -4 auto-expand collapsed section its field	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:125	A	base	open	—
+MM-T6074_1 · - show upload disabled warning file fields mobile	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_mobile_upload_disabled.e2e.ts:67	A	files enabled	open	—
+MM-T4101 · open simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:70	A	base	open	—
+MM-T4102 · submit simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:77	A	base	open	—
+MM-T4103 · fill text field submit dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:86	A	base	open	—
+MM-T4104 · handle server error dialog submission Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:97	A	base	open	—
+MM-T4401 · toggle boolean fields submit Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:110	A	base	open	—
+MM-T4402 · handle boolean field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:126	A	base	open	—
+MM-T4498 · open handle interactive dialog select fields Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:141	A	base	open	—
+MM-T4499 · handle required select field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:173	A	base	open	—
+MM-T4500 · handle different selector types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:201	A	base	open	—
+MM-T4201 · fill submit all text field types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:233	A	base	open	—
+MM-T4202 · validate required text field Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:249	A	base	open	—
+MM-T4203 · handle different text input subtypes Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:270	A	base	open	—
+MM-T4976 · handle multiselect fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:283	A	base	open	—
+MM-T4977 · handle dynamic select fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:322	A	base	open	—
+MM-T4981 · handle multistep dialog cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:386	A	base	open	—
+MM-T4986 · handle field refresh changes cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:436	A	base	open	—
+MM-T6070_1 · - render file upload dialog open attachment options	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:472	A	base	open	—
+MM-T6071_1 · - submit file upload dialog pre-loaded file verify	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:510	A	base	open	—
+MM-T6072_1 · - allow_multiple field keeps choose button enabled file	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:546	A	base	open	—
+MM-T6075_1 · - hydrate file field plugin persisted file IDs	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:571	A	base	open	—
+MM-T2530 · open date datetime dialog display fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:600	A	base	open	—
+MM-T2530 · B validate required date datetime fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:620	A	base	open	—
+MM-T2530 · C select date display formatted value	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:639	A	base	open	—
+MM-T2530 · D display relative date defaults	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:662	A	base	open	—
+MM-T5900_2 · display day user picked not day before Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:898	A	base	open	—
+MM-T6230_1 · - render mm_blocks ephemeral post created via API	detox/e2e/test/products/channels/interactive_messages/mm_blocks_ephemeral.e2e.ts:60	A	base	open	—
+MM-T6214_1 · - render native mm_blocks payload incoming webhook	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:60	A	integrations	open	—
+MM-T6215_1 · - show disabled mm_blocks button without firing integration	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:77	A	integrations	open	—
+MM-T6216_1 · - omit malformed mm_blocks render valid entries	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:100	A	integrations	open	—
+MM-T6228_1 · - toggle collapsible mm_blocks open closed	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:531	A	integrations	open	—
+MM-T6229_1 · - start expanded collapsible collapsed false	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:556	A	integrations	open	—
+MM-T303 · - Text looks correct viewed non-English language	detox/e2e/test/products/channels/localization/language.e2e.ts:49	A	base	open	—
+MM-T304 · - RN No crash setting language zh-TW Chinese	detox/e2e/test/products/channels/localization/language.e2e.ts:88	A	base	open	—
+MM-T4874_1 · - post at-mention as lowercase	detox/e2e/test/products/channels/messaging/at_mention.e2e.ts:69	A	base	open	—
+MM-T4874_2 · - display confirmation dialog posting @all @channel @here	detox/e2e/test/products/channels/messaging/at_mention.e2e.ts:89	A	base	open	—
+MM-T4874_3 · - open user profile by tapping at-mention	detox/e2e/test/products/channels/messaging/at_mention.e2e.ts:149	A	base	open	—
+MM-T0171_1 · - autocomplete at-mention for out-of-channel member	detox/e2e/test/products/channels/messaging/at_mention.e2e.ts:172	A	base	open	—
+burn on read permission · MM-70693_1 - show burn-on-read control policy allows	detox/e2e/test/products/channels/messaging/burn_on_read_permission.e2e.ts:147	A	burn on read	open	—
+burn on read permission · MM-70693_2 - scope denied control policy channel show	detox/e2e/test/products/channels/messaging/burn_on_read_permission.e2e.ts:161	A	burn on read	open	—
+MM-T4877_1 · - open joined channel by tapping channel link	detox/e2e/test/products/channels/messaging/channel_link.e2e.ts:73	A	base	open	—
+MM-T66560_1 · - open joined channel by tapping channel link	detox/e2e/test/products/channels/messaging/channel_link.e2e.ts:92	A	base	open	—
+MM-T4877_2 · - open joined channel by tapping channel link	detox/e2e/test/products/channels/messaging/channel_link.e2e.ts:111	A	base	open	—
+MM-T4875_1 · - post channel mention as channel display name	detox/e2e/test/products/channels/messaging/channel_mention.e2e.ts:60	A	base	open	—
+MM-T4875_2 · - open joined channel by tapping channel mention	detox/e2e/test/products/channels/messaging/channel_mention.e2e.ts:76	A	base	open	—
+MM-T1433_1 · - dismiss keyboard tapping code block	detox/e2e/test/products/channels/messaging/code_block_dismisses_keyboard.e2e.ts:52	A	base	open	—
+MM-T160_1 · - display emoji-only messages as jumbo main thread	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:66	A	base	open	—
+MM-T162_1 · - display emoji-only replies as jumbo thread view	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:88	A	base	open	—
+MM-T4125_1 · - render emojis multiple lines correctly	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:128	A	base	open	—
+MM-T198_1 · - treat emoji preceded by 4+ spaces as	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:158	A	base	open	—
+MM-T167_1 · - render invalid emoji syntax as plain text	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:188	A	base	open	—
+MM-T151_1 · - show limited post options long pressing system	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:210	A	base	open	—
+MM-T4862_1 · - view recent reactions add new reaction via	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:64	A	base	open	—
+MM-T4862_2 · - long press reaction view list users who	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:113	A	base	open	—
+MM-T4862_3 · - include emojis message find them emoji bar	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:152	A	base	open	—
+MM-T4862_4 · - display empty search state for emoji picker	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:194	A	base	open	—
+MM-T146 · - tap another user s emoji reaction add	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:221	A	base	open	—
+MM-T3462 · - render image preview for image file types	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:85	A	files enabled	open	—
+MM-T3459_1 · - dismiss file preview user taps close button	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:116	A	files enabled	open	—
+MM-T3459_2 · - dismiss file preview user swipes down iOS	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:147	A	files enabled	open	—
+MM-T3463_1 · - open file preview gallery for video file	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:178	A	files enabled	open	—
+MM-T3458_1 · - show gallery footer actions copy public link	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:209	A	files enabled	open	—
+MM-T344_1 · - render image inline for message image attachment	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:266	A	files enabled	open	—
+MM-T1806_1 · - show share button for self-uploaded file gallery	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:302	A	files enabled	open	—
+MM-T3244_1 · - open image file gallery preview	detox/e2e/test/products/channels/messaging/file_type_preview.e2e.ts:67	A	files enabled	open	—
+MM-T3244_2 · - render PDF document file attachment as document	detox/e2e/test/products/channels/messaging/file_type_preview.e2e.ts:97	A	files enabled	open	—
+MM-T3244_3 · - render audio file attachment inline player	detox/e2e/test/products/channels/messaging/file_type_preview.e2e.ts:125	A	files enabled	open	—
+MM-T3244_4 · - render generic text file attachment as file	detox/e2e/test/products/channels/messaging/file_type_preview.e2e.ts:153	A	files enabled	open	—
+MM-T307_1 · - cancel file upload by removing attachment draft	detox/e2e/test/products/channels/messaging/file_upload.e2e.ts:54	A	files enabled	open	—
+MM-T325_1 · - show attachment reply thread view	detox/e2e/test/products/channels/messaging/file_upload.e2e.ts:77	A	files enabled	open	—
+MM-T328_1 · - show multiple attachments post after sending via	detox/e2e/test/products/channels/messaging/file_upload.e2e.ts:140	A	files enabled	open	—
+MM-T330_1 · - iOS only inline image size specified renders	detox/e2e/test/products/channels/messaging/file_upload.e2e.ts:202	A	files enabled	open	—
+MM-T339_1 · - show error server max file size set	detox/e2e/test/products/channels/messaging/file_upload_max_size.e2e.ts:69	A	files enabled	open	—
+MM-T4863_1 · - follow unfollow message via post options	detox/e2e/test/products/channels/messaging/follow_and_unfollow_messsage.e2e.ts:63	A	base	open	—
+MM-T4863_2 · - unfollow message via post footer	detox/e2e/test/products/channels/messaging/follow_and_unfollow_messsage.e2e.ts:101	A	base	open	—
+MM-T1749 · - not show Copy Text option long pressing	detox/e2e/test/products/channels/messaging/image_attachment_post_options.e2e.ts:54	A	files enabled	open	—
+MM-T1750 · - not show Copy Text option long pressing	detox/e2e/test/products/channels/messaging/image_attachment_post_options.e2e.ts:93	A	files enabled	open	—
+MM-T343 · - show URL text only not render preview	detox/e2e/test/products/channels/messaging/large_gif_not_rendered.e2e.ts:53	A	base	open	—
+MM-T245_1 · - display Mark as Unread option post options	detox/e2e/test/products/channels/messaging/mark_as_unread.e2e.ts:107	A	base	open	—
+MM-T246_1 · - mark post as unread show unread indicator	detox/e2e/test/products/channels/messaging/mark_as_unread.e2e.ts:133	A	base	open	—
+MM-T248_1 · - mark DM post as unread show DM	detox/e2e/test/products/channels/messaging/mark_as_unread.e2e.ts:163	A	base	open	—
+MM-T250_1 · - mark reply as unread thread view show	detox/e2e/test/products/channels/messaging/mark_as_unread.e2e.ts:190	A	base	open	—
+MM-T1280_1 · - mark GM post as unread show GM	detox/e2e/test/products/channels/messaging/mark_as_unread.e2e.ts:228	A	base	open	—
+MM-T4898_1 · - display markdown block quote	detox/e2e/test/products/channels/messaging/markdown_block_quote.e2e.ts:51	A	base	open	—
+MM-T4895_1 · - display markdown code block	detox/e2e/test/products/channels/messaging/markdown_code.e2e.ts:51	A	base	open	—
+MM-T4895_2 · - display markdown html	detox/e2e/test/products/channels/messaging/markdown_code.e2e.ts:74	A	base	open	—
+MM-T4893_1 · - display markdown heading	detox/e2e/test/products/channels/messaging/markdown_heading.e2e.ts:50	A	base	open	—
+MM-T4896_1 · - display markdown image	detox/e2e/test/products/channels/messaging/markdown_image.e2e.ts:67	A	base	open	—
+MM-T4896_2 · - display markdown image link	detox/e2e/test/products/channels/messaging/markdown_image.e2e.ts:86	A	base	open	—
+MM-T4900_1 · - display markdown latex code block	detox/e2e/test/products/channels/messaging/markdown_latex.e2e.ts:50	A	base	open	—
+MM-T4900_2 · - display markdown inline latex	detox/e2e/test/products/channels/messaging/markdown_latex.e2e.ts:71	A	base	open	—
+MM-T4894_1 · - display markdown bullet list	detox/e2e/test/products/channels/messaging/markdown_list.e2e.ts:45	A	base	open	—
+MM-T4894_2 · - display markdown ordered list	detox/e2e/test/products/channels/messaging/markdown_list.e2e.ts:75	A	base	open	—
+MM-T4897_1 · - display markdown separator	detox/e2e/test/products/channels/messaging/markdown_separator.e2e.ts:51	A	base	open	—
+MM-T4899_1 · - display markdown table	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:53	A	base	open	—
+MM-T4899_2 · - display markdown table long text wrapped properly	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:75	A	base	open	—
+MM-T4899_3 · - open markdown table full view allow horizontal	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:123	A	base	open	—
+MM-T4899_4 · - open markdown table full view allow vertical	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:160	A	base	open	—
+MM-T1442_1 · - display markdown table multiple row heights correctly	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:205	A	base	open	—
+MM-T4899_5 · - open markdown table full view allow both	detox/e2e/test/products/channels/messaging/markdown_table.e2e.ts:244	A	base	open	—
+MM-T510_1 · - count exactly one mention per channel for	detox/e2e/test/products/channels/messaging/mention_keyword_recipient.e2e.ts:173	A	base	open	—
+MM-T510_2 · - show 1 mention badge every row matrix	detox/e2e/test/products/channels/messaging/mention_keyword_recipient.e2e.ts:197	A	base	open	—
+MM-T510_3 · - surface keyword post Recent Mentions	detox/e2e/test/products/channels/messaging/mention_keyword_recipient.e2e.ts:213	A	base	open	—
+MM-T107 · - show warning disable send message exceeds character	detox/e2e/test/products/channels/messaging/message_char_limit.e2e.ts:58	A	base	open	—
+MM-T4784_1 · - delete post message confirm	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:54	A	base	open	—
+MM-T4784_2 · - delete post message cancel	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:74	A	base	open	—
+MM-T112 · - delete parent message reply parent deleted reply	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:94	A	base	open	—
+MM-T4784_3 · - delete post message reply thread	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:134	A	base	open	—
+MM-T4781_1 · - create message draft	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:60	A	drafts	open	—
+MM-T4781_2 · - save message draft app closed then re-opened	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:95	A	drafts	open	—
+MM-T4781_3 · - show character count warning message exceeds character	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:131	A	drafts	open	—
+MM-T107 · - show alert message exceeds character limit	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:159	A	drafts	open	—
+MM-T4781_4 · - create message draft reply thread	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:181	A	drafts	open	—
+MM-T4783_1 · - edit post message save	detox/e2e/test/products/channels/messaging/message_edit.e2e.ts:55	A	base	open	—
+MM-T4783_2 · - edit post message cancel	detox/e2e/test/products/channels/messaging/message_edit.e2e.ts:101	A	base	open	—
+MM-T4783_3 · - edit post message reply thread	detox/e2e/test/products/channels/messaging/message_edit.e2e.ts:143	A	base	open	—
+MM-T5637 · send draft message Draft screen	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:53	A	drafts	open	—
+MM-T5638 · swipe left delete draft message	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:66	A	drafts	open	—
+MM-T5638 · delete draft message long press Draft actions	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:78	A	drafts	open	—
+MM-T5636 · Edit draft message	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:90	A	drafts	open	—
+MM-T5668 · verify drafts tab shows message priority Important request	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:115	A	drafts	open	—
+MM-T5668 · verify drafts tab shows message priority Urgent persistent	detox/e2e/test/products/channels/messaging/message_local_drafts.e2e.ts:133	A	drafts	open	—
+MM-T4877_1 · - render permalink preview modal posting message copied	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:89	A	base	open	—
+MM-T4877_2 · - copy link create permalink preview different channel	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:113	A	base	open	—
+MM-T4877_3 · - navigate original post tapping permalink preview	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:142	A	base	open	—
+MM-T4877_4 · - update permalink preview original post edited	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:199	A	base	open	—
+MM-T4877_6 · - handle permalink preview long message content	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:244	A	base	open	—
+MM-T4877_7 · - handle permalink preview original post deleted	detox/e2e/test/products/channels/messaging/message_permalink.e2e.ts:275	A	base	open	—
+MM-T4782_1 · - post message send button tapped	detox/e2e/test/products/channels/messaging/message_post.e2e.ts:55	A	base	open	—
+MM-T4782_2 · - post long message	detox/e2e/test/products/channels/messaging/message_post.e2e.ts:84	A	base	open	—
+MM-T72 · - highlight @here @all @channel even followed by	detox/e2e/test/products/channels/messaging/message_post.e2e.ts:114	A	base	open	—
+MM-T4785_1 · - reply post via post options reply option	detox/e2e/test/products/channels/messaging/message_reply.e2e.ts:59	A	base	open	—
+MM-T4785_2 · - open reply thread by tapping post	detox/e2e/test/products/channels/messaging/message_reply.e2e.ts:91	A	base	open	—
+MM-T4785_3 · - not have reply option available reply thread	detox/e2e/test/products/channels/messaging/message_reply.e2e.ts:111	A	base	open	—
+MM-T416_1 · - fail post without network re-send after network	detox/e2e/test/products/channels/messaging/pending_posts_offline.e2e.ts:57	A	base	open	—
+MM-T416_2 · - delete failed post after network restored without	detox/e2e/test/products/channels/messaging/pending_posts_offline.e2e.ts:91	A	base	open	—
+MM-T4876_1 · - jump target public channel post by tapping	detox/e2e/test/products/channels/messaging/permalink.e2e.ts:110	A	base	open	—
+MM-T4876_2 · - jump target public channel post by tapping	detox/e2e/test/products/channels/messaging/permalink.e2e.ts:126	A	base	open	—
+MM-T4876_3 · - jump target DM post by tapping permalink	detox/e2e/test/products/channels/messaging/permalink.e2e.ts:142	A	base	open	—
+MM-T4876_4 · - jump target DM post by tapping permalink	detox/e2e/test/products/channels/messaging/permalink.e2e.ts:158	A	base	open	—
+MM-T4865_1 · - pin unpin message via post options channel	detox/e2e/test/products/channels/messaging/pin_and_unpin_message.e2e.ts:82	A	base	open	—
+MM-T4865_2 · - pin unpin message via post options thread	detox/e2e/test/products/channels/messaging/pin_and_unpin_message.e2e.ts:117	A	base	open	—
+MM-T142 · - pinning older message not move bottom channel	detox/e2e/test/products/channels/messaging/pin_and_unpin_message.e2e.ts:151	A	base	open	—
+MM-T77_1 · - not repeat profile info for consecutive messages	detox/e2e/test/products/channels/messaging/post_display_behavior.e2e.ts:52	A	base	open	—
+MM-T216_1 · - scroll bottom sending message after scrolling up	detox/e2e/test/products/channels/messaging/post_display_behavior.e2e.ts:78	A	base	open	—
+MM-T3147_1 · - scroll bottom message received while keyboard open	detox/e2e/test/products/channels/messaging/post_display_behavior.e2e.ts:135	A	base	open	—
+redacted files · MM-68219_1 - show redacted files placeholder user attribute	detox/e2e/test/products/channels/messaging/redacted_files.e2e.ts:147	A	files enabled	open	—
+redacted files · MM-68219_2 - not show redacted placeholder user attribute	detox/e2e/test/products/channels/messaging/redacted_files.e2e.ts:174	A	files enabled	open	—
+MM-T4864_1 · - save unsave message via post options channel	detox/e2e/test/products/channels/messaging/save_and_unsave_message.e2e.ts:58	A	base	open	—
+MM-T4864_2 · - save unsave message via post options thread	detox/e2e/test/products/channels/messaging/save_and_unsave_message.e2e.ts:91	A	base	open	—
+upload permission · MM-68219_3 - disable attachment button only channel where	detox/e2e/test/products/channels/messaging/upload_permission.e2e.ts:130	A	files enabled	open	—
+upload permission · MM-68219_4 - keep attachment button enabled policy allows	detox/e2e/test/products/channels/messaging/upload_permission.e2e.ts:154	A	files enabled	open	—
+upload permission · MM-68219_5 - enable attachment button without reopening channel	detox/e2e/test/products/channels/messaging/upload_permission.e2e.ts:172	A	files enabled	open	—
+MM-T3271 · - open channel notification came tapped background	detox/e2e/test/products/channels/notifications/push_notification_open.e2e.ts:82	A	push service	open	—
+MM-T3272 · - open channel load all new posts tapped	detox/e2e/test/products/channels/notifications/push_notification_open.e2e.ts:119	A	push service	open	—
+MM-T5762 · create scheduled message	detox/e2e/test/products/channels/scheduled_messages/create_schedule_message.e2e.ts:80	A	scheduled posts	open	—
+MM-T5767 · create scheduled message under threaded post	detox/e2e/test/products/channels/scheduled_messages/create_schedule_message.e2e.ts:100	A	scheduled posts	open	—
+MM-T5731 · Delete scheduled Message	detox/e2e/test/products/channels/scheduled_messages/create_schedule_message.e2e.ts:146	A	scheduled posts	open	—
+MM-T5730 · Send scheduled Message	detox/e2e/test/products/channels/scheduled_messages/create_schedule_message.e2e.ts:167	A	scheduled posts	open	—
+MM-T5827 · - search messages across multiple teams navigate results	detox/e2e/test/products/channels/search/cross_team_search.e2e.ts:94	A	base	open	—
+MM-T356_1 · - search for hashtag view post results	detox/e2e/test/products/channels/search/hashtag_search.e2e.ts:59	A	base	open	—
+MM-T357_1 · - open reply thread hashtag search results see	detox/e2e/test/products/channels/search/hashtag_search.e2e.ts:107	A	base	open	—
+MM-T360_1 · - show hashtag Recent Mentions allow tapping trigger	detox/e2e/test/products/channels/search/hashtag_search.e2e.ts:168	A	base	open	—
+MM-T361_1 · - tap hashtag Saved Messages trigger hashtag search	detox/e2e/test/products/channels/search/hashtag_search.e2e.ts:204	A	base	open	—
+MM-T4918_1 · - match elements pinned messages screen	detox/e2e/test/products/channels/search/pinned_messages.e2e.ts:75	A	base	open	—
+MM-T4918_2 · - display pinned message pinned messages screen navigate	detox/e2e/test/products/channels/search/pinned_messages.e2e.ts:100	A	base	open	—
+MM-T4918_3 · - edit reply delete pinned message pinned messages	detox/e2e/test/products/channels/search/pinned_messages.e2e.ts:142	A	base	open	—
+MM-T4918_4 · - unpin message pinned messages screen	detox/e2e/test/products/channels/search/pinned_messages.e2e.ts:235	A	base	open	—
+MM-T4918_5 · - save unsave pinned message pinned messages screen	detox/e2e/test/products/channels/search/pinned_messages.e2e.ts:267	A	base	open	—
+MM-T4909_2 · - display recent mention recent mentions screen navigate	detox/e2e/test/products/channels/search/recent_mentions.e2e.ts:113	A	base	open	—
+MM-T4909_4 · - save unsave recent mention recent mentions screen	detox/e2e/test/products/channels/search/recent_mentions.e2e.ts:146	A	base	open	—
+MM-T4909_5 · - pin unpin recent mention recent mentions screen	detox/e2e/test/products/channels/search/recent_mentions.e2e.ts:178	A	base	open	—
+MM-T4909_3 · - edit reply delete recent mention recent mentions	detox/e2e/test/products/channels/search/recent_mentions.e2e.ts:232	A	base	open	—
+MM-T3372 · - show empty state there are no recent	detox/e2e/test/products/channels/search/recent_mentions_empty.e2e.ts:48	A	base	open	—
+MM-T4909_1 · - match elements recent mentions screen	detox/e2e/test/products/channels/search/recent_mentions_empty.e2e.ts:60	A	base	open	—
+MM-T4910_2 · - display saved message saved messages screen navigate	detox/e2e/test/products/channels/search/saved_messages.e2e.ts:71	A	base	open	—
+MM-T4910_3 · - edit reply delete saved message saved messages	detox/e2e/test/products/channels/search/saved_messages.e2e.ts:117	A	base	open	—
+MM-T4910_4 · - unsave message saved messages screen	detox/e2e/test/products/channels/search/saved_messages.e2e.ts:189	A	base	open	—
+MM-T4910_5 · - pin unpin saved message saved messages screen	detox/e2e/test/products/channels/search/saved_messages.e2e.ts:223	A	base	open	—
+MM-T4910_1 · - match elements saved messages screen	detox/e2e/test/products/channels/search/saved_messages.e2e.ts:288	A	base	open	—
+MM-T3235 · - search text jump result channel	detox/e2e/test/products/channels/search/search_cycle.e2e.ts:64	A	base	open	—
+MM-T373 · - post comment search results	detox/e2e/test/products/channels/search/search_cycle.e2e.ts:114	A	base	open	—
+MM-T2507 · - find DM channel by username first name	detox/e2e/test/products/channels/search/search_cycle.e2e.ts:173	A	base	open	—
+MM-T5294_10 · - edit reply delete searched message search results	detox/e2e/test/products/channels/search/search_message_post_actions.e2e.ts:66	A	base	open	—
+MM-T5294_11 · - save unsave searched message search results screen	detox/e2e/test/products/channels/search/search_message_post_actions.e2e.ts:138	A	base	open	—
+MM-T5294_1 · - match elements search messages screen	detox/e2e/test/products/channels/search/search_messages.e2e.ts:84	A	base	open	—
+MM-T5294_2 · - search messages specific user	detox/e2e/test/products/channels/search/search_messages.e2e.ts:102	A	base	open	—
+MM-T5294_3 · - search messages specific channel	detox/e2e/test/products/channels/search/search_messages.e2e.ts:134	A	base	open	—
+MM-T5294_4 · - search messages excluding search terms	detox/e2e/test/products/channels/search/search_messages.e2e.ts:171	A	base	open	—
+MM-T5294_5 · - search messages phrases	detox/e2e/test/products/channels/search/search_messages.e2e.ts:209	A	base	open	—
+MM-T5294_6 · - search messages using combination modifiers	detox/e2e/test/products/channels/search/search_messages.e2e.ts:254	A	base	open	—
+MM-T5294_7 · - search messages using recent searches	detox/e2e/test/products/channels/search/search_messages.e2e.ts:281	A	base	open	—
+MM-T5294_8 · - search messages another joined team	detox/e2e/test/products/channels/search/search_messages.e2e.ts:317	A	base	open	—
+MM-T5294_9 · - show empty search results screen search result	detox/e2e/test/products/channels/search/search_messages.e2e.ts:372	A	base	open	—
+MM-T358_1 · - search username returns DM results	detox/e2e/test/products/channels/search/search_modifiers.e2e.ts:72	A	base	open	—
+MM-T378_1 · - @recent mention search - x clear search	detox/e2e/test/products/channels/search/search_modifiers.e2e.ts:121	A	base	open	—
+MM-T348_1 · - full username - _ or highlighted search	detox/e2e/test/products/channels/search/search_modifiers.e2e.ts:194	A	base	open	—
+MM-T351_1 · - wildcard disregarded if not preceded by text	detox/e2e/test/products/channels/search/search_recents.e2e.ts:70	A	base	open	—
+MM-T352_1 · - cleared search term not reappear	detox/e2e/test/products/channels/search/search_recents.e2e.ts:97	A	base	open	—
+MM-T355_1 · - old results not combined new results	detox/e2e/test/products/channels/search/search_recents.e2e.ts:123	A	base	open	—
+MM-T366_1 · - focus does not stay search box after	detox/e2e/test/products/channels/search/search_recents.e2e.ts:231	A	base	open	—
+MM-T3239_1 · - long list search results scrollable	detox/e2e/test/products/channels/search/search_results.e2e.ts:87	A	base	open	—
+MM-T3240_1 · - no option Add Reaction search results	detox/e2e/test/products/channels/search/search_results.e2e.ts:144	A	base	open	—
+MM-T380_1 · - link opens for post not displaying center	detox/e2e/test/products/channels/search/search_results.e2e.ts:172	A	base	open	—
+MM-T372_1 · - highlighting does not persist Saved Messages	detox/e2e/test/products/channels/search/search_results.e2e.ts:208	A	base	open	—
+MM-T4676_1 · - match elements server screen	detox/e2e/test/products/channels/server_login/connect_to_server.e2e.ts:42	A	base	open	—
+MM-T4676_2 · - show disabled connect button empty server url	detox/e2e/test/products/channels/server_login/connect_to_server.e2e.ts:52	A	base	open	—
+MM-T4676_3 · - show invalid url error invalid server url	detox/e2e/test/products/channels/server_login/connect_to_server.e2e.ts:68	A	base	open	—
+MM-T4676_4 · - show connection error invalid ssl or invalid	detox/e2e/test/products/channels/server_login/connect_to_server.e2e.ts:86	A	base	open	—
+MM-T4676_5 · - show login screen successful connection server	detox/e2e/test/products/channels/server_login/connect_to_server.e2e.ts:101	A	base	open	—
+MM-T1193_1 · - return server screen after declining custom terms	detox/e2e/test/products/channels/server_login/custom_terms_of_service.e2e.ts:87	A	base	open	—
+MM-T1194_1 · - log after accepting custom terms service	detox/e2e/test/products/channels/server_login/custom_terms_of_service.e2e.ts:105	A	base	open	—
+MM-T5000_4 · - survive changing pre-auth secret connected server	detox/e2e/test/products/channels/server_login/edit_server_preauth_secret.e2e.ts:66	A	base	open	—
+MM-T5000_5 · - survive replacing pre-auth secret different value	detox/e2e/test/products/channels/server_login/edit_server_preauth_secret.e2e.ts:79	A	base	open	—
+MM-T5000_6 · - survive clearing pre-auth secret	detox/e2e/test/products/channels/server_login/edit_server_preauth_secret.e2e.ts:88	A	base	open	—
+MM-T4677_1 · - match elements login screen	detox/e2e/test/products/channels/server_login/login_by_email.e2e.ts:51	A	mail	open	—
+MM-T4677_2 · - show disabled signin button empty username or	detox/e2e/test/products/channels/server_login/login_by_email.e2e.ts:62	A	mail	open	—
+MM-T4677_3 · - show incorrect combination error incorrect credentials	detox/e2e/test/products/channels/server_login/login_by_email.e2e.ts:80	A	mail	open	—
+MM-T4677_4 · - show channel list screen successful login	detox/e2e/test/products/channels/server_login/login_by_email.e2e.ts:115	A	mail	open	—
+MM-T3181 · - log valid MFA token	detox/e2e/test/products/channels/server_login/login_mfa.e2e.ts:137	A	MFA	open	—
+MM-T2940_1 · - pre-fill managed server username log	detox/e2e/test/products/channels/server_login/managed_config.e2e.ts:74	A	base	open	—
+MM-T2940_2 · - auto-connect managed server other servers are not	detox/e2e/test/products/channels/server_login/managed_config.e2e.ts:103	A	base	open	—
+MM-T5000_1 · - toggle advanced options verify preauth secret field	detox/e2e/test/products/channels/server_login/preauth_secret_connection.e2e.ts:56	A	base	open	—
+MM-T5000_2 · - connect server preauth secret verify storage	detox/e2e/test/products/channels/server_login/preauth_secret_connection.e2e.ts:82	A	base	open	—
+MM-T5000_3 · - connect server without preauth secret	detox/e2e/test/products/channels/server_login/preauth_secret_connection.e2e.ts:96	A	base	open	—
+MM-T4691_1 · - match elements server list screen	detox/e2e/test/products/channels/server_login/server_list.e2e.ts:66	A	base	open	—
+server url path fallback · MM-67557_1 - connect using full path URL by	detox/e2e/test/products/channels/server_login/server_url_path_fallback.e2e.ts:53	A	base	open	—
+MM-T5114_1 · - set user presence custom status	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:70	A	base	open	—
+MM-T5114_2 · - edit profile	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:118	A	base	open	—
+MM-T5114_4 · - set display settings	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:220	A	base	open	—
+MM-T4886_1 · - select post at-mention suggestion	detox/e2e/test/products/channels/smoke_test/autocomplete.e2e.ts:68	A	base	open	—
+MM-T4886_2 · - select post channel mention suggestion	detox/e2e/test/products/channels/smoke_test/autocomplete.e2e.ts:91	A	base	open	—
+MM-T4886_3 · - select post emoji suggestion	detox/e2e/test/products/channels/smoke_test/autocomplete.e2e.ts:110	A	base	open	—
+MM-T4886_4 · - select post slash suggestion	detox/e2e/test/products/channels/smoke_test/autocomplete.e2e.ts:134	A	base	open	—
+MM-T4774_1 · - join new channel switch existing channel	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:64	A	base	open	—
+MM-T4774_2 · - create channel create direct message	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:91	A	base	open	—
+MM-T4774_3 · - post message channel	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:127	A	base	open	—
+MM-T4774_4 · - find edit channel	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:141	A	base	open	—
+MM-T4774_5 · - favorite mute channel	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:182	A	base	open	—
+MM-T4774_6 · - archive leave channel	detox/e2e/test/products/channels/smoke_test/channels.e2e.ts:218	A	base	open	—
+MM-T4786_1 · - post edit delete message	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:63	A	base	open	—
+MM-T4786_2 · - reply message	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:104	A	base	open	—
+MM-T4786_3 · - include emojis message add reaction message	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:135	A	base	open	—
+MM-T4786_4 · - follow unfollow message save unsave message pin	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:167	A	base	open	—
+MM-T4786_5 · - post message at-mention channel mention	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:229	A	base	open	—
+MM-T4786_6 · - post labeled permalink labeled channel link	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:244	A	base	open	—
+MM-T4786_7 · - post message markdown	detox/e2e/test/products/channels/smoke_test/messaging.e2e.ts:278	A	base	open	—
+MM-T4911_1 · - display recent mention recent mentions screen	detox/e2e/test/products/channels/smoke_test/search.e2e.ts:59	A	base	open	—
+MM-T4911_2 · - display saved message saved messages screen	detox/e2e/test/products/channels/smoke_test/search.e2e.ts:77	A	base	open	—
+MM-T4911_3 · - display pinned message pinned messages screen	detox/e2e/test/products/channels/smoke_test/search.e2e.ts:95	A	base	open	—
+MM-T4911_4 · - search for message display search results screen	detox/e2e/test/products/channels/smoke_test/search.e2e.ts:121	A	base	open	—
+MM-T4675_1 · - connect server log show channel list screen	detox/e2e/test/products/channels/smoke_test/server_login.e2e.ts:43	A	base	open	—
+MM-T4811_1 · - create thread follow unfollow thread mark thread	detox/e2e/test/products/channels/smoke_test/threads.e2e.ts:69	A	threads	open	—
+MM-T5360 · - open invite screen	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:77	A	base	open	—
+MM-T5361 · - show no results item search list	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:97	A	base	open	—
+MM-T5362 · - send email invite	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:108	A	base	open	—
+MM-T5363 · - send user invite	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:140	A	base	open	—
+MM-T5364 · - not send user invite user already team	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:171	A	base	open	—
+MM-T5365 · - handle both sent not sent invites	detox/e2e/test/products/channels/teams/invite_people.e2e.ts:197	A	base	open	—
+MM-T3249 · - switch between teams via sidebar	detox/e2e/test/products/channels/teams/team_switching.e2e.ts:61	A	base	open	—
+MM-T3211_1 · - open DM user profile accessed reply thread	detox/e2e/test/products/channels/threads/dm_from_thread_user_profile.e2e.ts:58	A	threads	open	—
+MM-T4806_1 · - follow unfollow thread via thread navigation	detox/e2e/test/products/channels/threads/follow_and_unfollow_thread.e2e.ts:65	A	threads	open	—
+MM-T4806_2 · - follow unfollow thread via post footer	detox/e2e/test/products/channels/threads/follow_and_unfollow_thread.e2e.ts:100	A	threads	open	—
+MM-T4806_3 · - follow unfollow thread via post options	detox/e2e/test/products/channels/threads/follow_and_unfollow_thread.e2e.ts:138	A	threads	open	—
+MM-T4806_4 · - unfollow thread via thread options	detox/e2e/test/products/channels/threads/follow_and_unfollow_thread.e2e.ts:194	A	threads	open	—
+MM-T4805_1 · - match elements global threads screen	detox/e2e/test/products/channels/threads/global_threads.e2e.ts:65	A	threads	open	—
+MM-T4805_2 · - go thread user started followed	detox/e2e/test/products/channels/threads/global_threads.e2e.ts:79	A	threads	open	—
+MM-T4805_3 · - not display thread user started but not	detox/e2e/test/products/channels/threads/global_threads.e2e.ts:125	A	threads	open	—
+MM-T4805_4 · - go thread user replied followed	detox/e2e/test/products/channels/threads/global_threads.e2e.ts:152	A	threads	open	—
+MM-T4805_5 · - not display thread user replied but not	detox/e2e/test/products/channels/threads/global_threads.e2e.ts:193	A	threads	open	—
+MM-T4807_1 · - mark thread as read by opening thread	detox/e2e/test/products/channels/threads/mark_thread_as_read_and_unread.e2e.ts:63	A	threads	open	—
+MM-T4807_2 · - mark thread as read unread via thread	detox/e2e/test/products/channels/threads/mark_thread_as_read_and_unread.e2e.ts:101	A	threads	open	—
+MM-T4807_3 · - mark all threads as read	detox/e2e/test/products/channels/threads/mark_thread_as_read_and_unread.e2e.ts:148	A	threads	open	—
+MM-T4810_1 · - open thread channel via thread options	detox/e2e/test/products/channels/threads/open_thread_in_channel.e2e.ts:62	A	threads	open	—
+MM-T4810_2 · - open thread channel by permalink	detox/e2e/test/products/channels/threads/open_thread_in_channel.e2e.ts:102	A	threads	open	—
+MM-T4809_1 · - reply thread via thread options	detox/e2e/test/products/channels/threads/reply_to_thread.e2e.ts:65	A	threads	open	—
+MM-T4809_2 · - reply thread by opening thread	detox/e2e/test/products/channels/threads/reply_to_thread.e2e.ts:107	A	threads	open	—
+MM-T4808_1 · - save unsave thread via thread options	detox/e2e/test/products/channels/threads/save_and_unsave_thread.e2e.ts:64	A	threads	open	—
+MM-T4808_2 · - save unsave thread via thread overview	detox/e2e/test/products/channels/threads/save_and_unsave_thread.e2e.ts:110	A	threads	open	—
+attach logs	detox/maestro/flows/account/attach_logs.yml:1	A	base	open	—
+attach logs disabled when download logs off	detox/maestro/flows/account/attach_logs_disabled_when_download_logs_off.yml:1	A	files enabled	open	—
+attach logs toggle on surfaces option	detox/maestro/flows/account/attach_logs_toggle_on_surfaces_option.yml:1	A	base	open	—
+attach logs toggle visible	detox/maestro/flows/account/attach_logs_toggle_visible.yml:1	A	base	open	—
+help url	detox/maestro/flows/account/help_url.yml:1	A	base	open	—
+report problem action	detox/maestro/flows/account/report_problem_action.yml:1	A	base	open	—
+report problem link mode	detox/maestro/flows/account/report_problem_link_mode.yml:1	A	base	open	—
+report problem mail mode	detox/maestro/flows/account/report_problem_mail_mode.yml:1	A	base	open	—
+call ui permission	detox/maestro/flows/calls/call_ui_permission.yml:1	A	Calls	open	—
+leave call	detox/maestro/flows/calls/leave_call.yml:1	A	Calls	open	—
+mute unmute	detox/maestro/flows/calls/mute_unmute.yml:1	A	Calls	open	—
+start call	detox/maestro/flows/calls/start_call.yml:1	A	Calls	open	—
+channel bookmark file	detox/maestro/flows/channels/channel_bookmark_file.yml:1	A	bookmarks enabled, files enabled	open	—
+channel bookmark file android picker	detox/maestro/flows/channels/channel_bookmark_file_android_picker.yml:1	A	bookmarks enabled, files enabled	open	—
+channel bookmark link external	detox/maestro/flows/channels/channel_bookmark_link_external.yml:1	A	bookmarks enabled	open	—
+file type preview	detox/maestro/flows/channels/file_type_preview.yml:1	A	files enabled	open	—
+device a creates channel	detox/maestro/flows/multi_device/device_a_creates_channel.yml:1	A	base	open	—
+device a start call	detox/maestro/flows/multi_device/device_a_start_call.yml:1	A	base	open	—
+device b join call	detox/maestro/flows/multi_device/device_b_join_call.yml:1	A	base	open	—
+device b verifies channel	detox/maestro/flows/multi_device/device_b_verifies_channel.yml:1	A	base	open	—
+user a sends message	detox/maestro/flows/multi_device/user_a_sends_message.yml:1	A	base	open	—
+user b receives message	detox/maestro/flows/multi_device/user_b_receives_message.yml:1	A	base	open	—
+clock display	detox/maestro/flows/timezone/clock_display.yml:1	A	base	open	—

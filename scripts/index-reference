@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Index pinned upstream scenarios without copying their implementations.
+
+Run from the repository root with paths to Desktop, web and mobile checkouts.
+The generated files are inputs to manual review. Preserve annotations by source
+location and reject lost evidence, even if an upstream file has been renamed.
+"""
+import csv
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DESKTOP, WEB, MOBILE = map(Path, sys.argv[1:])
+TEST = re.compile(r"""^\s*(?:it|test)(\.(?:skip|fixme|only))?\(\s*(['"`])((?:\\.|(?!\2).)+?)\2""", re.M)
+ID = re.compile(r'\bMM-T\d+(?:[._-]\d+)*', re.I)
+
+def requirements(path):
+    rules = {
+        'system_console|sysadmin': 'admin',
+        'ldap': 'LDAP', 'oidc|openid': 'OIDC', 'saml': 'SAML',
+        'enterprise|license|compliance|retention|watermark|classification|attribute.based': 'licensed feature',
+        'agent[s_/]|copilot|recap': 'Agents',
+        'webhook|/integrations/': 'integrations',
+        'calls?[/_]|rtcd': 'Calls',
+        'plugin[s_/]|marketplace': 'plugins',
+        'boards?/': 'Boards', 'playbooks?/': 'Playbooks',
+        'gif_picker|giphy': 'GIF provider',
+        'custom_status': 'custom status enabled',
+        'push_notification': 'push service',
+        'bookmark': 'bookmarks enabled',
+        '(?:^|[/_.])files?|attachment|upload|download': 'files enabled',
+        'sso|oauth': 'identity provider', 'mfa': 'MFA',
+        'scheduled': 'scheduled posts', 'email': 'mail',
+        'reminder': 'reminders', 'draft': 'drafts',
+        'thread': 'threads', 'burn_on_read': 'burn on read',
+        'guest': 'guest accounts', 'translation': 'translation',
+    }
+    return ', '.join(v for k, v in rules.items() if re.search(k, path.lower())) or 'base'
+
+def cases(root, directory, platforms):
+    base = root / directory
+    if not base.is_dir():
+        raise ValueError(f'Missing {base}')
+    for file in sorted(base.rglob('*')):
+        if file.suffix not in {'.js', '.ts', '.yml'} or not file.is_file():
+            continue
+        path = file.relative_to(root).as_posix()
+        if 'macos_only' in path or 'ios_' in path or '/ipad/' in path:
+            continue
+        target = 'Linux' if '/linux' in path else platforms
+        label = re.split(r'(?:\.spec|\.e2e|\.test|_spec)$', file.stem)[0].replace('_',' ').replace('-',' ')
+        data = file.read_text()
+        if file.suffix == '.yml':
+            if 'maestro' in directory:
+                yield [label, path + ':1', target, requirements(path)]
+            continue
+        for match in TEST.finditer(data):
+            title = match[3]
+            number = ID.search(title)
+            # Use upstream IDs or a compact topic when the scenario has no ID.
+            keywords = re.findall(r'[\w@+-]+', ID.sub('', title))
+            words = [k for k in keywords if k.lower() not in {
+                'a','the','is','an','should','be','able','to','when','of','it','and','on','that','in','with','from','can'
+            }]
+            topic = ' '.join(words[:8])
+            key = number[0] if number else label
+            ref = f'{path}:{data.count(chr(10), 0, match.start(2)) + 1}'
+            yield [f'{key} · {topic}', ref, target, requirements(path)]
+
+def write(name, groups):
+    dest = Path('docs/parity') / f'{name}.tsv'
+    annotations = {}
+    if dest.exists():
+        with dest.open() as f:
+            for row in csv.DictReader(f, delimiter='\t'):
+                annotations[row['Reference']] = [row['Requires'], row['Status'], row['Evidence']]
+    rows = []
+    for group in groups:
+        for row in cases(*group):
+            row[3:] = annotations.pop(row[1], [row[3], 'open', '—'])
+            rows.append(row)
+    if any(status != 'open' or proof != '—' for _, status, proof in annotations.values()):
+        raise ValueError(f'Orphaned evidence in {dest}')
+    assert len(rows) == len({row[1] for row in rows}) > 0
+    with dest.open('w') as f:
+        writer = csv.writer(f, delimiter='\t', lineterminator='\n')
+        writer.writerow(['Scenario', 'Reference', 'Platform', 'Requires', 'Status', 'Evidence'])
+        writer.writerows(rows)
+    print(name, len(rows))
+
+for root, revision in [(DESKTOP, '25f2b979d37529f6be28243c695977ad3a8eec62'),
+                       (WEB, 'e365ec74159c51a710616bf4bd9f0563b7a9be78'),
+                       (MOBILE, 'ce77056192824f1478652139bec587bd1e69e253')]:
+    if subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip() != revision:
+        raise ValueError(f'Expected {revision} in {root}')
+write('desktop', [(DESKTOP, 'e2e/specs', 'D')])
+write('web', [(WEB, 'e2e-tests/cypress/tests/integration/channels', 'D+A'),
+              (WEB, 'e2e-tests/playwright/specs', 'D+A')])
+write('android', [(MOBILE, 'detox/e2e/test/products', 'A'), (MOBILE, 'detox/maestro/flows', 'A')])

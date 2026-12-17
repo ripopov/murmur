@@ -1,0 +1,300 @@
+Scenario	Reference	Platform	Requires	Status	Evidence
+MM-T4841 · Calls UI Functionality - Self-managed	e2e/specs/calls/calls_functionality.test.ts:101	D	Calls	open	—
+MM-T5587 · Calls - Slash Commands	e2e/specs/calls/calls_functionality.test.ts:127	D	Calls	open	—
+MM-T5411 · Calls - Keyboard Shortcuts self-managed	e2e/specs/calls/calls_functionality.test.ts:142	D	Calls	open	—
+calls logs branch · treats Calls 1 12 0 newer including pre-releases	e2e/specs/calls/calls_logs_branch.test.ts:11	D	Calls	open	—
+calls logs branch · treats older resolved Calls versions as seeded echo	e2e/specs/calls/calls_logs_branch.test.ts:23	D	Calls	open	—
+calls logs branch · accepts either marker plugin version cannot resolved	e2e/specs/calls/calls_logs_branch.test.ts:34	D	Calls	open	—
+calls plugin setup · Calls plugin installed enabled test server	e2e/specs/calls/calls_plugin_setup.test.ts:29	D	Calls, plugins	open	—
+keyboard shortcuts · MM Calls - Mute Unmute keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:87	D	Calls	open	—
+keyboard shortcuts · MM Calls - Raise Lower hand keyboard shortcut	e2e/specs/calls/keyboard_shortcuts.test.ts:111	D	Calls	open	—
+keyboard shortcuts · MM Calls - Participants list keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:150	D	Calls	open	—
+keyboard shortcuts · MM Calls - Screen share keyboard shortcut triggers	e2e/specs/calls/keyboard_shortcuts.test.ts:195	D	Calls	open	—
+keyboard shortcuts · MM Calls - Leave call keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:225	D	Calls	open	—
+MM-T5588 · host ends call via Calls REST API desktop	e2e/specs/calls/slash_commands.test.ts:128	D	Calls	open	—
+MM-T5589 · call stats returns call statistics	e2e/specs/calls/slash_commands.test.ts:157	D	Calls	open	—
+MM-T5590 · call logs returns call log output	e2e/specs/calls/slash_commands.test.ts:186	D	Calls	open	—
+MM-T1430 · cross-server permalink switches server tabs in-app	e2e/specs/deep_linking/cross_server_permalink.test.ts:272	D	base	open	—
+MM-T1304 · open app requested deep link	e2e/specs/deep_linking/deeplink.test.ts:46	D	base	open	—
+deeplink · DL-02 macOS open-url event navigates deep link while	e2e/specs/deep_linking/deeplink.test.ts:74	D	base	open	—
+MM-T6127 · deep link navigates correct server while app running	e2e/specs/deep_linking/deeplink_running.test.ts:13	D	base	open	—
+MM-T6128 · deep link navigates configured server URL has no	e2e/specs/deep_linking/deeplink_running.test.ts:52	D	base	open	—
+MM-T6129 · OAuth callback deep link navigates active server view	e2e/specs/deep_linking/oauth_callback.test.ts:9	D	identity provider	open	—
+MM-T6130 · in-progress download cancelled downloads dropdown menu	e2e/specs/downloads/download_cancel.test.ts:18	D	files enabled	open	—
+MM-T6131 · clear all removes every completed download dropdown	e2e/specs/downloads/download_clear_all.test.ts:28	D	files enabled	open	—
+MM-T6132 · downloaded file exists disk after download completes	e2e/specs/downloads/download_completion.test.ts:59	D	files enabled	open	—
+MM-T6133 · completed download opened downloads dropdown	e2e/specs/downloads/download_open.test.ts:17	D	files enabled	open	—
+MM-T6134 · display file correctly downloaded	e2e/specs/downloads/downloads_dropdown_items.test.ts:86	D	files enabled	open	—
+MM-T6135 · display file correctly deleted	e2e/specs/downloads/downloads_dropdown_items.test.ts:121	D	files enabled	open	—
+MM-T6136 · display file correctly cancelled	e2e/specs/downloads/downloads_dropdown_items.test.ts:156	D	files enabled	open	—
+MM-T6137 · display files correct order	e2e/specs/downloads/downloads_dropdown_items.test.ts:195	D	files enabled	open	—
+MM-T6138 · open downloads dropdown download starts	e2e/specs/downloads/downloads_manager.test.ts:58	D	files enabled	open	—
+MM-T6139 · not show downloads dropdown menu item disabled	e2e/specs/downloads/downloads_menubar.test.ts:76	D	files enabled	open	—
+MM-T6140 · show downloads dropdown button menu item enabled	e2e/specs/downloads/downloads_menubar.test.ts:105	D	files enabled	open	—
+MM-T6141 · open downloads dropdown clicking download button menubar	e2e/specs/downloads/downloads_menubar.test.ts:135	D	files enabled	open	—
+MM-T6142 · open downloads dropdown app menu	e2e/specs/downloads/downloads_menubar.test.ts:162	D	files enabled	open	—
+MM-T1538 · Download video	e2e/specs/downloads/video_download.test.ts:65	D	files enabled	open	—
+MM-T1311 · Switch applications Text input focused within server view	e2e/specs/focus/app_switch_focus.test.ts:21	D	base	open	—
+MM-T1315 · return focus message box closing settings modal	e2e/specs/focus.test.ts:197	D	base	open	—
+MM-T1316 · return focus message box closing Add Server modal	e2e/specs/focus.test.ts:228	D	base	open	—
+MM-T1317 · return focus focused box switching servers	e2e/specs/focus.test.ts:248	D	base	open	—
+MM-T1314 · Focus text input persists after app switch simulation	e2e/specs/focus_behavior/focus_text_input.test.ts:9	D	base	open	—
+MM-T6143 · app launches Wayland session	e2e/specs/linux/wayland_launch.test.ts:7	Linux	base	open	—
+MM-T2465 · Linux Dark Mode Toggle	e2e/specs/linux_dark_mode.test.ts:33	Linux	base	open	—
+MM-T1310 · Mac set Appearance Dark macOS ONLY	e2e/specs/linux_dark_mode.test.ts:45	Linux	base	open	—
+MM-T2633 · back button returns login after mock SSO navigation	e2e/specs/login/sso_back_button.test.ts:41	D	identity provider	open	—
+MM-T2023 · ALT+ENTER inserts newline without sending message	e2e/specs/mattermost/alt_enter.test.ts:43	D	base	open	—
+MM-T4416 · Refreshing board reopen same board	e2e/specs/mattermost/boards_refresh.test.ts:16	D	base	open	—
+MM-T5600 · Bookmarks Bar option shown channel drop-down menu Enterprise	e2e/specs/mattermost/bookmarks.test.ts:68	D	bookmarks enabled	open	—
+MM-T5611 · Open bookmark URL link External Internal links	e2e/specs/mattermost/bookmarks.test.ts:94	D	bookmarks enabled	open	—
+MM-T126 · Windows Ctrl+M post textbox reaches textbox without minimizing	e2e/specs/mattermost/cmd_m.test.ts:58	D	base	open	—
+MM-T126 · macOS Cmd+M post textbox minimizes without sending	e2e/specs/mattermost/cmd_m.test.ts:87	D	base	open	—
+MM-T126 · Linux Ctrl+M post textbox must not send post	e2e/specs/mattermost/cmd_m.test.ts:142	D	base	open	—
+MM-T125 · Copy Link used channel LHS	e2e/specs/mattermost/copy_link.test.ts:14	D	base	open	—
+MM-T5584 · Viewing Custom Groups	e2e/specs/mattermost/custom_groups.test.ts:60	D	base	open	—
+MM-T6144 · clicking external URL opens system browser not app	e2e/specs/mattermost/external_links.test.ts:19	D	base	open	—
+MM-T6145 · clicking internal Mattermost channel link stays app	e2e/specs/mattermost/external_links.test.ts:80	D	base	open	—
+MM-T3360 · Configure Help Report Problem links external website +	e2e/specs/mattermost/help_report_links.test.ts:20	D	base	open	—
+MM-T4054 · Open Close permanent link media preview	e2e/specs/mattermost/media_preview.test.ts:285	D	base	open	—
+MM-T6146 · window close server view does not crash app	e2e/specs/mattermost/window_close.test.ts:10	D	base	open	—
+MM-T6147 · app blurred refocused after window close server view	e2e/specs/mattermost/window_close.test.ts:33	D	base	open	—
+MM-T6148 · clear all data menu item cancelled without restarting	e2e/specs/menu_bar/clear_all_data.test.ts:9	D	base	open	—
+MM-T821 · Toggle Developer Tools for Current Server Menu Bar	e2e/specs/menu_bar/devtools_current_server.test.ts:25	D	base	open	—
+MM-T6149 · Run diagnostics completes Help menu	e2e/specs/menu_bar/diagnostics.test.ts:8	D	base	open	—
+MM-T4405 · set name menu item config file	e2e/specs/menu_bar/dropdown.test.ts:38	D	base	open	—
+MM-T4406_1 · show dropdown	e2e/specs/menu_bar/dropdown.test.ts:48	D	base	open	—
+MM-T4406_2 · hide dropdown	e2e/specs/menu_bar/dropdown.test.ts:61	D	base	open	—
+MM-T4407 · open new server prompt after clicking add button	e2e/specs/menu_bar/dropdown.test.ts:76	D	base	open	—
+MM-T4408_1 · show first view	e2e/specs/menu_bar/dropdown.test.ts:89	D	base	open	—
+MM-T4408_2 · show second view after clicking menu item	e2e/specs/menu_bar/dropdown.test.ts:125	D	base	open	—
+MM-T807 · Undo post textbox	e2e/specs/menu_bar/edit_menu.test.ts:113	D	base	open	—
+MM-T808 · Redo post textbox	e2e/specs/menu_bar/edit_menu.test.ts:120	D	base	open	—
+MM-T809 · Cut post textbox	e2e/specs/menu_bar/edit_menu.test.ts:130	D	base	open	—
+MM-T810 · Copy post textbox	e2e/specs/menu_bar/edit_menu.test.ts:138	D	base	open	—
+MM-T811 · Paste post textbox	e2e/specs/menu_bar/edit_menu.test.ts:148	D	base	open	—
+MM-T812 · Select All post textbox	e2e/specs/menu_bar/edit_menu.test.ts:158	D	base	open	—
+MM-T1313 · Open Settings modal using keyboard shortcuts	e2e/specs/menu_bar/file_menu.test.ts:51	D	files enabled	open	—
+MM-T805 · Sign Another Server Window opens using menu item	e2e/specs/menu_bar/file_menu.test.ts:63	D	files enabled	open	—
+MM-T804 · Preferences Menu Bar open Settings page	e2e/specs/menu_bar/file_menu.test.ts:73	D	files enabled	open	—
+MM-T1319 · Sign Another Server server name input focused	e2e/specs/menu_bar/file_menu.test.ts:81	D	files enabled	open	—
+MM-T806 · Exit Menu Bar	e2e/specs/menu_bar/file_menu.test.ts:93	D	files enabled	open	—
+MM-T816 · Toggle Full Screen Menu Bar	e2e/specs/menu_bar/full_screen.test.ts:12	D	base	open	—
+MM-T6150 · Check for Updates menu item invokes update manager	e2e/specs/menu_bar/help_menu.test.ts:12	D	base	open	—
+MM-T4804 · Copy version string into clipboard	e2e/specs/menu_bar/help_menu.test.ts:65	D	base	open	—
+MM-T6151 · Show logs menu item opens log file location	e2e/specs/menu_bar/help_menu.test.ts:91	D	base	open	—
+MM-T828 · Learn More Menu Bar opens help documentation externally	e2e/specs/menu_bar/help_menu.test.ts:127	D	base	open	—
+history menu · Click back forward history	e2e/specs/menu_bar/history_menu.test.ts:23	D	base	open	—
+MM-T822 · History Back Menu Bar navigates previous page	e2e/specs/menu_bar/history_menu.test.ts:43	D	base	open	—
+MM-T823 · History Forward Menu Bar navigates next page	e2e/specs/menu_bar/history_menu.test.ts:69	D	base	open	—
+MM-T4404 · open 3 dot menu Alt	e2e/specs/menu_bar/menu.test.ts:8	D	base	open	—
+MM-T4803 · Open Servers Menu Window menu	e2e/specs/menu_bar/menu.test.ts:31	D	base	open	—
+MM-T1668 · Quit app menu bar	e2e/specs/menu_bar/quit_menu.test.ts:58	D	base	open	—
+MM-T813 · Control+F focus search bar Mattermost	e2e/specs/menu_bar/view_menu.test.ts:169	D	base	open	—
+MM-T817 · Actual Size Zoom menu bar	e2e/specs/menu_bar/view_menu.test.ts:178	D	base	open	—
+MM-T818_1 · Zoom CmdOrCtrl+Plus pressed	e2e/specs/menu_bar/view_menu.test.ts:191	D	base	open	—
+MM-T818_2 · Zoom CmdOrCtrl+Shift+Plus pressed	e2e/specs/menu_bar/view_menu.test.ts:200	D	base	open	—
+MM-T819_1 · Zoom out CmdOrCtrl+Minus pressed	e2e/specs/menu_bar/view_menu.test.ts:212	D	base	open	—
+MM-T819_2 · Zoom out CmdOrCtrl+Shift+Minus pressed	e2e/specs/menu_bar/view_menu.test.ts:220	D	base	open	—
+MM-T814 · reload page pressing Ctrl+R	e2e/specs/menu_bar/view_menu.test.ts:232	D	base	open	—
+MM-T815 · reload page pressing Ctrl+Shift+R	e2e/specs/menu_bar/view_menu.test.ts:242	D	base	open	—
+MM-T820 · open Developer Tools For Application Wrapper for main	e2e/specs/menu_bar/view_menu.test.ts:253	D	base	open	—
+MM-T826_1 · show second server	e2e/specs/menu_bar/window_menu.test.ts:375	D	base	open	—
+MM-T826_2 · show third server	e2e/specs/menu_bar/window_menu.test.ts:383	D	base	open	—
+MM-T826_3 · show first server	e2e/specs/menu_bar/window_menu.test.ts:389	D	base	open	—
+MM-T4385_1 · show second tab	e2e/specs/menu_bar/window_menu.test.ts:397	D	base	open	—
+MM-T4385_2 · show third tab	e2e/specs/menu_bar/window_menu.test.ts:409	D	base	open	—
+MM-T4385_3 · show first tab	e2e/specs/menu_bar/window_menu.test.ts:419	D	base	open	—
+MM-T827 · select next previous tab	e2e/specs/menu_bar/window_menu.test.ts:430	D	base	open	—
+MM-T824 · minimized keyboard shortcuts are pressed	e2e/specs/menu_bar/window_menu.test.ts:456	D	base	open	—
+MM-T825 · hidden keyboard shortcuts are pressed	e2e/specs/menu_bar/window_menu.test.ts:471	D	base	open	—
+MM-T5888 · Popout window file upload drag-and-drop not automatable	e2e/specs/multi_window/multi_window.test.ts:90	D	base	open	—
+MM-T5889 · Focus notification behavior	e2e/specs/multi_window/multi_window.test.ts:136	D	base	open	—
+MM-T5890 · Opening channels new windows	e2e/specs/multi_window/multi_window.test.ts:173	D	base	open	—
+MM-T5891 · Opening RHS plugin content new windows	e2e/specs/multi_window/multi_window.test.ts:241	D	base	open	—
+MM-T5892 · Opening threads new windows	e2e/specs/multi_window/multi_window.test.ts:284	D	base	open	—
+MM-T5893 · State synchronization between windows	e2e/specs/multi_window/multi_window.test.ts:373	D	base	open	—
+MM-T5894 · Tab behavior changes	e2e/specs/multi_window/multi_window.test.ts:401	D	base	open	—
+MM-T5895 · Window management resizing moving closing	e2e/specs/multi_window/multi_window.test.ts:475	D	base	open	—
+MM-T6152 · app does not crash server becomes unreachable recovers	e2e/specs/network_resilience/reconnect.test.ts:11	D	base	open	—
+MM-T1661 · Desktop notifications	e2e/specs/notification_trigger/desktop_notification_delivery.test.ts:16	D	base	open	—
+MM-T1295 · Do not bounce dock icon macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:39	D	base	open	—
+MM-T1296 · Bounce dock icon macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:67	D	base	open	—
+MM-T1297 · Bounce dock until I open app macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:94	D	base	open	—
+MM-T1293 · Flash taskbar icon Windows Linux ONLY	e2e/specs/notification_trigger/flash_taskbar.test.ts:15	D	base	open	—
+MM-T1294 · Do not flash taskbar icon Windows Linux ONLY	e2e/specs/notification_trigger/no_flash_taskbar.test.ts:25	D	base	open	—
+MM-T6153 · mention count via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:51	D	base	open	—
+MM-T6154 · session expired via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:69	D	base	open	—
+MM-T6155 · mentions beat session expired	e2e/specs/notification_trigger/notification_badge.test.ts:87	D	base	open	—
+MM-T6156 · dock badge via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:110	D	base	open	—
+MM-T6157 · unread dot via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:128	D	base	open	—
+MM-T6158 · clear badge via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:147	D	base	open	—
+MM-T6159 · overlay via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:165	D	base	open	—
+MM-T6160 · unread overlay via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:183	D	base	open	—
+MM-T6161 · clear overlay via AppState	e2e/specs/notification_trigger/notification_badge.test.ts:201	D	base	open	—
+MM-T6162 · clicking notification navigates correct channel	e2e/specs/notification_trigger/notification_click.test.ts:17	D	base	open	—
+MM-T1303 · Receive desktop notification	e2e/specs/permissions/desktop_notification.test.ts:110	D	base	open	—
+MM-T6163 · return valid media access status via GET_MEDIA_ACCESS_STATUS IPC	e2e/specs/permissions/permissions_ipc.test.ts:51	D	base	open	—
+MM-T6164 · open ms-settings privacy-webcam for camera preferences Windows only	e2e/specs/permissions/permissions_ipc.test.ts:65	D	base	open	—
+MM-T6165 · open ms-settings privacy-microphone for microphone preferences Windows only	e2e/specs/permissions/permissions_ipc.test.ts:91	D	base	open	—
+MM-T2925 · Trust protocols default schemes persist Save allowedProtocols json	e2e/specs/permissions/trust_protocols.test.ts:51	D	base	open	—
+MM-T2925 · posted markdown converts default protocols links	e2e/specs/permissions/trust_protocols.test.ts:113	D	base	open	—
+MM-T4055 · Opening untrusted links browser	e2e/specs/permissions/untrusted_links.test.ts:69	D	base	open	—
+local network · blocks server content reaching unrelated local service	e2e/specs/policy/local_network.test.ts:138	D	base	open	—
+local network · allows requests configured server origin	e2e/specs/policy/local_network.test.ts:152	D	base	open	—
+local network · blocks local subframe navigation but allows ordinary http	e2e/specs/policy/local_network.test.ts:161	D	base	open	—
+local network · blocks redirect configured server local service	e2e/specs/policy/local_network.test.ts:179	D	base	open	—
+local network · blocks service worker reaching local service	e2e/specs/policy/local_network.test.ts:192	D	base	open	—
+MM-T6166 · display predefined server name dropdown button	e2e/specs/policy/policy.test.ts:241	D	base	open	—
+MM-T6167 · load predefined server URL BrowserView	e2e/specs/policy/policy.test.ts:259	D	base	open	—
+MM-T6168 · hide Add Server button server management disabled by	e2e/specs/policy/policy.test.ts:273	D	base	open	—
+MM-T6169 · show welcome screen no policy no config exist	e2e/specs/policy/policy.test.ts:289	D	base	open	—
+MM-T6170 · show Add Server button no policy restricts server	e2e/specs/policy/policy.test.ts:311	D	base	open	—
+MM-T6171 · display all predefined servers policy dropdown	e2e/specs/policy/policy.test.ts:328	D	base	open	—
+MM-T6172 · show edit button but hide remove button for	e2e/specs/policy/policy.test.ts:350	D	base	open	—
+MM-T6173 · display both policy server user-configured server dropdown	e2e/specs/policy/policy.test.ts:367	D	base	open	—
+MM-T6174 · report enableUpdateNotifications false auto-updater disabled by policy	e2e/specs/policy/policy.test.ts:393	D	base	open	—
+MM-T2827_1 · select all popup windows	e2e/specs/popup.test.ts:134	D	base	open	—
+MM-T2827_2 · cut paste popup windows	e2e/specs/popup.test.ts:151	D	base	open	—
+MM-T2827_3 · copy paste popup windows	e2e/specs/popup.test.ts:172	D	base	open	—
+MM-T1659 · not go Back or Forward popup window	e2e/specs/popup.test.ts:191	D	base	open	—
+MM-T1308 · Check external links dont open app	e2e/specs/relative_url/relative_url.test.ts:12	D	base	open	—
+MM-T1307 · Right-click channel name LHS shows context menu	e2e/specs/right_click_menu_options/context_menu.test.ts:51	D	base	open	—
+MM-T1307_2 · Right-click team name LHS shows context menu	e2e/specs/right_click_menu_options/context_menu.test.ts:72	D	base	open	—
+MM-T829 · Desktop App shows spell check options you right	e2e/specs/right_click_menu_options/spellcheck.test.ts:28	D	base	open	—
+MM-T1320 · Use spell-check suggestion	e2e/specs/right_click_menu_options/spellcheck.test.ts:69	D	base	open	—
+MM-T1309 · Type some text search box	e2e/specs/search_box/search_box.test.ts:22	D	base	open	—
+MM-T1312 · focus first text input	e2e/specs/server_management/add_server_modal.test.ts:63	D	base	open	—
+MM-T4388 · close window after clicking cancel	e2e/specs/server_management/add_server_modal.test.ts:73	D	base	open	—
+MM-T4389_1 · not valid save disabled if no server name	e2e/specs/server_management/add_server_modal.test.ts:86	D	base	open	—
+add server modal · warn user if server same URL exists but	e2e/specs/server_management/add_server_modal.test.ts:96	D	base	open	—
+MM-T4389_2 · Name not marked invalid but not save	e2e/specs/server_management/add_server_modal.test.ts:112	D	base	open	—
+MM-T4389_3 · URL not marked invalid name marked invalid	e2e/specs/server_management/add_server_modal.test.ts:126	D	base	open	—
+MM-T2826_1 · not valid if invalid server address has been	e2e/specs/server_management/add_server_modal.test.ts:144	D	base	open	—
+add server modal · possible click add	e2e/specs/server_management/add_server_modal.test.ts:157	D	base	open	—
+MM-T2826_2 · add server config file	e2e/specs/server_management/add_server_modal.test.ts:170	D	base	open	—
+MM-T6175 · handle server unresolvable DNS	e2e/specs/server_management/bad_servers.test.ts:241	D	base	open	—
+MM-T6176 · handle server expired certificate	e2e/specs/server_management/bad_servers.test.ts:260	D	base	open	—
+MM-T6177 · handle server using TLS 1 0	e2e/specs/server_management/bad_servers.test.ts:314	D	base	open	—
+MM-T6178 · handle server using RC4 cipher	e2e/specs/server_management/bad_servers.test.ts:336	D	base	open	—
+MM-T6179 · unreachable server at startup does not block other	e2e/specs/server_management/bad_servers.test.ts:360	D	base	open	—
+MM-T6180 · handle pre-configured unreachable server	e2e/specs/server_management/bad_servers.test.ts:400	D	base	open	—
+MM-T6181 · handle pre-configured unreachable server still allow login working	e2e/specs/server_management/bad_servers.test.ts:428	D	base	open	—
+MM-T6182 · handle pre-configured server expired certificate	e2e/specs/server_management/bad_servers.test.ts:489	D	base	open	—
+MM-T6183 · load pre-configured server expired certificate certificate trusted CertificateStore	e2e/specs/server_management/bad_servers.test.ts:519	D	base	open	—
+MM-T6184 · handle pre-configured server using TLS 1 1	e2e/specs/server_management/bad_servers.test.ts:575	D	base	open	—
+MM-T6185 · handle pre-configured server using RC4 cipher	e2e/specs/server_management/bad_servers.test.ts:605	D	base	open	—
+MM-T2631 · SEC-03 trusting invalid certificate allows server view load	e2e/specs/server_management/certificate_trust.test.ts:18	D	base	open	—
+MM-T5115 · not valid if no display name has been	e2e/specs/server_management/configure_server_modal.test.ts:40	D	base	open	—
+MM-T5116 · not valid if no URL has been set	e2e/specs/server_management/configure_server_modal.test.ts:51	D	base	open	—
+MM-T5117 · valid if display name URL are set	e2e/specs/server_management/configure_server_modal.test.ts:62	D	base	open	—
+MM-T5118 · not valid if invalid URL has been set	e2e/specs/server_management/configure_server_modal.test.ts:75	D	base	open	—
+MM-T5119 · add server config file	e2e/specs/server_management/configure_server_modal.test.ts:90	D	base	open	—
+MM-T2635_1 · original order	e2e/specs/server_management/drag_and_drop.test.ts:206	D	base	open	—
+MM-T2635_2 · after moving tab right tab new order	e2e/specs/server_management/drag_and_drop.test.ts:216	D	base	open	—
+MM-T2634_1 · appear original order	e2e/specs/server_management/drag_and_drop.test.ts:248	D	base	open	—
+MM-T2634_2 · after dragging server down appear new order	e2e/specs/server_management/drag_and_drop.test.ts:262	D	base	open	—
+MM-T2634_3 · update config file	e2e/specs/server_management/drag_and_drop.test.ts:286	D	base	open	—
+edit server modal · not edit server Cancel pressed	e2e/specs/server_management/edit_server_modal.test.ts:102	D	base	open	—
+MM-T4391_1 · not edit server Save pressed but nothing edited	e2e/specs/server_management/edit_server_modal.test.ts:122	D	base	open	—
+MM-T2826_3 · not edit server if invalid server address has	e2e/specs/server_management/edit_server_modal.test.ts:143	D	base	open	—
+MM-T4391_2 · edit server Save pressed name edited	e2e/specs/server_management/edit_server_modal.test.ts:155	D	base	open	—
+MM-T4391_3 · edit server Save pressed URL edited	e2e/specs/server_management/edit_server_modal.test.ts:183	D	base	open	—
+MM-T4391_4 · edit server Save pressed both edited	e2e/specs/server_management/edit_server_modal.test.ts:211	D	base	open	—
+MM-T2637_1 · maximize double-clicking header	e2e/specs/server_management/header.test.ts:15	D	base	open	—
+MM-T2637_2 · restore double-clicking header maximized	e2e/specs/server_management/header.test.ts:49	D	base	open	—
+MM-T4050 · Long server name	e2e/specs/server_management/long_server_name.test.ts:12	D	base	open	—
+popout windows · MM-TXXXX_1 create new popout window	e2e/specs/server_management/popout_windows.test.ts:67	D	base	open	—
+popout windows · MM-TXXXX_2 allow resizing popout window	e2e/specs/server_management/popout_windows.test.ts:73	D	base	open	—
+popout windows · MM-TXXXX_3 allow moving popout window	e2e/specs/server_management/popout_windows.test.ts:102	D	base	open	—
+popout windows · MM-TXXXX_4 close popout window using close button	e2e/specs/server_management/popout_windows.test.ts:127	D	base	open	—
+MM-T4411_1 · display same server content popout window	e2e/specs/server_management/popout_windows.test.ts:139	D	base	open	—
+MM-T4411_2 · maintain separate navigation state popout window	e2e/specs/server_management/popout_windows.test.ts:149	D	base	open	—
+MM-T1286 · Remove existing server click Remove	e2e/specs/server_management/remove_server_modal.test.ts:39	D	base	open	—
+MM-T4390_2 · NOT remove existing server click Cancel	e2e/specs/server_management/remove_server_modal.test.ts:69	D	base	open	—
+MM-T4390_3 · disappear click Close	e2e/specs/server_management/remove_server_modal.test.ts:85	D	base	open	—
+MM-T4390_4 · disappear click background	e2e/specs/server_management/remove_server_modal.test.ts:97	D	base	open	—
+MM-T1298 · Show Mattermost icon menu bar macOS Linux	e2e/specs/server_management/show_tray_icon.test.ts:42	D	base	open	—
+MM-T6186 · close server tab clicking x button	e2e/specs/server_management/tab_management.test.ts:94	D	base	open	—
+MM-T6187 · not show close button main tab there only	e2e/specs/server_management/tab_management.test.ts:130	D	base	open	—
+MM-T6188 · show close button main tab there are multiple	e2e/specs/server_management/tab_management.test.ts:140	D	base	open	—
+MM-T1291 · Show red badge taskbar for unread messages	e2e/specs/server_management/unread_badge.test.ts:35	D	base	open	—
+MM-T1292 · Do not show red badge setting disabled except	e2e/specs/server_management/unread_badge.test.ts:64	D	base	open	—
+MM-T6189 · switching servers preserves view state return	e2e/specs/server_management/view_state.test.ts:7	D	base	open	—
+MM-T6190 · toggling autostart updates config json	e2e/specs/settings/autostart.test.ts:11	D	base	open	—
+MM-T4031 · Download location setting visible persisted config smoke	e2e/specs/settings/download_location.test.ts:21	D	files enabled	open	—
+MM-T4031 · Change download folder cancel keeps previous folder downloads	e2e/specs/settings/download_location.test.ts:34	D	files enabled	open	—
+MM-T1288_1 · select deselect language settings window	e2e/specs/settings/keyboard_shortcuts.test.ts:14	D	base	open	—
+MM-T1288_2 · cut paste settings window	e2e/specs/settings/keyboard_shortcuts.test.ts:35	D	base	open	—
+MM-T1288_3 · copy paste settings window	e2e/specs/settings/keyboard_shortcuts.test.ts:56	D	base	open	—
+MM-T1299 · Do not show Mattermost icon menu bar	e2e/specs/settings/tray_icon_hide.test.ts:40	D	base	open	—
+MM-T4638 · Settings - app icon theme tray icon theme	e2e/specs/settings/tray_icon_theme.test.ts:12	D	base	open	—
+MM-T4392 · appear win32 or linux	e2e/specs/settings.test.ts:20	D	base	open	—
+MM-T4393_1 · appear darwin or linux	e2e/specs/settings.test.ts:32	D	base	open	—
+MM-T4393_2 · saved s selected	e2e/specs/settings.test.ts:43	D	base	open	—
+MM-T4393_3 · saved s selected	e2e/specs/settings.test.ts:66	D	base	open	—
+MM-T4394 · appear linux win32	e2e/specs/settings.test.ts:91	D	base	open	—
+MM-T4395 · appear win32 linux	e2e/specs/settings.test.ts:102	D	base	open	—
+MM-T4396 · appear darwin or win32	e2e/specs/settings.test.ts:113	D	base	open	—
+MM-T4397 · appear selectable	e2e/specs/settings.test.ts:124	D	base	open	—
+settings · switch Settings window language without restart	e2e/specs/settings.test.ts:145	D	base	open	—
+MM-T4398 · save selected option	e2e/specs/settings.test.ts:168	D	base	open	—
+MM-T4549 · save selected option	e2e/specs/settings.test.ts:194	D	base	open	—
+MM-T4400 · stopped app instance already exists	e2e/specs/startup/app.test.ts:17	D	base	open	—
+MM-T4975 · show welcome screen modal no servers exist	e2e/specs/startup/app.test.ts:63	D	base	open	—
+MM-T4985 · show app name title bar no servers exist	e2e/specs/startup/app.test.ts:83	D	base	open	—
+MM-T4399 · New Server Modal appear no servers exist	e2e/specs/startup/app.test.ts:107	D	base	open	—
+MM-T4419 · Add Server Modal not removable no servers exist	e2e/specs/startup/app.test.ts:131	D	base	open	—
+MM-T2617 · Reopen Mac Desktop App window Cmd+Tab macOS ONLY	e2e/specs/startup/cmd_tab_restore.test.ts:17	D	base	open	—
+MM-T4401_1 · show correct server dropdown button	e2e/specs/startup/config.test.ts:13	D	base	open	—
+MM-T4401_2 · set src browser view config file	e2e/specs/startup/config.test.ts:22	D	base	open	—
+MM-T4402 · upgrade v0 config file	e2e/specs/startup/config.test.ts:35	D	base	open	—
+MM-T6191 · config json valid JSON after app closes normally	e2e/specs/startup/config_integrity.test.ts:11	D	base	open	—
+MM-T6192 · malformed config json at startup does not crash	e2e/specs/startup/config_integrity.test.ts:53	D	base	open	—
+MM-T4022 · app process metrics stay within expected bounds after	e2e/specs/startup/process_metrics.test.ts:18	D	base	open	—
+MM-T6193 · session preserved across app restart no re-login required	e2e/specs/startup/session_persistence.test.ts:16	D	base	open	—
+MM-T4976 · show slides expected order	e2e/specs/startup/welcome_screen_modal.test.ts:21	D	base	open	—
+MM-T4977 · move through slides clicking navigation buttons	e2e/specs/startup/welcome_screen_modal.test.ts:51	D	base	open	—
+MM-T4983 · click Get Started open new server modal	e2e/specs/startup/welcome_screen_modal.test.ts:84	D	base	open	—
+MM-T4978 · move through slides clicking pagination indicator	e2e/specs/startup/welcome_screen_modal.test.ts:104	D	base	open	—
+MM-T4979 · auto-advance slides every 5 seconds	e2e/specs/startup/welcome_screen_modal.test.ts:141	D	base	open	—
+MM-T4981 · wrap last slide first slide	e2e/specs/startup/welcome_screen_modal.test.ts:170	D	base	open	—
+MM-T4982 · wrap first slide last slide	e2e/specs/startup/welcome_screen_modal.test.ts:203	D	base	open	—
+MM-T4403_1 · restore window bounds restart	e2e/specs/startup/window.test.ts:81	D	base	open	—
+MM-T4403_2 · NOT restore window bounds if x outside view	e2e/specs/startup/window.test.ts:120	D	base	open	—
+MM-T4403_3 · NOT restore window bounds if y outside view	e2e/specs/startup/window.test.ts:178	D	base	open	—
+MM-T4049 · Use app tiled full screen position	e2e/specs/startup/window_position.test.ts:261	D	base	open	—
+MM-T4049 · tiled full screen chrome without live server	e2e/specs/startup/window_position.test.ts:304	D	base	open	—
+MM-T2636 · Reposition Desktop app	e2e/specs/startup/window_reposition.test.ts:23	D	base	open	—
+tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system/tray_menu.test.ts:20	D	base	open	—
+tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system/tray_menu.test.ts:45	D	base	open	—
+tray restore · main window hidden tray restored	e2e/specs/system/tray_restore.test.ts:14	D	base	open	—
+window close tray · WIN-02 close button shows quit dialog keeps app	e2e/specs/system/window_close_tray.test.ts:20	D	base	open	—
+MM-T6194 · main window hidden tray restored	e2e/specs/system_tray_icon/hide_to_tray.test.ts:18	D	base	open	—
+tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system_tray_icon/tray_menu.test.ts:21	D	base	open	—
+tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system_tray_icon/tray_menu.test.ts:46	D	base	open	—
+MM-T1300 · System tray open Settings page	e2e/specs/system_tray_icon/tray_menu.test.ts:83	D	base	open	—
+MM-T1301 · System tray exit quits app	e2e/specs/system_tray_icon/tray_menu.test.ts:92	D	base	open	—
+MM-T1302 · System tray choose server	e2e/specs/system_tray_icon/tray_menu.test.ts:119	D	base	open	—
+MM-T6195 · close button shows quit dialog keeps app running	e2e/specs/system_tray_icon/window_close_tray.test.ts:20	D	base	open	—
+MM-T5747 · Attributes are shown user profile settings same order	e2e/specs/user_attributes/user_attributes.test.ts:112	D	base	open	—
+MM-T5748 · Long attribute names descriptions are displayed correctly user	e2e/specs/user_attributes/user_attributes.test.ts:148	D	base	open	—
+MM-T5749 · Clicking Cancel does not save edit user s	e2e/specs/user_attributes/user_attributes.test.ts:183	D	base	open	—
+MM-T5750 · No crash if user editing user attribute at	e2e/specs/user_attributes/user_attributes.test.ts:241	D	base	open	—
+MM-T5751 · Attributes are shown user profile pop-over same order	e2e/specs/user_attributes/user_attributes.test.ts:279	D	base	open	—
+MM-T5752 · User profile pop-over scrollable bottom bar pop-over locked	e2e/specs/user_attributes/user_attributes.test.ts:324	D	base	open	—
+MM-T5771 · Editing Phone URL Type User Attributes	e2e/specs/user_attributes/user_attributes.test.ts:390	D	base	open	—
+MM-T5772 · URL Validation User Attributes	e2e/specs/user_attributes/user_attributes.test.ts:433	D	base	open	—
+MM-T5774 · Do Not Display User Attributes If None Exist	e2e/specs/user_attributes/user_attributes.test.ts:477	D	base	open	—
+MM-T5776 · Hide User Attributes Visibility Set Hidden	e2e/specs/user_attributes/user_attributes.test.ts:501	D	base	open	—
+MM-T5777 · Always Display User Attributes Visibility Set Always	e2e/specs/user_attributes/user_attributes.test.ts:531	D	base	open	—
+MM-T5778 · Display Phone URL Type User Attributes Correctly	e2e/specs/user_attributes/user_attributes.test.ts:560	D	base	open	—
+MM-T5779 · Verify Phone URL Attributes Are Clickable Profile Popover	e2e/specs/user_attributes/user_attributes.test.ts:594	D	base	open	—
+window close · MM-67909 not crash app window close called last	e2e/specs/window_close.test.js:40	D	base	open	—
+window close · MM-67909 allow app blurred refocused after window close	e2e/specs/window_close.test.js:62	D	base	open	—
+MM-T1289 · Start app login saves autostart preference	e2e/specs/windows_and_linux_only/autostart.test.ts:20	D	base	open	—
+MM-T1290 · Do not start app login saves autostart preference	e2e/specs/windows_and_linux_only/autostart.test.ts:34	D	base	open	—
+MM-T2951 · Desktop App autostart setting appears Windows Linux	e2e/specs/windows_and_linux_only/autostart.test.ts:52	D	base	open	—
+MM-T2952 · Desktop App autostart toggle persists config	e2e/specs/windows_and_linux_only/autostart.test.ts:62	D	base	open	—
+MM-T1574 · Startup after reboot loads properly Windows Linux ONLY	e2e/specs/windows_and_linux_only/startup_after_reboot.test.ts:20	D	base	open	—
+MM-T3400 · Default OS window header Win 7 Linux	e2e/specs/windows_and_linux_only/window_header.test.ts:10	D	base	open	—
+MM-T3400 · Linux native title bar uses OS window chrome	e2e/specs/windows_and_linux_only/window_header.test.ts:31	D	base	open	—
