@@ -38,3 +38,13 @@ xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-sso
 The Linux test uses keyboard navigation and a disposable Mattermost Preview server with email registration enabled. It checks access-token isolation, authentication failure, retry, a repeated MFA challenge, the confirmation and consent guards, creating a user and posting as the signed-in user. A loopback proxy supplies the email endpoints, site terms and MFA challenge. The registration, login and post go to Preview. The smoke and Activity tests exercise additional accounts and restart recovery. Core tests in `core/src/auth/tests.rs` check provider URL construction, origin and replay rejection, site restrictions, guest links and gateway responses. Live email, external identity providers, actual MFA enrollment and Windows UI coverage remain separate checks.
 
 The SSO test intercepts the external browser request in a temporary home. It simulates an OpenID response and token exchange. GIO launches the packaged desktop entry to send the response to the first process. The test verifies a real post and rejects a different server, wrong challenge, canceled attempt and replay. No system handler preferences change during the test.
+
+## Navigation from a link
+
+With the protocol handler installed, open a `mattermost://` channel, direct conversation, permalink or thread link. You can also launch `murmur mattermost://chat.example.com/studio/channels/design` from a terminal. Links in chat use the same routing for known HTTP and HTTPS server addresses. Unrelated web pages open in the system browser.
+
+Murmur prefers the configured server address over a server-provided alias. For accounts on the same server, membership in the linked team and the active account guide selection. An existing DM is recognized by the username, even if the display name differs. A link to an unjoined channel opens discovery, where you can choose to join. Unknown desktop targets do not create an account.
+
+![Following a permalink from a different account](cross-server.png)
+
+`scripts/check-links` starts two accounts under different server addresses on Linux. It verifies channel, DM and thread posts, returning to a draft through a permalink, switching accounts from a link inside a message, and routing during restart. It checks user ID, channel ID, thread root and unread counts on Mattermost. The inactive address goes offline before restart. The previously selected channel retains its unread message. Windows checks for these interactions remain open.

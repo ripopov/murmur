@@ -31,8 +31,8 @@ reader = login(data['user'])
 writer = login(data['author'])
 
 
-def launch():
-    child = sp.Popen(['target/debug/murmur'])
+def launch(*args):
+    child = sp.Popen(["target/debug/murmur", *args])
     win = xdo('search', '--onlyvisible', '--sync', '--pid', child.pid).splitlines()[0]
     xdo('windowfocus', win)
     time.sleep(2.5)

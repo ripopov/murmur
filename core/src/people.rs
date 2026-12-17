@@ -129,8 +129,12 @@ impl People {
         self.get(user).map_or("…", |p| &p.username)
     }
     #[must_use]
+    pub fn loading(&self, id: &str) -> bool {
+        self.waiting.contains_key(id)
+    }
+    #[must_use]
     pub fn known(&self, id: &str) -> bool {
-        self.rows.contains_key(id) || self.waiting.contains_key(id)
+        self.rows.contains_key(id) || self.loading(id)
     }
     pub fn presence(&mut self, user: String, status: String) {
         if let Some(row) = self.rows.get_mut(&user) {

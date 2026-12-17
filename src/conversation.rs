@@ -18,7 +18,7 @@ pub struct Tools {
     pub private: std::collections::VecDeque<murmur_core::Ephemeral>,
     pub reminder: Option<crate::attention::Reminder>,
     pub forward: Option<crate::forward::Form>,
-    pub link: Option<u64>,
+    pub link: Option<(u64, bool)>,
     pub selection: Option<(String, String)>,
     pub drag: String,
     pub saved: HashSet<String>,

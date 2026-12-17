@@ -36,9 +36,14 @@ impl Murmur {
             self.drop_access(&Scope::Team(self.team.clone()), w, cx);
         }
         if self.team.is_empty() {
+            let requested = self
+                .pending_link
+                .as_ref()
+                .and_then(|link| link.team.as_ref());
             if let Some(row) = rows
                 .iter()
-                .find(|r| r.id == self.state.team)
+                .find(|r| Some(&r.slug) == requested)
+                .or_else(|| rows.iter().find(|r| r.id == self.state.team))
                 .or_else(|| rows.first())
             {
                 self.team(row.id.clone());
@@ -50,6 +55,7 @@ impl Murmur {
             }
         }
         self.teams = rows;
+        self.continue_link(w, cx);
         self.persist();
     }
 

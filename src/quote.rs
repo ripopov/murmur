@@ -22,8 +22,14 @@ impl Murmur {
                 .map_or(0, |q| q.length())
     }
     pub fn locate(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.lookup_link(id, false, cx);
+    }
+    pub fn locate_thread(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.lookup_link(id, true, cx);
+    }
+    fn lookup_link(&mut self, id: &str, thread: bool, cx: &mut Context<Self>) {
         self.tools.ticket = self.tools.ticket.wrapping_add(1);
-        self.tools.link = Some(self.tools.ticket);
+        self.tools.link = Some((self.tools.ticket, thread));
         self.request(Command::Locate(self.tools.ticket, id.into()));
         self.notice = "Opening message…";
         cx.notify();
@@ -35,11 +41,17 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.tools.link != Some(ticket) {
+        let Some((pending, thread)) = self.tools.link else {
+            return;
+        };
+        if pending != ticket {
             return;
         }
         self.tools.link = None;
         match result {
+            Ok(p) if thread && p.root.is_empty() => {
+                self.open_conversation(p.channel.clone(), p.id.clone(), w, cx);
+            }
             Ok(p) => self.reveal(&p, w, cx),
             Err(msg) => self.notice = msg,
         }

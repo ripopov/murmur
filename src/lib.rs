@@ -79,6 +79,7 @@ struct Murmur {
     worker: Option<Task<()>>,
     me: String,
     host: String,
+    pending_link: Option<murmur_core::links::Destination>,
     notice: &'static str,
     teams: Vec<Item>,
     channels: Vec<Item>,
@@ -187,6 +188,7 @@ impl Murmur {
             me: String::new(),
             notice: "",
             host: String::new(),
+            pending_link: None,
             teams: vec![],
             channels: vec![],
             team: String::new(),
@@ -501,7 +503,10 @@ impl Murmur {
             | Event::Availability(..)
             | Event::Picture(..)
             | Event::Presence(..)
-            | Event::RecentStatuses(..)) => self.profile_event(e, cx),
+            | Event::RecentStatuses(..)) => {
+                self.profile_event(e, cx);
+                self.continue_link(w, cx);
+            }
             Event::Marked(mark, result) => self.mark_confirmed(&mark, result),
             Event::History(q, page) => self.history_received(&q, page),
             Event::Reaction(id, emoji, user, add) => {
@@ -663,6 +668,7 @@ impl Murmur {
         self.scroll.finish();
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
+        self.pending_link = None;
         self.save(cx);
         self.drafts.close();
         self.inbox.open = false;

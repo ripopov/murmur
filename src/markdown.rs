@@ -53,7 +53,6 @@ impl Murmur {
     pub fn markdown(&self, id: impl Into<ElementId>, source: &str, cx: &Context<Self>) -> TextView {
         let weak = cx.weak_entity();
         let host = self.host.clone();
-        let canonical = self.config.site_url.clone();
         let mut marks = EmojiMarks::default();
         let text = prepare(source, &mut |name| {
             if let Some(image) = self.picture(name) {
@@ -86,13 +85,18 @@ impl Murmur {
                     })
             })
             .on_link_click(move |url, _, _, cx| {
-                if let Some(id) = murmur_core::quote::linked_post(&host, url)
-                    .or_else(|| murmur_core::quote::linked_post(&canonical, url))
-                {
-                    let _ = weak.update(cx, |v, cx| v.locate(id, cx));
-                } else if url.starts_with("https://") || url.starts_with("http://") {
-                    cx.open_url(url);
-                }
+                let _ = weak.update(cx, |v, cx| {
+                    if url.starts_with("/_redirect/pl/") {
+                        if let Some(id) = murmur_core::quote::linked_post(&host, url) {
+                            v.locate(id, cx);
+                        }
+                    } else if url.starts_with("https://")
+                        || url.starts_with("http://")
+                        || url.starts_with("mattermost://")
+                    {
+                        cx.emit(crate::AccountEvent::Link(url.to_string()));
+                    }
+                });
             })
     }
 }

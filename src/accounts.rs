@@ -1,4 +1,5 @@
 mod activity;
+mod links;
 use super::Murmur;
 use gpui_kit::{
     Entity, EventEmitter, Window,
@@ -13,6 +14,7 @@ use gpui_kit::{
 use murmur_core::{Login, saved_sessions};
 
 pub enum AccountEvent {
+    Link(String),
     Add,
     Activity,
     Remove,
@@ -102,23 +104,6 @@ impl Accounts {
             notify,
         }
     }
-    fn open_link(&mut self, link: &str, w: &mut Window, cx: &mut Context<Self>) {
-        if !link.is_empty() {
-            let Some(index) = self
-                .tabs
-                .iter()
-                .position(|tab| tab.update(cx, |v, cx| v.accept_browser(link, w, cx)))
-            else {
-                return;
-            };
-            self.active = index;
-            self.close_activity(w, cx);
-            crate::theme::apply(self.tabs[index].read(cx).state.light, cx);
-        }
-        cx.activate(true);
-        w.activate_window();
-        cx.notify();
-    }
     pub fn record_activity(&self, seen: std::time::Instant, cx: &mut Context<Self>) {
         let now = std::time::Instant::now();
         for tab in &self.tabs {
@@ -149,6 +134,7 @@ impl Accounts {
                     }
                     this.active = this.active.min(this.tabs.len() - 1);
                 }
+                AccountEvent::Link(url) => this.open_link(url, window, cx),
                 AccountEvent::Label => {}
             }
             if let Some(active) = this.tabs.get(this.active) {

@@ -14,11 +14,11 @@ keyboard shortcuts · MM Calls - Leave call keyboard shortcut Cmd	e2e/specs/call
 MM-T5588 · host ends call via Calls REST API desktop	e2e/specs/calls/slash_commands.test.ts:128	D	Calls	deferred	Scope decision, 2026-12-17
 MM-T5589 · call stats returns call statistics	e2e/specs/calls/slash_commands.test.ts:157	D	Calls	deferred	Scope decision, 2026-12-17
 MM-T5590 · call logs returns call log output	e2e/specs/calls/slash_commands.test.ts:186	D	Calls	deferred	Scope decision, 2026-12-17
-MM-T1430 · cross-server permalink switches server tabs in-app	e2e/specs/deep_linking/cross_server_permalink.test.ts:272	D	base	open	—
-MM-T1304 · open app requested deep link	e2e/specs/deep_linking/deeplink.test.ts:46	D	base	open	—
+MM-T1430 · cross-server permalink switches server tabs in-app	e2e/specs/deep_linking/cross_server_permalink.test.ts:272	D	base	partial	scripts/check-links, docs/checks/signin.md
+MM-T1304 · open app requested deep link	e2e/specs/deep_linking/deeplink.test.ts:46	D	base	partial	scripts/check-links, docs/checks/signin.md
 deeplink · DL-02 macOS open-url event navigates deep link while	e2e/specs/deep_linking/deeplink.test.ts:74	D	base	open	—
-MM-T6127 · deep link navigates correct server while app running	e2e/specs/deep_linking/deeplink_running.test.ts:13	D	base	open	—
-MM-T6128 · deep link navigates configured server URL has no	e2e/specs/deep_linking/deeplink_running.test.ts:52	D	base	open	—
+MM-T6127 · deep link navigates correct server while app running	e2e/specs/deep_linking/deeplink_running.test.ts:13	D	base	partial	scripts/check-links, docs/checks/signin.md
+MM-T6128 · deep link navigates configured server URL has no	e2e/specs/deep_linking/deeplink_running.test.ts:52	D	base	partial	scripts/check-links, docs/checks/signin.md
 MM-T6129 · OAuth callback deep link navigates active server view	e2e/specs/deep_linking/oauth_callback.test.ts:9	D	identity provider	partial	scripts/check-sso, docs/checks/signin.md
 MM-T6130 · in-progress download cancelled downloads dropdown menu	e2e/specs/downloads/download_cancel.test.ts:18	D	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download, GPUI transfer list and local portal
 MM-T6131 · clear all removes every completed download dropdown	e2e/specs/downloads/download_clear_all.test.ts:28	D	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download, GPUI transfer list and local portal
@@ -178,7 +178,7 @@ MM-T6177 · handle server using TLS 1 0	e2e/specs/server_management/bad_servers.
 MM-T6178 · handle server using RC4 cipher	e2e/specs/server_management/bad_servers.test.ts:336	D	base	open	—
 MM-T6179 · unreachable server at startup does not block other	e2e/specs/server_management/bad_servers.test.ts:360	D	base	open	—
 MM-T6180 · handle pre-configured unreachable server	e2e/specs/server_management/bad_servers.test.ts:400	D	base	open	—
-MM-T6181 · handle pre-configured unreachable server still allow login working	e2e/specs/server_management/bad_servers.test.ts:428	D	base	open	—
+MM-T6181 · handle pre-configured unreachable server still allow login working	e2e/specs/server_management/bad_servers.test.ts:428	D	base	partial	scripts/check-links, docs/checks/signin.md
 MM-T6182 · handle pre-configured server expired certificate	e2e/specs/server_management/bad_servers.test.ts:489	D	base	open	—
 MM-T6183 · load pre-configured server expired certificate certificate trusted CertificateStore	e2e/specs/server_management/bad_servers.test.ts:519	D	base	open	—
 MM-T6184 · handle pre-configured server using TLS 1 1	e2e/specs/server_management/bad_servers.test.ts:575	D	base	open	—

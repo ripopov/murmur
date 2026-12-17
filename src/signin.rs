@@ -164,6 +164,8 @@ impl Murmur {
         self.probe(w, cx);
     }
     fn server_changed(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.pending_link = None;
+        self.host.clear();
         self.auth.site = None;
         self.auth.lookup = None;
         self.auth.browser = None;

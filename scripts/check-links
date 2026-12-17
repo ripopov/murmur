@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Exercise desktop routing across accounts, threads and cold startup."""
+from contextlib import contextmanager
+import subprocess as sp
+import time
+from urllib.parse import urlsplit
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, launch, logged_in, post, reader, sign_in, url, wait_for, writer, xdo
+
+me = reader.get(url+'users/me',timeout=6).json()['id']
+other = writer.get(url+'users/me',timeout=6).json()['id']
+direct = post(reader,'channels/direct',[me,other])['id']
+team = reader.get(url+'teams/'+data['team'],timeout=6).json()['name']
+engineering, release, research = data['channels'][1:4]
+
+
+def address(base, path):
+    return 'mattermost://' + urlsplit(base).netloc + '/' + team + '/' + path
+
+
+def visit(path, base=url):
+    sp.run(['target/debug/murmur',address(base,path)],timeout=6,check=True)
+    time.sleep(1.05)
+
+
+def sent(room, message, user, root):
+    rows = reader.get(url+f'channels/{room}/posts', timeout=6).json()['posts'].values()
+    return any(p['message']==message and p['user_id']==user and p['root_id']==root for p in rows)
+
+
+def send(room, message, user=me, root='', draft=False):
+    click_in(window,468,726)
+    if not draft:
+        xdo('type',message)
+    xdo('key','Return')
+    wait_for(lambda:sent(room,message,user,root),'Wrong link target for '+message)
+
+
+def unread(room):
+    return reader.get(url+f'users/me/channels/{room}/unread',timeout=6).json()['msg_count_root']
+
+
+@contextmanager
+def restarted(path):
+    client, win = launch(address(url,path))
+    try:
+        time.sleep(1)
+        yield win
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+
+
+with feature_server(url,lambda *_:None) as proxy, logged_in() as window:
+    click_in(window,448,725)
+    xdo('type','Keep this on Design')
+    visit('channels/engineering')
+    send(engineering,'To Engineering')
+    visit('messages/@'+data['author'])
+    send(direct,'To Alex')
+    visit('threads/'+data['root'])
+    send(channel,'To checklist',root=data['root'])
+    visit('pl/'+data['root'])
+    send(channel,'Keep this on Design',draft=True)
+    click_in(window,241,729)
+    click_in(window,120,621)
+    gui.url = proxy
+    sign_in(window,data['author'],second=True)
+    gui.url = url
+    visit('channels/launch')
+    send(release,'From Jamie')
+    visit('channels/engineering',proxy)
+    send(engineering,'From Alex',user=other)
+    # Click an absolute permalink to the original account from inside a post.
+    anchor = post(writer,'posts',dict(channel_id=release,message='Linked release'))
+    public = url.removesuffix('api/v4/') + team + '/pl/' + anchor['id']
+    post(reader,'posts',dict(channel_id=engineering,message=f'[Open launch discussion]({public})'))
+    time.sleep(1.15)
+    click_in(window,410,671)
+    time.sleep(1.25)
+    send(release,'Cross-server link')
+    visit('channels/engineering',proxy)
+    # The second account is deliberately active when the window closes.
+
+post(writer,'posts',dict(channel_id=release,message='Keep this unread'))
+post(writer,'posts',dict(channel_id=research,message='Open on restart'))
+assert unread(release)>0 and unread(research)>0
+with restarted('channels/research') as window:
+    send(research,'Opened on startup')
+    assert unread(release)>0
+    wait_for(lambda:unread(research)==0,'Linked room was not read')

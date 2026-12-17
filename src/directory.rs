@@ -16,7 +16,8 @@ pub struct Browser {
     pub unread: bool,
     query: Option<Directory>,
     results: Vec<Item>,
-    selected: Vec<Item>,
+    pub selected: Vec<Item>,
+    pub loaded: bool,
     pub opening: Option<String>,
 }
 
@@ -123,6 +124,13 @@ impl Murmur {
                 .is_none_or(|m| m.unread > 0 || m.mentions > 0)
         });
         self.browser.members = members;
+        self.browser.loaded = true;
+        if self.pending_link.is_some() {
+            self.channels = rows;
+            self.continue_link(w, cx);
+            self.sync_drafts();
+            return;
+        }
 
         let target = self
             .browser
