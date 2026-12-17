@@ -15,6 +15,7 @@ use murmur_core::{Collection, Command, Directory};
 
 #[derive(PartialEq, Eq)]
 pub enum Shelf {
+    Transfers,
     None,
     Search,
     Details,
@@ -180,6 +181,9 @@ impl Murmur {
                 )
             })
             .child(self.channel_title(cx))
+            .when(self.transfers.visible(), |d| {
+                d.child(self.transfer_button(cx))
+            })
             .when(!compact && member.is_some(), |d| {
                 d.child(self.members_button(cx))
             })
@@ -426,6 +430,9 @@ impl Murmur {
                 d.child(div().mx_4().child(self.search_panel(cx)))
             })
             .when(self.shelf == Shelf::Details, |d| d.child(self.details(cx)))
+            .when(self.shelf == Shelf::Transfers, |d| {
+                d.child(self.transfer_view(cx))
+            })
             .when_some(
                 self.tools
                     .private

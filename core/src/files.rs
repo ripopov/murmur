@@ -1,7 +1,10 @@
 mod intake;
 pub use intake::Selection;
 mod staged;
-use crate::{Event, Post, Result, Session, field, response};
+use crate::{
+    Event, Post, Result, Session, field, response,
+    transfer::{self, Control},
+};
 use reqwest::{Method, blocking::multipart};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -27,6 +30,14 @@ fn safe_name(raw: &str) -> String {
         .next()
         .unwrap_or_default()
         .trim_matches([' ', '.']);
+    if name.is_empty()
+        || name
+            .chars()
+            .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+    {
+        return "attachment".into();
+    }
+    let name = name.replace([':', '<', '>', '"', '|', '?', '*'], "_");
     let stem = name
         .split('.')
         .next()
@@ -44,17 +55,7 @@ fn safe_name(raw: &str) -> String {
             )
         })
     });
-    if reserved
-        || name.is_empty()
-        || name.contains([':', '\0', '<', '>', '"', '|', '?', '*'])
-        || name
-            .chars()
-            .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-    {
-        "attachment".into()
-    } else {
-        name.into()
-    }
+    if reserved { format!("_{name}") } else { name }
 }
 impl Attachment {
     #[must_use]
@@ -139,31 +140,64 @@ fn validate_upload(config: &Value, size: u64) -> Result<()> {
     Ok(())
 }
 impl Session {
-    fn upload(&self, channel: &str, file: &mut Attachment, config: &Value) -> Result<()> {
-        let part = if let Some(path) = &file.local {
+    fn upload(
+        &self,
+        channel: &str,
+        file: &mut Attachment,
+        config: &Value,
+        control: &Control,
+        index: usize,
+        count: usize,
+    ) -> Result<bool> {
+        control.check()?;
+        let (reader, size): (Box<dyn Read + Send>, u64) = if let Some(path) = &file.local {
             let (handle, size) = intake::open(path)?;
             validate_upload(config, size)?;
-            multipart::Part::reader_with_length(handle.take(size), size)
+            (Box::new(handle.take(size)), size)
         } else if let Some(blob) = &file.capture {
             validate_upload(config, blob.size)?;
-            multipart::Part::bytes(blob.read(&self.capture_dir()?)?)
+            (
+                Box::new(std::io::Cursor::new(blob.read(&self.capture_dir()?)?)),
+                blob.size,
+            )
         } else if crate::quote::safe_id(&file.id) {
-            return Ok(());
+            return Ok(false);
         } else {
             return Err(FILE_ERROR);
         };
+        let part = multipart::Part::reader_with_length(
+            control.reader(reader, Some(size), index, count),
+            size,
+        );
         let form = multipart::Form::new()
             .text("channel_id", channel.to_owned())
             .part("files", part.file_name(file.name.clone()));
-        let data = response(
-            self.request(Method::POST, "files")
-                .timeout(Duration::from_secs(300))
-                .multipart(form),
-        )?;
+        let reply = self
+            .request(Method::POST, "files")
+            .timeout(Duration::from_secs(300))
+            .multipart(form)
+            .send()
+            .map_err(|_| {
+                if control.cancelled() {
+                    transfer::CANCELLED
+                } else {
+                    FILE_ERROR
+                }
+            })?;
+        if reply.status() == reqwest::StatusCode::PAYLOAD_TOO_LARGE {
+            return Err(Selection::LARGE);
+        }
+        let data = crate::decode_response(reply)?;
         *file = Attachment::from_result(&data["file_infos"][0]).ok_or(FILE_ERROR)?;
-        Ok(())
+        Ok(true)
     }
-    pub(super) fn prepare_files(&self, channel: &str, files: &mut [Attachment]) -> Result<()> {
+    pub(super) fn prepare_files(
+        &self,
+        channel: &str,
+        files: &mut [Attachment],
+        control: &Control,
+    ) -> Result<()> {
+        control.check()?;
         if files.len() > Selection::LIMIT {
             return Err(Selection::TOO_MANY);
         }
@@ -181,12 +215,18 @@ impl Session {
                 }
             }
         }
-        for file in files {
-            self.upload(channel, file, &config)?;
+        let count = files.len();
+        for index in 0..count {
+            if self.upload(channel, &mut files[index], &config, control, index, count)? {
+                control.checkpoint(files);
+            }
         }
-        Ok(())
+        control.check()
     }
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
+        self.send_with(p, &Control::default())
+    }
+    pub(super) fn send_with(&self, p: &mut Post, control: &Control) -> Result<()> {
         if let Some(msg) = p.priority.problem(&self.config, &p.root, &p.body) {
             return Err(msg);
         }
@@ -194,7 +234,7 @@ impl Session {
         if !self.config.fits(&wire) {
             return Err("Message exceeds the server limit");
         }
-        self.prepare_files(&p.channel, &mut p.files)?;
+        self.prepare_files(&p.channel, &mut p.files, control)?;
         let ids: Vec<_> = p.files.iter().map(|f| &f.id).collect();
         let mut body = json!({"channel_id":p.channel,"message":wire,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
         if p.priority.active() {
@@ -206,32 +246,57 @@ impl Session {
         if let Some(q) = &p.quote {
             body["props"][crate::quote::PROPERTY] = json!(q.id);
         }
+        control.commit()?;
         let v = response(self.request(Method::POST, "posts").json(&body))?;
         let mut confirmed = Post::parse(&v);
-        if confirmed.id.is_empty() {
-            return Err("Missing server confirmation");
+        if !crate::quote::safe_id(&confirmed.id)
+            || confirmed.channel != p.channel
+            || confirmed.author != p.author
+            || confirmed.root != p.root
+            || (!confirmed.pending.is_empty() && confirmed.pending != p.pending)
+        {
+            return Err("Delivery unconfirmed. Check the conversation before retrying.");
         }
         confirmed.pending.clone_from(&p.pending);
-        if confirmed.files.len() == p.files.len() {
-            confirmed.files = std::mem::take(&mut p.files);
+        // A server can reorder attachments or omit a rejected file. Match by ID.
+        for file in &mut confirmed.files {
+            if let Some(sent) = p.files.iter().find(|f| f.id == file.id) {
+                file.clone_from(sent);
+            }
         }
         *p = confirmed;
         Ok(())
     }
-    pub(super) fn download(&self, id: &str, path: &Path) -> Result<Event> {
+    pub(super) fn download(&self, id: &str, path: &Path, control: &Control) -> Result<()> {
+        control.check()?;
+        if !crate::quote::safe_id(id) {
+            return Err(FILE_ERROR);
+        }
         let mut temp = tempfile::NamedTempFile::new_in(path.parent().ok_or(FILE_ERROR)?)
             .map_err(|_| FILE_ERROR)?;
-        let mut data = self
+        let data = self
             .get(&format!("files/{id}"))
             .timeout(Duration::from_secs(300))
             .send()
             .and_then(reqwest::blocking::Response::error_for_status)
             .map_err(|_| FILE_ERROR)?;
-        data.copy_to(temp.as_file_mut()).map_err(|_| FILE_ERROR)?;
+        let total = data.content_length();
+        let mut measured = control.reader(data, total, 0, 1);
+        let copied = std::io::copy(&mut measured, temp.as_file_mut()).map_err(|_| {
+            if control.cancelled() {
+                transfer::CANCELLED
+            } else {
+                FILE_ERROR
+            }
+        })?;
+        if total.is_some_and(|len| len != copied) {
+            return Err(FILE_ERROR);
+        }
         temp.as_file().sync_all().map_err(|_| FILE_ERROR)?;
+        control.commit()?;
         temp.persist_noclobber(path)
             .map_err(|_| "Cannot save here. Choose a new filename.")?;
-        Ok(Event::Notice("File saved"))
+        Ok(())
     }
     pub(super) fn preview(&self, id: String) -> Result<Event> {
         let path = format!("files/{id}");
@@ -319,18 +384,15 @@ pub mod tests {
     fn sanitize() {
         assert_eq!(safe_name("../../topic.txt"), "topic.txt");
         assert_eq!(safe_name("C:\\folder\\file.txt"), "file.txt");
-        for invalid in [
-            "..",
-            "hidden:stream",
-            "a\0b",
-            "prn.txt",
-            "cOm2.log",
-            "fake\u{202e}gpj.exe",
-            "bad?.png",
-            "LPT³",
-        ] {
+        for invalid in ["..", "  .  ", "a\0b", "fake\u{202e}gpj.exe"] {
             assert_eq!(safe_name(invalid), "attachment");
         }
+        for reserved in ["CON.txt", "prn.txt", "cOm2.log", "LPT1", "LPT³", "CONOUT$"] {
+            assert_eq!(safe_name(reserved), format!("_{reserved}"));
+        }
+        assert_eq!(safe_name("a:b?c*.txt"), "a_b_c_.txt");
+        assert_eq!(safe_name("hidden:stream"), "hidden_stream");
+        assert_eq!(safe_name("image.png"), "image.png");
     }
     pub fn round_trip(s: &Session, channel: &str) -> Result<()> {
         use crate::{Revision, RevisionResult};
@@ -363,9 +425,9 @@ pub mod tests {
             && hit.post == outgoing.id
             && hit.channel == channel
             && hit.size == 9));
-        assert!(s.download(&file.id, &path).is_err());
+        assert!(s.download(&file.id, &path, &Control::default()).is_err());
         let dest = dir.path().join("copy.txt");
-        s.download(&file.id, &dest)?;
+        s.download(&file.id, &dest, &Control::default())?;
         assert_eq!(std::fs::read(&dest).map_err(|_| FILE_ERROR)?, b"Test text");
         assert!(
             matches!(s.preview(file.id.clone())?,Event::Preview(_,Preview::Text(t)) if t=="Test text")
@@ -402,7 +464,7 @@ pub mod tests {
         s.send(&mut post)?;
         assert!(post.files[0].capture_id().is_none());
         let target = dir.path().join("capture.png");
-        s.download(&post.files[0].id, &target)?;
+        s.download(&post.files[0].id, &target, &Control::default())?;
         assert_eq!(std::fs::read(target).map_err(|_| FILE_ERROR)?, bytes);
         std::fs::remove_file(encrypted).map_err(|_| FILE_ERROR)?;
         Ok(())

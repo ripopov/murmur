@@ -301,7 +301,11 @@ impl Session {
             return Err(problem);
         }
         let wire = self.schedule_text(draft, plan)?;
-        self.prepare_files(channel, &mut draft.files)?;
+        self.prepare_files(
+            channel,
+            &mut draft.files,
+            &crate::transfer::Control::default(),
+        )?;
         let files: Vec<_> = draft.files.iter().map(|f| &f.id).collect();
         let mut data = json!({"user_id":self.me,"channel_id":channel,"root_id":root,"message":wire,"props":{},"file_ids":files});
         if let Some(q) = &draft.quote {

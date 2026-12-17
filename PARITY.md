@@ -50,12 +50,12 @@ concurrentlyAuthenticatesTwoIndependentBackends | tests/ApplicationStartupTest.c
 retainedPostLeaseDoesNotAffectReplacementWithSameId | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/measure-session replayed offline marker, local Preview
 explicitDisconnectSuspendsSessionWithoutLogoutOrAutoReconnect | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-preventsPathTraversalAndWindowsDeviceNames | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
+preventsPathTraversalAndWindowsDeviceNames | tests/AttachmentSavePathsTest.cpp | D+A | base | pass | core/src/files.rs sanitize matches AttachmentSavePathsTest and covers directional overrides
 managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 interruptedStagingRecoveryIsJournalScoped | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 providerReferencesAreScopedAndCountedWithoutFakePaths_data | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 providerReferencesAreScopedAndCountedWithoutFakePaths | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
-duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
+duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
 recycledRowReleasesItsPostId | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 completedAnimationDisconnectsOldRow | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 contextDiesBeforeBaseClassDestroysRows | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
@@ -105,7 +105,7 @@ profileSwitchWaitsForAnAlreadyRequestedLogout | tests/BackendMultiServerLoginTes
 activeProfileRestoresHiddenAccountsButNotOtherProfiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
 unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 sidebarWidthSurvivesPermanentWindowRestartAndHiddenShutdown | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -638,7 +638,7 @@ generatedTonesAndVolume | tests/NotificationSoundThemeTest.cpp | D+A | base | op
 rejectsInvalidAndSilentSounds | tests/NotificationSoundThemeTest.cpp | D+A | base | open | —
 appendGap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 removeFirstByRemap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-uploadStateTextIncludesMeasuredProgress | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+uploadStateTextIncludesMeasuredProgress | tests/OutboxPostSourceTest.cpp | D+A | base | pass | src/transfers/render.rs full_upload_still_waits_for_the_server, core/src/transfer.rs exact_progress_cancellation_and_commit_exclude_each_other, [Transfers](docs/checks/files.md)
 startupRecoveryWaitsForDraftKeyWithoutLosingNewPendingPosts | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 sharedComposerDraftIdentityAndTransientQuote | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 sharedComposerSubmissionConsumesOnlyAcceptedDraft | tests/OutboxPostSourceTest.cpp | D+A | base | partial | scripts/check-thread and core/src/storage.rs submission test
@@ -653,7 +653,7 @@ remapMovesPendingTailWithTheAuthoritativeCount | tests/OutboxPostSourceTest.cpp 
 confirmationIsOneReplacementNotInsertRemoveOrLayout | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 stopsAutomaticDeliveryAfterThreeAuthoritativeMessages | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 confirmedOwnPostEchoDoesNotAdvanceNextPending | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-acceptsPreuploadedAttachmentOptimisticEntries | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+acceptsPreuploadedAttachmentOptimisticEntries | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
 multiplePendingRowsKeepFifoPresentationOrder | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 nativeScrollBarSubtreeKeepsPlatformScrollBars | tests/OverlayScrollBarManagerTest.cpp | D+A | base | open | —
 existingOverlayTracksViewportPalette | tests/OverlayScrollBarManagerTest.cpp | D+A | base | open | —

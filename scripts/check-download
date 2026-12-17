@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Verify portal Save as, cancellation, retry and exact file contents."""
+import os
+from pathlib import Path
+from threading import Event
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, logged_in, post, url, writer, wait_for, xdo
+
+content = b'The final team agenda\n'
+file = writer.post(url+'files', data={'channel_id':channel},
+                   files={'files':('Agenda.txt',content,'text/plain')},timeout=6)
+file.raise_for_status()
+remote = file.json()['file_infos'][0]['id']
+post(writer,'posts',dict(channel_id=channel,file_ids=[remote],message='Ready for review'))
+hold, release = Event(), Event()
+attempts = []
+
+
+def observe(method,path,body,_headers):
+    if method=='GET' and path=='files/'+remote:
+        attempts.append(path)
+        if len(attempts)==1:
+            hold.set()
+            assert release.wait(25)
+    return None
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    destination = Path(os.environ['HOME'],'Saved.txt')
+    click_in(window,540,672)
+    time.sleep(2)
+    picker=xdo('getwindowfocus')
+    assert picker!=window
+    xdo('key','ctrl+a')
+    xdo('type', destination.name)
+    time.sleep(.8)
+    xdo('key','Return')
+    time.sleep(1.3)
+    if xdo('getwindowfocus')==picker:
+        xdo('key','Return')
+        time.sleep(1)
+    xdo('windowfocus',window)
+    assert hold.wait(6)
+    click_in(window,1040,142)
+    release.set()
+    time.sleep(1.2)
+    assert not destination.exists()
+    click_in(window,1040,142)
+    wait_for(destination.exists, 'Retry did not save the selected file')
+    assert len(attempts)==2
+    assert destination.read_bytes()==content
+print('Verified portal download, cancellation and retry')

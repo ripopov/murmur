@@ -296,7 +296,7 @@ MM-T8 · Shows error header exceeds character limit	e2e-tests/cypress/tests/inte
 MM-T9 · archive channel stay archived channel view	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:301	D+A	base	open	—
 MM-T10 · Warns switching tabs unsaved changes	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:340	D+A	base	open	—
 MM-T11 · reset changes without saving	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:364	D+A	base	open	—
-MM-T12 · preview purpose header markdown	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:394	D+A	base	open	—
+MM-T12 · preview purpose header markdown	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:394	D+A	base	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
 MM-T13 · Validates URL editing channel name	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:439	D+A	base	open	—
 MM-T882 · Channel URL validation works properly	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_spec.ts:36	D+A	base	open	—
 MM-T887 · Channel dropdown menu - Mute Unmute	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_spec.ts:73	D+A	base	open	—
@@ -922,8 +922,8 @@ MM-T2263 · - Paste image message box post	e2e-tests/cypress/tests/integration/c
 MM-T346 · Public link related deleted post no longer open	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_not_cloud_spec.js:48	D+A	files enabled	open	—
 MM-T345 · Public links for common file types open new	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_not_cloud_spec.js:141	D+A	files enabled	open	—
 MM-T336 · Image thumbnail - expanded RHS	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:44	D+A	files enabled	open	—
-MM-T340 · Download - File name link thumbnail	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:79	D+A	files enabled	open	—
-MM-T341 · Download link preview - Image file non SVG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:159	D+A	files enabled	open	—
+MM-T340 · Download - File name link thumbnail	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:79	D+A	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
+MM-T341 · Download link preview - Image file non SVG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:159	D+A	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
 MM-T12 · Loading indicator posting images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:193	D+A	files enabled	open	—
 MM-T337 · CTRL CMD+U - Five files one message thumbnails	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:225	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
 MM-T338 · Image Attachment Upload Mobile View	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:245	D+A	files enabled	deferred	Mobile only, 2026-12-17

@@ -53,6 +53,8 @@ pub struct Workspace {
     #[serde(default)]
     pub files: HashMap<String, Vec<crate::Attachment>>,
     #[serde(default)]
+    pub save_dir: Option<PathBuf>,
+    #[serde(default)]
     pending: HashMap<String, Post>,
     #[serde(default)]
     recent: Vec<(String, std::sync::Arc<Vec<Post>>)>,
@@ -201,6 +203,40 @@ impl Workspace {
             self.pending.remove(&post.pending);
         }
         true
+    }
+    pub fn retry_pending(&mut self, key: &str) -> Option<Post> {
+        let post = self.pending.get_mut(key).filter(|p| p.failed)?;
+        post.failed = false;
+        Some(post.clone())
+    }
+    /// Return a failed post to its original, empty composer.
+    ///
+    /// # Errors
+    /// The post has already gone away, is still sending, belongs to another
+    /// composer, or the destination already contains a draft or conflict.
+    pub fn restore_pending(&mut self, key: &str, slot: &str) -> Result<()> {
+        let missing = "This message is no longer waiting for retry";
+        let post = self
+            .pending
+            .get(key)
+            .filter(|p| p.failed && p.original.is_none() && Self::slot(&p.channel, &p.root) == slot)
+            .ok_or(missing)?;
+        if self.conflict(slot).is_some() || self.draft(slot).is_some() {
+            return Err("Finish your current draft before editing the failed message");
+        }
+        let draft = crate::drafts::Draft {
+            body: post.body.clone(),
+            quote: post.quote.clone(),
+            files: post.files.clone(),
+            priority: post.priority,
+        };
+        self.pending.remove(key);
+        self.put_draft(slot, Some(draft));
+        self.changed_draft(slot);
+        Ok(())
+    }
+    pub(super) fn pending_mut(&mut self, key: &str) -> Option<&mut Post> {
+        self.pending.get_mut(key)
     }
     pub fn pending(&self, channel: &str) -> impl Iterator<Item = &Post> {
         self.pending.values().filter(move |p| p.channel == channel)

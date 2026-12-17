@@ -981,6 +981,7 @@ impl Murmur {
             }
             "f5" if self.drafts.open => self.sync_drafts(),
             "j" if m.control && m.shift => self.choose_team(w, cx),
+            "j" if m.control => self.toggle_transfers(cx),
             "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
             "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
             "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),

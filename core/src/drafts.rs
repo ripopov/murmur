@@ -17,14 +17,34 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 const BAD_DRAFT: &str = "Unsupported server draft. Review it in Mattermost.";
 const NOT_SYNCED: &str = "Drafts could not sync. Your local changes are still available.";
 
-#[derive(Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default, Clone, Eq, Serialize, Deserialize)]
 pub struct Draft {
     pub body: String,
     pub quote: Option<Box<Quote>>,
     pub priority: Priority,
     pub files: Vec<Attachment>,
 }
+// The server sorts file_ids during Draft.PreSave, and can elide file
+// metadata on write. Compare a canonical multiset of confirmed IDs without
+// changing the displayed order or losing a local filename or capture.
+impl PartialEq for Draft {
+    fn eq(&self, other: &Self) -> bool {
+        self.body == other.body
+            && self.quote == other.quote
+            && self.priority == other.priority
+            && self.files.len() == other.files.len()
+            && (self.files == other.files || self.match_uploaded(other))
+    }
+}
 impl Draft {
+    fn match_uploaded(&self, other: &Self) -> bool {
+        fn sorted(files: &[Attachment]) -> Vec<&str> {
+            let mut ids: Vec<_> = files.iter().map(|f| f.id.as_str()).collect();
+            ids.sort_unstable();
+            ids
+        }
+        !self.files.iter().any(|f| f.id.is_empty()) && sorted(&self.files) == sorted(&other.files)
+    }
     #[must_use]
     pub fn local_only(&self) -> bool {
         self.files.iter().any(|f| f.id.is_empty())
@@ -158,7 +178,7 @@ impl Workspace {
             files,
         })
     }
-    fn put_draft(&mut self, slot: &str, draft: Option<Draft>) {
+    pub(super) fn put_draft(&mut self, slot: &str, draft: Option<Draft>) {
         let draft = draft.unwrap_or_default();
         self.edit(slot, draft.body);
         self.quotes.remove(slot);
@@ -445,6 +465,36 @@ pub(crate) mod tests {
         assert_eq!(body["file_ids"], json!(["remote"]));
         assert!(body.get("metadata").is_none());
         Ok(())
+    }
+    #[test]
+    fn reordered_upload_ack_without_filenames_keeps_local_order_and_labels() -> fixture::Test {
+        let mut ack = row("caption");
+        ack["file_ids"] = json!(["one", "two"]);
+        let mut detailed = ack.clone();
+        ack["file_ids"] = json!(["two", "one"]);
+        detailed["metadata"]["files"] =
+            json!([{"id":"one","name":"Agenda.txt"},{"id":"two","name":"Plan.md"}]);
+        fixture::run(vec![Exchange::new("POST", "drafts", ack.clone())], |s| {
+            let mut workspace = Workspace::default();
+            let mine = Remote::parse(&detailed)?.draft;
+            workspace.put_draft("here", Some(mine.clone()));
+            let q = request(&workspace, "here", "team")?;
+            workspace.apply_drafts(s.reconcile_drafts(&q, &[])?);
+            assert!(workspace.conflict("here").is_none());
+            assert!(!workspace.draft_dirty("here"));
+            assert_eq!(workspace.files["here"][0].name, "Agenda.txt");
+            let q = request(&workspace, "here", "team")?;
+            workspace.apply_drafts(s.reconcile_drafts(&q, &[detailed])?);
+            assert!(workspace.conflict("here").is_none());
+            ack["file_ids"] = json!(["one", "one"]);
+            assert!(Remote::parse(&ack)?.draft != mine);
+            let mut a = mine.clone();
+            let mut b = mine;
+            a.files = vec![Attachment::local("a/one.txt".into())];
+            b.files = vec![Attachment::local("b/one.txt".into())];
+            assert!(a != b);
+            Ok(())
+        })
     }
     #[test]
     fn incoming_during_edit_and_different_accounts() -> fixture::Test {

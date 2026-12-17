@@ -18,6 +18,7 @@ pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 #[cfg(test)]
 mod fixture;
+pub mod transfer;
 pub use files::{Attachment, Preview, Selection};
 mod directory;
 mod sidebar;
@@ -212,7 +213,7 @@ pub enum Command {
     Preferences,
     WriteSearch(SearchWrite),
     PrepareAttachments(String, Selection),
-    Download(String, std::path::PathBuf),
+    Download(String, std::path::PathBuf, transfer::Control),
     Preview(String),
     Unread(String),
     Mark(Mark),
@@ -228,7 +229,7 @@ pub enum Command {
     Action(Post, Action),
     Channels(u64, String),
     History(HistoryQuery),
-    Send(Post),
+    Send(Post, transfer::Control),
     Profiles(Batch),
     Picture(Picture),
     ChangeProfile(u64, ProfileChange),
@@ -236,6 +237,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Transfer(transfer::Update),
     Managed(u64, manage::Scope, Result<manage::Reply>),
     Socket(Option<signals::Output>),
     Typing(signals::Writer),
@@ -418,13 +420,15 @@ impl Session {
             Command::PrepareAttachments(slot, items) => {
                 Event::Prepared(slot, items.count(), self.prepare_selection(items))
             }
-            Command::Download(id, path) => return self.download(&id, &path),
+            Command::Download(id, path, control) => Event::Transfer(transfer::Update::Saved(
+                control.id(),
+                self.download(&id, &path, &control),
+            )),
             Command::Preview(id) => return self.preview(id),
-            Command::Send(mut p) => {
-                if self.send(&mut p).is_err() {
-                    p.failed = true;
-                }
-                Event::Posts(p.channel.clone(), vec![p])
+            Command::Send(mut p, control) => {
+                let result = self.send_with(&mut p, &control);
+                p.failed = result.is_err();
+                Event::Transfer(transfer::Update::Sent(control.id(), Box::new(p), result))
             }
             Command::Logout => return Err("Signed out"),
         })
@@ -532,7 +536,7 @@ pub fn connect_with_notifications(
         let storage = storage::Store::open(&session.base, &id)
             .and_then(|mut store| store.load().map(|state| (store, state)));
         let mut warning = None;
-        let (state, saver) = match storage {
+        let (mut state, saver) = match storage {
             Ok((mut store, state)) => {
                 let (save, changes) = async_channel::unbounded();
                 let notices = tx.clone();
@@ -553,6 +557,11 @@ pub fn connect_with_notifications(
                 (Workspace::default(), None)
             }
         };
+        if state.save_dir.as_ref().is_none_or(|dir| !dir.is_dir()) {
+            state.save_dir = dirs::download_dir()
+                .filter(|dir| dir.is_dir())
+                .or_else(dirs::home_dir);
+        }
         if tx
             .send_blocking(Event::SignedIn(
                 id.clone(),
@@ -605,33 +614,31 @@ fn command_worker(
     let intake = side_worker(session.clone(), tx.clone());
     let art = side_worker(session.clone(), tx.clone());
     let complete = side_worker(session.clone(), tx.clone());
-    while let Ok(cmd) = rx.recv_blocking() {
-        if matches!(cmd, Command::PrepareAttachments(..)) {
-            if intake.send_blocking(cmd).is_err() {
-                break;
+    // Sequential sends preserve posting order. Transfers must not block
+    // history, read markers, profile fetches or draft synchronization.
+    let sending = side_worker(session.clone(), tx.clone());
+    let downloads = side_worker(session.clone(), tx.clone());
+    while let Ok(mut cmd) = rx.recv_blocking() {
+        let worker = match &mut cmd {
+            Command::Send(_, control) => {
+                control.observe(tx);
+                Some(&sending)
             }
-            continue;
-        }
-        if matches!(cmd, Command::Custom(_)) {
-            if art.send_blocking(cmd).is_err() {
-                break;
+            Command::Download(_, _, control) => {
+                control.observe(tx);
+                Some(&downloads)
             }
-            continue;
-        }
-        if matches!(cmd, Command::Complete(_)) {
-            if complete.send_blocking(cmd).is_err() {
-                break;
-            }
-            continue;
-        }
-        if matches!(
-            cmd,
+            Command::PrepareAttachments(..) => Some(&intake),
+            Command::Custom(_) => Some(&art),
+            Command::Complete(_) => Some(&complete),
             Command::Profiles(_)
-                | Command::Picture(_)
-                | Command::Overview(..)
-                | Command::MemberCount(_)
-        ) {
-            if background.send_blocking(cmd).is_err() {
+            | Command::Picture(_)
+            | Command::Overview(..)
+            | Command::MemberCount(_) => Some(&background),
+            _ => None,
+        };
+        if let Some(worker) = worker {
+            if worker.send_blocking(cmd).is_err() {
                 break;
             }
             continue;
@@ -1004,7 +1011,9 @@ mod tests {
         let mut t = Timeline::default();
         let p = outgoing(channel.clone(), id, "hello".into(), String::new());
         t.merge(p.clone());
-        let Event::Posts(_, sent) = live.execute(Command::Send(p))? else {
+        let Event::Transfer(transfer::Update::Sent(_, sent, Ok(()))) =
+            live.execute(Command::Send(p, transfer::Control::default()))?
+        else {
             return Err("send".into());
         };
         assert!(matches!(next(&rx)?,Event::Activity(c) if c==channel));
@@ -1016,7 +1025,7 @@ mod tests {
         else {
             return Err("history".into());
         };
-        for post in events.into_iter().chain(sent).chain(history.posts) {
+        for post in events.into_iter().chain([*sent]).chain(history.posts) {
             t.merge(post);
         }
         assert_eq!(t.rows.iter().filter(|p| p.body == "hello").count(), 1);

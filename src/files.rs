@@ -184,16 +184,21 @@ impl Murmur {
             .small()
             .ghost()
             .label("Save as")
-            .on_click(cx.listener(move |_, _, _, cx| {
-                let prompt = cx.prompt_for_new_path(std::path::Path::new("."), Some(&remote.name));
+            .on_click(cx.listener(move |v, _, _, cx| {
+                let prompt = cx.prompt_for_new_path(
+                    v.state
+                        .save_dir
+                        .as_deref()
+                        .unwrap_or_else(|| std::path::Path::new(".")),
+                    Some(&remote.name),
+                );
                 let id = remote.id.clone();
                 cx.spawn(async move |this, cx| {
                     let result = prompt.await;
                     let _ = this.update(cx, |v, cx| {
                         match result {
                             Ok(Ok(Some(path))) => {
-                                v.notice = "Downloading…";
-                                v.request(Command::Download(id, path));
+                                v.start_download(id, path);
                             }
                             Ok(Ok(None)) => {}
                             _ => v.notice = "Cannot open file picker",

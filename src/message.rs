@@ -132,7 +132,7 @@ impl Murmur {
             p.root.clone()
         };
         let menu = !id.is_empty() && self.tools.menu == id;
-        let failed = p.failed.then(|| p.clone());
+        let failed = p.failed.then(|| p.key().to_owned());
         h_flex()
             .gap_1()
             .text_color(cx.theme().muted_foreground)
@@ -153,7 +153,10 @@ impl Murmur {
                         .small()
                         .label("Retry")
                         .icon(I::RefreshCw)
-                        .on_click(cx.listener(move |v, _, _, _| v.retry(post.clone()))),
+                        .on_click(cx.listener(move |v, _, _, cx| {
+                            v.retry(&post);
+                            cx.notify();
+                        })),
                 )
             })
             .when(!id.is_empty(), |d| {
@@ -256,6 +259,9 @@ impl Murmur {
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(p.files.iter().map(|f| self.attachment(f, cx)))
+            .when(p.id.is_empty() && (p.failed || !p.files.is_empty()), |d| {
+                d.child(self.delivery(p, cx))
+            })
             .when(p.priority.ack && !p.id.is_empty(), |d| {
                 d.child(self.receipt_button(p, cx))
             })

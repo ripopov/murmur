@@ -31,6 +31,7 @@ mod status;
 mod teams;
 mod theme;
 mod threads;
+mod transfers;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, Task, TaskExt, Window, WindowBounds, WindowOptions,
     component::{
@@ -51,6 +52,7 @@ use murmur_core::{
 use profiles::Contacts;
 
 struct Murmur {
+    transfers: transfers::Transfers,
     importing: std::collections::HashMap<String, usize>,
     preview_id: String,
     preview: Option<files::Viewer>,
@@ -178,6 +180,7 @@ impl Murmur {
         })
         .detach();
         let mut view = Self {
+            transfers: transfers::Transfers::default(),
             importing: std::collections::HashMap::new(),
             preview_id: String::new(),
             preview: None,
@@ -451,6 +454,7 @@ impl Murmur {
         self.observe_overview(&event);
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
+            Event::Transfer(update) => self.transferred(update),
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
@@ -674,15 +678,17 @@ impl Murmur {
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
     }
-    fn retry(&mut self, mut p: Post) {
-        p.failed = false;
-        self.state.enqueue(&p);
-        self.dispatch(p);
+    fn retry(&mut self, key: &str) {
+        if let Some(post) = self.state.retry_pending(key) {
+            self.dispatch(post);
+        }
     }
     fn dispatch(&mut self, p: Post) {
         self.persist();
         self.timeline.merge(p.clone());
-        self.request(Command::Send(p));
+        let control = self.transfers.upload(&p);
+        self.request(Command::Send(p, control));
+        self.scroll.invalidate();
         self.scroll.finish();
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {

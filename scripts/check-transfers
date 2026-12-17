@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Interrupt file 2, verify a pending post survives and retry it once."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import time
+import json
+import gui
+from feature_server import feature_server
+from gtk_drag import drag
+from gui import click_in, data, history, logged_in, reader, url, wait_for, xdo
+
+received = []
+posts = []
+requests = []
+hold, release = Event(), Event()
+caption = 'Two files in one post'
+
+
+def observe(method, path, body, _headers):
+    requests.append(path)
+    if method == 'POST' and path == 'posts':
+        posts.append(json.loads(body))
+        if len(posts) == 1:
+            return 403, {}
+    if method == 'POST' and path == 'files':
+        received.append(body)
+        if len(received) == 2:
+            hold.set()
+            assert release.wait(25)
+    return None
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window, TemporaryDirectory() as work:
+    def click(x, y):
+        click_in(window, x, y)
+
+    files = [Path(work, name) for name in ('Design notes.txt', 'Agenda.txt')]
+    for file in files:
+        file.write_text('Source file '+file.name)
+    drag(files)
+    xdo('type', caption)
+    xdo('key', 'Return')
+    assert hold.wait(7), 'Second upload did not reach test relay'
+    time.sleep(.8)
+    requests.clear()
+    click(107, 281)
+    other = data['channels'][1]
+    wait_for(lambda: any('/'+other+'/posts' in path for path in requests), 'Upload blocked navigation')
+    click(106, 242)
+    time.sleep(.8)
+    xdo('key', 'ctrl+j')
+    time.sleep(.6)
+    click(1041,142)
+    time.sleep(.5)
+    release.set()
+    time.sleep(1.2)
+    xdo('key','Escape')
+    time.sleep(.8)
+    assert not posts, 'Message sent after cancellation'
+    click(1046,566)
+    wait_for(lambda:len(posts)==1, 'Retry did not attempt delivery')
+    time.sleep(.8)
+    assert history()[0]['message']!=caption
+    click(694,669)
+    # Let the server acknowledge the restored draft without filenames.
+    time.sleep(2)
+    click(443,727)
+    xdo('key','Return')
+    wait_for(lambda:history()[0]['message'] == caption, 'Retry did not complete')
+    assert len(posts)==2
+    assert posts[0]["file_ids"]==posts[1]["file_ids"]
+    assert len(posts[0]['file_ids'])==2
+    assert len(received)==2, 'An already uploaded attachment was sent again'
+    for file, remote in zip(files, posts[0]['file_ids']):
+        assert reader.get(url+'files/'+remote,timeout=6).content == file.read_bytes()
+print('Verified transfer cancellation before delivery and exact reuse of server file IDs')
