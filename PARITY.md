@@ -3,7 +3,7 @@
 See the [official Mattermost checklists](docs/parity/README.md) for additional mandatory scenarios. Use the pinned clients together with this baseline.
 
 
-D = Linux and Windows, A = Android ARM64. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans are roadmap items. Calls and plugin cases are deferred under [current scope exceptions](goal.md#current-scope-exceptions). Platform and capability assignments preliminary.
+D = Linux and Windows. A = archived Android scope. Only the desktop portion of D+A rows is active. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans are roadmap items. Calls and plugin cases are deferred under [current scope exceptions](goal.md#current-scope-exceptions). Platform and capability assignments preliminary.
 
 Behavior | Reference | Platform | Requires | Status | Evidence
 ---|---|---|---|---|---
@@ -571,29 +571,29 @@ formattingShortcutsChangeVisibilityWithoutChangingPin | tests/MessageTextEditWid
 completesAtMentionWithoutReplacingSurroundingMessage | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
 completionStaysHiddenWhileBackspaceRepeats | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
 completionQueryChangesAreDeduplicatedAndCancelled | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | scripts/check-compose and core/src/completion.rs
-append | tests/MobileTimelineTest.cpp | D+A | base | open | —
-removingAttachmentPreservesInlineImageIdentity | tests/MobileTimelineTest.cpp | D+A | base | open | —
-ktalkMeetingPayload | tests/MobileTimelineTest.cpp | D+A | base | open | —
-reactionPayloadKeepsWireIdentity | tests/MobileTimelineTest.cpp | D+A | base | open | —
-loginHintsFollowServerCapabilities | tests/MobileTimelineTest.cpp | D+A | base | open | —
-plaintextAttachmentRejectsBinary | tests/MobileTimelineTest.cpp | D+A | base | open | —
-hiddenThreadReplyRetainsReactions | tests/MobileTimelineTest.cpp | D+A | base | open | —
-structuredPreviewsRespectAuthorizedMetadata | tests/MobileTimelineTest.cpp | D+A | base | open | —
-filePayloadPreservesAudioAndBinaryAttachments | tests/MobileTimelineTest.cpp | D+A | base | open | —
-mixedMediaKeepsOrder | tests/MobileTimelineTest.cpp | D+A | base | open | —
-selectionSweepUsesMeasuredResidentIdentity | tests/MobileTimelineTest.cpp | D+A | base | open | —
-randomThumbSeekSupersedesOutstandingDemand | tests/MobileTimelineTest.cpp | D+A | base | open | —
-boundedTailAndStickyMeasurement | tests/MobileTimelineTest.cpp | D+A | base | open | —
-unreadEdgeUsesServerCountAndMeasuredRows_data | tests/MobileTimelineTest.cpp | D+A | base | open | —
-unreadEdgeUsesServerCountAndMeasuredRows | tests/MobileTimelineTest.cpp | D+A | base | open | —
-readTailRequiresResidentMeasuredLowerEdge | tests/MobileTimelineTest.cpp | D+A | base | open | —
-unresolvedBookmarkDoesNotMaterializeOrRequestTheTail | tests/MobileTimelineTest.cpp | D+A | base | open | —
-semanticViewportBookmarkSuppressesIncidentalReads | tests/MobileTimelineTest.cpp | D+A | base | open | —
-pendingMeasurementsAvoidObsoletePrefetch | tests/MobileTimelineTest.cpp | D+A | base | open | —
-restoredMeasuredTailKeepsStickyIntent | tests/MobileTimelineTest.cpp | D+A | base | open | —
-semanticViewportLockSurvivesLaterReflow | tests/MobileTimelineTest.cpp | D+A | base | open | —
-compatibilityEarlierRequestsDoNotStickAfterCompletion | tests/MobileTimelineTest.cpp | D+A | base | open | —
-failedDemandDoesNotSpin | tests/MobileTimelineTest.cpp | D+A | base | open | —
+append | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+removingAttachmentPreservesInlineImageIdentity | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+ktalkMeetingPayload | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+reactionPayloadKeepsWireIdentity | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+loginHintsFollowServerCapabilities | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+plaintextAttachmentRejectsBinary | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+hiddenThreadReplyRetainsReactions | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+structuredPreviewsRespectAuthorizedMetadata | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+filePayloadPreservesAudioAndBinaryAttachments | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+mixedMediaKeepsOrder | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+selectionSweepUsesMeasuredResidentIdentity | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+randomThumbSeekSupersedesOutstandingDemand | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+boundedTailAndStickyMeasurement | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+unreadEdgeUsesServerCountAndMeasuredRows_data | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+unreadEdgeUsesServerCountAndMeasuredRows | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+readTailRequiresResidentMeasuredLowerEdge | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+unresolvedBookmarkDoesNotMaterializeOrRequestTheTail | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+semanticViewportBookmarkSuppressesIncidentalReads | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+pendingMeasurementsAvoidObsoletePrefetch | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+restoredMeasuredTailKeepsStickyIntent | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+semanticViewportLockSurvivesLaterReflow | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+compatibilityEarlierRequestsDoNotStickAfterCompletion | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
+failedDemandDoesNotSpin | tests/MobileTimelineTest.cpp | A | base | deferred | Android deferred, 2026-12-17
 parsesThreadUpdatedPayload | tests/MultipleChannelsViewedEventTest.cpp | D+A | base | open | —
 parsesThreadFollowChangedPayload | tests/MultipleChannelsViewedEventTest.cpp | D+A | base | open | —
 parsesThreadReadChangedPayloads | tests/MultipleChannelsViewedEventTest.cpp | D+A | base | open | —
@@ -1296,13 +1296,13 @@ Installer | docs/windows-auto-update.md | Windows | base | open | —
 portable ZIP | docs/windows-auto-update.md | Windows | base | open | —
 stable updates | docs/windows-auto-update.md | Windows | base | open | —
 nightly updates | docs/windows-auto-update.md | Windows | base | open | —
-Touch | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
-keyboard | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
-lifecycle | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
-notifications | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
-background | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
-custom CA | docs/android-architecture-plan.md | A | base | open | —
-signed APK | docs/android-architecture-plan.md | A | base | open | —
+Touch | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64
+keyboard | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64
+lifecycle | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64
+notifications | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64
+background | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64
+custom CA | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17
+signed APK | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17
 Load plugins | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
 signature enforcement | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
 plugin migration | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
@@ -1359,7 +1359,7 @@ Concurrent account tabs | docs/multi-server-workspaces.md | D+A | base | partial
 Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage recovery and pending_isolation_and_late_error
 Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | partial | prepend_and_append_preserve_reader, page_during_live_traffic
 Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch
-Android custom GPUI backend | docs/android-architecture-plan.md | A | base | partial | CI 50028865565 Android build and local scripts/android-smoke
+Android custom GPUI backend | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in CI 50028865565 Android build and local scripts/android-smoke
 Search for people | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
 Create public/private channels | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
 Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories API | partial | directory::tests::exercise
@@ -1368,7 +1368,7 @@ Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | pa
 File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
 Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
-Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | partial | scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
+Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
 Fill a gap larger than one page | docs/long-list-architecture.md | D+A | base | partial | timeline::tests::missing_page recovers 103 posts on Preview
 Show post with older and newer context | docs/sidebar-virtual-destinations.md | D+A | base | partial | timeline::tests::exercise and detached_context_can_step_forward_and_back
 Restore visible message offset | docs/navigation-tabs.md | D+A | secure storage | partial | restore_existing_anchor_even_when_count_is_unchanged

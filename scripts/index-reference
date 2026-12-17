@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DESKTOP, WEB, MOBILE = map(Path, sys.argv[1:])
+DESKTOP, WEB = map(Path, sys.argv[1:])
 TEST = re.compile(r"""^\s*(?:it|test)(\.(?:skip|fixme|only))?\(\s*(['"`])((?:\\.|(?!\2).)+?)\2""", re.M)
 ID = re.compile(r'\bMM-T\d+(?:[._-]\d+)*', re.I)
 
@@ -90,11 +90,9 @@ def write(name, groups):
     print(name, len(rows))
 
 for root, revision in [(DESKTOP, '25f2b979d37529f6be28243c695977ad3a8eec62'),
-                       (WEB, 'e365ec74159c51a710616bf4bd9f0563b7a9be78'),
-                       (MOBILE, 'ce77056192824f1478652139bec587bd1e69e253')]:
+                       (WEB, 'e365ec74159c51a710616bf4bd9f0563b7a9be78')]:
     if subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip() != revision:
         raise ValueError(f'Expected {revision} in {root}')
 write('desktop', [(DESKTOP, 'e2e/specs', 'D')])
 write('web', [(WEB, 'e2e-tests/cypress/tests/integration/channels', 'D+A'),
               (WEB, 'e2e-tests/playwright/specs', 'D+A')])
-write('android', [(MOBILE, 'detox/e2e/test/products', 'A'), (MOBILE, 'detox/maestro/flows', 'A')])

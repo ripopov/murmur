@@ -926,7 +926,7 @@ MM-T340 · Download - File name link thumbnail	e2e-tests/cypress/tests/integrati
 MM-T341 · Download link preview - Image file non SVG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:159	D+A	files enabled	open	—
 MM-T12 · Loading indicator posting images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:193	D+A	files enabled	open	—
 MM-T337 · CTRL CMD+U - Five files one message thumbnails	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:225	D+A	files enabled	open	—
-MM-T338 · Image Attachment Upload Mobile View	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:245	D+A	files enabled	open	—
+MM-T338 · Image Attachment Upload Mobile View	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:245	D+A	files enabled	deferred	Mobile only, 2026-12-17
 MM-T2265 · Multiple File Upload - 5 successful image video	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:295	D+A	files enabled	open	—
 MM-T2261 · Upload SVG post	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:378	D+A	files enabled	open	—
 MM-T2258 · YouTube Video play collapse	e2e-tests/cypress/tests/integration/channels/files_and_attachments/youtube_video_spec.js:30	D+A	files enabled	open	—
@@ -1170,7 +1170,7 @@ MM-T1228_4 · CTRL CMD+K - Open DM user belonging both	e2e-tests/cypress/tests/i
 MM-T1249 · CTRL CMD+SHIFT+L - Set focus center channel message	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_l_set_message_focus_spec.js:21	D+A	base	open	—
 MM-T1250 · CTRL CMD+SHIFT+L - Set focus center channel message	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_l_set_message_focus_spec.js:43	D+A	base	open	—
 MM-T4441_1 · CTRL CMD+SHIFT+A - Settings open desktop view	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_a_account_settings_spec.js:20	D+A	base	open	—
-MM-T4441_2 · CTRL CMD+SHIFT+A - Settings open mobile view view	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_a_account_settings_spec.js:30	D+A	base	open	—
+MM-T4441_2 · CTRL CMD+SHIFT+A - Settings open mobile view view	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_a_account_settings_spec.js:30	D+A	base	deferred	Mobile only, 2026-12-17
 ctrl cmd shift a account settings · CTRL+A - not open Settings	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_a_account_settings_spec.js:43	D+A	base	open	—
 MM-T1251 · CTRL CMD+SHIFT+L - not set focus center channel	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_l_does_not_change_focus_to_msgbox_spec.js:21	D+A	base	open	—
 MM-T1253 · - CTRL CMD+SHIFT+M	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/ctrl_cmd_shift_m_spec.js:35	D+A	base	open	—
@@ -1391,7 +1391,7 @@ MM-T4004 · Out-of-office automatic reply sends only one direct message	e2e-test
 message auto response · shows out-of-office notice above DM composer	e2e-tests/cypress/tests/integration/channels/messaging/message_auto_response_spec.js:95	D+A	base	open	—
 MM-T87 · Text bullet points same size as text above	e2e-tests/cypress/tests/integration/channels/messaging/message_bullets_spec.js:20	D+A	base	open	—
 MM-T1321 · WebApp Truncated Numbered List Chat History Panel	e2e-tests/cypress/tests/integration/channels/messaging/message_bullets_spec.js:48	D+A	base	open	—
-MM-T73 · Mobile view Clicking airplane icon does not open	e2e-tests/cypress/tests/integration/channels/messaging/message_by_aeroplane_icon_spec.js:24	D+A	base	open	—
+MM-T73 · Mobile view Clicking airplane icon does not open	e2e-tests/cypress/tests/integration/channels/messaging/message_by_aeroplane_icon_spec.js:24	D+A	base	deferred	Mobile only, 2026-12-17
 message channel draw · successful upload via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:37	D+A	base	deferred	Scope decision, 2026-12-17
 message channel draw · upload cancel via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:53	D+A	base	deferred	Scope decision, 2026-12-17
 message channel draw · upload attempt via Your Computer	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:68	D+A	base	open	—
@@ -1440,9 +1440,9 @@ message · message emoji contains hidden shortcode text	e2e-tests/cypress/tests/
 message · message unicode emoji displays unicode not span background	e2e-tests/cypress/tests/integration/channels/messaging/message_spec.js:149	D+A	base	open	—
 MM-T3307 · Focus remains RHS text box	e2e-tests/cypress/tests/integration/channels/messaging/message_spec.js:161	D+A	base	open	—
 MM-T3318 · Posting GIFs	e2e-tests/cypress/tests/integration/channels/messaging/message_with_gif_spec.js:31	D+A	base	open	—
-MM-T110 · Delete parent message has reply Reply RHS	e2e-tests/cypress/tests/integration/channels/messaging/mobile_message_deletion_spec.js:24	D+A	base	open	—
-MM-T145_1 · Mobile view View profile popover profile pic standard	e2e-tests/cypress/tests/integration/channels/messaging/mobile_profile_popover_spec.js:29	D+A	base	open	—
-MM-T145_2 · Mobile view View profile popover profile pic compact	e2e-tests/cypress/tests/integration/channels/messaging/mobile_profile_popover_spec.js:45	D+A	base	open	—
+MM-T110 · Delete parent message has reply Reply RHS	e2e-tests/cypress/tests/integration/channels/messaging/mobile_message_deletion_spec.js:24	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T145_1 · Mobile view View profile popover profile pic standard	e2e-tests/cypress/tests/integration/channels/messaging/mobile_profile_popover_spec.js:29	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T145_2 · Mobile view View profile popover profile pic compact	e2e-tests/cypress/tests/integration/channels/messaging/mobile_profile_popover_spec.js:45	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T270 · No matches for user autocomplete	e2e-tests/cypress/tests/integration/channels/messaging/no_matches_for_autocomplete_spec.js:21	D+A	base	open	—
 MM-T269 · No matches for channel autocomplete	e2e-tests/cypress/tests/integration/channels/messaging/no_matches_for_autocomplete_spec.js:39	D+A	base	open	—
 MM-T1 · - Image URL markdown format opens correctly preview	e2e-tests/cypress/tests/integration/channels/messaging/pasted_image_url_preview_spec.js:22	D+A	base	open	—
@@ -1468,7 +1468,7 @@ post header · open close Emoji Picker click reaction icon	e2e-tests/cypress/tes
 post header · open RHS click comment icon close RHS close	e2e-tests/cypress/tests/integration/channels/messaging/post_header_spec.js:116	D+A	base	open	—
 MM-T122 · Visual verification Searching animation for Saved Pinned posts	e2e-tests/cypress/tests/integration/channels/messaging/post_header_spec.js:133	D+A	base	open	—
 post html table · Pasting HTML table message box not trigger CSP	e2e-tests/cypress/tests/integration/channels/messaging/post_html_table_spec.js:23	D+A	base	open	—
-MM-T74 · Mobile view Post options menu 3-dots present reply	e2e-tests/cypress/tests/integration/channels/messaging/post_options_menu_spec.js:36	D+A	base	open	—
+MM-T74 · Mobile view Post options menu 3-dots present reply	e2e-tests/cypress/tests/integration/channels/messaging/post_options_menu_spec.js:36	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T3352 · Properly handle Saved Posts	e2e-tests/cypress/tests/integration/channels/messaging/post_pre_header_spec.js:27	D+A	base	open	—
 MM-T3353 · Unpinning pinning post removes adds badge	e2e-tests/cypress/tests/integration/channels/messaging/post_pre_header_spec.js:67	D+A	base	open	—
 MM-T3354 · Handle posts are both pinned saved	e2e-tests/cypress/tests/integration/channels/messaging/post_pre_header_spec.js:132	D+A	base	open	—
@@ -1484,7 +1484,7 @@ MM-T114_1 · Delete GIF RHS reply thread other user viewing	e2e-tests/cypress/te
 MM-T114_2 · Delete GIF RHS reply thread other user viewing	e2e-tests/cypress/tests/integration/channels/messaging/remove_gif_spec.js:100	D+A	base	open	—
 MM-T4948_1 · Save menu item save post	e2e-tests/cypress/tests/integration/channels/messaging/save_post_spec.js:23	D+A	base	open	—
 MM-T4948_2 · Save hotkey save post	e2e-tests/cypress/tests/integration/channels/messaging/save_post_spec.js:49	D+A	base	open	—
-MM-T127 · Floating timestamp mobile view	e2e-tests/cypress/tests/integration/channels/messaging/scroll_channel_messages_spec.js:30	D+A	base	open	—
+MM-T127 · Floating timestamp mobile view	e2e-tests/cypress/tests/integration/channels/messaging/scroll_channel_messages_spec.js:30	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T3310 · Send message profile popover take DM channel	e2e-tests/cypress/tests/integration/channels/messaging/send_message_via_profile_popover_spec.js:44	D+A	base	open	—
 MM-T1796 · Standard view Show single image thumbnail	e2e-tests/cypress/tests/integration/channels/messaging/single_image_thumbnail_spec.js:23	D+A	base	open	—
 MM-T1797 · Compact view Show single image thumbnail	e2e-tests/cypress/tests/integration/channels/messaging/single_image_thumbnail_spec.js:27	D+A	base	open	—
@@ -1602,10 +1602,10 @@ MM-T2368 · Fixed width	e2e-tests/cypress/tests/integration/channels/scroll/fixe
 MM-T2369 · Aspect Ratio preserved RHS	e2e-tests/cypress/tests/integration/channels/scroll/image_aspect_ratio_spec.js:24	D+A	base	open	—
 clear input · QuickInput clear X	e2e-tests/cypress/tests/integration/channels/search/clear_input_spec.js:23	D+A	base	open	—
 MM-T368 · - Text search box not clear Pinned or	e2e-tests/cypress/tests/integration/channels/search/clear_input_spec.js:52	D+A	base	open	—
-mobile search · Opening Recent Mentions eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:47	D+A	base	open	—
-mobile search · Opening Saved Posts eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:58	D+A	base	open	—
-mobile search · Searching eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:69	D+A	base	open	—
-mobile search · MM-64681 autocomplete users channels mobile view	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:83	D+A	base	open	—
+mobile search · Opening Recent Mentions eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:47	D+A	base	deferred	Mobile only, 2026-12-17
+mobile search · Opening Saved Posts eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:58	D+A	base	deferred	Mobile only, 2026-12-17
+mobile search · Searching eventually loads results	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:69	D+A	base	deferred	Mobile only, 2026-12-17
+mobile search · MM-64681 autocomplete users channels mobile view	e2e-tests/cypress/tests/integration/channels/search/mobile_search_spec.js:83	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T2286 · - Clicking hashtag message opens messages hashtag RHS	e2e-tests/cypress/tests/integration/channels/search/post_search_display_not_cloud_spec.js:33	D+A	base	open	—
 MM-T1450 · - Autocomplete behaviour	e2e-tests/cypress/tests/integration/channels/search/post_search_display_spec.js:32	D+A	base	open	—
 MM-T2291 · - Wildcard Search	e2e-tests/cypress/tests/integration/channels/search/post_search_display_spec.js:85	D+A	base	open	—
@@ -1891,7 +1891,7 @@ MM-T5631_4 · not show notification Focus Mode enabled simulating no	e2e-tests/c
 trigger browser notification · still recieve test notification user has set Global	e2e-tests/cypress/tests/integration/channels/test_notification/trigger_browser_notification_spec.ts:97	D+A	base	open	—
 MM-T1784_1 · see toast Jump recent messages button	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:55	D+A	base	open	—
 MM-T1784_2 · see toast number unread messages toast if bottom	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:83	D+A	base	open	—
-MM-T1784_3 · show mobile view version toast	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:96	D+A	base	open	—
+MM-T1784_3 · show mobile view version toast	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:96	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T1784_4 · marking channel as unread reappear new message toast	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:120	D+A	base	open	—
 MM-T1786 · Dismissing toast using Jump	e2e-tests/cypress/tests/integration/channels/toast/new_messages_toast_spec.js:155	D+A	base	open	—
 MM-T1791 · Permalink Jump Search	e2e-tests/cypress/tests/integration/channels/toast/permalink_jump_to_spec.js:27	D+A	base	open	—
@@ -2528,17 +2528,17 @@ quote selection · does not offer quote archived channel	e2e-tests/playwright/sp
 quote selection · quotes text selected channel pop-out window	e2e-tests/playwright/specs/functional/channels/messaging/quote_selection.spec.ts:227	D+A	base	open	—
 MM-T427_1 · system message has no status standard view	e2e-tests/playwright/specs/functional/channels/messaging/system_message_status.spec.ts:10	D+A	base	open	—
 MM-T427_2 · system message has no status compact view	e2e-tests/playwright/specs/functional/channels/messaging/system_message_status.spec.ts:17	D+A	base	open	—
-MM-T67880 · enables mobile logs for self confirms preference set	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:27	D+A	base	open	—
-MM-T67880 · disables mobile logs for self after enabling via	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:59	D+A	base	open	—
-MM-T67880 · reports mobile logs status as disabled for fresh	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:90	D+A	base	open	—
-MM-T67880 · reports mobile logs status as enabled after preference	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:115	D+A	base	open	—
-MM-T67880 · displays usage hint for invalid or missing arguments	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:144	D+A	base	open	—
-MM-T67880 · admin enables mobile logs for another user preference	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:166	D+A	base	open	—
-MM-T67880 · admin disables mobile logs for another user after	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:196	D+A	base	open	—
-MM-T67880 · rejects mobile log modification caller not admin	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:232	D+A	base	open	—
-MM-T67880 · regular user gets permission denial for nonexistent cross-user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:261	D+A	base	open	—
-MM-T67880 · admin checks mobile logs status for another user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:283	D+A	base	open	—
-MM-T67880 · returns error for nonexistent target user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:304	D+A	base	open	—
+MM-T67880 · enables mobile logs for self confirms preference set	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:27	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · disables mobile logs for self after enabling via	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:59	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · reports mobile logs status as disabled for fresh	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:90	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · reports mobile logs status as enabled after preference	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:115	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · displays usage hint for invalid or missing arguments	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:144	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · admin enables mobile logs for another user preference	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:166	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · admin disables mobile logs for another user after	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:196	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · rejects mobile log modification caller not admin	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:232	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · regular user gets permission denial for nonexistent cross-user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:261	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · admin checks mobile logs status for another user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:283	D+A	base	deferred	Mobile only, 2026-12-17
+MM-T67880 · returns error for nonexistent target user	e2e-tests/playwright/specs/functional/channels/mobile_logs_command.spec.ts:304	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T430 · switches between teams logs out	e2e-tests/playwright/specs/functional/channels/multi_team/multi_team_navigation.spec.ts:11	D+A	base	open	—
 MM-T431 · reopens previously viewed team channel	e2e-tests/playwright/specs/functional/channels/multi_team/multi_team_navigation.spec.ts:48	D+A	base	open	—
 MM-T440 · expands collapses RHS reply panel	e2e-tests/playwright/specs/functional/channels/multi_team/multi_team_navigation.spec.ts:83	D+A	base	open	—
@@ -2660,8 +2660,8 @@ post attributes templates · shows masked value only user who holds	e2e-tests/pl
 post attributes users · shows post reply another user their chips live	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_users.spec.ts:37	D+A	base	open	—
 post attributes users · follows values added cleared post by another user	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_users.spec.ts:139	D+A	base	open	—
 post attributes users · follows field changing while post by another user	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_users.spec.ts:210	D+A	base	open	—
-post dot menu mobile · closes post actions menu clicking outside	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_mobile.spec.ts:17	D+A	base	open	—
-post dot menu mobile · closes post actions menu menu item selected	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_mobile.spec.ts:45	D+A	base	open	—
+post dot menu mobile · closes post actions menu clicking outside	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_mobile.spec.ts:17	D+A	base	deferred	Mobile only, 2026-12-17
+post dot menu mobile · closes post actions menu menu item selected	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_mobile.spec.ts:45	D+A	base	deferred	Mobile only, 2026-12-17
 post dot menu quote · quotes post into channel message box post menu	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_quote.spec.ts:17	D+A	base	open	—
 post dot menu quote · quotes post Q shortcut post menu	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_quote.spec.ts:50	D+A	base	open	—
 post dot menu quote · quotes reply RHS into thread reply box	e2e-tests/playwright/specs/functional/channels/post_dot_menu/post_dot_menu_quote.spec.ts:75	D+A	base	open	—
@@ -2680,8 +2680,8 @@ post height · post may change height s edited	e2e-tests/playwright/specs/functi
 channel autocomplete slow search · channel mention autocomplete shows local channels while searching	e2e-tests/playwright/specs/functional/channels/post_textbox/channel_autocomplete_slow_search.spec.ts:54	D+A	base	open	—
 channel autocomplete slow search · channel mention autocomplete ignores search finishes out order	e2e-tests/playwright/specs/functional/channels/post_textbox/channel_autocomplete_slow_search.spec.ts:133	D+A	base	open	—
 channel autocomplete sorting · MM-67953 channel mention autocomplete prioritizes DisplayName matches Other	e2e-tests/playwright/specs/functional/channels/post_textbox/channel_autocomplete_sorting.spec.ts:11	D+A	base	open	—
-mobile schedule message menu · closes schedule message menu schedules once after selecting	e2e-tests/playwright/specs/functional/channels/scheduled_messages/mobile_schedule_message_menu.spec.ts:48	D+A	scheduled posts	open	—
-mobile schedule message menu · closes schedule message menu tapping dimmed area around	e2e-tests/playwright/specs/functional/channels/scheduled_messages/mobile_schedule_message_menu.spec.ts:77	D+A	scheduled posts	open	—
+mobile schedule message menu · closes schedule message menu schedules once after selecting	e2e-tests/playwright/specs/functional/channels/scheduled_messages/mobile_schedule_message_menu.spec.ts:48	D+A	scheduled posts	deferred	Mobile only, 2026-12-17
+mobile schedule message menu · closes schedule message menu tapping dimmed area around	e2e-tests/playwright/specs/functional/channels/scheduled_messages/mobile_schedule_message_menu.spec.ts:77	D+A	scheduled posts	deferred	Mobile only, 2026-12-17
 MM-T5643_1 · creates scheduled message channel posts at scheduled time	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:20	D+A	scheduled posts	partial	scripts/check-scheduled, synthetic scheduling service on Linux
 scheduled messages · creates weekly recurring scheduled message channel without showing	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:78	D+A	scheduled posts	open	—
 MM-T5643_6 · creates scheduled message thread posts thread conversation	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:124	D+A	scheduled posts	open	—
@@ -2702,9 +2702,9 @@ doc file content search · finds doc Files search by extracted content	e2e-tests
 MM-T5424 · Find channel search returns only 50 results there	e2e-tests/playwright/specs/functional/channels/search/find_channels.spec.ts:10	D+A	base	open	—
 find channels korean · Find Channels modal handles Korean IME input correctly	e2e-tests/playwright/specs/functional/channels/search/find_channels_korean.spec.ts:13	D+A	base	open	—
 find channels korean · Find Channels autocomplete lists channel after each incomplete	e2e-tests/playwright/specs/functional/channels/search/find_channels_korean.spec.ts:72	D+A	base	open	—
-mobile rhs focus · opens thread mobile view without ever focusing mobile	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:14	D+A	base	open	—
-mobile rhs focus · opens search RHS mobile view focuses mobile search	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:58	D+A	base	open	—
-mobile rhs focus · closes mobile menu clicking backdrop layer	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:79	D+A	base	open	—
+mobile rhs focus · opens thread mobile view without ever focusing mobile	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:14	D+A	base	deferred	Mobile only, 2026-12-17
+mobile rhs focus · opens search RHS mobile view focuses mobile search	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:58	D+A	base	deferred	Mobile only, 2026-12-17
+mobile rhs focus · closes mobile menu clicking backdrop layer	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:79	D+A	base	deferred	Mobile only, 2026-12-17
 MM-T349 · search icon narrow view opens search searches closes	e2e-tests/playwright/specs/functional/channels/search/mobile_rhs_focus.spec.ts:120	D+A	base	open	—
 pdf file content search · finds PDF Files search by text only poppler	e2e-tests/playwright/specs/functional/channels/search/pdf_file_content_search.spec.ts:22	D+A	files enabled	open	—
 recent mentions filters · channel filter narrows recent mentions selected channel	e2e-tests/playwright/specs/functional/channels/search/recent_mentions_filters.spec.ts:57	D+A	base	open	—

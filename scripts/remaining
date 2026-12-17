@@ -35,7 +35,9 @@ def pending():
         for row in rows:
             if len(row) != 6 or row[4] not in {'partial', 'open', 'pass', 'deferred'}:
                 raise ValueError(f'Invalid row in {path}: {row}')
-            if row[4] in {'partial', 'open'}:
+            if row[4] in {'partial', 'open'} and row[2] != 'A':
+                if row[2] == 'D+A':
+                    row[2] = 'D'
                 yield [source, *row]
 
 

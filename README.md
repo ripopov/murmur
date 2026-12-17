@@ -1,6 +1,6 @@
 # Murmur
 
-Early Rust Mattermost client. See the [remaining feature inventory](docs/parity/remaining.md). [Parity tracking](PARITY.md) records remaining work against MatterLeast a6ca36e7 and the [official Mattermost clients](docs/parity/README.md). Do not migrate a working profile yet.
+Early Rust Mattermost client for Linux and Windows. See the [remaining feature inventory](docs/parity/remaining.md). [Parity tracking](PARITY.md) records remaining work against MatterLeast a6ca36e7 and the [official Mattermost clients](docs/parity/README.md). Do not migrate a working profile yet.
 
 Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml](.github/workflows/check.yml) for Linux dependencies and the Windows build job. Kit 1.0 reexports GPUI 0.3.0. Check with `cargo tree -i gpui`. The workspace pins stable Rust 1.100.1.
 
@@ -27,7 +27,9 @@ Coverage measures all core source files including inline tests. The GUI is a sep
 
 [Matched Linux measurements](docs/benchmarks/README.md) include startup, memory, scroll response and network interruption tests against MatterLeast a6ca36e7. The initial Murmur build misses the default startup and RSS targets.
 
-## Android prototype
+## Archived Android prototype
+
+Android is deferred. This section preserves the earlier prototype instructions and test results. Current commits target Linux and Windows and may require updates to the mobile backend.
 
 On Linux install Java 21, zip, Android platform 35, build tools 35.0.0, NDK r28c, then set ANDROID_HOME and ANDROID_NDK_HOME. Install the Rust target with `rustup target add aarch64-linux-android` and run `scripts/android`. The output is `target/apk-arm64-v8a/murmur.apk` signed with a local debug key. Do not distribute as a release.
 
