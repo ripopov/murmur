@@ -205,6 +205,12 @@ impl Murmur {
         }
     }
 }
+impl Formatted {
+    pub fn search_highlights(mut self, words: Option<Keywords>) -> Self {
+        self.words = words;
+        self
+    }
+}
 impl RenderOnce for Formatted {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self {

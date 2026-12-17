@@ -1173,7 +1173,8 @@ impl Murmur {
         if self.voice_key(e, w, cx) {
             return true;
         }
-        if self.pane_shortcut(e, w, cx)
+        if self.search_key(e, w, cx)
+            || self.pane_shortcut(e, w, cx)
             || self.composer_shortcut(e, w, cx)
             || self.tab_key(e, w, cx)
         {

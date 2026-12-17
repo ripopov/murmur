@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Real search suggestions, caret replacement, scopes and calendar selection."""
+from threading import Event
+import json
+import time
+from urllib.parse import parse_qs, urlsplit
+import gui
+from av import region
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, post, url, wait_for, wait_for_editor, writer, xdo
+
+item = post(writer,'posts',dict(channel_id=channel,message='**Nebula** discovery notes for launch.'))
+searches, users, rooms = [], [], []
+hold, release = Event(), Event()
+
+
+def observe(method,path,body,_headers):
+    route = urlsplit(path)
+    if method=='GET' and route.path.endswith('/search_autocomplete'):
+        assert route.path=='teams/'+data['team']+'/channels/search_autocomplete'
+        name = parse_qs(route.query).get('name',[''])[0]
+        if name=='delay':
+            hold.set()
+            assert release.wait(10)
+        rooms.append(name)
+    if route.path=='users/autocomplete':
+        q=parse_qs(route.query)
+        assert q['in_team']==[data['team']]
+        users.append(q.get('name',[''])[0])
+    if method=='POST' and path.endswith('/search'):
+        searches.append((path,json.loads(body)))
+    return None
+
+
+def key(*values):
+    xdo('key',*values)
+    time.sleep(.48)
+
+
+def type_text(text):
+    xdo('type',text)
+    time.sleep(.58)
+
+
+def replace(text):
+    xdo('key','ctrl+a')
+    type_text(text)
+
+
+def selected_day():
+    box = region(window,291,175,217,164).convert('RGB')
+    return sum(c for c,(r,g,b) in box.getcolors(65536)
+               if abs(r-94)<4 and abs(g-225)<4 and abs(b-205)<4)>440
+
+
+def highlighted():
+    box = region(window,278,215,95,67).convert('RGB')
+    return sum(c for c,(r,g,b) in box.getcolors(65536)
+               if abs(r-36)<4 and abs(g-74)<4 and abs(b-79)<4)>580
+
+
+def hints_ready(names,term):
+    wait_for(lambda:term in names,'Missing '+term)
+    time.sleep(.58)
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    def click(x,y):
+        click_in(window,x,y)
+
+    key('ctrl+f')
+    type_text('Nebula In:DES')
+    hints_ready(rooms,'DES')
+    key('Return')
+    wait_for_editor('Nebula In:design ')
+    type_text('from:    '+data['author'])
+    hints_ready(users,data['author'])
+    key('Tab')
+    base='Nebula In:design from:'+data['author']+' '
+    wait_for_editor(base)
+    type_text('on:2026-12-01')
+    time.sleep(.43)
+    wait_for(selected_day,'Calendar did not open')
+    click(377,260)
+    wait_for_editor(base+'on:2026-12-15 ')
+    assert not selected_day()
+    key('BackSpace','BackSpace')
+    wait_for(selected_day,'Calendar did not reopen')
+    key('Escape')
+    wait_for_editor(base+'on:2026-12-1')
+    replace(base+'after:2020-01-01 before:2030-01-01')
+    key('Return')
+    wait_for(lambda:searches,'Missing search')
+    assert searches[0][1]['terms']==base+'after:2020-01-01 before:2030-01-01'
+    wait_for(highlighted,'No highlight on matching post')
+    time.sleep(.92)
+    xdo('key','ctrl+a')
+    type_text('another term')
+    assert highlighted(), 'Highlight changed before submitting'
+    replace('in:delay')
+    assert hold.wait(6)
+    replace('in:@'+data['author'])
+    release.set()
+    hints_ready(rooms,data['author'])
+    key('Tab')
+    wait_for_editor('in:@'+data['author']+' ')
+    replace('in:des')
+    hints_ready(rooms,'des')
+    key('ctrl+Return')
+    wait_for(lambda:len(searches)>=2, 'No literal search')
+    assert searches[1][1]['terms']=='in:des'
+    key('ctrl+shift+f')
+    replace('ext:ppt')
+    key('Down','Return')
+    wait_for_editor('ext:pptx ')
+    key('Return')
+    wait_for(lambda:any(path.endswith('files/search') and body['terms']=='ext:pptx'
+                        for path,body in searches),'No file extension search')
+    assert all('Nebula' not in term for term in users+rooms)
+    print('Verified channel, user, DM, date, extension, stale suggestions and search highlights')

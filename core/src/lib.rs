@@ -24,6 +24,7 @@ pub use completion::{
 };
 mod capabilities;
 pub use capabilities::{Capabilities, Feature};
+pub mod search;
 mod searches;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
@@ -258,6 +259,7 @@ pub enum Command {
     Revise(u64, Revision),
     Custom(custom::Request),
     Complete(Query),
+    SearchHints(transfer::Id, search::Lookup),
     Mentions(references::Request),
     Groups(transfer::Id, Box<groups::Request>),
     Invoke(Invocation),
@@ -325,6 +327,7 @@ pub enum Event {
     Located(u64, Result<Box<Post>>),
     Custom(custom::Reply),
     Suggestions(u64, Vec<Suggestion>),
+    SearchHints(transfer::Id, Result<Vec<search::Choice>>),
     MentionScope(transfer::Id, Box<references::Roster>),
     GroupsChanged,
     Groups(transfer::Id, Result<Box<groups::Reply>>),
@@ -466,6 +469,7 @@ impl Session {
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
             Command::Mentions(job) => job.execute(self),
+            Command::SearchHints(id, lookup) => Event::SearchHints(id, lookup.find(self)),
             Command::Complete(q) => {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
             }
@@ -754,7 +758,9 @@ fn command_worker(
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) | Command::Inline(_) => Some(&art),
-            Command::Complete(_) | Command::Choices(..) => Some(&complete),
+            Command::Complete(_) | Command::Choices(..) | Command::SearchHints(..) => {
+                Some(&complete)
+            }
             Command::Burn(_, _)
             | Command::HidePreview(..)
             | Command::Dialog(..)

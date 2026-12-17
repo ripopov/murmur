@@ -36,6 +36,7 @@ struct Params {
     offset: i32,
 }
 pub struct Batch {
+    highlights: Option<crate::alerts::Keywords>,
     pub rows: Vec<Post>,
     pub files: Vec<Hit>,
     pub limited: bool,
@@ -46,6 +47,7 @@ pub struct Batch {
 /// Account-local cursor. A second request for the same query still gets its own serial.
 #[derive(Default)]
 pub struct Feed {
+    pub highlights: Option<crate::alerts::Keywords>,
     pub rows: Vec<Post>,
     pub files: Vec<Hit>,
     pub limited: bool,
@@ -119,6 +121,9 @@ impl Feed {
         seen.extend(self.dismissed.iter().cloned());
         let before = self.count();
         self.limited |= batch.limited;
+        if req.page == 0 {
+            self.highlights = batch.highlights;
+        }
         if !batch.files.is_empty() {
             let mut ids: HashSet<_> = self.files.iter().map(|f| f.file.id.clone()).collect();
             self.files.extend(batch.files.into_iter().filter(|hit| {
@@ -176,6 +181,7 @@ impl Load {
         if matches!(self.target, Collection::Files(..)) {
             let (files, count) = crate::file_search::page(raw)?;
             return Ok(Batch {
+                highlights: None,
                 rows: vec![],
                 files,
                 more: count == PAGE,
@@ -212,6 +218,10 @@ impl Load {
             Collection::Search(..) | Collection::Mentions(_) | Collection::Saved
         ) && count == PAGE;
         Ok(Batch {
+            highlights: match &self.target {
+                Collection::Search(_, text) if self.page == 0 => crate::search::highlights(text),
+                _ => None,
+            },
             rows,
             files: vec![],
             limited: raw["first_inaccessible_post_time"]
@@ -273,6 +283,7 @@ impl Session {
                 };
                 let Some(p) = self.search_params(request)? else {
                     return Ok(Batch {
+                        highlights: None,
                         rows: vec![],
                         files: vec![],
                         limited: false,
@@ -421,6 +432,17 @@ mod tests {
         let next = load(feed.next_page().ok_or("Missing more")?)?;
         assert!(feed.apply(&next, next.parse(&page(PAGE, 2), None)));
         assert_eq!(feed.rows[0].id, "id21");
+        assert_eq!(
+            feed.highlights
+                .as_ref()
+                .ok_or("lost query")?
+                .ranges("hi terms")
+                .collect::<Vec<_>>(),
+            vec![3..8]
+        );
+        let saved = load(feed.open(Collection::Saved))?;
+        assert!(feed.apply(&saved, saved.parse(&page(0, 1), None)));
+        assert!(feed.highlights.is_none());
         let mut raw = page(0, 3);
         raw["order"] = Value::Null;
         assert_eq!(next.parse(&raw, None)?.rows[0].id, "id2");

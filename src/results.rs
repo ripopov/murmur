@@ -117,7 +117,20 @@ impl Murmur {
         v_flex()
             .gap_2()
             .min_w_0()
-            .when(!p.display_body().is_empty(), |d| d.child(self.body(p, cx)))
+            .when(!p.display_body().is_empty(), |d| {
+                if matches!(self.tools.feed.query, Some(Collection::Search(..))) {
+                    d.child(
+                        self.markdown(
+                            gpui_kit::SharedString::from(format!("search-result-{}", p.key())),
+                            p.display_body(),
+                            cx,
+                        )
+                        .search_highlights(self.tools.feed.highlights.clone()),
+                    )
+                } else {
+                    d.child(self.body(p, cx))
+                }
+            })
             .when_some(p.presentation.as_deref(), |d, data| {
                 d.child(self.cards(&p.id, data, p.author == self.me, cx))
             })

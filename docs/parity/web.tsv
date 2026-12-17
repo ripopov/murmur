@@ -1631,9 +1631,9 @@ MM-T591_3 · before re-add conjunction	e2e-tests/cypress/tests/integration/chann
 MM-T605_1 · before using date future shows results	e2e-tests/cypress/tests/integration/channels/search_filter/future_date_spec.js:46	D+A	base	open	—
 MM-T605_2 · using date future shows no results	e2e-tests/cypress/tests/integration/channels/search_filter/future_date_spec.js:50	D+A	base	open	—
 MM-T605_3 · after using date future shows no results	e2e-tests/cypress/tests/integration/channels/search_filter/future_date_spec.js:54	D+A	base	open	—
-MM-T596 · Use calendar picker set date	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:42	D+A	base	open	—
-MM-T3997 · Backspace after last character filter makes calendar reappear	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:72	D+A	base	open	—
-MM-T598 · Dates work without leading 0 for date month	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:101	D+A	base	open	—
+MM-T596 · Use calendar picker set date	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:42	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+MM-T3997 · Backspace after last character filter makes calendar reappear	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:72	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+MM-T598 · Dates work without leading 0 for date month	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:101	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T601 · Remove date filter keyboard	e2e-tests/cypress/tests/integration/channels/search_filter/input_spec.js:115	D+A	base	open	—
 MM-T602_1 · wrong format returns no results	e2e-tests/cypress/tests/integration/channels/search_filter/invalid_spec.js:38	D+A	base	open	—
 MM-T602_2 · correct format invalid date returns no results	e2e-tests/cypress/tests/integration/channels/search_filter/invalid_spec.js:42	D+A	base	open	—
@@ -2722,36 +2722,36 @@ recent mentions filters · popping out unfiltered mentions panel keeps every tea
 recent mentions filters · keyword shaped like search modifier still finds mentions	e2e-tests/playwright/specs/functional/channels/search/recent_mentions_filters.spec.ts:534	D+A	base	partial	[Filters](../checks/collections.md), scripts/check-mentions and core/src/mentions.rs
 search box clear button · MM-64155 search box clear button not leave type	e2e-tests/playwright/specs/functional/channels/search/search_box_clear_button.spec.ts:6	D+A	base	open	—
 search box korean · Search box handles Korean IME correctly	e2e-tests/playwright/specs/functional/channels/search/search_box_korean.spec.ts:6	D+A	base	open	—
-search box suggestions · Search box suggestion must case insensitive	e2e-tests/playwright/specs/functional/channels/search/search_box_suggestions.spec.ts:6	D+A	base	open	—
-search box suggestions · remove extra whitespace selecting user	e2e-tests/playwright/specs/functional/channels/search/search_box_suggestions.spec.ts:61	D+A	base	open	—
+search box suggestions · Search box suggestion must case insensitive	e2e-tests/playwright/specs/functional/channels/search/search_box_suggestions.spec.ts:6	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+search box suggestions · remove extra whitespace selecting user	e2e-tests/playwright/specs/functional/channels/search/search_box_suggestions.spec.ts:61	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 search box suggestions · limits grouped channel suggestions preserves selected channel	e2e-tests/playwright/specs/functional/channels/search/search_box_suggestions.spec.ts:95	D+A	base	open	—
 MM-T352 · keeps cleared search term empty after closing search	e2e-tests/playwright/specs/functional/channels/search/search_cleared_term.spec.ts:9	D+A	base	open	—
 MM-T585_1 · Unfiltered search for all posts not affected	e2e-tests/playwright/specs/functional/channels/search/search_date_filter.spec.ts:11	D+A	base	open	—
 MM-T585_2 · Unfiltered search for recent post not affected	e2e-tests/playwright/specs/functional/channels/search/search_date_filter.spec.ts:22	D+A	base	open	—
 MM-T587 · after omits results before target date	e2e-tests/playwright/specs/functional/channels/search/search_date_filter.spec.ts:33	D+A	base	open	—
 MM-T588 · omits results before after target date	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_combinations.spec.ts:11	D+A	base	open	—
-MM-T589 · before after used together	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_combinations.spec.ts:25	D+A	base	open	—
+MM-T589 · before after used together	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_combinations.spec.ts:25	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T592_1 · after used conjunction	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_combinations.spec.ts:40	D+A	base	open	—
-MM-T596 · sets search date calendar picker	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_picker_keyboard.spec.ts:10	D+A	base	open	—
+MM-T596 · sets search date calendar picker	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_picker_keyboard.spec.ts:10	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T600 · updates search date keyboard	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_picker_keyboard.spec.ts:58	D+A	base	open	—
-MM-T3997 · reopens date picker backspacing after date filter	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_picker_keyboard.spec.ts:107	D+A	base	open	—
+MM-T3997 · reopens date picker backspacing after date filter	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_picker_keyboard.spec.ts:107	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T592_2 · after used conjunction	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_scopes.spec.ts:11	D+A	base	open	—
 MM-T592_3 · after re-add conjunction	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_scopes.spec.ts:26	D+A	base	open	—
-MM-T593 · before after used one search	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_scopes.spec.ts:39	D+A	base	open	—
+MM-T593 · before after used one search	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_scopes.spec.ts:39	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T595 · Changing timezone changes day search results appears	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_timezone_edit.spec.ts:9	D+A	base	open	—
 MM-T599 · Edit date search again	e2e-tests/playwright/specs/functional/channels/search/search_date_filter_timezone_edit.spec.ts:51	D+A	base	open	—
-MM-T376 · completes user search autocomplete	e2e-tests/playwright/specs/functional/channels/search/search_from_user.spec.ts:11	D+A	base	open	—
+MM-T376 · completes user search autocomplete	e2e-tests/playwright/specs/functional/channels/search/search_from_user.spec.ts:11	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T359 · returns all case variants searching hashtag	e2e-tests/playwright/specs/functional/channels/search/search_hashtag.spec.ts:9	D+A	base	open	—
 MM-T360 · searches hashtag recent mention	e2e-tests/playwright/specs/functional/channels/search/search_hashtag.spec.ts:38	D+A	base	open	—
 MM-T361 · searches hashtag saved message	e2e-tests/playwright/specs/functional/channels/search/search_hashtag.spec.ts:72	D+A	base	open	—
-MM-T354 · highlights only searched terms searching double quotes	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:9	D+A	base	open	—
-MM-T371 · keeps search result highlighting unchanged while editing search	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:38	D+A	base	open	—
-MM-T372 · does not persist search highlighting saved or pinned	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:77	D+A	base	open	—
-MM-T1449 · shows channel display name handle search autocomplete	e2e-tests/playwright/specs/functional/channels/search/search_in_channel_autocomplete.spec.ts:11	D+A	base	open	—
+MM-T354 · highlights only searched terms searching double quotes	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:9	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+MM-T371 · keeps search result highlighting unchanged while editing search	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:38	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+MM-T372 · does not persist search highlighting saved or pinned	e2e-tests/playwright/specs/functional/channels/search/search_highlighting.spec.ts:77	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
+MM-T1449 · shows channel display name handle search autocomplete	e2e-tests/playwright/specs/functional/channels/search/search_in_channel_autocomplete.spec.ts:11	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T358 · searches for message direct message channel	e2e-tests/playwright/specs/functional/channels/search/search_in_direct_message.spec.ts:9	D+A	base	open	—
 MM-T351 · disregards wildcard not preceded by text	e2e-tests/playwright/specs/functional/channels/search/search_input_help_navigation.spec.ts:9	D+A	base	open	—
 MM-T367 · clicks top navigation buttons while search box has	e2e-tests/playwright/specs/functional/channels/search/search_input_help_navigation.spec.ts:31	D+A	base	open	—
-MM-T370 · shows search help text search box opened	e2e-tests/playwright/specs/functional/channels/search/search_input_help_navigation.spec.ts:68	D+A	base	open	—
+MM-T370 · shows search help text search box opened	e2e-tests/playwright/specs/functional/channels/search/search_input_help_navigation.spec.ts:68	D+A	base	partial	docs/checks/search.md, scripts/check-search-filters, core/src/search/tests.rs
 MM-T353 · displays search options after clearing query	e2e-tests/playwright/specs/functional/channels/search/search_options_after_clear.spec.ts:9	D+A	base	open	—
 search popout · MM-65630-1 Search results show popout button opens results	e2e-tests/playwright/specs/functional/channels/search/search_popout.spec.ts:6	D+A	base	open	—
 search popout · MM-65630-2 Recent mentions popout open right results	e2e-tests/playwright/specs/functional/channels/search/search_popout.spec.ts:55	D+A	base	open	—

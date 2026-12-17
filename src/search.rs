@@ -1,3 +1,5 @@
+mod hints;
+mod view;
 use crate::{Murmur, input};
 use gpui_kit::{
     Entity, Focusable, SharedString, Window,
@@ -16,6 +18,7 @@ use gpui_kit::{
 use murmur_core::{Collection, Command, Event, Feature, SavedSearch, file_search::Kind};
 
 pub struct SearchPanel {
+    hints: hints::Hints,
     name: Entity<InputState>,
     files: Option<murmur_core::file_search::Kind>,
     open: bool,
@@ -26,6 +29,7 @@ pub struct SearchPanel {
 impl SearchPanel {
     pub fn new(w: &mut Window, cx: &mut Context<Murmur>) -> Self {
         Self {
+            hints: hints::Hints::default(),
             name: input("Name this search", w, cx),
             files: None,
             open: false,
@@ -79,8 +83,10 @@ impl Murmur {
         self.panel.open = false;
         self.panel.scope = None;
         self.set_search_kind(None, w, cx);
+        self.search_changed(w, cx);
     }
     fn set_search_kind(&mut self, files: Option<Kind>, w: &mut Window, cx: &mut Context<Self>) {
+        self.panel.dismiss_hints();
         self.panel.files = files;
         self.search.update(cx, |field, cx| {
             field.set_placeholder(
@@ -128,6 +134,7 @@ impl Murmur {
         self.search(cx);
     }
     pub fn search(&mut self, cx: &mut Context<Self>) {
+        self.panel.dismiss_hints();
         let terms = self.search.read(cx).value().trim().to_owned();
         if terms.is_empty() {
             self.panel.open = true;
@@ -379,10 +386,21 @@ impl Murmur {
                     .gap_1()
                     .when(self.file_search_enabled(), |d| d.child(self.modes(cx)))
                     .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .child(Input::new(&self.search).cleanable(true)),
+                        div().min_w_0().flex_1().child(
+                            Input::new(&self.search)
+                                .aria_label("Search terms")
+                                .cleanable(true),
+                        ),
+                    )
+                    .child(
+                        crate::theme::icon(
+                            "search-filters",
+                            I::ListFilter,
+                            "Search filters (Ctrl+Space)",
+                        )
+                        .small()
+                        .when(self.panel.hints.help, ButtonVariants::primary)
+                        .on_click(cx.listener(|v, _, w, cx| v.toggle_filters(w, cx))),
                     )
                     .child(
                         Button::new("search")
@@ -396,6 +414,7 @@ impl Murmur {
                             .label("Queries")
                             .when(self.panel.open, ButtonVariants::primary)
                             .on_click(cx.listener(|this, _, _, cx| {
+                                this.panel.dismiss_hints();
                                 this.panel.open = !this.panel.open;
                                 cx.notify();
                             })),
@@ -411,6 +430,9 @@ impl Murmur {
             )
             .when_some(self.panel.files, |d, k| d.child(Self::file_filters(k, cx)))
             .when(self.panel.open, |d| d.child(self.query_picker(cx)))
+            .when(!self.panel.open && self.panel.hints.open(), |d| {
+                d.child(self.suggestions_menu(cx))
+            })
     }
     fn query_picker(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()

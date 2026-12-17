@@ -44,7 +44,7 @@ impl Kind {
             Self::Archives => "Archives",
         }
     }
-    const fn extensions(self) -> &'static str {
+    pub(crate) const fn extensions(self) -> &'static str {
         match self {
             Self::All => "",
             Self::Documents => "pdf doc docx odt rtf pages txt md",

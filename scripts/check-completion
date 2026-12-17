@@ -94,8 +94,9 @@ with feature_server(url, service) as gui.url, logged_in() as window:
     time.sleep(.6)
     choose('Hello @'+data['author']+' ')
     assert rosters == [channel], rosters
+    prior = lookups.count('ops')
     xdo('type', 'please check with @ops')
-    time.sleep(.7)
+    wait_for(lambda: lookups.count('ops') > prior and selected_row(0), 'Final group menu missing')
     choose('Hello @'+data['author']+' please check with @ops ')
     xdo('key', 'Return')
     message = 'Hello @'+data['author']+' please check with @ops'

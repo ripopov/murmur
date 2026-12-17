@@ -31,6 +31,9 @@ impl Keywords {
         if options.mention_first && !profile.details.first.is_empty() {
             names.push(format!("(?-i:{})", regex::escape(&profile.details.first)));
         }
+        Self::patterns(&names)
+    }
+    pub(crate) fn patterns(names: &[String]) -> Option<Self> {
         if names.is_empty() {
             return None;
         }

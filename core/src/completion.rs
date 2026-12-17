@@ -151,7 +151,7 @@ impl Suggestion {
                             .any(|part| part.starts_with(&term))
                 })
     }
-    fn person(row: &Value, outsider: bool) -> Self {
+    pub(crate) fn person(row: &Value, outsider: bool) -> Self {
         let mut name = format!("{} {}", field(row, "first_name"), field(row, "last_name"))
             .trim()
             .to_owned();

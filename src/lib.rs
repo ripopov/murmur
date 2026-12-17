@@ -192,11 +192,15 @@ impl Murmur {
         cx.subscribe(&category, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
         let search = input("Search messages", window, cx);
-        cx.subscribe(&search, |this, _, ev: &InputEvent, cx| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
-                this.search(cx);
-            }
-        })
+        cx.subscribe_in(
+            &search,
+            window,
+            |this, _, ev: &InputEvent, w, cx| match ev {
+                InputEvent::Change => this.search_changed(w, cx),
+                InputEvent::PressEnter { .. } => this.search(cx),
+                _ => {}
+            },
+        )
         .detach();
         let mut view = Self {
             panes: panes::Panes::default(),
@@ -658,6 +662,7 @@ impl Murmur {
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
             Event::GroupsChanged => self.group_refresh(cx),
             Event::Groups(id, reply) => self.group_response(id, reply, w, cx),
+            Event::SearchHints(id, rows) => self.found_hints(id, rows, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
