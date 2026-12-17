@@ -9,6 +9,7 @@ mod search;
 mod sidebar;
 mod status;
 mod theme;
+mod threads;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, Task, TaskExt, Window, WindowBounds, WindowOptions,
     component::{
@@ -59,6 +60,7 @@ struct Murmur {
     state: Workspace,
     saver: Option<async_channel::Sender<Workspace>>,
     reply: String,
+    inbox: threads::Inbox,
     navigation: bool,
     notify: fn(),
 }
@@ -154,6 +156,7 @@ impl Murmur {
             state: Workspace::default(),
             saver: None,
             reply: String::new(),
+            inbox: threads::Inbox::default(),
             navigation: true,
             notify,
         };
@@ -219,6 +222,9 @@ impl Murmur {
         self.team = id;
         self.channels.clear();
         self.channel.clear();
+        self.reply.clear();
+        self.inbox.reset();
+        self.refresh_threads();
         self.timeline = Timeline::default();
         self.request(Command::Channels(self.team.clone()));
     }
@@ -228,8 +234,9 @@ impl Murmur {
         }
         self.state.team.clone_from(&self.team);
         self.state.channel.clone_from(&self.channel);
+        self.state.thread.clone_from(&self.reply);
         self.state
-            .edit(&self.channel, self.composer.read(cx).value().to_string());
+            .edit(&self.slot(), self.composer.read(cx).value().to_string());
         self.persist();
     }
     fn persist(&self) {
@@ -238,10 +245,29 @@ impl Murmur {
         }
     }
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
+        self.open_conversation(id, String::new(), w, cx);
+    }
+    fn slot(&self) -> String {
+        Workspace::slot(&self.channel, &self.reply)
+    }
+    fn open_conversation(
+        &mut self,
+        id: String,
+        root: String,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.save(cx);
+        let slot = Workspace::slot(&id, &root);
+        self.channel = id;
+        self.reply = root;
+        self.inbox.open = false;
+        self.notice = "";
+        self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
         if !cfg!(target_os = "android") {
             gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
         }
-        let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
+        let draft = self.state.drafts.get(&slot).cloned().unwrap_or_default();
         self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
         self.contacts.close();
         self.preview_id.clear();
@@ -251,15 +277,27 @@ impl Murmur {
         self.tools.menu.clear();
         self.tools.edit = None;
         self.tools.deleting.clear();
-        self.channel = id;
         self.save(cx);
         self.timeline = Timeline::default();
-        self.timeline.seed(self.state.cached(&self.channel));
-        for p in self.state.pending(&self.channel) {
+        let accepts =
+            |p: &Post| p.root == self.reply || self.reply.is_empty() && !self.inbox.collapsed;
+        let cached: Vec<_> = self
+            .state
+            .cached(&slot)
+            .iter()
+            .filter(|p| accepts(p))
+            .cloned()
+            .collect();
+        self.timeline.seed(&cached);
+        for p in self.state.pending(&self.channel).filter(|p| accepts(p)) {
             self.timeline.merge(p.clone());
         }
         self.scroll = History::new(cx);
-        self.reply.clear();
+        if self.inbox.collapsed && !self.reply.is_empty() {
+            self.scroll.reading =
+                murmur_core::Reading::thread(self.team.clone(), self.reply.clone());
+            self.inspect_thread();
+        }
         self.refresh_history();
     }
     fn merge(&mut self, channel: &str, posts: Vec<Post>) {
@@ -270,16 +308,17 @@ impl Murmur {
         for p in posts {
             if let Some(row) = self.browser.members.get_mut(channel)
                 && !p.id.is_empty()
+                && (p.root.is_empty() || !self.inbox.collapsed)
             {
                 row.last_post = row.last_post.max(p.time);
             }
             updated |= self.state.reconcile(&p);
             if channel == self.channel {
-                self.timeline.merge(p);
+                self.route_post(p);
             }
         }
         if channel == self.channel && !self.timeline.detached() {
-            self.state.cache(channel, &self.timeline.rows);
+            self.state.cache(&self.slot(), &self.timeline.rows);
             updated = true;
         }
         if updated {
@@ -305,7 +344,8 @@ impl Murmur {
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
-            Event::SignedIn(me, state, saver) => {
+            Event::SignedIn(me, state, saver, collapsed) => {
+                self.inbox.collapsed = collapsed;
                 self.state = *state;
                 self.saver = saver;
                 self.me = me;
@@ -353,6 +393,11 @@ impl Murmur {
             | Event::Opened(..)
             | Event::Found(..)
             | Event::Updated(..)) => self.directory_event(e, w, cx),
+            e @ (Event::Threads(..)
+            | Event::ThreadState(..)
+            | Event::ThreadsChanged(_)
+            | Event::Parent(_)
+            | Event::Followed(..)) => self.thread_event(e),
             Event::Posts(channel, posts) => self.merge(&channel, posts),
             e @ (Event::Profiles(_)
             | Event::ProfileChanged(_)
@@ -387,11 +432,11 @@ impl Murmur {
                     self.tools.edit = None;
                 }
                 if p.channel == self.channel {
-                    self.timeline.merge(p);
+                    self.route_post(p);
                 }
             }
             Event::Changed(p, msg) if p.channel == self.channel => {
-                self.timeline.merge(p);
+                self.route_post(p);
                 self.scroll.invalidate();
                 self.notice = msg;
             }
@@ -399,6 +444,11 @@ impl Murmur {
                 self.state.remove_cached(&p);
                 self.persist();
                 if p.channel == self.channel {
+                    if p.id == self.reply {
+                        self.timeline.parent = None;
+                        self.notice = "The original message was deleted";
+                    }
+                    self.update_parent(&p);
                     self.timeline.delete(&p);
                 }
                 self.tools.results.retain(|r| r.id != p.id);
@@ -411,11 +461,7 @@ impl Murmur {
         let body = self.composer.read(cx).value().to_string();
         if self.channel.is_empty()
             || (body.trim().is_empty()
-                && self
-                    .state
-                    .files
-                    .get(&self.channel)
-                    .is_none_or(Vec::is_empty))
+                && self.state.files.get(&self.slot()).is_none_or(Vec::is_empty))
         {
             return;
         }
@@ -423,9 +469,9 @@ impl Murmur {
             self.channel.clone(),
             self.me.clone(),
             body,
-            std::mem::take(&mut self.reply),
+            self.reply.clone(),
         );
-        p.files = self.state.files.remove(&self.channel).unwrap_or_default();
+        p.files = self.state.files.remove(&self.slot()).unwrap_or_default();
         self.send(p);
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
@@ -440,7 +486,7 @@ impl Murmur {
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
         self.save(cx);
-        self.reply.clear();
+        self.inbox.open = false;
         if team {
             self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         }
@@ -448,7 +494,7 @@ impl Murmur {
             self.team(row.id.clone());
         } else {
             self.filter.update(cx, |s, cx| s.set_value("", w, cx));
-            if self.channel == row.id {
+            if self.channel == row.id && self.reply.is_empty() {
                 self.contacts.close();
                 self.tools.query = None;
             } else {
@@ -560,11 +606,11 @@ impl Murmur {
                 Button::new(("action", i))
                     .ghost()
                     .label(label)
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, _, w, cx| {
                         if let Some(p) = &failed {
                             this.send(p.clone());
                         } else if !root.is_empty() {
-                            this.reply.clone_from(&root);
+                            this.open_thread(root.clone(), w, cx);
                         }
                         cx.notify();
                     })),
@@ -593,7 +639,7 @@ impl Murmur {
                     cx.theme().muted
                 })
                 .child(self.post_header(p, i, cx))
-                .when(!p.root.is_empty(), |d| {
+                .when(!p.root.is_empty() && self.reply.is_empty(), |d| {
                     d.child(div().text_xs().child("Thread reply"))
                 })
                 .when(p.pinned, |d| d.child(div().text_xs().child("Pinned")))
@@ -617,6 +663,9 @@ impl Murmur {
                                 .join(" "),
                         ),
                     )
+                })
+                .when(p.replies > 0 && self.reply.is_empty(), |d| {
+                    d.child(self.reply_link(p, i, cx))
                 })
                 .when(!p.id.is_empty() && self.tools.menu == p.id, |d| {
                     d.child(self.options(p, cx))
@@ -670,43 +719,34 @@ impl Murmur {
             .when(!self.notice.is_empty(), |d| d.child(self.notice))
             .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
             .when(self.tools.query.is_none(), |d| {
-                d.when(self.timeline.can_prepend(), |d| {
-                    d.child(Self::load_older(cx))
-                })
-                .child(self.history(cx))
-                .when(self.timeline.detached(), |d| {
-                    d.child(Self::forward_buttons(cx))
-                })
-                .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
-                .when(!self.reply.is_empty(), |d| {
-                    d.child(
-                        Button::new("cancel")
-                            .label("Replying in thread   ×")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.reply.clear();
-                                cx.notify();
-                            })),
+                d.when(!self.reply.is_empty(), |d| d.child(self.thread_header(cx)))
+                    .when(self.timeline.can_prepend(), |d| {
+                        d.child(Self::load_older(cx))
+                    })
+                    .child(self.history(cx))
+                    .when(self.timeline.detached(), |d| {
+                        d.child(Self::forward_buttons(cx))
+                    })
+                    .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
+                    .when(
+                        self.state
+                            .files
+                            .get(&self.slot())
+                            .is_some_and(|files| !files.is_empty()),
+                        |d| d.child(self.queued_files(cx)),
                     )
-                })
-                .when(
-                    self.state
-                        .files
-                        .get(&self.channel)
-                        .is_some_and(|files| !files.is_empty()),
-                    |d| d.child(self.queued_files(cx)),
-                )
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .child(Self::attach(cx))
-                        .child(Input::new(&self.composer))
-                        .child(
-                            Button::new("send")
-                                .primary()
-                                .label("Send")
-                                .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
-                        ),
-                )
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(Self::attach(cx))
+                            .child(Input::new(&self.composer))
+                            .child(
+                                Button::new("send")
+                                    .primary()
+                                    .label("Send")
+                                    .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
+                            ),
+                    )
             })
     }
 }
@@ -730,6 +770,8 @@ impl Render for Murmur {
             .when(!compact || !self.navigation, |d| {
                 if self.contacts.open() {
                     d.child(self.profile(cx))
+                } else if self.inbox.open {
+                    d.child(self.threads_view(compact, cx))
                 } else {
                     d.child(self.chat(compact, cx))
                 }

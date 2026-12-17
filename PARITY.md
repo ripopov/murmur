@@ -147,7 +147,7 @@ reopeningReadChannelDoesNotAdvanceRecentTime | tests/ChannelActivityTrackerTest.
 recentTimeIncludesMattermostRecencyPreferences | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 mutedChannelOnlyRequiresAttentionForMention | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 threadReplyBelongsToChannelWhenCrtIsOff | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
-threadReplyStaysOutOfParentChannelWhenCrtIsOn | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
+threadReplyStaysOutOfParentChannelWhenCrtIsOn | tests/ChannelActivityTrackerTest.cpp | D+A | base | partial | scripts/check-thread on Linux
 explicitMarkUnreadCanMoveWatermarkBackwards | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 ownPostDoesNotCreateUnreadState | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 ownPostDoesNotReappearFromStaleServerCounters | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
@@ -277,7 +277,7 @@ freshAndSlightlyDelayedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | b
 malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | partial | [Read checks](docs/checks/read.md)
 crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | open | —
+roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | partial | scripts/check-thread on Linux
 roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | open | —
 roundTripsMultipleRecoveredDraftsForOneConversation | tests/DraftStoreTest.cpp | D+A | base | open | —
 preservesDeletionTombstone | tests/DraftStoreTest.cpp | D+A | base | open | —
@@ -468,7 +468,7 @@ plainValueRoundTrip | tests/MLOptionsTest.cpp | D+A | base | open | —
 publishAvailability | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 equalCardinalitySourceReplacementDiscardsOldAvailabilityAndWidgets | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 channelManualUnreadIsConsumedByReadThroughAtEnd | tests/ManualUnreadReadStateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
-threadManualUnreadAdvancesPastTheMarker | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
+threadManualUnreadAdvancesPastTheMarker | tests/ManualUnreadReadStateTest.cpp | D+A | base | partial | [Thread checks](docs/checks/threads.md)
 dmGmRootReadLeavesHiddenThreadUnread_data | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 dmGmRootReadLeavesHiddenThreadUnread | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 visibleMarkRequiresExitAndReentry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
@@ -1019,7 +1019,7 @@ crtReplyMentionDoesNotMakeParentDmUnread | tests/ThreadTabsIntegrationTest.cpp |
 invalidCategorySnapshotKeepsCachedSidebar | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarDropTransactionsDoNotDependOnAWidget | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 failedThreadSnapshotDoesNotDiscardUnreadState | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-threadTabAttentionIsIndependentFromParentChannel | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+threadTabAttentionIsIndependentFromParentChannel | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | scripts/check-thread on Linux
 dockedThreadCoexistsWithActiveThreadTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 scrollingUpFromLiveEdgeRestoresMeasuredPositionAfterTabSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 openingSecondTabPreservesOutgoingBookmark_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1031,7 +1031,7 @@ backHistoryRestoresMeasuredPostCenter | tests/ThreadTabsIntegrationTest.cpp | D+
 coldThreadsOpenInSuccessiveTabs | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 missingRootFailureCanBeRetried | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 rootDeliveredByAnotherRequestResolvesSummary | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-unreadBoundaryResetsWhenThreadIsReentered | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+unreadBoundaryResetsWhenThreadIsReentered | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Thread checks](docs/checks/threads.md)
 threadTimelineHasDaySeparatorsAndRetainsRelativeTimestamps | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 threadTimestampAppearanceSettingPersists | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 coldThreadSummaryPreservesNavigationIntent_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —

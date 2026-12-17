@@ -36,7 +36,7 @@ impl Murmur {
                 if this.channel.is_empty() {
                     return;
                 }
-                let room = this.channel.clone();
+                let room = this.slot();
                 let prompt = cx.prompt_for_paths(PathPromptOptions {
                     files: true,
                     directories: false,
@@ -68,7 +68,7 @@ impl Murmur {
         h_flex().flex_wrap().gap_1().children(
             self.state
                 .files
-                .get(&self.channel)
+                .get(&self.slot())
                 .into_iter()
                 .flatten()
                 .enumerate()
@@ -77,7 +77,7 @@ impl Murmur {
                         .small()
                         .label(format!("{}  ×", f.name))
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(files) = this.state.files.get_mut(&this.channel)
+                            if let Some(files) = this.state.files.get_mut(&this.slot())
                                 && i < files.len()
                             {
                                 files.remove(i);

@@ -427,10 +427,10 @@ MM-T4777_1 · show image thumbnail thread list item	e2e-tests/cypress/tests/inte
 files · file testCase display correct icon for file extensions	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/files_spec.ts:122	D+A	files enabled, threads	open	—
 MM-T4141_1 · follow thread after replying	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:56	D+A	threads	open	—
 MM-T4141_2 · follow thread after marking as unread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:96	D+A	threads	open	—
-MM-T4141_3 · clicking Following button footer unfollow thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:137	D+A	threads	open	—
-MM-T4141_4 · clicking Follow button footer follow thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:172	D+A	threads	open	—
+MM-T4141_3 · clicking Following button footer unfollow thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:137	D+A	threads	partial	docs/checks/threads.md
+MM-T4141_4 · clicking Follow button footer follow thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:172	D+A	threads	partial	docs/checks/threads.md
 MM-T4682 · show search guidance at end list after scroll	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/following_spec.ts:207	D+A	threads	open	—
-MM-T4379 · Display Click open threads	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:77	D+A	threads	open	—
+MM-T4379 · Display Click open threads	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:77	D+A	threads	partial	docs/checks/threads.md
 MM-T4445 · CRT - Delete root post	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:117	D+A	threads	open	—
 MM-T4446 · CRT - Delete single reply post thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:153	D+A	threads	open	—
 MM-T4447 · CRT - Delete single reply post multi-reply thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:202	D+A	threads	open	—
@@ -441,11 +441,11 @@ MM-T4887 · stay threads view switching teams	e2e-tests/cypress/tests/integratio
 MM-T4843_1 · go threads view switching team if was last	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/last_viewed_spec.ts:85	D+A	threads	open	—
 MM-T4843_2 · go threads view threads view penultimate view leave	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/last_viewed_spec.ts:105	D+A	threads	open	—
 open thread dm · open thread thread footer reply button clicked DM	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/open_thread_dm_spec.ts:49	D+A	threads	open	—
-MM-T4142 · show number replies thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:68	D+A	threads	open	—
+MM-T4142 · show number replies thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:68	D+A	threads	partial	docs/checks/threads.md
 MM-T4646 · open popover avatar clicked	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:135	D+A	threads	open	—
 MM-T4143 · Emoji reaction - type + +1	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:160	D+A	threads	open	—
 MM-T5413 · auto-scroll bottom upon pasting long text reply	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/replies_spec.ts:185	D+A	threads	open	—
-MM-T4144_1 · show new messages line for unread thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:55	D+A	threads	open	—
+MM-T4144_1 · show new messages line for unread thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:55	D+A	threads	partial	docs/checks/threads.md
 MM-T4144_2 · not show new messages line after viewing thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:86	D+A	threads	open	—
 MM-T5671 · handle mention counts correctly marking thread as unread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/unread_spec.ts:100	D+A	threads	open	—
 leave channel · redirected last channel user leaves channel leave command	e2e-tests/cypress/tests/integration/channels/commands/leave_channel_spec.ts:27	D+A	base	open	—

@@ -11,6 +11,7 @@ pub struct Mark {
     pub time: i64,
     pub next: String,
     pub manual: bool,
+    pub thread: Option<(String, String)>,
     token: Uuid,
 }
 #[derive(Default)]
@@ -22,6 +23,7 @@ enum Gate {
 }
 #[derive(Default)]
 pub struct Reading {
+    thread: Option<(String, String)>,
     pub boundary: String,
     floor: i64,
     pending: Option<Uuid>,
@@ -29,6 +31,13 @@ pub struct Reading {
     observed: Option<(i64, String)>,
 }
 impl Reading {
+    #[must_use]
+    pub fn thread(team: String, root: String) -> Self {
+        Self {
+            thread: Some((team, root)),
+            ..Self::default()
+        }
+    }
     pub fn enter(&mut self, rows: &[Post], member: &Membership) {
         self.floor = self.floor.max(member.last_viewed);
         if self.boundary.is_empty()
@@ -75,6 +84,7 @@ impl Reading {
             time: p.time,
             next,
             manual,
+            thread: self.thread.clone(),
             token,
         })
     }
@@ -148,20 +158,29 @@ impl Reading {
 }
 impl Session {
     pub(super) fn mark(&self, mark: &Mark) -> Result<i64> {
+        if let Some((team, root)) = &mark.thread {
+            let path = format!("{}/{root}", crate::threads::route(team));
+            let (method, suffix) = if mark.manual {
+                (Method::POST, format!("set_unread/{}", mark.next))
+            } else {
+                (Method::PUT, format!("read/{}", mark.time))
+            };
+            let data = response(self.request(method, &format!("{path}/{suffix}")))?;
+            return data["last_viewed_at"]
+                .as_i64()
+                .ok_or("Missing thread read marker");
+        }
         let id = &mark.channel;
         if mark.next.is_empty() {
             // The currently loaded tail may have become stale while this
             // operation waited behind another network request.
             let channel = response(self.get(&format!("channels/{id}")))?;
-            if channel["last_post_at"]
-                .as_i64()
-                .is_some_and(|t| t > mark.time)
-            {
+            if self.last_post(&channel) > mark.time {
                 return Err("New messages arrived");
             }
             let reply = response(
                 self.request(Method::POST, "channels/members/me/view")
-                    .json(&json!({"channel_id":id})),
+                    .json(&json!({"channel_id":id,"collapsed_threads_supported":self.collapsed})),
             )?;
             return Ok(reply["last_viewed_at_times"][id]
                 .as_i64()
@@ -180,7 +199,7 @@ impl Session {
                 Method::POST,
                 &format!("users/me/posts/{}/set_unread", mark.next),
             )
-            .json(&json!({"collapsed_threads_supported":false})),
+            .json(&json!({"collapsed_threads_supported":self.collapsed})),
         )?;
         result["last_viewed_at"]
             .as_i64()

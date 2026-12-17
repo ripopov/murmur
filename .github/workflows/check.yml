@@ -43,6 +43,7 @@ jobs:
           scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 93 -- --include-ignored
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-read
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-thread
   android:
     runs-on: ubuntu-24.04
     steps:

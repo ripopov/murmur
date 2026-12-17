@@ -184,6 +184,7 @@ impl Murmur {
                     })),
             )
             .child(div().flex_1())
+            .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
             .child(
                 icon("make-category", I::FolderPlus, "Create a category")
                     .small()
@@ -423,9 +424,8 @@ impl Murmur {
     }
     fn choice(&self, row: &Item, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let m = &self.browser.members[&row.id];
-        let selected = row.id == self.channel;
-        let pending =
-            self.state.drafts.contains_key(&row.id) || self.state.files.contains_key(&row.id);
+        let selected = !self.inbox.open && row.id == self.channel;
+        let pending = self.state.has_draft(&row.id);
         let room = row.clone();
         let normal = if m.attention() {
             cx.theme().foreground
@@ -747,8 +747,10 @@ impl Murmur {
             "f" if m.control => {
                 self.navigation = false;
                 self.contacts.close();
+                self.inbox.open = false;
                 self.search.read(cx).focus_handle(cx).focus(w, cx);
             }
+            "t" if m.control && m.shift && self.inbox.collapsed => self.show_threads(),
             "up" | "down" if m.alt => self.step_channel(key == "up", m.shift, w, cx),
             "u" if m.control && m.shift => {
                 self.navigation = true;
@@ -768,8 +770,10 @@ impl Murmur {
                     self.tools.edit = None;
                 } else if self.tools.query.is_some() {
                     self.tools.query = None;
+                } else if self.inbox.open {
+                    self.inbox.open = false;
                 } else if !self.reply.is_empty() {
-                    self.reply.clear();
+                    self.leave_thread(w, cx);
                 } else {
                     self.filter.update(cx, |v, cx| v.set_value("", w, cx));
                     self.navigation = false;

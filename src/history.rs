@@ -161,6 +161,8 @@ impl Murmur {
         if resumed {
             self.sync_preferences();
             self.refresh_people();
+            self.refresh_threads();
+            self.inspect_thread();
             if !self.team.is_empty() {
                 self.request(Command::Channels(self.team.clone()));
             }
@@ -173,20 +175,24 @@ impl Murmur {
         }
     }
     pub fn load_history(&mut self, dir: Direction) {
-        let command = self.timeline.request(&self.channel, dir);
+        let command = self.timeline.request_in(&self.channel, &self.reply, dir);
         self.request(command);
     }
     pub fn refresh_history(&mut self) {
         let fallback = self
-            .browser
-            .members
-            .get(&self.channel)
+            .member()
             .filter(|m| m.unread > 0 && !self.scroll.ready)
-            .map_or(Direction::Latest, |m| Direction::Unread(m.last_post));
+            .map_or(Direction::Latest, |m| {
+                Direction::Unread(if self.reply.is_empty() {
+                    m.last_post
+                } else {
+                    m.last_viewed
+                })
+            });
         let direction = self
             .state
             .anchors
-            .get(&self.channel)
+            .get(&self.slot())
             .map_or(fallback, |(post, _)| Direction::Around(post.clone()));
         self.load_history(direction);
     }
@@ -196,6 +202,9 @@ impl Murmur {
         }
         if let Ok(data) = &page {
             self.authors(&data.posts);
+            if let Some(parent) = &data.parent {
+                self.load_profiles([parent.author.clone()], false);
+            }
             for p in &data.posts {
                 self.state.reconcile(p);
             }
@@ -204,15 +213,15 @@ impl Murmur {
             Err(e) => {
                 self.notice = e;
                 if matches!(q.direction, Direction::Around(_) | Direction::Unread(_)) {
-                    self.state.anchors.remove(&self.channel);
+                    self.state.anchors.remove(&self.slot());
                     self.scroll.finish();
                     self.load_history(Direction::Latest);
                 }
             }
             Ok(true) => {
                 self.scroll.ready = true;
-                if let Some(member) = self.browser.members.get(&self.channel) {
-                    self.scroll.reading.enter(&self.timeline.rows, member);
+                if let Some(member) = self.member().cloned() {
+                    self.scroll.reading.enter(&self.timeline.rows, &member);
                     if matches!(q.direction, Direction::Unread(_))
                         && !self.scroll.reading.boundary.is_empty()
                     {
@@ -220,15 +229,11 @@ impl Murmur {
                     }
                 }
                 if let Direction::Around(id) = &q.direction {
-                    let offset = self
-                        .state
-                        .anchors
-                        .get(&self.channel)
-                        .map_or(0., |(_, y)| *y);
+                    let offset = self.state.anchors.get(&self.slot()).map_or(0., |(_, y)| *y);
                     self.scroll.restore = Some((id.clone(), offset));
                 }
                 if !self.timeline.detached() {
-                    self.state.cache(&self.channel, &self.timeline.rows);
+                    self.state.cache(&self.slot(), &self.timeline.rows);
                 }
                 self.persist();
             }
@@ -236,10 +241,11 @@ impl Murmur {
         }
     }
     pub fn reveal(&mut self, post: &Post, w: &mut Window, cx: &mut Context<Self>) {
-        self.state
-            .anchors
-            .insert(post.channel.clone(), (post.id.clone(), 0.));
-        self.channel(post.channel.clone(), w, cx);
+        self.state.anchors.insert(
+            murmur_core::Workspace::slot(&post.channel, &post.root),
+            (post.id.clone(), 0.),
+        );
+        self.open_conversation(post.channel.clone(), post.root.clone(), w, cx);
         self.scroll.target.clone_from(&post.id);
         self.navigation = false;
     }
@@ -250,16 +256,15 @@ impl Murmur {
         let anchor = self.scroll.state.logical_scroll_top();
         let row = self.timeline.rows.get(anchor.item_ix);
         if self.scroll.state.is_following_tail() && !self.timeline.detached() {
-            if self.state.anchors.remove(&self.channel).is_some() {
+            if self.state.anchors.remove(&self.slot()).is_some() {
                 self.persist();
             }
         } else if let Some(post) = row
             && !post.id.is_empty()
         {
-            self.state.anchors.insert(
-                self.channel.clone(),
-                (post.id.clone(), anchor.offset_in_item.into()),
-            );
+            self.state
+                .anchors
+                .insert(self.slot(), (post.id.clone(), anchor.offset_in_item.into()));
             self.persist();
         }
     }
@@ -284,7 +289,7 @@ impl Murmur {
                     .small()
                     .label("Jump to latest")
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.state.anchors.remove(&this.channel);
+                        this.state.anchors.remove(&this.slot());
                         this.scroll.target.clear();
                         this.timeline.latest();
                         this.scroll.finish();
@@ -311,6 +316,7 @@ impl Murmur {
             && w.is_window_active()
             && self.foreground.get()
             && (!self.navigation || w.viewport_size().width >= px(680.))
+            && !self.inbox.open
             && !self.contacts.open()
             && self.tools.query.is_none()
             && self.scroll.ready
@@ -324,9 +330,7 @@ impl Murmur {
         }
         if self.scroll.timer.is_some()
             || !self
-                .browser
-                .members
-                .get(&self.channel)
+                .member()
                 .is_some_and(|m| m.unread > 0 || m.mentions > 0)
         {
             return;
@@ -338,10 +342,10 @@ impl Murmur {
             let _ = view.update_in(cx, |v, w, _| {
                 v.scroll.timer = None;
                 if v.reading_visible(w)
-                    && let Some(m) = v.browser.members.get(&v.channel)
+                    && let Some(m) = v.member().cloned()
                 {
                     let edges = v.scroll.edges();
-                    if let Some(cmd) = v.scroll.reading.visible(&v.timeline, m, &edges) {
+                    if let Some(cmd) = v.scroll.reading.visible(&v.timeline, &m, &edges) {
                         v.request(cmd);
                     }
                 }
@@ -357,7 +361,14 @@ impl Murmur {
         let current = self.scroll.reading.confirm(mark, result, visible);
         match result {
             Ok(at) => {
-                if let Some(m) = self.browser.members.get_mut(&mark.channel) {
+                let member = match &mark.thread {
+                    None => self.browser.members.get_mut(&mark.channel),
+                    Some((team, id)) if team == &self.team && id == &self.reply => {
+                        self.inbox.active.as_mut().map(|t| &mut t.state)
+                    }
+                    _ => None,
+                };
+                if let Some(m) = member {
                     m.last_viewed = if mark.manual {
                         at
                     } else {
@@ -372,12 +383,19 @@ impl Murmur {
                     self.notice = "Marked unread";
                     self.scroll.invalidate();
                 }
-                self.request(Command::Unread(mark.channel.clone()));
+                if mark.thread.is_some() {
+                    self.refresh_threads();
+                    self.inspect_thread();
+                } else {
+                    self.request(Command::Unread(mark.channel.clone()));
+                }
             }
             Err(error) => {
                 if mark.manual {
                     self.notice = error;
-                } else if self.channel == mark.channel {
+                } else if self.channel == mark.channel
+                    && mark.thread.as_ref().map_or("", |(_, id)| id.as_str()) == self.reply
+                {
                     self.scroll.ready = false;
                     self.notice = "Read position not synced. Refresh to retry.";
                 }

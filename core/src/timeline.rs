@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 #[derive(Default)]
 pub struct Timeline {
+    pub parent: Option<Post>,
     pub rows: Vec<Post>,
     deleted: HashMap<String, i64>,
     provisional: std::collections::HashSet<String>,
@@ -123,17 +124,22 @@ pub enum Direction {
 
 pub struct HistoryQuery {
     token: Uuid,
-    channel: String,
+    pub root: String,
+    pub channel: String,
     pub direction: Direction,
     through: Option<String>,
 }
 pub struct Page {
     pub posts: Vec<Post>,
-    beginning: bool,
-    end: bool,
+    pub beginning: bool,
+    pub end: bool,
+    pub parent: Option<Post>,
 }
 impl Timeline {
     pub fn request(&mut self, channel: &str, direction: Direction) -> Command {
+        self.request_in(channel, "", direction)
+    }
+    pub fn request_in(&mut self, channel: &str, root: &str, direction: Direction) -> Command {
         self.token = Uuid::new_v4();
         self.loading = true;
         self.arrivals.clear();
@@ -143,6 +149,7 @@ impl Timeline {
             .find(|p| !p.id.is_empty())
             .map(|p| p.id.clone());
         Command::History(HistoryQuery {
+            root: root.into(),
             direction,
             channel: channel.into(),
             token: self.token,
@@ -168,6 +175,14 @@ impl Timeline {
         }
         self.loading = false;
         let page = page?;
+        if let Some(parent) = page.parent
+            && self
+                .parent
+                .as_ref()
+                .is_none_or(|old| old.revision <= parent.revision)
+        {
+            self.parent = Some(parent);
+        }
         match &query.direction {
             Direction::Before(cursor) => {
                 if self
@@ -234,6 +249,7 @@ impl Session {
         let mut req = self.get(&format!(
             "channels/{channel}/posts?per_page=100&skipFetchThreads=true"
         ));
+        req = req.query(&[("collapsedThreads", self.collapsed)]);
         if let Some(pair) = cursor {
             req = req.query(&[pair]);
         }
@@ -242,15 +258,19 @@ impl Session {
         Ok(rows)
     }
     pub(super) fn history(&self, q: &HistoryQuery) -> Result<Page> {
+        if !q.root.is_empty() {
+            return self.thread_history(q);
+        }
         let id = &q.channel;
         let mut page = Page {
             posts: vec![],
             beginning: false,
             end: false,
+            parent: None,
         };
         match &q.direction {
             Direction::Unread(tail) => {
-                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")))?;
+                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")).query(&[("collapsedThreads",self.collapsed)]))?;
                 page.posts = posts::posts(&data)?;
                 page.posts.retain(|p| p.channel == *id && !p.id.is_empty());
                 page.end = page.posts.last().is_some_and(|p| p.time >= *tail);
@@ -316,6 +336,7 @@ pub mod tests {
             posts: (start..end).map(post).collect(),
             beginning: start == 0,
             end: false,
+            parent: None,
         }
     }
     fn request(t: &mut Timeline, d: Direction) -> Result<HistoryQuery> {

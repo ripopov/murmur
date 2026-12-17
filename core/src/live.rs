@@ -83,6 +83,9 @@ impl Stream {
         }
         let data = &v["data"];
         let event = match v["event"].as_str() {
+            Some("thread_updated" | "thread_follow_changed" | "thread_read_changed") => {
+                Event::ThreadsChanged(field(data, "team_id"))
+            }
             Some("post_unread") => Event::UnreadFrom(
                 field(&v["broadcast"], "channel_id"),
                 data["last_viewed_at"].as_i64().unwrap_or_default(),
@@ -297,6 +300,7 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
         let session = Session {
             me: "person".into(),
+            collapsed: false,
             http: reqwest::blocking::Client::new(),
             token: "test".into(),
             base: format!("http://{}", listener.local_addr()?),

@@ -68,7 +68,7 @@ impl Murmur {
             }
             Event::UnreadFrom(id, at) => {
                 if let Some(m) = self.browser.members.get_mut(&id) {
-                    if id == self.channel && at < m.last_viewed {
+                    if id == self.channel && self.reply.is_empty() && at < m.last_viewed {
                         let visible = self.scroll.edges();
                         self.scroll
                             .reading
@@ -138,7 +138,14 @@ impl Murmur {
                     .or_else(|| rows.first())
                     && row.id != self.channel
                 {
-                    self.channel(row.id.clone(), w, cx);
+                    if self.channel.is_empty()
+                        && row.id == self.state.channel
+                        && team == self.state.team
+                    {
+                        self.open_conversation(row.id.clone(), self.state.thread.clone(), w, cx);
+                    } else {
+                        self.channel(row.id.clone(), w, cx);
+                    }
                 }
                 self.channels = rows;
             }

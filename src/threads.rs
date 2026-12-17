@@ -1,0 +1,507 @@
+//! The active thread and followed list can have different cursors. In
+//! particular, filtering the latter must not discard the former's membership.
+use crate::{Murmur, theme::icon, timestamp};
+use gpui_kit::{
+    FontWeight, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Sizable,
+        button::{Button, ButtonVariants},
+        h_flex, v_flex,
+    },
+    div,
+    prelude::*,
+    px,
+};
+use murmur_core::{Command, Event, Membership, Post, Profile, Thread, ThreadAction, Threads};
+
+#[derive(Default, Clone, Copy)]
+enum Origin {
+    #[default]
+    Channel,
+    Threads,
+}
+#[derive(Default)]
+pub struct Inbox {
+    pub collapsed: bool,
+    pub open: bool,
+    pub queue: Threads,
+    pub active: Option<Thread>,
+    unread_filter: bool,
+    origin: Origin,
+}
+impl Inbox {
+    pub fn reset(&mut self) {
+        *self = Self {
+            collapsed: self.collapsed,
+            ..Self::default()
+        };
+    }
+}
+
+impl Murmur {
+    pub fn member(&self) -> Option<&Membership> {
+        if self.reply.is_empty() {
+            self.browser.members.get(&self.channel)
+        } else {
+            self.inbox.active.as_ref().map(|t| &t.state)
+        }
+    }
+    fn threads_request(&self, action: ThreadAction) {
+        if self.inbox.collapsed && !self.team.is_empty() {
+            self.request(Command::Threads(self.team.clone(), action));
+        }
+    }
+    pub fn refresh_threads(&self) {
+        self.threads_request(ThreadAction::List {
+            before: String::new(),
+            unread: self.inbox.unread_filter,
+        });
+    }
+    pub fn inspect_thread(&self) {
+        if !self.reply.is_empty() {
+            self.threads_request(ThreadAction::Inspect(self.reply.clone()));
+        }
+    }
+    pub fn update_parent(&self, p: &Post) {
+        if !p.root.is_empty()
+            && !p.id.is_empty()
+            && (self.reply == p.root
+                || (self.reply.is_empty() && self.timeline.rows.iter().any(|r| r.id == p.root)))
+        {
+            self.request(Command::Parent(p.root.clone()));
+        }
+    }
+    pub fn route_post(&mut self, p: Post) {
+        self.update_parent(&p);
+        if p.root == self.reply || self.reply.is_empty() && !self.inbox.collapsed {
+            self.timeline.merge(p);
+        } else if p.id == self.reply && !p.id.is_empty() {
+            self.timeline.parent = Some(p);
+        }
+    }
+    pub fn thread_event(&mut self, event: Event) {
+        match event {
+            Event::Threads(team, rows)
+                if team == self.team && rows.only_unread == self.inbox.unread_filter =>
+            {
+                self.load_profiles(
+                    rows.rows.iter().flat_map(|t| {
+                        std::iter::once(t.root.author.clone())
+                            .chain(t.participants.iter().take(3).cloned())
+                    }),
+                    false,
+                );
+                self.inbox.queue.merge(rows);
+            }
+            Event::ThreadState(team, id, row) if team == self.team && id == self.reply => {
+                let old = std::mem::replace(&mut self.inbox.active, row.map(|t| *t));
+                if let Some(t) = &self.inbox.active {
+                    if old.is_some_and(|p| t.state.last_viewed < p.state.last_viewed) {
+                        let visible = self.scroll.edges();
+                        self.scroll.reading.remote(
+                            t.state.last_viewed,
+                            &self.timeline.rows,
+                            &visible,
+                        );
+                    }
+                    self.scroll.reading.enter(&self.timeline.rows, &t.state);
+                    self.scroll.invalidate();
+                }
+            }
+            Event::ThreadsChanged(team) if team.is_empty() || team == self.team => {
+                self.refresh_threads();
+                self.inspect_thread();
+            }
+            Event::Followed(team, root, on) if team == self.team => {
+                if root == self.reply {
+                    self.notice = if on {
+                        "Following thread"
+                    } else {
+                        "No longer following"
+                    };
+                    self.inspect_thread();
+                }
+                self.refresh_threads();
+            }
+            Event::Parent(p)
+                if p.channel == self.channel && !self.reply.is_empty() && p.id == self.reply =>
+            {
+                self.timeline.parent = Some(p);
+            }
+            Event::Parent(p)
+                if p.channel == self.channel
+                    && self.reply.is_empty()
+                    && self.timeline.rows.iter().any(|r| r.id == p.id) =>
+            {
+                self.timeline.merge(p);
+                self.scroll.invalidate();
+            }
+            _ => {}
+        }
+    }
+    pub fn open_thread(&mut self, root: String, w: &mut Window, cx: &mut Context<Self>) {
+        self.tools.menu.clear();
+        if self.reply != root {
+            self.inbox.origin = Origin::Channel;
+            self.open_conversation(self.channel.clone(), root, w, cx);
+        }
+        if !cfg!(target_os = "android") {
+            gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
+        }
+    }
+    pub fn leave_thread(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let list = matches!(self.inbox.origin, Origin::Threads);
+        self.channel(self.channel.clone(), w, cx);
+        if list {
+            self.show_threads();
+        }
+    }
+    pub fn show_threads(&mut self) {
+        self.inbox.open = true;
+        self.navigation = false;
+        self.contacts.close();
+        self.tools.query = None;
+        self.tools.menu.clear();
+        self.refresh_threads();
+    }
+    pub fn threads_button(&self, cx: &Context<Self>) -> Button {
+        let unread = self.inbox.queue.unread;
+        icon(
+            "following",
+            I::MessagesSquare,
+            "Followed threads (Ctrl+Shift+T)",
+        )
+        .small()
+        .when(unread > 0, |b| {
+            b.label(if unread > 9 {
+                "9+".into()
+            } else {
+                unread.to_string()
+            })
+        })
+        .when(self.inbox.open || unread > 0, ButtonVariants::primary)
+        .on_click(cx.listener(|v, _, _, cx| {
+            v.show_threads();
+            cx.notify();
+        }))
+    }
+    pub fn reply_link(&self, p: &Post, i: usize, cx: &Context<Self>) -> Button {
+        let id = p.id.clone();
+        let unread = self.inbox.queue.find(&id).map_or(0, |t| t.state.unread);
+        let mut label = if p.replies == 1 {
+            "1 reply".to_owned()
+        } else {
+            format!("{} replies", p.replies)
+        };
+        if unread > 0 {
+            label = format!("{label} · {unread} new");
+        }
+        Button::new(("replies", i))
+            .small()
+            .ghost()
+            .icon(I::MessageCircle)
+            .label(label)
+            .when(unread > 0, ButtonVariants::primary)
+            .on_click(cx.listener(move |v, _, w, cx| {
+                v.open_thread(id.clone(), w, cx);
+                cx.notify();
+            }))
+    }
+    pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let followed = self.inbox.active.is_some();
+        let parent = self.timeline.parent.clone();
+        let count = parent.as_ref().map_or_else(String::new, |p| {
+            if p.replies == 1 {
+                "1 reply".into()
+            } else {
+                format!("{} replies", p.replies)
+            }
+        });
+        v_flex()
+            .flex_shrink_0()
+            .gap_1()
+            .px_3()
+            .py_2()
+            .rounded_lg()
+            .bg(cx.theme().muted)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(icon("close-thread", I::ArrowLeft, "Back").small().on_click(
+                        cx.listener(|v, _, w, cx| {
+                            v.leave_thread(w, cx);
+                            cx.notify();
+                        }),
+                    ))
+                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Thread"))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(count),
+                    )
+                    .child(div().flex_1())
+                    .when(self.inbox.collapsed, |d| {
+                        d.child(
+                            Button::new("follow")
+                                .small()
+                                .ghost()
+                                .icon(if followed { I::BellOff } else { I::Bell })
+                                .label(if followed { "Unfollow" } else { "Follow" })
+                                .on_click(cx.listener(move |v, _, _, _| {
+                                    v.threads_request(ThreadAction::Follow(
+                                        v.reply.clone(),
+                                        !followed,
+                                    ));
+                                })),
+                        )
+                    }),
+            )
+            .when_some(parent, |d, p| {
+                let name = self
+                    .contacts
+                    .people
+                    .get(&p.author)
+                    .map_or_else(|| "…".into(), Profile::display);
+                d.child(
+                    h_flex()
+                        .gap_2()
+                        .child(self.avatar(&p.author, 28., cx))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    h_flex()
+                                        .gap_2()
+                                        .child(
+                                            div()
+                                                .truncate()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_sm()
+                                                .child(name),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(cx.theme().muted_foreground)
+                                                .child(timestamp(p.time)),
+                                        ),
+                                )
+                                .child(
+                                    v_flex()
+                                        .id("parent-body")
+                                        .max_h(px(100.))
+                                        .overflow_y_scroll()
+                                        .child(Self::body(&p))
+                                        .children(p.files.iter().map(|a| self.attachment(a, cx))),
+                                ),
+                        )
+                        .child(
+                            icon("parent", I::ExternalLink, "Show in channel")
+                                .small()
+                                .on_click(cx.listener(move |v, _, w, cx| v.reveal(&p, w, cx))),
+                        ),
+                )
+            })
+    }
+}
+impl Murmur {
+    fn threads_title(compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        h_flex()
+            .gap_2()
+            .child(
+                icon("exit-threads", I::ArrowLeft, "Back to conversations").on_click(cx.listener(
+                    move |v, _, _, cx| {
+                        v.inbox.open = false;
+                        v.navigation = compact;
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .font_weight(FontWeight::BOLD)
+                    .text_xl()
+                    .child("Threads"),
+            )
+            .child(
+                icon("refresh-threads", I::RefreshCw, "Refresh")
+                    .on_click(cx.listener(|v, _, _, _| v.refresh_threads())),
+            )
+    }
+    pub fn threads_view(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let unread = self.inbox.unread_filter;
+        let q = &self.inbox.queue;
+        v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .gap_3()
+            .p_4()
+            .child(Self::threads_title(compact, cx))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .children(
+                        [
+                            (false, "Following".into()),
+                            (true, format!("Unread  {}", q.unread)),
+                        ]
+                        .into_iter()
+                        .map(|(filter, name)| {
+                            Button::new(if filter {
+                                "unread-threads"
+                            } else {
+                                "all-threads"
+                            })
+                            .small()
+                            .ghost()
+                            .label(name)
+                            .when(unread == filter, ButtonVariants::primary)
+                            .on_click(cx.listener(
+                                move |v, _, _, cx| {
+                                    v.inbox.unread_filter = filter;
+                                    v.refresh_threads();
+                                    cx.notify();
+                                },
+                            ))
+                        }),
+                    )
+                    .child(div().flex_1())
+                    .when(q.unread > 0, |d| {
+                        d.child(
+                            icon("read-threads", I::CheckCheck, "Mark all threads read")
+                                .when(!compact, |b| b.label("Mark all read"))
+                                .on_click(cx.listener(|v, _, _, _| {
+                                    v.threads_request(ThreadAction::ReadAll);
+                                })),
+                        )
+                    }),
+            )
+            .child(
+                v_flex()
+                    .id("thread-list")
+                    .flex_1()
+                    .min_h_0()
+                    .gap_2()
+                    .overflow_y_scroll()
+                    .when(q.rows.is_empty(), |d| {
+                        d.child(div().py_6().text_color(cx.theme().muted_foreground).child(
+                            if unread {
+                                "All caught up"
+                            } else {
+                                "Follow a thread to see new replies here."
+                            },
+                        ))
+                    })
+                    .children(
+                        q.rows
+                            .iter()
+                            .enumerate()
+                            .map(|(i, r)| self.thread_card(i, r, cx)),
+                    )
+                    .when_some(q.next(), |d, a| {
+                        d.child(
+                            Button::new("more-threads").label("Load more").on_click(
+                                cx.listener(move |v, _, _, _| v.threads_request(a.clone())),
+                            ),
+                        )
+                    }),
+            )
+    }
+    fn thread_card(&self, i: usize, t: &Thread, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let channel = t.root.channel.clone();
+        let root = t.root.id.clone();
+        let name = self
+            .contacts
+            .people
+            .get(&t.root.author)
+            .map_or_else(|| "…".into(), Profile::display);
+        let conversation = self
+            .channels
+            .iter()
+            .find(|r| r.id == channel)
+            .map_or_else(String::new, |r| r.name.clone());
+        let replies = if t.replies == 1 {
+            "1 reply".into()
+        } else {
+            format!("{} replies", t.replies)
+        };
+        v_flex()
+            .id(("thread-card", i))
+            .rounded_lg()
+            .flex_shrink_0()
+            .p_3()
+            .gap_2()
+            .border_1()
+            .bg(cx.theme().muted)
+            .border_color(if t.state.attention() {
+                cx.theme().primary
+            } else {
+                cx.theme().border
+            })
+            .cursor_pointer()
+            .hover(|d| d.bg(cx.theme().accent))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(self.avatar(&t.root.author, 30., cx))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .truncate()
+                            .child(name),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .truncate()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(conversation),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(timestamp(t.state.last_post)),
+                    ),
+            )
+            .child(div().truncate().child(t.root.body.clone()))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .text_sm()
+                    .children(
+                        t.participants
+                            .iter()
+                            .take(3)
+                            .map(|id| self.avatar(id, 20., cx)),
+                    )
+                    .child(replies)
+                    .when(t.state.unread > 0, |d| {
+                        d.child(
+                            div()
+                                .text_color(cx.theme().primary)
+                                .child(format!("{} new", t.state.unread)),
+                        )
+                    })
+                    .when(t.state.mentions > 0, |d| {
+                        d.child(
+                            div()
+                                .text_color(cx.theme().primary)
+                                .child(format!("@ {}", t.state.mentions)),
+                        )
+                    }),
+            )
+            .on_click(cx.listener(move |v, _, w, cx| {
+                v.open_conversation(channel.clone(), root.clone(), w, cx);
+                v.inbox.origin = Origin::Threads;
+                v.navigation = false;
+                cx.notify();
+            }))
+    }
+}

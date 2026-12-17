@@ -41,6 +41,22 @@ pub enum Directory {
     Read(Vec<String>),
 }
 impl Session {
+    pub(super) fn counter(&self, v: &Value, key: &str) -> u64 {
+        if self.collapsed
+            && let Some(n) = v[format!("{key}_root")].as_u64()
+        {
+            return n;
+        }
+        v[key].as_u64().unwrap_or_default()
+    }
+    pub(super) fn last_post(&self, v: &Value) -> i64 {
+        if self.collapsed
+            && let Some(at) = v["last_root_post_at"].as_i64()
+        {
+            return at;
+        }
+        v["last_post_at"].as_i64().unwrap_or_default()
+    }
     pub(super) fn memberships(&self, team: &str, data: &Value) -> Result<Memberships> {
         let path = format!("users/me/teams/{team}/channels");
         let members = response(self.get(&format!("{path}/members")))?;
@@ -49,12 +65,12 @@ impl Session {
             map.insert(
                 field(v, "id"),
                 Membership {
-                    unread: v["total_msg_count"].as_u64().unwrap_or_default(),
+                    unread: self.counter(v, "total_msg_count"),
                     kind: field(v, "type"),
                     slug: field(v, "name"),
                     header: field(v, "header"),
                     purpose: field(v, "purpose"),
-                    last_post: v["last_post_at"].as_i64().unwrap_or_default(),
+                    last_post: self.last_post(v),
                     peer: if v["type"] == "D" {
                         field(v, "name")
                             .split("__")
@@ -70,11 +86,9 @@ impl Session {
         }
         for member in members.as_array().ok_or("Malformed memberships")? {
             if let Some(row) = map.get_mut(&field(member, "channel_id")) {
-                row.unread = row
-                    .unread
-                    .saturating_sub(member["msg_count"].as_u64().unwrap_or_default());
+                row.unread = row.unread.saturating_sub(self.counter(member, "msg_count"));
                 row.last_viewed = member["last_viewed_at"].as_i64().unwrap_or_default();
-                row.mentions = member["mention_count"].as_u64().unwrap_or_default();
+                row.mentions = self.counter(member, "mention_count");
                 row.muted = member["notify_props"]["mark_unread"] == "mention";
             }
         }
@@ -158,8 +172,9 @@ impl Session {
             }
             Directory::Read(ids) => {
                 let req = if ids.len() == 1 {
-                    self.request(Method::POST, "channels/members/me/view")
-                        .json(&json!({"channel_id":ids[0]}))
+                    self.request(Method::POST, "channels/members/me/view").json(
+                        &json!({"channel_id":ids[0],"collapsed_threads_supported":self.collapsed}),
+                    )
                 } else {
                     self.request(Method::POST, "channels/members/me/mark_read")
                         .json(ids)

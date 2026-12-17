@@ -12,6 +12,8 @@ mod accounts;
 pub use accounts::saved_sessions;
 mod people;
 mod posts;
+mod threads;
+pub use threads::{Thread, ThreadAction, Threads};
 mod read;
 pub use read::{Mark, Reading};
 mod status;
@@ -84,6 +86,14 @@ pub struct Post {
     pub body: String,
     pub root: String,
     pub time: i64,
+    #[serde(default)]
+    pub replies: u64,
+    #[serde(default)]
+    pub last_reply: i64,
+    #[serde(default)]
+    pub edited: i64,
+    #[serde(default)]
+    pub kind: String,
     pending: String,
     revision: i64,
     pub failed: bool,
@@ -109,6 +119,10 @@ impl Post {
             body: field(v, "message"),
             root: field(v, "root_id"),
             time: v["create_at"].as_i64().unwrap_or_default(),
+            replies: v["reply_count"].as_u64().unwrap_or_default(),
+            last_reply: v["last_reply_at"].as_i64().unwrap_or_default(),
+            edited: v["edit_at"].as_i64().unwrap_or_default(),
+            kind: field(v, "type"),
             pending: field(v, "pending_post_id"),
             revision: v["update_at"].as_i64().unwrap_or_default(),
             failed: false,
@@ -143,6 +157,8 @@ pub enum Command {
     Teams,
 
     Collection(Collection),
+    Threads(String, ThreadAction),
+    Parent(String),
     Action(Post, Action),
     Channels(String),
     History(HistoryQuery),
@@ -164,9 +180,14 @@ pub enum Event {
     Member(String, bool, Option<i64>),
     Activity(String),
     SignedOut,
-    SignedIn(String, Box<Workspace>, Option<Sender<Workspace>>),
+    SignedIn(String, Box<Workspace>, Option<Sender<Workspace>>, bool),
     Teams(Vec<Item>),
     Collection(Collection, Vec<Post>),
+    Threads(String, Threads),
+    Parent(Post),
+    ThreadState(String, String, Option<Box<Thread>>),
+    Followed(String, String, bool),
+    ThreadsChanged(String),
     Edited(Post),
     Changed(Post, &'static str),
     Saved(String, bool),
@@ -198,6 +219,7 @@ struct Session {
     base: String,
     token: String,
     http: Client,
+    collapsed: bool,
 }
 fn response(request: RequestBuilder) -> Result<Value> {
     decode_response(request.send().map_err(|_| "Cannot reach server")?)
@@ -232,12 +254,19 @@ impl Session {
                 let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
                 Event::Counts(
                     channel,
-                    v["msg_count"].as_u64().unwrap_or_default(),
-                    v["mention_count"].as_u64().unwrap_or_default(),
+                    self.counter(&v, "msg_count"),
+                    self.counter(&v, "mention_count"),
                 )
             }
             Command::Teams => Event::Teams(items(&response(self.get("users/me/teams"))?)),
             Command::Channels(team) => return self.channels(team),
+            Command::Parent(root) => {
+                let v = response(self.get(&format!(
+                    "posts/{root}/thread?perPage=1&collapsedThreads=true"
+                )))?;
+                Event::Parent(Post::parse(&v["posts"][&root]))
+            }
+            Command::Threads(team, action) => return self.threads(team, action),
             Command::Collection(q) => return self.collection(q),
             Command::Action(post, action) => return self.action(post, action),
             Command::History(query) => {
@@ -329,12 +358,14 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         token,
         http,
         me: String::new(),
+        collapsed: false,
     };
     let me = response(session.get("users/me"))?;
     session.me = field(&me, "id");
     if session.me.is_empty() {
         return Err("Missing profile identifier");
     }
+    session.collapsed = session.collapsed_threads();
     Ok((session, field(&me, "id")))
 }
 
@@ -384,7 +415,12 @@ pub fn connect_with_notifications(
             }
         };
         if tx
-            .send_blocking(Event::SignedIn(id.clone(), Box::new(state), saver))
+            .send_blocking(Event::SignedIn(
+                id.clone(),
+                Box::new(state),
+                saver,
+                session.collapsed,
+            ))
             .is_err()
         {
             return;
@@ -469,6 +505,10 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         id: String::new(),
         revision: 0,
         time: i64::MAX,
+        replies: 0,
+        last_reply: 0,
+        edited: 0,
+        kind: String::new(),
         failed: false,
         files: vec![],
         pinned: false,
@@ -600,7 +640,7 @@ mod tests {
             code: String::new(),
             secret: session.token.clone(),
         }));
-        let Event::SignedIn(me, mut state, Some(save)) = events.recv_blocking()? else {
+        let Event::SignedIn(me, mut state, Some(save), _) = events.recv_blocking()? else {
             return Err("secure login failed".into());
         };
         assert_eq!(me, id);
@@ -639,7 +679,7 @@ mod tests {
                 .into_iter()
                 .find(|l| l.server == session.base),
         );
-        let Event::SignedIn(me, state, Some(_)) = events.recv_blocking()? else {
+        let Event::SignedIn(me, state, Some(_), _) = events.recv_blocking()? else {
             return Err("restore failed".into());
         };
         assert_eq!(me, id);
@@ -789,6 +829,7 @@ mod tests {
         };
         let channel = p.channel.clone();
         status::tests::exercise(session)?;
+        threads::tests::exercise(session, team, p)?;
         timeline::tests::exercise(session, p)?;
         timeline::tests::missing_page(session, p)?;
         read::tests::exercise(session, p)?;

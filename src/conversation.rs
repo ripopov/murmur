@@ -27,6 +27,7 @@ pub struct Tools {
 
 impl Murmur {
     pub fn collect(&mut self, query: Collection) {
+        self.inbox.open = false;
         self.tools.results.clear();
         self.tools.query = Some(query.clone());
         self.request(Command::Collection(query));
@@ -94,8 +95,8 @@ impl Murmur {
                 Button::new("thread")
                     .small()
                     .label("Thread")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.collect(Collection::Thread(root.clone()));
+                    .on_click(cx.listener(move |this, _, w, cx| {
+                        this.open_thread(root.clone(), w, cx);
                         cx.notify();
                     })),
             )

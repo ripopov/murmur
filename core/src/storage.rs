@@ -21,6 +21,8 @@ pub struct Workspace {
     pub anchors: HashMap<String, (String, f32)>,
     pub team: String,
     pub channel: String,
+    #[serde(default)]
+    pub thread: String,
     pub drafts: HashMap<String, String>,
     #[serde(default)]
     pub files: HashMap<String, Vec<crate::Attachment>>,
@@ -31,12 +33,37 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    /// Mattermost IDs are alphanumeric, so a colon unambiguously separates
+    /// the thread from its channel while preserving pre-thread draft keys.
+    #[must_use]
+    pub fn slot(channel: &str, root: &str) -> String {
+        if root.is_empty() {
+            channel.into()
+        } else {
+            format!("{channel}:{root}")
+        }
+    }
+    #[must_use]
+    pub fn has_draft(&self, channel: &str) -> bool {
+        self.drafts
+            .keys()
+            .chain(
+                self.files
+                    .iter()
+                    .filter(|(_, v)| !v.is_empty())
+                    .map(|(k, _)| k),
+            )
+            .any(|key| key == channel || key.split_once(':').is_some_and(|(id, _)| id == channel))
+    }
     pub fn cache(&mut self, channel: &str, rows: &[Post]) {
         self.recent.retain(|(id, _)| id != channel);
+        let (channel_id, root) = channel.split_once(':').unwrap_or((channel, ""));
         let mut tail: Vec<_> = rows
             .iter()
             .rev()
-            .filter(|p| p.channel == channel && !p.id.is_empty())
+            .filter(|p| {
+                p.channel == channel_id && !p.id.is_empty() && (root.is_empty() || p.root == root)
+            })
             .take(100)
             .cloned()
             .collect();
@@ -53,19 +80,22 @@ impl Workspace {
             .map_or(&[], |(_, rows)| rows.as_slice())
     }
     pub fn remove_cached(&mut self, post: &Post) {
-        if let Some((_, rows)) = self.recent.iter_mut().find(|(id, _)| id == &post.channel) {
-            std::sync::Arc::make_mut(rows).retain(|p| p.id != post.id);
+        for (_, rows) in &mut self.recent {
+            if rows
+                .iter()
+                .any(|r| r.channel == post.channel && r.id == post.id)
+            {
+                std::sync::Arc::make_mut(rows).retain(|p| p.id != post.id);
+            }
         }
     }
     pub fn enqueue(&mut self, post: &Post) {
         self.pending.insert(post.pending.clone(), post.clone());
     }
     pub fn reconcile(&mut self, post: &Post) -> bool {
-        if self
-            .pending
-            .get(&post.pending)
-            .is_none_or(|p| p.channel != post.channel || p.author != post.author)
-        {
+        if self.pending.get(&post.pending).is_none_or(|p| {
+            p.channel != post.channel || p.author != post.author || p.root != post.root
+        }) {
             return false;
         }
         if post.id.is_empty() {
@@ -209,6 +239,27 @@ mod tests {
         assert!(state.reconcile(&ack));
         assert!(!state.reconcile(&p));
         assert_eq!(state.pending("a").count(), 0);
+    }
+    #[test]
+    fn replies_never_cross_drafts_or_cache_slots() {
+        let mut state = Workspace::default();
+        let mut reply = crate::outgoing("a".into(), "author".into(), "body".into(), "root".into());
+        state.enqueue(&reply);
+        reply.id = "reply".into();
+        let mut other = reply.clone();
+        other.root = "other".into();
+        other.id = "unrelated".into();
+        assert!(!state.reconcile(&other));
+        assert!(state.reconcile(&reply));
+        for slot in ["a", "a:root", "a:other"] {
+            state.cache(slot, &[reply.clone(), other.clone()]);
+        }
+        assert_eq!(state.cached("a:root").len(), 1);
+        assert_eq!(state.cached("a:root")[0].id, "reply");
+        state.remove_cached(&reply);
+        assert!(state.cached("a:root").is_empty());
+        assert_eq!(state.cached("a").len(), 1);
+        assert_eq!(state.cached("a:other").len(), 1);
     }
     #[test]
     fn cache_bounds_and_delete() {
