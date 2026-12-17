@@ -185,33 +185,37 @@ impl Murmur {
             .ghost()
             .label("Save as")
             .on_click(cx.listener(move |v, _, _, cx| {
-                let prompt = cx.prompt_for_new_path(
-                    v.state
-                        .save_dir
-                        .as_deref()
-                        .unwrap_or_else(|| std::path::Path::new(".")),
-                    Some(&remote.name),
-                );
-                let id = remote.id.clone();
-                cx.spawn(async move |this, cx| {
-                    let result = prompt.await;
-                    let _ = this.update(cx, |v, cx| {
-                        match result {
-                            Ok(Ok(Some(path))) => {
-                                v.start_download(id, path);
-                            }
-                            Ok(Ok(None)) => {}
-                            _ => v.notice = "Cannot open file picker",
-                        }
-                        cx.notify();
-                    });
-                })
-                .detach();
+                v.choose_destination(&remote, cx);
             }))
+    }
+    pub fn choose_destination(&self, remote: &Attachment, cx: &Context<Self>) {
+        let prompt = cx.prompt_for_new_path(
+            self.state
+                .save_dir
+                .as_deref()
+                .unwrap_or_else(|| std::path::Path::new(".")),
+            Some(&remote.name),
+        );
+        let id = remote.id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = prompt.await;
+            let _ = this.update(cx, |v, cx| {
+                match result {
+                    Ok(Ok(Some(path))) => {
+                        v.start_download(id, path);
+                    }
+                    Ok(Ok(None)) => {}
+                    _ => v.notice = "Cannot open file picker",
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
     pub fn attachment(&self, file: &Attachment, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = file.id.clone();
         let active = self.preview_id == id;
+        let selected = file.clone();
         v_flex()
             .gap_1()
             .child(
@@ -224,7 +228,11 @@ impl Murmur {
                             Button::new(SharedString::from(format!("preview-{id}")))
                                 .small()
                                 .label(if active { "Close" } else { "Preview" })
-                                .on_click(cx.listener(move |this, _, _, cx| {
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    if selected.image() {
+                                        this.open_image(&selected, w, cx);
+                                        return;
+                                    }
                                     this.preview = None;
                                     if this.preview_id == id {
                                         this.preview_id.clear();

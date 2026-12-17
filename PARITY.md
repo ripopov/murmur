@@ -308,11 +308,11 @@ complete | tests/FilePreviewTest.cpp | D+A | base | open | —
 publish | tests/FilePreviewTest.cpp | D+A | base | open | —
 openingImageGrowsWithoutChangingAspectRatio | tests/FilePreviewTest.cpp | D+A | base | open | —
 knownImageDimensionsFitBeforeFirstShow | tests/FilePreviewTest.cpp | D+A | base | open | —
-firstGalleryImageOnlyMayResize | tests/FilePreviewTest.cpp | D+A | base | open | —
-pendingOpeningFitRespectsUserResizeAndNavigation | tests/FilePreviewTest.cpp | D+A | base | open | —
-shortcutsUseExistingActionsWithToolbarFocus | tests/FilePreviewTest.cpp | D+A | base | open | —
-savedFileReplacesToolbarSaveWithoutChangingClipboard | tests/FilePreviewTest.cpp | D+A | base | open | —
-fitZoomAndNavigation | tests/FilePreviewTest.cpp | D+A | base | open | —
+firstGalleryImageOnlyMayResize | tests/FilePreviewTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+pendingOpeningFitRespectsUserResizeAndNavigation | tests/FilePreviewTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+shortcutsUseExistingActionsWithToolbarFocus | tests/FilePreviewTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+savedFileReplacesToolbarSaveWithoutChangingClipboard | tests/FilePreviewTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+fitZoomAndNavigation | tests/FilePreviewTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 remapPreservesWidgetsAndViewport_data | tests/FilteredPostSourceTest.cpp | D+A | base | open | —
 remapPreservesWidgetsAndViewport | tests/FilteredPostSourceTest.cpp | D+A | base | open | —
 nestedProjectionRemapUsesTheNewWrappedCount | tests/FilteredPostSourceTest.cpp | D+A | base | open | —
@@ -366,10 +366,10 @@ postDeletionTrackingDoesNotCrossHttpConnectors | tests/HttpConnectorSessionTest.
 accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
 reconnectOfOneAccountDoesNotRestartOtherAccount | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
 redirectedOriginCannotModifyContextCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-empty | tests/ImageGridLayoutTest.cpp | D+A | base | open | —
-justifiedRow | tests/ImageGridLayoutTest.cpp | D+A | base | open | —
-manyAndExtremeImages | tests/ImageGridLayoutTest.cpp | D+A | base | open | —
-narrowWidthAddsRows | tests/ImageGridLayoutTest.cpp | D+A | base | open | —
+empty | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+justifiedRow | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+manyAndExtremeImages | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
+narrowWidthAddsRows | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 roundTripTamperAndContextBinding | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
 noKeyNoPersistence | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
 unrelatedEndpointsAreNotTracked | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | open | —
@@ -735,7 +735,7 @@ draggingProfileCloseDoesNotSelectPosts | tests/PostDragSelectionTest.cpp | D+A |
 draggingCodeBlockScrollbarDoesNotSelectPosts | tests/PostDragSelectionTest.cpp | D+A | base | open | —
 defaultClickDoesNotStealTextSelectionOrControls | tests/PostDragSelectionTest.cpp | D+A | base | open | —
 bubbleDefaultClickIsLimitedToTheBody | tests/PostDragSelectionTest.cpp | D+A | base | open | —
-clickOnImageStillOpensPreview | tests/PostDragSelectionTest.cpp | D+A | base | open | —
+clickOnImageStillOpensPreview | tests/PostDragSelectionTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 routineMembershipTypesAreHidden_data | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
 routineMembershipTypesAreHidden | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
 currentUserMembershipEventsRemainVisible_data | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
@@ -1349,7 +1349,7 @@ priority | README.md | D+A | base | partial | [priority and reminders](docs/chec
 voice messages | README.md | D+A | base | open | —
 upload | README.md | D+A | base | open | —
 download | README.md | D+A | base | open | —
-gallery | README.md | D+A | base | open | —
+gallery | README.md | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 playback | README.md | D+A | base | open | —
 encrypted cache | README.md | D+A | base | partial | cache_bounds_and_delete, Linux restart smoke
 encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2

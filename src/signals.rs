@@ -82,7 +82,10 @@ impl Murmur {
                 }
                 self.merge(&channel, posts);
             }
-            Event::LiveEdit(p) => self.merge(&p.channel.clone(), vec![p]),
+            Event::LiveEdit(p) => {
+                self.gallery.changed(&p);
+                self.merge(&p.channel.clone(), vec![p]);
+            }
             _ => {}
         }
     }

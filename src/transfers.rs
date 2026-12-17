@@ -36,6 +36,12 @@ impl Drop for Transfers {
     }
 }
 impl Transfers {
+    pub fn saved(&self, id: &str) -> Option<&std::path::Path> {
+        self.rows.iter().find_map(|r| {
+            let save = r.save.as_ref()?;
+            (save.remote == id && r.result == Some(Ok(()))).then_some(save.path.as_path())
+        })
+    }
     fn add(&mut self, name: String, pending: String, save: Option<Download>) -> Control {
         let control = Control::default();
         self.rows.insert(

@@ -11,6 +11,7 @@ mod drafts;
 mod edit;
 mod files;
 mod forward;
+mod gallery;
 mod history;
 mod idle;
 mod manage;
@@ -53,6 +54,7 @@ use profiles::Contacts;
 
 struct Murmur {
     transfers: transfers::Transfers,
+    gallery: gallery::Gallery,
     importing: std::collections::HashMap<String, usize>,
     preview_id: String,
     preview: Option<files::Viewer>,
@@ -134,6 +136,24 @@ impl Murmur {
         .detach();
         composer
     }
+    fn login_secret(
+        placeholder: &'static str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(placeholder)
+                .masked(true)
+        });
+        cx.subscribe_in(&input, window, |this, _, ev: &InputEvent, w, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. }) {
+                this.login(w, cx);
+            }
+        })
+        .detach();
+        input
+    }
     fn new(
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -154,24 +174,8 @@ impl Murmur {
         let category = input("Category name", window, cx);
         cx.subscribe(&category, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
-        let password = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("Password or access token")
-                .masked(true)
-        });
-        let code = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("Authentication code")
-                .masked(true)
-        });
-        for field in [&password, &code] {
-            cx.subscribe_in(field, window, |this, _, ev: &InputEvent, w, cx| {
-                if matches!(ev, InputEvent::PressEnter { .. }) {
-                    this.login(w, cx);
-                }
-            })
-            .detach();
-        }
+        let password = Self::login_secret("Password or access token", window, cx);
+        let code = Self::login_secret("Authentication code", window, cx);
         let search = input("Search messages", window, cx);
         cx.subscribe(&search, |this, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
@@ -181,6 +185,7 @@ impl Murmur {
         .detach();
         let mut view = Self {
             transfers: transfers::Transfers::default(),
+            gallery: gallery::Gallery::default(),
             importing: std::collections::HashMap::new(),
             preview_id: String::new(),
             preview: None,
@@ -230,6 +235,11 @@ impl Murmur {
             navigation: true,
             notify,
         };
+        cx.on_release(|v, cx| {
+            v.gallery.clear();
+            v.gallery.release(cx);
+        })
+        .detach();
         if let Some(login) = login {
             view.notice = "Restoring session…";
             view.server
@@ -253,6 +263,7 @@ impl Murmur {
                 if this
                     .update_in(cx, |v, w, cx| {
                         v.apply(event, w, cx);
+                        v.gallery.release(cx);
                         cx.notify();
                     })
                     .is_err()
@@ -287,6 +298,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.gallery.clear();
         self.completion.disarm();
         self.leave_typing();
         self.contacts.close();
@@ -343,6 +355,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         self.save(cx);
+        self.gallery.close();
         self.completion.disarm();
         self.leave_typing();
         if self.channel != id {
@@ -500,6 +513,7 @@ impl Murmur {
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
+            Event::Image(job, result) => self.received_image(job, result),
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
                 self.tools.result_list.invalidate();
@@ -587,6 +601,7 @@ impl Murmur {
                 self.notice = msg;
             }
             Event::Deleted(p) => {
+                self.gallery.deleted(&p);
                 if self.tools.edit.as_ref().is_some_and(|e| e.targets(&p.id)) {
                     self.tools.edit = None;
                     self.notice = "The edited post was deleted";
@@ -769,10 +784,18 @@ impl Murmur {
 }
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.gallery.release(cx);
         self.scroll.sync(&self.timeline.rows);
         self.tools.result_list.sync(&self.tools.feed);
         self.observe_reads(window, cx);
         let compact = window.viewport_size().width < px(680.);
+        let width = f32::from(window.viewport_size().width) - if compact { 0. } else { 270. };
+        self.gallery.available = (if self.bubbles() {
+            width.mul_add(0.87, -100.)
+        } else {
+            width - 100.
+        })
+        .clamp(48., 648.);
         let root = h_flex()
             .size_full()
             .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
@@ -780,6 +803,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(cx))
+        } else if self.gallery.open() {
+            root.child(self.gallery_view(window, cx))
         } else if let Some(form) = &self.team_picker {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.manage {

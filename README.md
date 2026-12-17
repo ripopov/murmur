@@ -6,7 +6,7 @@ Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml]
 
 Use HTTPS or loopback HTTP. Enter your login and password, or leave login blank and paste a personal token. If the server requests MFA, reenter the password with a current code. Select a team and channel. Enter sends text and Reply opens a separate thread. Refresh rebuilds the visible history from the server. An encrypted reading position restores the last post and offset when available. The encrypted workspace caches up to 100 messages from four recent channels where secure storage is available. Sign out removes the locally saved session, without revoking personal tokens. Add account opens an independent tab. Select the account at the top to switch. Saved sessions reconnect on startup. Drafts and last selection use encrypted snapshots keyed by server and user. A locked or unavailable OS vault may prevent persistence. Keep a separate copy of important text. Interrupted sends in encrypted snapshots return as retryable. Check the server before retrying an ambiguous send.
 
-Use the paperclip or Ctrl+U, drop files in a conversation, or paste an image into the composer. Long pastes over the server post limit become text attachments. Select a queued filename to remove it. Local files are reopened at send time. See [attachment checks](docs/checks/files.md). Preview supports small text, PNG and JPEG files. Desktop Save as requires a new filename. Ctrl+J opens Transfers. Cancel is available until the final confirmation step. Retry a failed upload from the post or move it back to an empty draft.
+Use the paperclip or Ctrl+U, drop files in a conversation, or paste an image into the composer. Long pastes over the server post limit become text attachments. Select a queued filename to remove it. Local files are reopened at send time. See [attachment checks](docs/checks/files.md). Preview small text files inline or select a picture to open the [gallery](docs/checks/files.md#image-gallery). The gallery supports JPEG, PNG, GIF, WebP, BMP and TIFF. Desktop Save as requires a new filename. Ctrl+J opens Transfers. Cancel is available until the final confirmation step. Retry a failed upload from the post or move it back to an empty draft.
 
 ## Verification
 
@@ -83,7 +83,7 @@ The composer checks the server's maximum message length in Unicode code points b
 
 ## Suggestions and commands
 
-Type @ for a person, ~ for a channel or a colon and at least two letters for emoji. Start a message with / to list matching server commands. Use the arrow keys to select, Tab or Enter to accept, or Escape to close. Click or tap a suggestion to insert it. A complete slash command runs on Enter with the usual send shortcut. Remove pending files first. A failed command keeps its text. Private responses are shown above the composer. Links returned by commands require a click.
+Type @ for a person, ~ for a channel or a colon and at least two letters for emoji. Start a message with / to list matching server commands. Use the arrow keys to select, Tab or Enter to accept, or Escape to close. Click or tap a suggestion to insert it. A complete slash command runs on Enter with the usual send shortcut. Remove pending files first. A failed command keeps its text. If the server reports an unknown command, use Send as message or repeat the send shortcut to publish it as text. Editing cancels confirmation. Private responses are shown above the composer. Links returned by commands require a click.
 
 ## Emoji and reactions
 

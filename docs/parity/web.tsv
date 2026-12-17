@@ -296,7 +296,7 @@ MM-T8 · Shows error header exceeds character limit	e2e-tests/cypress/tests/inte
 MM-T9 · archive channel stay archived channel view	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:301	D+A	base	open	—
 MM-T10 · Warns switching tabs unsaved changes	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:340	D+A	base	open	—
 MM-T11 · reset changes without saving	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:364	D+A	base	open	—
-MM-T12 · preview purpose header markdown	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:394	D+A	base	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
+MM-T12 · preview purpose header markdown	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:394	D+A	base	partial	[Channel controls](../checks/manage.md), src/manage/view.rs
 MM-T13 · Validates URL editing channel name	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_modal_spec.ts:439	D+A	base	open	—
 MM-T882 · Channel URL validation works properly	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_spec.ts:36	D+A	base	open	—
 MM-T887 · Channel dropdown menu - Mute Unmute	e2e-tests/cypress/tests/integration/channels/channel/channel_settings_spec.ts:73	D+A	base	open	—
@@ -899,13 +899,13 @@ MM-T3824_3 · - PPT	e2e-tests/cypress/tests/integration/channels/files_and_attac
 MM-T3824_4 · - Word	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:65	D+A	files enabled	open	—
 MM-T3824_5 · - Text	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:75	D+A	files enabled	open	—
 MM-T3824_6 · - XML	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:85	D+A	files enabled	open	—
-MM-T2264_1 · - JPG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:35	D+A	files enabled	open	—
-MM-T2264_2 · - PNG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:47	D+A	files enabled	open	—
-MM-T2264_3 · - BMP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:59	D+A	files enabled	open	—
-MM-T2264_4 · - GIF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:71	D+A	files enabled	open	—
-MM-T2264_5 · - TIFF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:83	D+A	files enabled	open	—
-MM-T2264_7 · - WEBP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:95	D+A	files enabled	open	—
-file preview image · MM-69026 - Image preview supports zoom controls keyboard	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:107	D+A	files enabled	open	—
+MM-T2264_1 · - JPG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:35	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+MM-T2264_2 · - PNG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:47	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+MM-T2264_3 · - BMP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:59	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+MM-T2264_4 · - GIF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:71	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+MM-T2264_5 · - TIFF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:83	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+MM-T2264_7 · - WEBP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:95	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
+file preview image · MM-69026 - Image preview supports zoom controls keyboard	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:107	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), scripts/check-gallery on Linux
 MM-T3826_1 · - MP4	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:35	D+A	files enabled	open	—
 MM-T3826_2 · - AVI	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:44	D+A	files enabled	open	—
 MM-T3826_3 · - MKV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:54	D+A	files enabled	open	—
@@ -924,7 +924,7 @@ MM-T345 · Public links for common file types open new	e2e-tests/cypress/tests/i
 MM-T336 · Image thumbnail - expanded RHS	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:44	D+A	files enabled	open	—
 MM-T340 · Download - File name link thumbnail	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:79	D+A	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
 MM-T341 · Download link preview - Image file non SVG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:159	D+A	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
-MM-T12 · Loading indicator posting images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:193	D+A	files enabled	open	—
+MM-T12 · Loading indicator posting images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:193	D+A	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download and scripts/check-transfers
 MM-T337 · CTRL CMD+U - Five files one message thumbnails	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:225	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
 MM-T338 · Image Attachment Upload Mobile View	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:245	D+A	files enabled	deferred	Mobile only, 2026-12-17
 MM-T2265 · Multiple File Upload - 5 successful image video	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:295	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight

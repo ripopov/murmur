@@ -258,7 +258,7 @@ impl Murmur {
                 d.child(self.selectable_body(p, cx))
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
-            .children(p.files.iter().map(|f| self.attachment(f, cx)))
+            .children(self.attachment_rows(&p.files, cx))
             .when(p.id.is_empty() && (p.failed || !p.files.is_empty()), |d| {
                 d.child(self.delivery(p, cx))
             })

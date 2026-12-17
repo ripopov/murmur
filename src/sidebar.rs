@@ -934,6 +934,10 @@ impl Murmur {
         if self.me.is_empty() {
             return true;
         }
+        if self.gallery.open() {
+            self.gallery_key(e, w, cx);
+            return true;
+        }
         if self.team_picker.is_some() {
             self.team_key(e, w, cx);
             return true;

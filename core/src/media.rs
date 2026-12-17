@@ -158,6 +158,22 @@ fn png(image: &DynamicImage) -> Result<Raster> {
 /// # Errors
 /// Returns an error when the image is unsupported, damaged or exceeds the decode limits.
 pub fn transformed(bytes: &[u8], turns: u8) -> Result<Raster> {
+    png(&rotated(bytes, turns)?)
+}
+/// Return the current view at its original resolution as straight RGBA pixels.
+///
+/// # Errors
+/// Invalid or oversized images are rejected before conversion.
+pub fn rgba(bytes: &[u8], turns: u8) -> Result<(u16, u16, Vec<u8>)> {
+    let image = rotated(bytes, turns)?;
+    Ok((
+        u16::try_from(image.width()).map_err(|_| LARGE)?,
+        u16::try_from(image.height()).map_err(|_| LARGE)?,
+        image.into_rgba8().into_raw(),
+    ))
+}
+
+fn rotated(bytes: &[u8], turns: u8) -> Result<DynamicImage> {
     inspect(bytes)?;
     let mut image = pixels(bytes)?;
     image.apply_orientation(match turns % 4 {
@@ -166,7 +182,7 @@ pub fn transformed(bytes: &[u8], turns: u8) -> Result<Raster> {
         3 => Orientation::Rotate270,
         _ => Orientation::NoTransforms,
     });
-    png(&image)
+    Ok(image)
 }
 
 fn decode(bytes: Vec<u8>, thumbnail: bool) -> Result<Raster> {
@@ -293,6 +309,8 @@ mod tests {
             let image = decode(bytes, false)?;
             assert_eq!(image.format, expected);
             assert_eq!((image.width, image.height), (600, 180));
+            let (w, h, colors) = rgba(&image.bytes, 1)?;
+            assert_eq!((w, h, colors.len()), (180, 600, 432_000));
             for turn in 0..4 {
                 let rotated = transformed(&image.bytes, turn)?;
                 assert_eq!(rotated.format, Format::Png);
