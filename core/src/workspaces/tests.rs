@@ -280,3 +280,151 @@ fn exclusive_profiles_preserve_the_other_profiles_view_and_explicit_membership()
     device.validate(&list("a c d"))?;
     Ok(())
 }
+
+#[test]
+fn view_local_grouping_survives_reload_and_prunes_revoked_memberships() -> Test {
+    use tree::{Branch, Toggle};
+    let mut device = catalog();
+    let review = device.add_view(ALL, "Reviews").ok_or(MISSING)?;
+    let legacy = serde_json::to_value(&device)?;
+    let category = Branch::Category {
+        account: "b".into(),
+        team: "team".into(),
+        id: "starred".into(),
+    };
+    assert!(device.toggle_sidebar(ALL, Toggle::Fold(Branch::Direct)));
+    assert!(device.toggle_sidebar(ALL, Toggle::Alphabetical));
+    assert!(!device.toggle_sidebar(&review, Toggle::Separate));
+    assert!(device.toggle_sidebar(ALL, Toggle::Separate));
+    let state = &device.current().sidebar;
+    assert!(state.alphabetical() && state.folded(&Branch::Direct) && state.separate());
+    device.select(&review)?;
+    assert_eq!(device.current().sidebar, tree::Sidebar::default());
+    assert!(!device.toggle_sidebar(&review, Toggle::Fold(Branch::Account("other".into()))));
+    assert!(device.toggle_sidebar(&review, Toggle::Fold(category.clone())));
+    let mut restored: Layout = serde_json::from_slice(&serde_json::to_vec(&device)?)?;
+    assert!(device == restored);
+    restored.toggle_account(&review, "b");
+    assert!(!restored.current().sidebar.folded(&category));
+    restored.select(ALL)?;
+    assert!(restored.toggle_sidebar(ALL, Toggle::Fold(Branch::Direct)));
+    assert!(!restored.current().sidebar.folded(&Branch::Direct));
+
+    let mut old = legacy;
+    old["profiles"][0]["group"]
+        .as_object_mut()
+        .ok_or(MISSING)?
+        .remove("sidebar");
+    let migrated: Layout = serde_json::from_value(old)?;
+    assert_eq!(migrated.current().sidebar, tree::Sidebar::default());
+    Ok(())
+}
+
+fn members(time: i64) -> crate::Memberships {
+    use crate::{Membership, Memberships};
+    ["star", "group", "room", "dm", "self"]
+        .into_iter()
+        .map(|id| {
+            (
+                id.to_owned(),
+                Membership {
+                    last_post: time,
+                    kind: match id {
+                        "room" => "O",
+                        "group" => "G",
+                        _ => "D",
+                    }
+                    .into(),
+                    peer: if id == "self" {
+                        "user".into()
+                    } else {
+                        String::new()
+                    },
+                    unread: u64::from(id == "room" && time == 12),
+                    ..Membership::default()
+                },
+            )
+        })
+        .collect::<Memberships>()
+}
+
+#[test]
+fn combined_list_preserves_colliding_ids_account_order_search_and_custom_groups() -> Test {
+    use crate::{Category, Item, People};
+    use tree::{Branch, Node, Source, Toggle};
+    let mut device = catalog();
+    let groups = serde_json::from_str::<Vec<Category>>(
+        r#"[
+        {"type":"favorites","channel_ids":["star"]},
+        {"type":"custom","id":"crew","channel_ids":["group"]},
+        {"type":"channels"},
+        {"type":"direct_messages","channel_ids":["dm","self"]}
+    ]"#,
+    )?;
+    let rooms = |title: &str| {
+        ["star", "group", "room", "dm", "self", "absent"]
+            .into_iter()
+            .map(|id| Item {
+                id: id.into(),
+                slug: id.into(),
+                name: if id == "dm" { title.into() } else { id.into() },
+            })
+            .collect::<Vec<_>>()
+    };
+    let (a, b) = (rooms("Ada"), rooms("Ben"));
+
+    let (first, second, people) = (members(8), members(12), People::default());
+    let sa = Source {
+        key: "a",
+        team: "studio",
+        me: "user",
+        channels: &a,
+        groups: &groups,
+        members: &first,
+        people: &people,
+        label: "West".into(),
+    };
+    let sb = Source {
+        key: "b",
+        members: &second,
+        channels: &b,
+        label: "East".into(),
+        ..sa
+    };
+    let sources = [sb, sa];
+    let ids = |layout: &Layout, q: &str, unread| {
+        layout
+            .current()
+            .project(&sources, q, unread)
+            .iter()
+            .filter_map(Node::address)
+            .map(|r| format!("{}/{}", r.account, r.channel))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ids(&device, "", false),
+        list("a/star a/group a/room b/star b/group b/room b/dm a/dm")
+    );
+    assert_eq!(ids(&device, "", true), list("b/room"));
+    assert_eq!(ids(&device, "#room", false), list("a/room b/room"));
+    assert_eq!(ids(&device, "@ad", false), list("a/dm"));
+    assert_eq!(
+        ids(&device, "EAST", false),
+        list("b/star b/group b/room b/dm")
+    );
+    device.toggle_sidebar(ALL, Toggle::Fold(Branch::Account("a".into())));
+    device.toggle_sidebar(
+        ALL,
+        Toggle::Fold(Branch::Category {
+            account: "b".into(),
+            team: "studio".into(),
+            id: "crew".into(),
+        }),
+    );
+    device.toggle_sidebar(ALL, Toggle::Alphabetical);
+    assert_eq!(ids(&device, "", false), list("b/star b/room a/dm b/dm"));
+    device.toggle_sidebar(ALL, Toggle::Fold(Branch::Direct));
+    assert_eq!(ids(&device, "", false), list("b/star b/room"));
+    assert_eq!(ids(&device, "group", false), list("a/group b/group"));
+    Ok(())
+}

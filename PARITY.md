@@ -237,7 +237,7 @@ unqualifiedRoutingIsLimitedToSingleAccountViews | tests/ChannelTreeAccountIdenti
 accountCatalogKeepsCanonicalChannelsAcrossTeams | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 storedConversationAdmissionOnlyNotifiesActualCategoryChanges | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 sharedVisibilityUsesAccountCatalogAndCapsReadHistory | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-mergedViewRejectsUnqualifiedActionsWithOnlyOneBackendOnline | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+mergedViewRejectsUnqualifiedActionsWithOnlyOneBackendOnline | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 searchOnlyTouchesVisibleAccounts | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 accountRootTransitionsPreserveTeamOrder | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 accountRootsPreserveLiveRowsAndSelection | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
@@ -248,9 +248,9 @@ accountSourcesReconcileCanonicalStorageWithoutAWidget | tests/ChannelTreeAccount
 sidebarEventsAffectOnlyTheirOriginatingAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 accountRootsSynchronizeLoadedTeamsWithoutExtraModel | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 removedTeamIsDetachedBeforeItemDestruction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-access
-mergedViewReusesOriginalTreeAndRoutesByAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+mergedViewReusesOriginalTreeAndRoutesByAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 mergedVirtualDestinationsRetainTheirOwningAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-mergedConversationsReuseChannelTreeRowsAndViewLocalSorting | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+mergedConversationsReuseChannelTreeRowsAndViewLocalSorting | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 categoryLabelTogglesWithOneClick | tests/ChannelTreeDragScrollTest.cpp | D+A | base | partial | [Sidebar checks](docs/checks/sidebar.md)
 categoryClickJitterDoesNotStartReorder | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
 edgeScrollMovesTheRealSidebarViewportAndContentProbe | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
@@ -889,8 +889,8 @@ teamRowsAreBornScopedAndKeepIdentityOnRename | tests/SidebarTreeModelTest.cpp | 
 deferredSidebarChangesCoalesceByAccountAndKeepNavigationOrder | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
 flatQueuePreservesIndexesOnReorderAndRetiresMissingRows | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
 occurrenceIndexesFollowIdentityAndLifetime | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
-accountGroupingAndMergedConversationsKeepStableOccurrences | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
-mergedProjectionPreservesFavoriteAndCustomConversations | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
+accountGroupingAndMergedConversationsKeepStableOccurrences | tests/SidebarTreeModelTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
+mergedProjectionPreservesFavoriteAndCustomConversations | tests/SidebarTreeModelTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and scripts/check-combined
 teamProjectionReconcilesTheActualHeadlessTree | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
 incrementalMovesKeepIndexesAndRoles | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
 hiddenUntilAnUpdateIsFound | tests/SidebarUpdateBannerTest.cpp | D+A | base | open | —
@@ -900,7 +900,7 @@ wordsAreUnicodeAndKeepOffsets | tests/SpellCheckTest.cpp | D+A | base | open | �
 ignoresMarkdownCodeUrlsAndMentions | tests/SpellCheckTest.cpp | D+A | base | open | —
 fencedCodeHasNoFormatting | tests/SpellCheckTest.cpp | D+A | base | open | —
 narrowingTabsKeepsServersReachable | tests/TeamToolbarTest.cpp | D+A | base | open | —
-mergedToolbarUsesExplicitAccountAndTeam | tests/TeamToolbarTest.cpp | D+A | base | open | —
+mergedToolbarUsesExplicitAccountAndTeam | tests/TeamToolbarTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 teamButtonsSwitchAndPersistThroughExistingController | tests/TeamToolbarTest.cpp | D+A | base | open | —
 manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
@@ -1045,7 +1045,7 @@ permanentWindowOpensVisibleChatsFromSidebar_data | tests/ThreadTabsIntegrationTe
 permanentWindowOpensVisibleChatsFromSidebar | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 acceptedGroupPostPromotesExistingAndHiddenConversations | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 restoringStoredGroupConversationDoesNotRequireCategoryAdmission | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-permanentWindowSurvivesAccountDetachAndViewSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+permanentWindowSurvivesAccountDetachAndViewSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 oneCentralSurfaceAdmitsTwoAccountsWithCollidingIds | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 detachedThreadsDoNotCrossAccountIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 rejectedAutoDeletingLoginDoesNotLeaveDanglingTrayTarget | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
@@ -1137,7 +1137,7 @@ viewSwitchKeepsAllProfileAccountsConnected | tests/WorkspaceLayoutTest.cpp | D+A
 exclusiveProfileSwitchPlansDisconnectBeforeConnect | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and scripts/check-workspaces
 overlappingViewsShareConnections | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 overlappingProfilesReuseSharedAccount | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
-mergedDmSortingBelongsToTheViewNotIndividualAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+mergedDmSortingBelongsToTheViewNotIndividualAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and scripts/check-combined
 stableIdsSurviveRenameAndRoundTrip | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 persistedAccountIdentityAndLegacyMigration | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 rejectsPartialDuplicateAndInvalidRemoteAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —

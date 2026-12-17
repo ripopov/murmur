@@ -2,6 +2,7 @@ mod activity;
 mod alerts;
 mod links;
 mod spaces;
+pub use spaces::Visit;
 pub mod tray;
 use super::Murmur;
 use gpui_kit::{
@@ -18,6 +19,7 @@ pub enum AccountEvent {
     Expired(Account),
     Ready,
     Workspaces,
+    Tree(spaces::TreeAction),
     Add,
     Activity,
     Remove,
@@ -144,8 +146,9 @@ impl Accounts {
     }
     fn add(&mut self, login: Option<Login>, window: &mut Window, cx: &mut Context<Self>) {
         let extra = login.is_none() && !self.tabs.is_empty();
+        let owner = cx.weak_entity();
         let tab = cx.new(|cx| {
-            let mut view = Murmur::new(window, cx, self.notify, login);
+            let mut view = Murmur::new(window, cx, self.notify, login, owner);
             if extra {
                 view.auth.additional();
             }
@@ -162,6 +165,7 @@ impl Accounts {
                     return;
                 }
                 AccountEvent::Ready => this.registered(source, window, cx),
+                AccountEvent::Tree(action) => this.tree_action(action, window, cx),
                 AccountEvent::Workspaces => this.open_editor(window, cx),
                 AccountEvent::Add => this.add_account(window, cx),
                 AccountEvent::Expired(account) => {

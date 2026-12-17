@@ -115,6 +115,22 @@ impl Category {
         current: &str,
     ) -> Vec<Section<'a>> {
         let term = query.trim().trim_start_matches(['#', '@']).to_lowercase();
+        Self::arranged(groups, rows, members, |group, row, m| {
+            let active = m.attention();
+            (!unread || active)
+                && (!group.collapsed || active || !term.is_empty() || row.id == current)
+                && (term.is_empty()
+                    || row.name.to_lowercase().contains(&term)
+                    || (!m.direct() && m.slug.contains(&term)))
+        })
+    }
+
+    pub(crate) fn arranged<'a>(
+        groups: &'a [Self],
+        rows: &'a [Item],
+        members: &Memberships,
+        keep: impl Fn(&Self, &Item, &crate::Membership) -> bool,
+    ) -> Vec<Section<'a>> {
         let mut assignments = HashMap::new();
         let mut direct = None;
         let mut standard = None;
@@ -140,7 +156,6 @@ impl Category {
             let Some(m) = members.get(&row.id) else {
                 continue;
             };
-            let active = m.attention();
             let index = assignments
                 .get(&row.id)
                 .map(|p| p.0)
@@ -148,15 +163,9 @@ impl Category {
             let Some(section) = index.and_then(|i| sections.get_mut(i)) else {
                 continue;
             };
-            if unread && !active
-                || section.group.collapsed && !active && term.is_empty() && row.id != current
-                || (!term.is_empty()
-                    && !row.name.to_lowercase().contains(&term)
-                    && (m.direct() || !m.slug.contains(&term)))
-            {
-                continue;
+            if keep(section.group, row, m) {
+                section.rows.push(row);
             }
-            section.rows.push(row);
         }
         for section in &mut sections {
             match section.group.sorting {

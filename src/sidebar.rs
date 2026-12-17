@@ -59,7 +59,7 @@ impl Murmur {
             .into_iter()
             .find(|name| *name == term)
     }
-    fn saved_queries<'a>(&'a self, cx: &App) -> Vec<&'a murmur_core::SavedSearch> {
+    pub fn saved_queries<'a>(&'a self, cx: &App) -> Vec<&'a murmur_core::SavedSearch> {
         let term = self.filter.read(cx).value().trim().to_lowercase();
         self.state
             .searches
@@ -72,7 +72,7 @@ impl Murmur {
             })
             .collect()
     }
-    fn saved_row(
+    pub fn saved_row(
         &self,
         i: usize,
         r: &murmur_core::SavedSearch,
@@ -118,6 +118,13 @@ impl Murmur {
             }))
     }
     pub fn jump_first(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if !self.browser.panel
+            && self.local_match(cx).is_none()
+            && (self.filter.read(cx).value().trim().is_empty() || self.saved_queries(cx).is_empty())
+            && self.jump_combined(cx)
+        {
+            return;
+        }
         if self.tab_view.picking
             && (self.local_match(cx).is_some()
                 || !self.saved_queries(cx).is_empty()
@@ -291,13 +298,8 @@ impl Murmur {
             self.directory(Directory::Direct(vec![self.me.clone()]));
         }
     }
-    fn unread_label(&self) -> String {
-        let count = self
-            .browser
-            .members
-            .values()
-            .filter(|m| m.attention())
-            .count();
+    fn unread_label(&self, cx: &Context<Self>) -> String {
+        let count = self.visible_unread(cx);
         if count == 0 {
             "Unread".into()
         } else if count > 99 {
@@ -307,7 +309,7 @@ impl Murmur {
         }
     }
     fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let unread = self.unread_label();
+        let unread = self.unread_label(cx);
         let personal = self
             .browser
             .members
@@ -480,6 +482,12 @@ impl Murmur {
             )
     }
     fn navigation_rows(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        if self.browser.popup == Popup::None
+            && !self.browser.panel
+            && let Some(view) = self.combined_list(compact, cx)
+        {
+            return view;
+        }
         let sections = self.sections(cx);
         let queries = self.saved_queries(cx);
         let empty = queries.is_empty() && sections.iter().all(|s| s.rows.is_empty());
@@ -541,6 +549,7 @@ impl Murmur {
                         .map(|(i, s)| self.section(s, i, compact, cx)),
                 )
             })
+            .into_any_element()
     }
     pub fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
@@ -677,13 +686,45 @@ impl Murmur {
     }
     fn choice(&self, row: &Item, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let m = &self.browser.members[&row.id];
-        let selected = self.tools.feed.query.is_none()
+        let room = row.clone();
+        let middle = room.clone();
+        let target = room.clone();
+        let owner = cx.weak_entity();
+        self.room_tile(row, compact, true, "", cx)
+            .on_click(cx.listener(move |v, e, w, cx| {
+                v.tab_click(e);
+                v.navigate(&room, false, w, cx);
+            }))
+            .on_mouse_down(
+                gpui_kit::MouseButton::Middle,
+                cx.listener(move |v, _, w, cx| v.open_tab(&middle, w, cx)),
+            )
+            .context_menu(Self::channel_menu(row, m, move |visit, w, cx| {
+                let _ = owner.update(cx, |v, cx| {
+                    if v.browser.members.contains_key(&target.id) {
+                        match visit {
+                            crate::accounts::Visit::Open(_) => v.open_tab(&target, w, cx),
+                            crate::accounts::Visit::Edit(op) => v.directory(op),
+                        }
+                    }
+                });
+            }))
+    }
+    pub fn room_tile(
+        &self,
+        row: &Item,
+        compact: bool,
+        active: bool,
+        source: &str,
+        cx: &App,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
+        let m = &self.browser.members[&row.id];
+        let selected = active
+            && self.tools.feed.query.is_none()
             && row.id == self.channel
             && !self.drafts.open
             && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
-        let room = row.clone();
-        let middle = room.clone();
         let normal = if m.attention() {
             cx.theme().foreground
         } else if m.muted {
@@ -697,7 +738,10 @@ impl Murmur {
             .filter(|p| p.status.active())
             .map(|p| status_label(&p.status));
         h_flex()
-            .id(SharedString::from(format!("room-{}", row.id)))
+            .id(SharedString::from(format!(
+                "room-{}-{}",
+                self.account_key, row.id
+            )))
             .h(px(if compact { 48. } else { 36. }))
             .gap_2()
             .px_2()
@@ -736,6 +780,16 @@ impl Murmur {
                     })
                     .child(title),
             )
+            .when(!source.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .max_w(px(86.))
+                        .truncate()
+                        .child(source.to_owned()),
+                )
+            })
             .when_some(status, |d, value| {
                 d.tooltip(move |w, cx| {
                     gpui_kit::component::tooltip::Tooltip::new(value.clone()).build(w, cx)
@@ -748,46 +802,28 @@ impl Murmur {
                 d.child(Icon::new(I::BellOff).with_size(px(15.)))
             })
             .when(m.attention(), |d| d.child(Self::unread_badge(m, cx)))
-            .on_click(cx.listener(move |v, e, w, cx| {
-                v.tab_click(e);
-                v.navigate(&room, false, w, cx);
-            }))
-            .on_mouse_down(
-                gpui_kit::MouseButton::Middle,
-                cx.listener(move |v, _, w, cx| v.open_tab(&middle, w, cx)),
-            )
-            .context_menu(Self::channel_menu(row, m, cx))
     }
-    fn channel_menu(
+    pub fn channel_menu<F: Fn(crate::accounts::Visit, &mut Window, &mut App) + Clone + 'static>(
         room: &Item,
         m: &Membership,
-        cx: &Context<Self>,
-    ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + use<> {
-        let menu_room = room.clone();
-        let owner = cx.weak_entity();
+        run: F,
+    ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + use<F> {
+        let id = room.id.clone();
         let (favorite, muted, direct) = (m.favorite, m.muted, m.direct());
         move |menu, _, _| {
-            let target = menu_room.clone();
-            let open = owner.clone();
+            let open = run.clone();
             let item = |title: &'static str, icon: I, action: Directory| {
-                let weak = owner.clone();
-                let channel = menu_room.id.clone();
+                let edit = run.clone();
                 PopupMenuItem::new(title)
                     .icon(icon)
-                    .on_click(move |_, _, cx| {
-                        let _ = weak.update(cx, |v, _| {
-                            if v.browser.members.contains_key(&channel) {
-                                v.directory(action.clone());
-                            }
-                        });
+                    .on_click(move |_, w, cx| {
+                        edit(crate::accounts::Visit::Edit(action.clone()), w, cx);
                     })
             };
             menu.item(
                 PopupMenuItem::new("Open in new tab")
                     .icon(I::SquarePlus)
-                    .on_click(move |_, w, cx| {
-                        let _ = open.update(cx, |v, cx| v.open_tab(&target, w, cx));
-                    }),
+                    .on_click(move |_, w, cx| open(crate::accounts::Visit::Open(true), w, cx)),
             )
             .separator()
             .item(item(
@@ -797,12 +833,12 @@ impl Murmur {
                     "Add favorite"
                 },
                 I::Star,
-                Directory::Favorite(menu_room.id.clone(), !favorite, direct),
+                Directory::Favorite(id.clone(), !favorite, direct),
             ))
             .item(item(
                 if muted { "Unmute" } else { "Mute" },
                 if muted { I::Bell } else { I::BellOff },
-                Directory::Mute(menu_room.id.clone(), !muted),
+                Directory::Mute(id.clone(), !muted),
             ))
         }
     }
@@ -1005,6 +1041,9 @@ impl Murmur {
 }
 impl Murmur {
     fn step_channel(&mut self, back: bool, unread: bool, w: &mut Window, cx: &mut Context<Self>) {
+        if self.step_combined(back, unread, cx) {
+            return;
+        }
         let rows: Vec<_> = Category::sections(
             &self.browser.groups,
             &self.channels,

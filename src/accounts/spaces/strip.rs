@@ -50,6 +50,12 @@ impl Accounts {
                 "enter" | "return" if m.control => self.save_editor(w, cx),
                 _ => return true,
             }
+        } else if key == "l"
+            && m.control
+            && m.alt
+            && self.spaces.layout.current().accounts.len() > 1
+        {
+            self.toggle_tree(cx);
         } else if key == "l" && m.control && m.shift {
             self.open_editor(w, cx);
         } else if m.control
@@ -231,6 +237,9 @@ impl Accounts {
                                 }))
                         })),
                 )
+                .when(self.spaces.layout.current().accounts.len() > 1, |d| {
+                    d.child(self.tree_button(cx))
+                })
                 .child(self.workspace_button(compact, cx))
                 .into_any_element(),
         )

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Two users, identical channel IDs. Merged clicks, queries and edits must keep the owner."""
+import time
+from gui import click_in, data, logged_in, post, reader, sign_in, url, wait_for, writer, xdo
+
+me = reader.get(url+'users/me',timeout=6).json()['id']
+author = writer.get(url+'users/me',timeout=6).json()['id']
+direct = post(reader,'channels/direct',[me,author])['id']
+design, engineering = data['channels'][:2]
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.48)
+
+
+def send(body,room,account):
+    click(448,726)
+    xdo('type',body)
+    key('Return')
+
+    def posted():
+        rows=reader.get(url+f'channels/{room}/posts',timeout=6).json()['posts'].values()
+        return [r['user_id'] for r in rows if r['message']==body]==[account]
+
+    wait_for(posted,'Wrong account or channel for '+body)
+
+
+def favorite(account):
+    categories=account.get(url+f'users/me/teams/{data["team"]}/channels/categories',timeout=6).json()['categories']
+    return any(c['type']=='favorites' and direct in (c['channel_ids'] or []) for c in categories)
+
+
+with logged_in() as window:
+    click(242,726)
+    click(114,618)
+    sign_in(window,data['author'],second=True)
+    # First account's Engineering, despite another account being active.
+    click(80,365)
+    send('Jamie in engineering',engineering,me)
+    key('alt+Up')
+    send('Jamie in design',design,me)
+    click(95,250)
+    click(95,288)
+    # Fold both account groups and find the DM via its human-readable name.
+    key('ctrl+k')
+    xdo('type','Jamie Reed')
+    key('Return')
+    send('Alex to Jamie',direct,author)
+    click(241,326)  # sort by display name rather than latest activity
+    xdo('mousemove','--window',window,70,365,'click',3)
+    time.sleep(.45)
+    click(127,417)
+    wait_for(lambda:favorite(reader),'Background account menu did not add its favorite')
+    assert not favorite(writer)
+    send('Current conversation retained',direct,author)
+    key('ctrl+alt+l')
+    # The separate sidebar must contain only the active account.
+    click(90,318)
+    send('Alex in engineering',engineering,author)
+    key('ctrl+alt+l')
+    key('ctrl+k')
+    xdo('type','Alex Hart')
+    key('Return')
+    send('Jamie to Alex',direct,me)
+print('Combined account sidebar, shared channel IDs, searches, DM menu and separate view passed')

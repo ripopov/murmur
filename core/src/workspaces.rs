@@ -5,6 +5,7 @@
 //! view of all members, with optional narrower, overlapping views below it.
 mod edit;
 mod store;
+pub mod tree;
 use crate::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -21,6 +22,8 @@ pub struct Group {
     pub name: String,
     pub accounts: Vec<String>,
     focus: String,
+    #[serde(default)]
+    pub sidebar: tree::Sidebar,
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +86,7 @@ impl Default for Layout {
                 name: "All accounts".into(),
                 accounts: Vec::new(),
                 focus: String::new(),
+                sidebar: tree::Sidebar::default(),
             })],
             aliases: BTreeMap::new(),
             active: ALL.into(),
@@ -97,6 +101,7 @@ impl Group {
             name: name.trim().into(),
             accounts,
             focus: String::new(),
+            sidebar: tree::Sidebar::default(),
         }
     }
     #[must_use]
@@ -113,6 +118,7 @@ impl Group {
     }
     fn prune(&mut self, keep: impl Fn(&str) -> bool) {
         self.accounts.retain(|id| keep(id));
+        self.sidebar.prune(&self.accounts);
         if !self.contains(&self.focus) {
             self.focus.clear();
         }
@@ -325,7 +331,8 @@ impl Layout {
                     &profile.group.accounts
                 };
                 let mut unique = HashSet::new();
-                if row.id.is_empty()
+                if !row.sidebar.valid(&row.accounts)
+                    || row.id.is_empty()
                     || row.id.len() > 64
                     || !row.id.bytes().all(|b| b.is_ascii_alphanumeric())
                     || !ids.insert(&row.id)

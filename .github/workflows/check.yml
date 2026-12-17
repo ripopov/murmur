@@ -49,6 +49,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-thread
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-tabs
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-workspaces
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-combined
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-compose
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-command-latency
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-invalid

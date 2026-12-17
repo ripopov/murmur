@@ -88,6 +88,7 @@ struct Murmur {
     commands: Option<async_channel::Sender<Command>>,
     worker: Option<Task<()>>,
     me: String,
+    owner: gpui_kit::WeakEntity<accounts::Accounts>,
     account_key: String,
     host: String,
     pending_link: Option<murmur_core::links::Destination>,
@@ -147,6 +148,7 @@ impl Murmur {
         cx: &mut Context<Self>,
         notify: fn(),
         login: Option<Login>,
+        owner: gpui_kit::WeakEntity<accounts::Accounts>,
     ) -> Self {
         cx.observe_window_activation(window, |v, w, cx| {
             if !w.is_window_active() {
@@ -211,6 +213,7 @@ impl Murmur {
             commands: None,
             worker: None,
             me: String::new(),
+            owner,
             account_key: String::new(),
             notice: "",
             host: String::new(),

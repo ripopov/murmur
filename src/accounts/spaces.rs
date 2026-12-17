@@ -2,6 +2,9 @@
 //! accounts. A view filters their presentation without opening another worker.
 mod editor;
 mod strip;
+mod tree;
+pub use tree::TreeAction;
+pub use tree::Visit;
 
 use super::{Accounts, Murmur};
 use gpui_kit::{App, AppContext, Context, Entity, Window};

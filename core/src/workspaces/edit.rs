@@ -24,7 +24,7 @@ impl Layout {
     pub fn profiles(&self) -> &[Profile] {
         &self.profiles
     }
-    fn group_mut(&mut self, id: &str) -> Option<&mut Group> {
+    pub(super) fn group_mut(&mut self, id: &str) -> Option<&mut Group> {
         self.profiles
             .iter_mut()
             .flat_map(|p| std::iter::once(&mut p.group).chain(&mut p.views))
