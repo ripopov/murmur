@@ -13,7 +13,14 @@ fn visible(focused: bool, active: (&str, &str), incoming: (&str, &str), collapse
 }
 
 impl Murmur {
+    pub fn clear_alerts(&mut self, cx: &mut Context<Self>) {
+        self.waiting_alerts.clear();
+        cx.emit(AccountEvent::Alerts(Change::Clear));
+    }
     pub fn revoke_alerts(&mut self, scope: &Scope, cx: &mut Context<Self>) {
+        if let Some(f) = &mut self.notifications {
+            f.revoke(scope);
+        }
         self.waiting_alerts.retain(|p| {
             if scope.team() {
                 p.team != scope.id()

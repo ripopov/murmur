@@ -389,6 +389,14 @@ impl Murmur {
             .p_2()
             .bg(cx.theme().muted)
             .child(
+                Button::new("notification-settings")
+                    .ghost()
+                    .icon(I::Bell)
+                    .label("Notifications")
+                    .tooltip("Notification settings (Ctrl+,)")
+                    .on_click(cx.listener(|v, _, w, cx| v.notification_form(false, w, cx))),
+            )
+            .child(
                 Button::new("theme")
                     .ghost()
                     .icon(if self.state.light { I::Moon } else { I::Sun })
@@ -935,6 +943,10 @@ impl Murmur {
             self.auth_key(e, w, cx);
             return true;
         }
+        if self.notifications.is_some() {
+            self.notification_key(e, w, cx);
+            return true;
+        }
         if self.gallery.open() {
             self.gallery_key(e, w, cx);
             return true;
@@ -975,6 +987,8 @@ impl Murmur {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {
+            "," | "comma" if m.control => self.notification_form(false, w, cx),
+            "n" if m.control && m.alt => self.notification_form(true, w, cx),
             "f5" if self.drafts.open && self.schedule.open => self.refresh_scheduled(),
             "enter" | "return"
                 if m.control

@@ -1,6 +1,8 @@
 //! Decide what may reach the desktop from verified, account-local events.
 //! Keep raw payloads and navigation identifiers out of notification text.
 mod incoming;
+mod preferences;
+pub use preferences::{Comments, Edit, Mail, MentionRules, Preferences, PushWhen, Room, Save};
 #[cfg(test)]
 mod tests;
 
@@ -39,6 +41,10 @@ impl Level {
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Override {
     pub desktop: Level,
+    pub threads: Level,
+    pub push: Level,
+    pub push_threads: Level,
+    pub follow: bool,
     pub sound: Option<bool>,
     pub ignore_channel: Option<bool>,
 }
@@ -53,29 +59,15 @@ impl Override {
     pub(super) fn parse(props: &Value) -> Self {
         Self {
             desktop: Level::parse(&props["desktop"]),
+            threads: Level::parse(&props["desktop_threads"]),
+            push: Level::parse(&props["push"]),
+            push_threads: Level::parse(&props["push_threads"]),
+            follow: switch(&props["channel_auto_follow_threads"]).unwrap_or(false),
             sound: switch(&props["desktop_sound"]),
             ignore_channel: switch(&props["ignore_channel_mentions"]),
         }
     }
 }
-#[derive(Default, Clone, Debug, PartialEq, Eq)]
-pub struct Preferences {
-    pub desktop: Level,
-    pub threads: Level,
-    pub sound: bool,
-    pub channel: bool,
-}
-impl Preferences {
-    pub(super) fn parse(props: &Value) -> Self {
-        Self {
-            desktop: Level::parse(&props["desktop"]),
-            threads: Level::parse(&props["desktop_threads"]),
-            sound: switch(&props["desktop_sound"]).unwrap_or(true),
-            channel: switch(&props["channel"]).unwrap_or(true),
-        }
-    }
-}
-
 #[derive(Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Preview {
     #[default]
@@ -173,9 +165,13 @@ impl Context<'_> {
         }
         if !post.root.is_empty() {
             let subscribed = post.followed || self.followed.is_some();
-            return user.threads != Level::None
+            let threads = match self.room.alerts.threads {
+                Level::Inherit => user.threads,
+                value => value,
+            };
+            return threads != Level::None
                 && (mentioned
-                    || (self.local.followed && subscribed && user.threads != Level::Mentions));
+                    || (self.local.followed && subscribed && threads != Level::Mentions));
         }
         match self.room.kind.as_str() {
             "D" => true,

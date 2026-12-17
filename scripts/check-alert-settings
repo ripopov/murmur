@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Edit preferences in GPUI. Assert server state, retry and private previews after restart."""
+import json
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, launch, post, reader, url, wait_for, writer, xdo
+from notification_bus import expect, received
+
+updates = []
+tests = []
+
+
+def server(method,path,body,_headers):
+    if path == 'notifications/test' and method == 'POST':
+        tests.append(True)
+    if path == 'users/me/patch' and method == 'PUT':
+        updates.append(json.loads(body))
+        if len(updates)==1:
+            return 503, {'message':'Unavailable'}
+    return None
+
+
+def key(press):
+    xdo('key',press)
+    time.sleep(.45)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def account():
+    return reader.get(url+'users/me',timeout=6).json()['notify_props']
+
+
+def membership():
+    return reader.get(url+f'channels/{channel}/members/me',timeout=6).json()['notify_props']
+
+
+def mention(room):
+    post(writer,'posts',dict(channel_id=room,message=f"@{data['user']} Hide this secret"))
+
+
+with feature_server(url,server) as gui.url:
+    previous=account()
+    with logged_in() as window:
+        key('ctrl+comma')
+        key('alt+t')
+        wait_for(lambda:tests,'No server test request')
+        time.sleep(1)
+        key('Escape')
+        key('ctrl+comma')
+        click(890,324) # private
+        click(898,280) # no sound
+        key('alt+3')
+        click(410,271)
+        xdo('type','Milestone,Release')
+        click(414,341)
+        xdo('type','Highlight')
+        key('alt+4')
+        click(898,408) # desktop off for Design
+        click(898,280) # follow threads
+        key('ctrl+s')
+        wait_for(lambda:len(updates)==1,'Missing user patch')
+        assert account()==previous
+        assert membership()['desktop']=='default'
+        key('ctrl+s')
+        wait_for(lambda:membership()['desktop']=='none','Retry lost channel settings')
+        assert len(updates)==2 and updates[0]==updates[1]
+        assert membership()['channel_auto_follow_threads']=='on'
+        saved=account()
+        assert saved['mention_keys'].lower()=='milestone,release' and saved['highlight_keys']=='Highlight',saved
+        assert all(saved[k]==v for k,v in previous.items() if k not in ('mention_keys','highlight_keys'))
+        key('ctrl+alt+n')
+        click(780,406)
+        key('Escape')
+        assert membership()['desktop']=='none'
+        time.sleep(1)
+    client,window=launch()
+    try:
+        time.sleep(1.5)
+        key('ctrl+comma')
+        before=len(received)
+        mention(channel)
+        time.sleep(.8)
+        assert len(received)==before,'The disabled channel still notified'
+        mention(data['channels'][1])
+        title=expect(before+1,'You have a new message')
+        assert title=='Murmur'
+        assert received[-1][6]['suppress-sound']
+        assert 'secret' not in str(received[-1])
+        key('Escape')
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+print('Test notification, failed save and retry, channel settings and private previews passed')

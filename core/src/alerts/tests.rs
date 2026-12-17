@@ -248,7 +248,7 @@ fn private_settings_do_not_come_from_bulk_profiles() -> fixture::Test {
             let rows = session.users(&["reader".into(), "peer".into()])?;
             assert_eq!(rows.len(), 2);
             let me = rows.iter().find(|p| p.id == "reader").ok_or("missing")?;
-            assert_eq!(me.mention_keys, "project");
+            assert_eq!(me.alerts.mentions.mention_keys, "project");
             assert_eq!(me.presence, "dnd");
             assert_eq!(me.alerts.desktop, Level::None);
             Ok(())
@@ -339,4 +339,108 @@ fn attachments_and_server_evidence() -> fixture::Test {
     profile.alerts.desktop = Level::None;
     assert!(context(&profile, &room).decide(&fake).is_none());
     Ok(())
+}
+
+#[test]
+fn preference_diff_keeps_unrelated_client_edits() -> fixture::Test {
+    let original = Preferences::parse(
+        &json!({"push_status":"online","desktop":"mention","mention_keys":"News","comments":"root"}),
+    );
+    assert_eq!(original.when, PushWhen::Online);
+    assert_eq!(original.comments, Comments::Own);
+    let mut account = original.clone();
+    account.desktop = Level::All;
+    account.mentions.mention_keys = "Review".into();
+    account.comments = Comments::Any;
+    account.when = PushWhen::Offline;
+    let room = Room::from(&Membership::default());
+    let mut changed = room;
+    changed.alerts.threads = Level::Mentions;
+    changed.alerts.sound = Some(false);
+    changed.alerts.follow = true;
+    changed.muted = true;
+    let mut edit = Save {
+        account,
+        original,
+        room: Some(("design".into(), room, changed)),
+    };
+    let read = Exchange::new(
+        "GET",
+        "users/me",
+        json!({
+            "id":"reader","notify_props":{"push":"none","extra":"unknown","desktop_sound":"false"}
+        }),
+    );
+    let user = Exchange::new("PUT", "users/me/patch", json!({"id":"reader"})).expect(
+        json!({"notify_props":{
+            "push":"none","extra":"unknown","desktop_sound":"false",
+            "push_status":"offline","comments":"any","mention_keys":"Review","desktop":"all"
+        }}),
+    );
+    let channel=Exchange::new("PUT","channels/design/members/reader/notify_props",json!({"status":"OK"})).expect(
+        json!({"mark_unread":"mention","desktop_sound":"off","desktop_threads":"mention","channel_auto_follow_threads":"on"}));
+    fixture::run(
+        vec![
+            read,
+            user,
+            channel,
+            Exchange::new("POST", "notifications/test", json!({"status":"OK"})),
+            Exchange::new("POST", "notifications/test", json!({"status":"fail"})),
+            Exchange::new("GET", "users/me", json!({"id":"another"})),
+            Exchange::new("GET", "users/me", json!({"id":"reader"})),
+        ],
+        |session| {
+            session.edit_alerts(&Edit::Save(edit.clone()))?;
+            session.edit_alerts(&Edit::Test)?;
+            assert!(session.edit_alerts(&Edit::Test).is_err());
+            assert!(session.edit_alerts(&Edit::Save(edit.clone())).is_err());
+            assert!(session.edit_alerts(&Edit::Save(edit.clone())).is_err());
+            edit.room = Some(("../invalid".into(), room, changed));
+            assert!(session.edit_alerts(&Edit::Save(edit)).is_err());
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn channel_thread_level_can_override_account() {
+    let mut profile = user();
+    profile.alerts.threads = Level::Mentions;
+    let mut room = Membership::default();
+    let mut p = incoming("Followed reply", false);
+    p.root = "topic".into();
+    p.followed = true;
+    assert!(context(&profile, &room).decide(&p).is_none());
+    room.alerts.threads = Level::All;
+    assert!(context(&profile, &room).decide(&p).is_some());
+    room.alerts.threads = Level::None;
+    p.mentioned = true;
+    assert!(context(&profile, &room).decide(&p).is_none());
+}
+
+#[test]
+fn unchanged_fields_and_bad_requests_do_not_write() -> fixture::Test {
+    use crate::{Command, Event};
+    let original = Preferences::parse(&json!({"comments":"any","push_status":"offline"}));
+    assert_eq!(original.when, PushWhen::Offline);
+    assert_eq!(original.comments, Comments::Any);
+    let room = Room::from(&Membership::default());
+    let edit = Edit::Save(Save {
+        account: original.clone(),
+        original,
+        room: Some(("design".into(), room, room)),
+    });
+    fixture::run(vec![], |s| {
+        assert!(matches!(
+            s.execute(Command::AlertSettings(3, Box::new(edit)))?,
+            Event::AlertSettings(3, Ok(()))
+        ));
+        let mut p = Box::new(incoming("old", false));
+        p.time = 0;
+        assert!(matches!(
+            s.execute(Command::AlertContext(5, p))?,
+            Event::AlertContext(5, None)
+        ));
+        Ok(())
+    })
 }

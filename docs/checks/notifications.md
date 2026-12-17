@@ -21,3 +21,14 @@ xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-notif
 Incoming content is checked against the server's read cursors, channel overrides, the account's status, followed threads and encrypted local preferences. Delayed lookups for another team must still match the active access revision. The application stores up to 32 actionable destinations in memory. Dismissing an item retires the ticket. Tests in `core/src/alerts/tests.rs` and `src/accounts/alerts` cover boundary cases.
 
 Windows uses GPUI WinRT toasts. Linux uses GPUI's underlying notify-rust library because GPUI 0.3.0 cannot dismiss a delivered Linux banner. Physical Windows Action Center and Wayland launcher behavior require separate verification.
+
+## Editing preferences
+
+Open **Notifications** in the account menu or use Ctrl+comma. Ctrl+Alt+N goes directly to the current channel. Alt+1 through Alt+4 switch between device, account, mention and channel settings. Press Ctrl+S to save the whole form, Escape to cancel or Alt+T to ask Mattermost for a test message using the saved settings.
+
+![Local preview and trigger preferences](notification-device.png)
+![Per-channel defaults and overrides](notification-channel.png)
+
+Device preferences are local to the signed-in account. For account updates Murmur fetches a current copy and changes only the edited properties. A channel update sends only the changed properties. These two API calls are independent. If the second fails, account changes may already be visible on other devices. The form stays open for a retry.
+
+`scripts/check-alert-settings` runs in the same private environment. It intercepts one save with HTTP 503, verifies that retry preserves the user's edits, checks the channel membership and user profile on the real server, and restarts the desktop. An explicit channel block silences a mention. A mention in a different channel displays a private alert with sound suppression and no sender or body. Tests in `core/src/alerts/tests.rs` cover per-thread overrides and muted channels.

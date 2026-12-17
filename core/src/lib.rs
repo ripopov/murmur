@@ -199,6 +199,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    AlertSettings(u64, Box<alerts::Edit>),
     AlertContext(u64, Box<alerts::Incoming>),
     CheckSession,
     Manage(u64, manage::Scope, manage::Request),
@@ -244,6 +245,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    AlertSettings(u64, Result<()>),
     AlertContext(u64, Option<Box<alerts::Resolved>>),
     Expired(Account),
     Transfer(transfer::Update),
@@ -359,6 +361,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::AlertSettings(t, edit) => Event::AlertSettings(t, self.edit_alerts(&edit)),
             Command::AlertContext(revision, post) => {
                 Event::AlertContext(revision, self.alert_context(post).ok().map(Box::new))
             }

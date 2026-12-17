@@ -19,6 +19,7 @@ mod markdown;
 mod markup;
 mod mentions;
 mod message;
+mod notifications;
 mod overview;
 mod picker;
 mod profiles;
@@ -63,6 +64,7 @@ struct Murmur {
     signals: signals::Session,
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
+    notifications: Option<notifications::Form>,
     waiting_alerts: std::collections::VecDeque<murmur_core::alerts::Incoming>,
     access_revision: u64,
     tools: conversation::Tools,
@@ -177,6 +179,7 @@ impl Murmur {
             signals: signals::Session::default(),
             manage: None,
             team_picker: None,
+            notifications: None,
             waiting_alerts: std::collections::VecDeque::new(),
             access_revision: 0,
             tools: conversation::Tools::default(),
@@ -438,6 +441,7 @@ impl Murmur {
             Event::Transfer(update) => self.transferred(update),
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
+            Event::AlertSettings(ticket, result) => self.notification_result(ticket, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
             other => self.apply_account(other, w, cx),
         }
@@ -736,6 +740,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(window, cx))
+        } else if let Some(form) = &self.notifications {
+            root.child(form.render(compact, cx))
         } else if self.gallery.open() {
             root.child(self.gallery_view(window, cx))
         } else if let Some(form) = &self.team_picker {

@@ -123,6 +123,7 @@ impl Murmur {
         let Some(Destination { target, .. }) = self.pending_link.take() else {
             return;
         };
+        self.notifications = None;
         self.navigation = false;
         self.browser.panel = false;
         self.browser.popup = crate::sidebar::Popup::None;

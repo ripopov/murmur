@@ -116,7 +116,7 @@ MM-T5893 · State synchronization between windows	e2e/specs/multi_window/multi_w
 MM-T5894 · Tab behavior changes	e2e/specs/multi_window/multi_window.test.ts:401	D	base	open	—
 MM-T5895 · Window management resizing moving closing	e2e/specs/multi_window/multi_window.test.ts:475	D	base	open	—
 MM-T6152 · app does not crash server becomes unreachable recovers	e2e/specs/network_resilience/reconnect.test.ts:11	D	base	open	—
-MM-T1661 · Desktop notifications	e2e/specs/notification_trigger/desktop_notification_delivery.test.ts:16	D	base	open	—
+MM-T1661 · Desktop notifications	e2e/specs/notification_trigger/desktop_notification_delivery.test.ts:16	D	base	partial	[Desktop alerts](docs/checks/notifications.md)
 MM-T1295 · Do not bounce dock icon macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:39	D	base	open	—
 MM-T1296 · Bounce dock icon macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:67	D	base	open	—
 MM-T1297 · Bounce dock until I open app macOS ONLY	e2e/specs/notification_trigger/dock_bounce.test.ts:94	D	base	open	—

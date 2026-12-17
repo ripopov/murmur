@@ -1230,11 +1230,11 @@ Setting composer/formattingToolbarPinned | sources/Settings.h | D+A | base | par
 Setting composer/spellCheckEnabled | sources/Settings.h | D+A | base | open | —
 Setting composer/spellLanguages | sources/Settings.h | D+A | base | open | —
 Setting composer/spellCustomWords | sources/Settings.h | D+A | base | open | —
-Setting notifications/channelRootMode | sources/Settings.h | D+A | base | open | —
-Setting notifications/channelMentions | sources/Settings.h | D+A | base | open | —
-Setting notifications/channelFavorites | sources/Settings.h | D+A | base | open | —
-Setting notifications/allChannels | sources/Settings.h | D+A | base | open | —
-Setting notifications/followedThreads | sources/Settings.h | D+A | base | open | —
+Setting notifications/channelRootMode | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
+Setting notifications/channelMentions | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
+Setting notifications/channelFavorites | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
+Setting notifications/allChannels | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
+Setting notifications/followedThreads | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
 Setting sidebar/showUnreadInCollapsed | sources/Settings.h | D+A | base | open | —
 Setting appearance/emojiAnimationMode | sources/Settings.h | D+A | base | open | —
 Setting chat/threadRelativeTimestamps | sources/Settings.h | D+A | base | open | —

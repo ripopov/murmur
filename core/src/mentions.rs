@@ -61,11 +61,20 @@ impl Filters {
     fn keys(&self, profile: &Profile, groups: &[String]) -> String {
         let handle = format!("@{}", profile.username);
         let first = profile
+            .alerts
+            .mentions
             .mention_first
             .then_some(profile.details.first.as_str());
         let direct = (!profile.username.is_empty()).then_some(handle.as_str());
         let mut keys = vec![];
-        for raw in profile.mention_keys.split(',').chain(first).chain(direct) {
+        for raw in profile
+            .alerts
+            .mentions
+            .mention_keys
+            .split(',')
+            .chain(first)
+            .chain(direct)
+        {
             let key = raw.trim();
             let kind = if key == handle {
                 Kind::Direct

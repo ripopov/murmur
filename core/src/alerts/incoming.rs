@@ -162,11 +162,13 @@ impl Incoming {
             .room
             .alerts
             .ignore_channel
-            .unwrap_or(!user.alerts.channel);
+            .unwrap_or(!user.alerts.mentions.channel);
         let body = self.plain.to_lowercase();
         self.personal(user)
-            || (user.mention_first && word(&self.plain, &user.details.first))
+            || (user.alerts.mentions.mention_first && word(&self.plain, &user.details.first))
             || user
+                .alerts
+                .mentions
                 .mention_keys
                 .split(',')
                 .any(|key| word(&body, &key.trim().to_lowercase()))

@@ -33,8 +33,6 @@ pub struct Profile {
     pub picture: i64,
     pub active: bool,
     pub role: Role,
-    pub mention_keys: String,
-    pub mention_first: bool,
 }
 impl Profile {
     pub(super) fn parse(row: &Value) -> Self {
@@ -43,6 +41,7 @@ impl Profile {
         let props = &row["notify_props"];
         Self {
             alerts: crate::alerts::Preferences::parse(props),
+            presence: String::new(),
             id: field(row, "id"),
             username: field(row, "username"),
             details: Details {
@@ -73,9 +72,6 @@ impl Profile {
             } else {
                 Role::Member
             },
-            mention_keys: field(props, "mention_keys"),
-            mention_first: props["first_name"] == "true" || props["first_name"] == true,
-            ..Self::default()
         }
     }
 

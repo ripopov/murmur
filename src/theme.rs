@@ -58,6 +58,8 @@ pub fn apply(light: bool, cx: &mut App) {
         c.primary_hover = tone(0x0085_efdb, 0x0000_655e);
         c.primary_active = tone(0x003a_d1ba, 0x0000_534d);
         c.primary_foreground = tone(0x000b_2730, 0x00ff_ffff);
+        c.switch = tone(0x0075_8ca6, 0x006e_8199);
+        c.switch_thumb = c.primary_foreground;
         c.ring = c.primary;
         c.button_primary = c.primary;
         c.button_primary_foreground = c.primary_foreground;

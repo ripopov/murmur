@@ -303,6 +303,7 @@ impl Murmur {
             && self.foreground.get()
             && (!self.navigation || w.viewport_size().width >= px(680.))
             && !self.inbox.open
+            && self.notifications.is_none()
             && !self.gallery.open()
             && self.manage.is_none()
             && self.team_picker.is_none()
