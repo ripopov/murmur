@@ -603,18 +603,18 @@ recognizesMattermostWebRoutes | tests/NavigationRequestGateTest.cpp | D+A | base
 buildsCanonicalConversationPaths | tests/NavigationRequestGateTest.cpp | D+A | base | open | —
 requiresExactMattermostOrigin | tests/NavigationRequestGateTest.cpp | D+A | base | open | —
 respectsMattermostBasePath | tests/NavigationRequestGateTest.cpp | D+A | base | open | —
-singleDestinationKeepsTabBarHidden | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-secondDestinationShowsTabBar | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-repeatedChannelDestinationIsIdempotent | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-replaceCannotCreateDuplicateDestination | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-pinnedDestinationCannotBeReplaced | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-pinnedDestinationStillAcceptsBookmarkUpdates | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-reusableChannelTabSkipsPinnedDestinations | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-threadDestinationIsDeduplicatedAndBookmarkUpdated | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-cycledIndexWrapsAndHandlesInvalid | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-movingTabsKeepsSemanticTargetsAligned | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-collectionHistoryLocationsUseSemanticIdentity | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-historyIdentityIncludesAccountForChatsAndCollections | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
+singleDestinationKeepsTabBarHidden | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+secondDestinationShowsTabBar | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+repeatedChannelDestinationIsIdempotent | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+replaceCannotCreateDuplicateDestination | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+pinnedDestinationCannotBeReplaced | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+pinnedDestinationStillAcceptsBookmarkUpdates | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+reusableChannelTabSkipsPinnedDestinations | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+threadDestinationIsDeduplicatedAndBookmarkUpdated | tests/NavigationTabsModelTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
+cycledIndexWrapsAndHandlesInvalid | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+movingTabsKeepsSemanticTargetsAligned | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+collectionHistoryLocationsUseSemanticIdentity | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+historyIdentityIncludesAccountForChatsAndCollections | tests/NavigationTabsModelTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 widgetsUseTheSameLocationAsTheViewSession | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
 appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | open | —
 externalImageTransportRespectsServerModeAndCredentialBoundary | tests/NetworkRequestTest.cpp | D+A | base | open | —
@@ -882,7 +882,7 @@ unknownAndDuplicateVisibleIdsCannotCorruptMembership | tests/SidebarManualOrderT
 flatSearchRemainsAppliedDuringIncrementalChanges | tests/SidebarRightClickTest.cpp | D+A | base | open | —
 unreadCategoryToggleKeepsThePhysicalBranchExpanded_data | tests/SidebarRightClickTest.cpp | D+A | base | open | —
 unreadCategoryToggleKeepsThePhysicalBranchExpanded | tests/SidebarRightClickTest.cpp | D+A | base | open | —
-rightClickDoesNotSelectOrOpenAnotherConversation | tests/SidebarRightClickTest.cpp | D+A | base | open | —
+rightClickDoesNotSelectOrOpenAnotherConversation | tests/SidebarRightClickTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 mergedActivityReplaysRefreshDuringCountNotification | tests/SidebarRightClickTest.cpp | D+A | base | open | —
 contextMenuStillTargetsPointedFollowingRow | tests/SidebarRightClickTest.cpp | D+A | base | open | —
 teamRowsAreBornScopedAndKeepIdentityOnRename | tests/SidebarTreeModelTest.cpp | D+A | base | open | —
@@ -1004,11 +1004,11 @@ verifiedReplayUsesExistingAccountCatalog | tests/ThreadTabsIntegrationTest.cpp |
 lateAccountCatalogResponseDoesNotTouchReplacementTeam | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 droppingFilesOnComposerAddsAttachmentsInsteadOfText | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarAndComposerMenusHaveSymbolicIcons | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-sessionRestoresTabOrderDockAndDetachedWindow | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+sessionRestoresTabOrderDockAndDetachedWindow | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 replacingDockDisposesOldThreadView_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockDisposesOldThreadView | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockRetainsConfirmedPartialThreadHistory | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-startupOnlyMaterializesSelectedTabAndVisibleDock | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+startupOnlyMaterializesSelectedTabAndVisibleDock | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 coldChannelSessionRestoresPostRelativeViewport | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarSwitchAfterScrollingToNewestOverridesRestoredBookmark | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 semanticBookmarksSurviveRestartOnlyForOpenSurfaces | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1019,11 +1019,11 @@ crtReplyMentionDoesNotMakeParentDmUnread | tests/ThreadTabsIntegrationTest.cpp |
 invalidCategorySnapshotKeepsCachedSidebar | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarDropTransactionsDoNotDependOnAWidget | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 failedThreadSnapshotDoesNotDiscardUnreadState | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-threadTabAttentionIsIndependentFromParentChannel | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | scripts/check-thread on Linux
+threadTabAttentionIsIndependentFromParentChannel | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | scripts/check-thread on Linux, [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 dockedThreadCoexistsWithActiveThreadTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 scrollingUpFromLiveEdgeRestoresMeasuredPositionAfterTabSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 openingSecondTabPreservesOutgoingBookmark_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-openingSecondTabPreservesOutgoingBookmark | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+openingSecondTabPreservesOutgoingBookmark | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 unpinnedContextualThreadReusesCurrentTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 contextualThreadsRouteAwayFromPinnedAndIndependentTabs | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 historyBackAndForwardHonorContextualThreadPane | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1091,18 +1091,18 @@ detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp |
 removingAccountPrunesDetachedWindowsWithoutModelReset | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 sameChannelIdFromTwoAccountsNeverCollides | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 separateViewsRetainIndependentHistoryAndPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-historyIncludesCollectionsAndUsesAccountQualifiedLocations | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+historyIncludesCollectionsAndUsesAccountQualifiedLocations | tests/ViewNavigationSessionTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 bookmarkAndInvalidOperationDoNotRebuildModel | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 stateTransferKeepsAccountsDistinctAndUsesIncrementalSignals | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 parentReturnRetainsForwardAndMobileLocationsRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-ordinaryNavigationReusesOnlyUnpinnedChannelTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-tabReorderingKeepsActiveDestinationAndHistory | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+ordinaryNavigationReusesOnlyUnpinnedChannelTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
+tabReorderingKeepsActiveDestinationAndHistory | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 changingViewMembershipPrunesOnlyExcludedAccountState | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 dockHistoryDoesNotChangeCentralTabAndBookmarksDoNotAddSteps | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 unchangedSnapshotDoesNotToggleActiveTab | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 dockPresentationSurvivesViewSnapshotTransfer | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 rejectedSnapshotIsAtomic | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-historyIsBoundedWithoutEvictingActiveTab | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+historyIsBoundedWithoutEvictingActiveTab | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 prepend | tests/VirtualListModelTest.cpp | D+A | base | open | —
 thumbSeekRecentersAcrossResizeAndPrepend | tests/VirtualListModelTest.cpp | D+A | base | open | —
 keepsResidentRowsAndDoesNotRebuildOnPixelMotion | tests/VirtualListModelTest.cpp | D+A | base | open | —
@@ -1279,9 +1279,9 @@ Setting cache/posts/memory/hardMB | sources/Settings.h | D+A | base | open | —
 Setting cache/posts/memory/targetMB | sources/Settings.h | D+A | base | open | —
 Setting cache/posts/memory/postTtlMinutes | sources/Settings.h | D+A | base | open | —
 Setting cache/posts/memory/sweepSeconds | sources/Settings.h | D+A | base | open | —
-`Ctrl+W` → Close the active central navigation tab | docs/navigation-shortcuts.md | D | base | open | —
-`Ctrl+PgUp` → Activate the previous navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | open | —
-`Ctrl+PgDn` → Activate the next navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | open | —
+`Ctrl+W` → Close the active central navigation tab | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
+`Ctrl+PgUp` → Activate the previous navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
+`Ctrl+PgDn` → Activate the next navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 `Ctrl+Shift+Q` → Quit the application | docs/navigation-shortcuts.md | D | base | open | —
 GPUI window | README.md | D | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Kit themes | README.md | D | base | open | —

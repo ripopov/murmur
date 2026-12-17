@@ -233,7 +233,10 @@ impl Murmur {
             })
             .when(self.drafts.open, ButtonVariants::primary)
             .when(self.drafts.issue.is_some(), ButtonVariants::danger)
-            .on_click(cx.listener(|v, _, w, cx| v.show_drafts(w, cx)))
+            .on_click(cx.listener(|v, e, w, cx| {
+                v.tab_click(e);
+                v.show_drafts(w, cx);
+            }))
     }
     pub fn draft_conflict(
         &self,

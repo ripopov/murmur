@@ -19,6 +19,7 @@ mod markdown;
 mod markup;
 mod mentions;
 mod message;
+mod navigation;
 mod notifications;
 mod overview;
 mod picker;
@@ -105,6 +106,7 @@ struct Murmur {
     drafts: drafts::Panel,
     schedule: schedule::Panel,
     navigation: bool,
+    tab_view: navigation::View,
     notify: fn(),
 }
 fn input(
@@ -155,6 +157,7 @@ impl Murmur {
             cx.notify();
         })
         .detach();
+        cx.observe_self(|v, _| v.sync_tabs()).detach();
         let composer = Self::make_composer(window, cx);
         let filter = input("Jump to a conversation", window, cx);
         cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
@@ -225,6 +228,7 @@ impl Murmur {
             drafts: drafts::Panel::default(),
             schedule: schedule::Panel::default(),
             navigation: true,
+            tab_view: navigation::View::default(),
             notify,
         };
         cx.on_release(|v, cx| {
@@ -274,6 +278,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.tab_view.restoring = None;
         self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();
@@ -782,8 +787,13 @@ impl Render for Murmur {
             root.when(!compact || self.navigation, |d| {
                 d.child(self.sidebar(compact, cx))
             })
-            .when(!compact || !self.navigation, |d| {
-                if self.contacts.open() {
+            .when(!compact || !self.navigation, |root| {
+                let d = gpui_kit::component::v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .when(self.state.tabs.visible(), |d| d.child(self.tab_bar(cx)));
+                root.child(if self.contacts.open() {
                     d.child(self.profile(cx))
                 } else if self.drafts.open && self.schedule.open {
                     d.child(self.scheduled_view(compact, cx))
@@ -793,7 +803,7 @@ impl Render for Murmur {
                     d.child(self.threads_view(compact, cx))
                 } else {
                     d.child(self.chat(compact, cx))
-                }
+                })
             })
         }
     }

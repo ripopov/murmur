@@ -128,12 +128,19 @@ impl Murmur {
         self.browser.members = members;
         self.browser.loaded = true;
         if self.pending_link.is_some() {
+            self.tab_view.restoring = None;
             self.channels = rows;
             self.continue_link(w, cx);
             self.sync_drafts();
             return;
         }
 
+        if let Some(place) = self.restored_tab() {
+            self.channels = rows;
+            self.resume_place(place, w, cx);
+            self.sync_drafts();
+            return;
+        }
         let target = self
             .browser
             .opening

@@ -84,8 +84,8 @@ MM-T4804 · Copy version string into clipboard	e2e/specs/menu_bar/help_menu.test
 MM-T6151 · Show logs menu item opens log file location	e2e/specs/menu_bar/help_menu.test.ts:91	D	base	open	—
 MM-T828 · Learn More Menu Bar opens help documentation externally	e2e/specs/menu_bar/help_menu.test.ts:127	D	base	open	—
 history menu · Click back forward history	e2e/specs/menu_bar/history_menu.test.ts:23	D	base	open	—
-MM-T822 · History Back Menu Bar navigates previous page	e2e/specs/menu_bar/history_menu.test.ts:43	D	base	open	—
-MM-T823 · History Forward Menu Bar navigates next page	e2e/specs/menu_bar/history_menu.test.ts:69	D	base	open	—
+MM-T822 · History Back Menu Bar navigates previous page	e2e/specs/menu_bar/history_menu.test.ts:43	D	base	partial	scripts/check-tabs on Linux, keyboard and header buttons
+MM-T823 · History Forward Menu Bar navigates next page	e2e/specs/menu_bar/history_menu.test.ts:69	D	base	partial	scripts/check-tabs on Linux, keyboard and header buttons
 MM-T4404 · open 3 dot menu Alt	e2e/specs/menu_bar/menu.test.ts:8	D	base	open	—
 MM-T4803 · Open Servers Menu Window menu	e2e/specs/menu_bar/menu.test.ts:31	D	base	open	—
 MM-T1668 · Quit app menu bar	e2e/specs/menu_bar/quit_menu.test.ts:58	D	base	open	—

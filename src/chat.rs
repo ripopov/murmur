@@ -158,10 +158,8 @@ impl Murmur {
             cx.notify();
         }))
     }
-    fn title_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let channel = self.channel.clone();
-        let member = self.browser.members.get(&channel);
-
+    fn title_lead(&self, compact: bool, cx: &Context<Self>) -> gpui_kit::Div {
+        let member = self.browser.members.get(&self.channel);
         h_flex()
             .w_full()
             .h(px(64.))
@@ -181,6 +179,16 @@ impl Murmur {
                 )
             })
             .child(self.channel_title(cx))
+            .when(
+                !compact && member.is_some() && !self.state.tabs.visible(),
+                |d| d.child(self.tab_tools(cx)),
+            )
+    }
+    fn title_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let channel = self.channel.clone();
+        let member = self.browser.members.get(&channel);
+
+        self.title_lead(compact, cx)
             .when(self.transfers.visible(), |d| {
                 d.child(self.transfer_button(cx))
             })

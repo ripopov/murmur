@@ -67,11 +67,15 @@ impl Place {
 pub struct Tab {
     pub place: Place,
     pub pinned: bool,
+    #[serde(default)]
+    independent: bool,
 }
 #[derive(Clone, Default, Serialize, Deserialize)]
 struct Book {
     items: Vec<Tab>,
     active: usize,
+    #[serde(default)]
+    overlay: Option<Place>,
     back: VecDeque<Place>,
     forward: VecDeque<Place>,
     closed: VecDeque<Tab>,
@@ -104,7 +108,9 @@ pub enum Action {
 
 impl Book {
     fn current(&self) -> Option<&Place> {
-        self.items.get(self.active).map(|t| &t.place)
+        self.overlay
+            .as_ref()
+            .or_else(|| self.items.get(self.active).map(|t| &t.place))
     }
     fn remember(&mut self) {
         if let Some(place) = self.current().cloned() {
@@ -112,26 +118,44 @@ impl Book {
         }
         self.forward.clear();
     }
+    fn reusable(&self) -> Option<usize> {
+        let active = self.items.get(self.active)?;
+        if active.pinned {
+            None
+        } else if active.independent {
+            self.items
+                .iter()
+                .position(|t| !t.pinned && t.place.page == Page::Chat && t.place.root.is_empty())
+        } else {
+            Some(self.active)
+        }
+    }
+
     fn choose(&mut self, place: Place, append: bool) {
+        self.overlay = None;
         if let Some(i) = self.items.iter().position(|t| t.place.same(&place)) {
             self.items[i].place = place;
             self.active = i;
-        } else if !append
-            && let Some(tab) = self.items.get_mut(self.active)
-            && !tab.pinned
-        {
-            tab.place = place;
+        } else if !append && place.page != Page::Chat && !self.items.is_empty() {
+            // Collections opened in place are temporary. Keep the underlying
+            // chat and its pin intact while Saved, Search or Drafts is open.
+            self.overlay = Some(place);
+        } else if !append && let Some(i) = self.reusable() {
+            self.items[i].place = place;
+            self.active = i;
         } else {
             self.active = self.items.len();
             self.items.push(Tab {
+                independent: place.page != Page::Chat || !place.root.is_empty(),
                 place,
                 pinned: false,
             });
         }
     }
     fn select(&mut self, index: usize) {
-        if index < self.items.len() && index != self.active {
+        if index < self.items.len() && (index != self.active || self.overlay.is_some()) {
             self.remember();
+            self.overlay = None;
             self.active = index;
         }
     }
@@ -181,6 +205,7 @@ impl Book {
         while let Some(tab) = self.closed.pop_back() {
             if tab.place.valid() && !self.items.iter().any(|r| r.place.same(&tab.place)) {
                 self.remember();
+                self.overlay = None;
                 self.active = self.items.len();
                 self.items.push(tab);
                 return;
@@ -191,7 +216,7 @@ impl Book {
         let len = self.items.len();
         match action {
             Action::Select(i) => self.select(i),
-            Action::Cycle { previous } if len > 0 => {
+            Action::Cycle { previous } if len > 1 => {
                 let index = if self.active >= len {
                     if previous { len - 1 } else { 0 }
                 } else if previous {
@@ -244,6 +269,10 @@ impl Tabs {
         self.0.items.len() > 1
     }
     #[must_use]
+    pub fn overlay(&self) -> bool {
+        self.0.overlay.is_some()
+    }
+    #[must_use]
     pub fn can_step(&self, forward: bool) -> bool {
         let queue = if forward {
             &self.0.forward
@@ -254,7 +283,7 @@ impl Tabs {
             .is_some_and(|p| queue.iter().any(|t| !t.same(p)))
     }
     pub fn visit(&mut self, place: Place, append: bool) -> bool {
-        if !place.valid() || self.current() == Some(&place) {
+        if !place.valid() || (self.current() == Some(&place) && !(append && self.overlay())) {
             return false;
         }
         let book = Arc::make_mut(&mut self.0);
@@ -283,6 +312,9 @@ impl Tabs {
             if keep(&t.place) {
                 active += 1;
             }
+        }
+        if book.overlay.as_ref().is_some_and(|p| !keep(p)) {
+            book.overlay = None;
         }
         book.items.retain(|t| keep(&t.place));
         book.active = active.min(book.items.len().saturating_sub(1));

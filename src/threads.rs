@@ -191,10 +191,29 @@ impl Murmur {
             _ => format!("Threads {unread}"),
         })
         .when(self.inbox.open || unread > 0, ButtonVariants::primary)
-        .on_click(cx.listener(|v, _, _, cx| {
+        .on_click(cx.listener(|v, e, _, cx| {
+            v.tab_click(e);
             v.show_threads();
             cx.notify();
         }))
+    }
+    pub fn reply_action(button: Button, id: String, cx: &Context<Self>) -> Button {
+        let middle = id.clone();
+        button
+            .tooltip("Reply in thread · Ctrl-click or middle-click to open in a new tab")
+            .on_mouse_down(
+                gpui_kit::MouseButton::Middle,
+                cx.listener(move |v, _, w, cx| {
+                    v.append_tab();
+                    v.open_thread(middle.clone(), w, cx);
+                    cx.notify();
+                }),
+            )
+            .on_click(cx.listener(move |v, e, w, cx| {
+                v.tab_click(e);
+                v.open_thread(id.clone(), w, cx);
+                cx.notify();
+            }))
     }
     pub fn reply_link(&self, p: &Post, i: usize, cx: &Context<Self>) -> Button {
         let id = p.id.clone();
@@ -207,16 +226,16 @@ impl Murmur {
         if unread > 0 {
             label = format!("{label} · {unread} new");
         }
-        Button::new(("replies", i))
-            .small()
-            .ghost()
-            .icon(I::MessageCircle)
-            .label(label)
-            .when(unread > 0, ButtonVariants::primary)
-            .on_click(cx.listener(move |v, _, w, cx| {
-                v.open_thread(id.clone(), w, cx);
-                cx.notify();
-            }))
+        Self::reply_action(
+            Button::new(("replies", i))
+                .small()
+                .ghost()
+                .icon(I::MessageCircle)
+                .label(label)
+                .when(unread > 0, ButtonVariants::primary),
+            id,
+            cx,
+        )
     }
     pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let followed = self.inbox.active.is_some();
@@ -428,6 +447,7 @@ impl Murmur {
     fn thread_card(&self, i: usize, t: &Thread, cx: &Context<Self>) -> impl IntoElement + use<> {
         let channel = t.root.channel.clone();
         let root = t.root.id.clone();
+        let middle = (channel.clone(), root.clone());
         let name = self
             .contacts
             .people
@@ -510,7 +530,16 @@ impl Murmur {
                         )
                     }),
             )
-            .on_click(cx.listener(move |v, _, w, cx| {
+            .on_mouse_down(
+                gpui_kit::MouseButton::Middle,
+                cx.listener(move |v, _, w, cx| {
+                    v.append_tab();
+                    v.resume_draft(middle.0.clone(), middle.1.clone(), w, cx);
+                    cx.notify();
+                }),
+            )
+            .on_click(cx.listener(move |v, e, w, cx| {
+                v.tab_click(e);
                 v.open_conversation(channel.clone(), root.clone(), w, cx);
                 v.inbox.origin = Origin::Threads;
                 v.navigation = false;

@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Exercise the GPUI tab strip and validate restored drafts against real channel IDs."""
+from contextlib import contextmanager
+import time
+
+import gui
+from feature_server import feature_server
+from gui import click_in, data, launch, reader, sign_in, url, wait_for, wait_for_editor, xdo
+
+design, engineering, launch_room = data['channels'][:3]
+loaded = []
+saved = []
+
+
+def observe(method,path,body,headers):
+    if method=='GET':
+        for channel in data['channels']:
+            if f'channels/{channel}/posts' in path:
+                loaded.append(channel)
+        if 'posts/flagged' in path:
+            saved.append(path)
+    return None
+
+
+@contextmanager
+def app():
+    client, win = launch()
+    try:
+        yield win
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.42)
+
+
+def draft(text):
+    click(448,726)
+    xdo('type',text)
+    time.sleep(.25)
+
+
+def send(room,text):
+    wait_for_editor(text)
+    key('Return')
+
+    def posted():
+        rows=reader.get(url+f'channels/{room}/posts',timeout=6).json()['posts'].values()
+        return [r['root_id'] for r in rows if r['message']==text] == ['']
+
+    wait_for(posted,'Wrong destination or duplicate send for '+text)
+
+
+with feature_server(url,observe) as gui.url:
+    with app() as window:
+        sign_in(window)
+        draft('Parent draft')
+        xdo('mousemove','--window',window,88,279,'click',3)
+        time.sleep(.5)
+        assert engineering not in loaded,'Right-click navigated before choosing a menu action'
+        click(325,465)
+        assert engineering not in loaded
+        xdo('keydown','ctrl','mousemove','--window',window,88,279,'click',1,'keyup','ctrl')
+        wait_for(lambda:engineering in loaded,'Ctrl-click did not open Engineering')
+        draft('Build draft')
+        key('ctrl+Page_Up')
+        wait_for_editor('Parent draft')
+        key('ctrl+alt+p')
+        # A plain click from a pinned tab creates a new tab.
+        click(78,315)
+        wait_for(lambda:launch_room in loaded,'Could not open Launch')
+        draft('Release draft')
+        key('ctrl+shift+s')
+        wait_for(lambda:saved,'Saved did not open')
+        key('ctrl+w')  # temporary collections must not close a background tab
+        key('alt+Left')
+        wait_for_editor('Release draft')
+        saved.clear()
+        key('alt+Right')
+        wait_for(lambda:saved,'Forward did not restore Saved')
+        key('alt+Left')
+        key('ctrl+w')
+        wait_for_editor('Build draft')
+        key('ctrl+shift+w')
+        wait_for_editor('Release draft')
+        key('ctrl+shift+Page_Up')
+        key('ctrl+Page_Up')
+        wait_for_editor('Parent draft')
+        key('ctrl+t')
+        xdo('type','Launch')
+        key('Return')
+        wait_for_editor('Release draft')
+        time.sleep(.8)
+    loaded.clear()
+    with app() as window:
+        wait_for(lambda:launch_room in loaded,'Did not resume Launch')
+        time.sleep(.5)
+        assert set(loaded)=={launch_room}, 'Restoring the active tab fetched background histories'
+        click(448,726)
+        send(launch_room,'Release draft')
+        key('ctrl+Page_Down')
+        send(engineering,'Build draft')
+        key('ctrl+Tab')
+        send(design,'Parent draft')
+        # Ctrl+T on an existing destination reuses it, so the cycle still has three tabs.
+        key('ctrl+shift+Tab')
+        draft('Engineering again')
+        send(engineering,'Engineering again')
+print('Pinned and reusable tabs, navigation history, reopen, reorder and lazy draft restore passed')

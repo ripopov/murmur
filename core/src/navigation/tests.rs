@@ -65,7 +65,8 @@ fn history_and_collections_are_scoped_and_branch_on_navigation() {
     assert!(tabs.visit(query.clone(), false));
     assert!(!tabs.can_step(true));
     query.page = Page::Results(Collection::Search(String::new(), "second".into()));
-    assert!(tabs.visit(query, true));
+    assert!(tabs.visit(query, false));
+    assert!(tabs.overlay());
     assert_eq!(tabs.items().len(), 3);
     assert!(tabs.apply(Action::Back) == Some(chat("b")));
     assert!(tabs.apply(Action::Forward).is_some_and(
@@ -159,4 +160,78 @@ fn history_is_bounded_even_while_visiting_many_rooms() {
     assert_eq!(tabs.0.back.len(), HISTORY);
     assert_eq!(tabs.items().len(), 1);
     assert!(tabs.apply(Action::Back) == Some(chat("498")));
+}
+
+#[test]
+fn overlay_retains_the_underlying_tab_and_can_be_promoted() {
+    let mut tabs = list();
+    let mut saved = chat("c");
+    saved.page = Page::Results(Collection::Saved);
+    assert!(tabs.visit(saved.clone(), false));
+    assert!(tabs.overlay());
+    assert!(tabs.apply(Action::Select(2)) == Some(chat("c")));
+    assert!(!tabs.overlay());
+    assert!(tabs.apply(Action::Back) == Some(saved.clone()));
+    assert!(tabs.visit(saved, true));
+    assert_eq!(tabs.items().len(), 4);
+    assert!(!tabs.overlay());
+    assert!(tabs.visit(chat("d"), false));
+    assert_eq!(ids(&tabs), ["d", "b", "c", "c"]);
+    tabs.retain(|p| p.channel != "c");
+    assert_eq!(ids(&tabs), ["d", "b"]);
+}
+
+#[test]
+fn explicit_threads_are_independent_and_reuse_only_an_available_channel_tab() {
+    let mut tabs = list();
+    tabs.apply(Action::Pin(0));
+    let mut thread = chat("a");
+    thread.root = "root".into();
+    tabs.visit(thread.clone(), true);
+    tabs.visit(chat("d"), false);
+    assert_eq!(ids(&tabs), ["a", "d", "c", "a"]);
+    tabs.apply(Action::Pin(1));
+    tabs.apply(Action::Pin(2));
+    tabs.visit(thread.clone(), false);
+    tabs.visit(chat("e"), false);
+    assert_eq!(ids(&tabs), ["a", "d", "c", "a", "e"]);
+    assert!(tabs.apply(Action::Select(3)) == Some(thread));
+    tabs.apply(Action::Pin(4));
+    let mut more = chat("another");
+    more.root = "more".into();
+    tabs.visit(more, true);
+    tabs.apply(Action::Select(2));
+    tabs.visit(chat("f"), false);
+    assert_eq!(tabs.items().len(), 7);
+}
+
+#[test]
+fn cycling_recovers_out_of_range_indices_and_does_not_move_a_single_tab() {
+    let mut tabs = list();
+    Arc::make_mut(&mut tabs.0).active = usize::MAX;
+    assert!(tabs.apply(Action::Cycle { previous: false }) == Some(chat("a")));
+    Arc::make_mut(&mut tabs.0).active = 99;
+    assert!(tabs.apply(Action::Cycle { previous: true }) == Some(chat("c")));
+    tabs.apply(Action::CloseOthers(2));
+    assert!(tabs.apply(Action::Cycle { previous: false }).is_none());
+    assert!(tabs.apply(Action::Cycle { previous: true }).is_none());
+    assert!(tabs.current() == Some(&chat("c")));
+}
+
+#[test]
+fn typing_a_new_query_and_renaming_a_channel_do_not_add_back_steps() {
+    let mut tabs = Tabs::default();
+    let mut here = chat("a");
+    tabs.visit(here.clone(), false);
+    here.title = "Alpha".into();
+    tabs.visit(here.clone(), false);
+    assert!(!tabs.can_step(false));
+    let mut query = here.clone();
+    query.page = Page::Results(Collection::Search(String::new(), "design".into()));
+    tabs.visit(query.clone(), false);
+    query.page = Page::Results(Collection::Search(String::new(), "launch".into()));
+    tabs.visit(query.clone(), false);
+    assert!(tabs.apply(Action::Back) == Some(here));
+    assert!(!tabs.can_step(false));
+    assert!(tabs.apply(Action::Forward) == Some(query));
 }

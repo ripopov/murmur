@@ -7,6 +7,7 @@ use gpui_kit::{
         button::{Button, ButtonVariants},
         h_flex,
         input::Input,
+        menu::{ContextMenuExt, PopupMenu, PopupMenuItem},
         v_flex,
     },
     div,
@@ -111,9 +112,19 @@ impl Murmur {
                 .small(),
             )
             .child(div().truncate().child(r.name.clone()))
-            .on_click(cx.listener(move |v, _, w, cx| v.run_query(&row, w, cx)))
+            .on_click(cx.listener(move |v, e, w, cx| {
+                v.tab_click(e);
+                v.run_query(&row, w, cx);
+            }))
     }
     pub fn jump_first(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.tab_view.picking
+            && (self.local_match(cx).is_some()
+                || !self.saved_queries(cx).is_empty()
+                || self.sections(cx).iter().any(|s| !s.rows.is_empty()))
+        {
+            self.append_tab();
+        }
         if self.browser.panel {
             self.directory(Directory::Browse(self.filter.read(cx).value().to_string()));
         } else if let Some(target) = self.local_match(cx) {
@@ -314,12 +325,18 @@ impl Murmur {
                 matches!(self.tools.feed.query, Some(Collection::Saved)),
                 ButtonVariants::primary,
             )
-            .on_click(cx.listener(|v, _, w, cx| v.open_results(Collection::Saved, w, cx)));
+            .on_click(cx.listener(|v, e, w, cx| {
+                v.tab_click(e);
+                v.open_results(Collection::Saved, w, cx);
+            }));
         let notes = icon("personal", I::NotebookPen, "Personal notes (Ctrl+Shift+Y)")
             .small()
             .label("Personal")
             .when(personal, ButtonVariants::primary)
-            .on_click(cx.listener(|v, _, w, cx| v.personal(w, cx)));
+            .on_click(cx.listener(|v, e, w, cx| {
+                v.tab_click(e);
+                v.personal(w, cx);
+            }));
         let mentions = icon("mentions", I::AtSign, "Recent mentions (Ctrl+Shift+M)")
             .small()
             .label("Mentions")
@@ -327,7 +344,8 @@ impl Murmur {
                 matches!(self.tools.feed.query, Some(Collection::Mentions(_))),
                 ButtonVariants::primary,
             )
-            .on_click(cx.listener(|v, _, w, cx| {
+            .on_click(cx.listener(|v, e, w, cx| {
+                v.tab_click(e);
                 v.open_results(Collection::Mentions(Filters::default()), w, cx);
             }));
         v_flex()
@@ -512,6 +530,7 @@ impl Murmur {
             .py_2()
             .gap_2()
             .child(self.switcher(cx))
+            .when(self.tab_view.picking, |d| d.child(Self::tab_picker(cx)))
             .child(
                 Input::new(&self.filter)
                     .prefix(Icon::new(I::Search).small())
@@ -639,6 +658,7 @@ impl Murmur {
             && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
         let room = row.clone();
+        let middle = room.clone();
         let normal = if m.attention() {
             cx.theme().foreground
         } else if m.muted {
@@ -703,7 +723,63 @@ impl Murmur {
                 d.child(Icon::new(I::BellOff).with_size(px(15.)))
             })
             .when(m.attention(), |d| d.child(Self::unread_badge(m, cx)))
-            .on_click(cx.listener(move |v, _, w, cx| v.navigate(&room, false, w, cx)))
+            .on_click(cx.listener(move |v, e, w, cx| {
+                v.tab_click(e);
+                v.navigate(&room, false, w, cx);
+            }))
+            .on_mouse_down(
+                gpui_kit::MouseButton::Middle,
+                cx.listener(move |v, _, w, cx| v.open_tab(&middle, w, cx)),
+            )
+            .context_menu(Self::channel_menu(row, m, cx))
+    }
+    fn channel_menu(
+        room: &Item,
+        m: &Membership,
+        cx: &Context<Self>,
+    ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + use<> {
+        let menu_room = room.clone();
+        let owner = cx.weak_entity();
+        let (favorite, muted, direct) = (m.favorite, m.muted, m.direct());
+        move |menu, _, _| {
+            let target = menu_room.clone();
+            let open = owner.clone();
+            let item = |title: &'static str, icon: I, action: Directory| {
+                let weak = owner.clone();
+                let channel = menu_room.id.clone();
+                PopupMenuItem::new(title)
+                    .icon(icon)
+                    .on_click(move |_, _, cx| {
+                        let _ = weak.update(cx, |v, _| {
+                            if v.browser.members.contains_key(&channel) {
+                                v.directory(action.clone());
+                            }
+                        });
+                    })
+            };
+            menu.item(
+                PopupMenuItem::new("Open in new tab")
+                    .icon(I::SquarePlus)
+                    .on_click(move |_, w, cx| {
+                        let _ = open.update(cx, |v, cx| v.open_tab(&target, w, cx));
+                    }),
+            )
+            .separator()
+            .item(item(
+                if favorite {
+                    "Remove favorite"
+                } else {
+                    "Add favorite"
+                },
+                I::Star,
+                Directory::Favorite(menu_room.id.clone(), !favorite, direct),
+            ))
+            .item(item(
+                if muted { "Unmute" } else { "Mute" },
+                if muted { I::Bell } else { I::BellOff },
+                Directory::Mute(menu_room.id.clone(), !muted),
+            ))
+        }
     }
     fn unread_badge(m: &Membership, cx: &App) -> impl IntoElement + use<> {
         let label = if m.mentions > 0 {
@@ -970,7 +1046,7 @@ impl Murmur {
         if self.voice_key(e, w, cx) {
             return true;
         }
-        if self.composer_shortcut(e, w, cx) {
+        if self.composer_shortcut(e, w, cx) || self.tab_key(e, w, cx) {
             cx.stop_propagation();
             w.prevent_default();
             cx.notify();
@@ -1015,6 +1091,7 @@ impl Murmur {
             "s" if m.control && m.shift => self.open_results(Collection::Saved, w, cx),
             "f5" => self.reload_conversation(),
             "k" if m.control => {
+                self.tab_view.picking = false;
                 self.navigation = true;
                 self.browser.panel = false;
                 self.browser.unread = false;

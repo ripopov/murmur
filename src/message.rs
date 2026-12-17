@@ -169,14 +169,11 @@ impl Murmur {
                         })),
                 )
                 .when(self.reply.is_empty(), |d| {
-                    d.child(
-                        icon(("reply", i), I::MessageCircle, "Reply in thread")
-                            .small()
-                            .on_click(cx.listener(move |v, _, w, cx| {
-                                v.open_thread(root.clone(), w, cx);
-                                cx.notify();
-                            })),
-                    )
+                    d.child(Self::reply_action(
+                        icon(("reply", i), I::MessageCircle, "Reply in thread").small(),
+                        root,
+                        cx,
+                    ))
                 })
                 .child(
                     icon(("more", i), I::Ellipsis, "Message actions")
