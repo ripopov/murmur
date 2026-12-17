@@ -173,7 +173,7 @@ pub enum Reply {
 }
 
 impl Session {
-    fn inspect(&self, scope: &Scope, path: &str) -> Result<Info> {
+    pub(super) fn inspect(&self, scope: &Scope, path: &str) -> Result<Info> {
         let row = response(self.get(path))?;
         if row["id"] != scope.id() {
             return Err("Unexpected server response");

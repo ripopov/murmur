@@ -19,6 +19,7 @@ pub enum Feature {
     Persistent,
     PersistentGuests,
     Scheduled,
+    Bookmarks,
     Recurring,
 }
 #[derive(Clone)]
@@ -128,12 +129,12 @@ impl Session {
             String::new()
         };
         let mut caps = Capabilities::parse(&config, &value);
-        if caps.enabled(Feature::Scheduled) || caps.enabled(Feature::Acknowledgements) {
-            let license = response(self.get("license/client?format=old")).unwrap_or_default();
-            if license["IsLicensed"] != true && license["IsLicensed"] != "true" {
-                caps.features.remove(&Feature::Scheduled);
-                caps.features.remove(&Feature::Acknowledgements);
-            }
+        let license = response(self.get("license/client?format=old")).unwrap_or_default();
+        if license["IsLicensed"] == true || license["IsLicensed"] == "true" {
+            caps.features.insert(Feature::Bookmarks);
+        } else {
+            caps.features.remove(&Feature::Scheduled);
+            caps.features.remove(&Feature::Acknowledgements);
         }
         if !caps.enabled(Feature::Acknowledgements) {
             caps.features.remove(&Feature::Persistent);

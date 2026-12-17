@@ -87,6 +87,26 @@ impl Session {
 }
 impl Info {
     #[must_use]
+    pub fn bookmark_rights(&self) -> crate::bookmarks::Rights {
+        use crate::bookmarks::{Action, Rights};
+        if self.archived || matches!(self.access, Access::Outside | Access::Guest) {
+            return Rights::default();
+        }
+        let kind = match self.kind.as_str() {
+            "D" | "G" => return Rights::from(Action::ALL),
+            "O" => "public",
+            "P" => "private",
+            _ => return Rights::default(),
+        };
+        Action::ALL
+            .into_iter()
+            .filter(|a| {
+                self.grants
+                    .has(&format!("{}_bookmark_{kind}_channel", a.name()))
+            })
+            .collect()
+    }
+    #[must_use]
     pub const fn permissions_loaded(&self) -> bool {
         self.grants.0.is_some()
     }
@@ -180,6 +200,26 @@ mod tests {
             invite: String::new(),
             grants: Grants::default(),
         }
+    }
+    #[test]
+    fn bookmarks_require_specific_grants_and_active_membership() {
+        use crate::bookmarks::{Action, Rights};
+        let mut info = channel();
+        assert!(info.bookmark_rights().is_empty());
+        info.grants = Grants(Some(HashSet::from([
+            "add_bookmark_public_channel".into(),
+            "order_bookmark_private_channel".into(),
+        ])));
+        assert!(info.bookmark_rights() == Rights::from([Action::Order]));
+        info.kind = "O".into();
+        assert!(info.bookmark_rights() == Rights::from([Action::Add]));
+        info.archived = true;
+        assert!(info.bookmark_rights().is_empty());
+        info.archived = false;
+        info.kind = "D".into();
+        assert_eq!(info.bookmark_rights().len(), 4);
+        info.access = Access::Guest;
+        assert!(info.bookmark_rights().is_empty());
     }
     #[test]
     fn fail_closed_when_any_identity_or_scope_is_missing() -> Test {

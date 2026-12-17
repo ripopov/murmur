@@ -155,6 +155,12 @@ impl Stream {
                 | "sidebar_category_deleted"
                 | "sidebar_category_order_updated",
             ) => Event::CategoriesChanged(field(&v["broadcast"], "team_id")),
+            Some(
+                "channel_bookmark_created"
+                | "channel_bookmark_updated"
+                | "channel_bookmark_sorted"
+                | "channel_bookmark_deleted",
+            ) => Event::BookmarksChanged(field(&v["broadcast"], "channel_id")),
             Some("status_change") => Event::Presence(field(data, "user_id"), field(data, "status")),
             Some("user_updated") => {
                 let user = &data["user"];

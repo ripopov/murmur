@@ -3,6 +3,7 @@ pub mod activity;
 pub mod alerts;
 mod attention;
 pub mod auth;
+pub mod bookmarks;
 pub mod drafts;
 pub mod links;
 mod reactions;
@@ -208,6 +209,7 @@ pub enum Command {
     Manage(u64, manage::Scope, manage::Request),
     MemberCount(String),
     Overview(u64, activity::Request),
+    Bookmarks(String, bookmarks::Request, transfer::Control),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
@@ -261,6 +263,8 @@ pub enum Event {
     LiveEdit(Post),
     Overview(u64, activity::Response),
     Schedule(String, u64, Result<scheduled::Reply>),
+    Bookmarks(String, transfer::Id, Result<bookmarks::Reply>),
+    BookmarksChanged(String),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
     DraftsChanged,
@@ -361,6 +365,12 @@ impl Session {
             self.counter(&v, "mention_count"),
         ))
     }
+    fn parent(&self, root: &str) -> Result<Event> {
+        let v = response(self.get(&format!(
+            "posts/{root}/thread?perPage=1&collapsedThreads=true"
+        )))?;
+        Ok(Event::Parent(Post::parse(&v["posts"][root])))
+    }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
             Command::AlertSettings(t, edit) => Event::AlertSettings(t, self.edit_alerts(&edit)),
@@ -377,6 +387,10 @@ impl Session {
                 Event::MemberCount(id, count)
             }
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
+            Command::Bookmarks(channel, request, control) => {
+                let result = self.bookmarks(&channel, request, &control);
+                Event::Bookmarks(channel, control.id(), result)
+            }
             Command::Schedule(team, id, request) => self.schedule(team, id, request),
             Command::Drafts(q) => self.drafts(&q),
             Command::DraftPreference(enabled) => {
@@ -414,12 +428,7 @@ impl Session {
                 Event::Teams(revision, items(&list))
             }
             Command::Channels(revision, team) => return self.channels(revision, team),
-            Command::Parent(root) => {
-                let v = response(self.get(&format!(
-                    "posts/{root}/thread?perPage=1&collapsedThreads=true"
-                )))?;
-                Event::Parent(Post::parse(&v["posts"][&root]))
-            }
+            Command::Parent(root) => return self.parent(&root),
             Command::Threads(team, action) => return self.threads(team, action),
             Command::Destinations(ticket) => Event::Destinations(ticket, self.destinations()),
             Command::Collection(q) => {
@@ -678,7 +687,9 @@ fn command_worker(
                 control.observe(tx);
                 Some(&sending)
             }
-            Command::Playback(_, control) | Command::Download(_, _, control) => {
+            Command::Bookmarks(_, _, control)
+            | Command::Playback(_, control)
+            | Command::Download(_, _, control) => {
                 control.observe(tx);
                 Some(&downloads)
             }

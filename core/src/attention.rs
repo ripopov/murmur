@@ -401,6 +401,7 @@ pub mod tests {
             s.config = s.configure();
             for key in [
                 Feature::Scheduled,
+                Feature::Bookmarks,
                 Feature::Acknowledgements,
                 Feature::Persistent,
             ] {
@@ -409,6 +410,7 @@ pub mod tests {
             s.config = s.configure();
             for key in [
                 Feature::Scheduled,
+                Feature::Bookmarks,
                 Feature::Acknowledgements,
                 Feature::Persistent,
             ] {

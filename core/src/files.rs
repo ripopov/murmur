@@ -167,14 +167,14 @@ fn validate_upload(config: &Value, size: u64) -> Result<()> {
     Ok(())
 }
 impl Session {
-    fn upload(
+    pub(super) fn upload(
         &self,
         channel: &str,
         file: &mut Attachment,
         config: &Value,
         control: &Control,
-        index: usize,
-        count: usize,
+        (index, count): (usize, usize),
+        endpoint: &'static str,
     ) -> Result<bool> {
         control.check()?;
         let (reader, size): (Box<dyn Read + Send>, u64) = if let Some(path) = &file.local {
@@ -197,7 +197,7 @@ impl Session {
             .text("channel_id", channel.to_owned())
             .part("files", part.file_name(file.name.clone()));
         let reply = self
-            .request(Method::POST, "files")
+            .request(Method::POST, endpoint)
             .timeout(Duration::from_secs(300))
             .multipart(form)
             .send()
@@ -241,7 +241,14 @@ impl Session {
         }
         let count = files.len();
         for index in 0..count {
-            if self.upload(channel, &mut files[index], &config, control, index, count)? {
+            if self.upload(
+                channel,
+                &mut files[index],
+                &config,
+                control,
+                (index, count),
+                "files",
+            )? {
                 control.checkpoint(files);
             }
         }
