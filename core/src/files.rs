@@ -19,6 +19,8 @@ use std::{
 pub struct Attachment {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_size: Option<(u16, u16)>,
     local: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     capture: Option<staged::Blob>,
@@ -75,42 +77,67 @@ impl Attachment {
         Self {
             id: String::new(),
             name,
+            image_size: None,
             local: Some(path),
             capture: None,
         }
     }
+    fn accessible(info: &Value) -> bool {
+        info["redacted"] != true
+            && info["restricted"] != true
+            && info["delete_at"].as_i64().is_none_or(|t| t == 0)
+    }
+    fn dimensions(info: &Value) -> Option<(u16, u16)> {
+        let w = u16::try_from(info["width"].as_u64()?).ok()?;
+        let h = u16::try_from(info["height"].as_u64()?).ok()?;
+        (w > 0 && h > 0).then_some((w, h))
+    }
     pub(super) fn from_result(info: &Value) -> Option<Self> {
         let id = info["id"].as_str()?;
-        if id.is_empty() || id.len() > 128 || !id.bytes().all(|c| c.is_ascii_alphanumeric()) {
+        if !Self::accessible(info)
+            || id.is_empty()
+            || id.len() > 128
+            || !id.bytes().all(|c| c.is_ascii_alphanumeric())
+        {
             return None;
         }
         Some(Self {
             id: id.into(),
             name: safe_name(info["name"].as_str()?),
+            image_size: Self::dimensions(info),
             local: None,
             capture: None,
         })
     }
     pub(super) fn parse(post: &Value) -> Vec<Self> {
+        if !Self::accessible(post) {
+            return vec![];
+        }
         post["file_ids"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .filter(|id| !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric()))
-            .map(|id| {
-                let name = post["metadata"]["files"]
+            .filter(|id| {
+                !id.is_empty() && id.len() <= 128 && id.bytes().all(|c| c.is_ascii_alphanumeric())
+            })
+            .filter_map(|id| {
+                let info = post["metadata"]["files"]
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .find(|f| f["id"] == id)
-                    .map_or_else(|| "attachment".into(), |f| safe_name(&field(f, "name")));
-                Self {
+                    .find(|f| f["id"] == id);
+                if info.is_some_and(|row| !Self::accessible(row)) {
+                    return None;
+                }
+                Some(Self {
                     id: id.into(),
-                    name,
+                    name: info
+                        .map_or_else(|| "attachment".into(), |f| safe_name(&field(f, "name"))),
+                    image_size: info.and_then(Self::dimensions),
                     local: None,
                     capture: None,
-                }
+                })
             })
             .collect()
     }
@@ -299,6 +326,9 @@ impl Session {
         Ok(())
     }
     pub(super) fn preview(&self, id: String) -> Result<Event> {
+        if !crate::quote::safe_id(&id) {
+            return Err(FILE_ERROR);
+        }
         let path = format!("files/{id}");
         let data = self
             .get(&format!("{path}/preview"))
@@ -463,6 +493,19 @@ pub mod tests {
             .join(post.files[0].capture_id().ok_or(FILE_ERROR)?);
         s.send(&mut post)?;
         assert!(post.files[0].capture_id().is_none());
+        assert!(post.files[0].image());
+        let file = post.files[0].id.clone();
+        let Event::Image(_, Ok(rendered)) =
+            s.execute(crate::Command::Image(crate::media::Job {
+                id: file,
+                ticket: 1,
+                thumbnail: false,
+            }))?
+        else {
+            return Err("Missing image");
+        };
+        assert_eq!((rendered.width, rendered.height), (5, 2));
+        assert!(!rendered.preview);
         let target = dir.path().join("capture.png");
         s.download(&post.files[0].id, &target, &Control::default())?;
         assert_eq!(std::fs::read(target).map_err(|_| FILE_ERROR)?, bytes);

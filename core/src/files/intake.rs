@@ -95,6 +95,7 @@ impl Attachment {
                 || "pasted-text.txt".to_owned(),
                 |ext| format!("clipboard-{}.{ext}", &capture.id[..8]),
             ),
+            image_size: None,
             local: None,
             capture: Some(capture),
         })

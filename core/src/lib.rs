@@ -18,6 +18,7 @@ pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 #[cfg(test)]
 mod fixture;
+pub mod media;
 pub mod transfer;
 pub use files::{Attachment, Preview, Selection};
 mod directory;
@@ -215,6 +216,7 @@ pub enum Command {
     PrepareAttachments(String, Selection),
     Download(String, std::path::PathBuf, transfer::Control),
     Preview(String),
+    Image(media::Job),
     Unread(String),
     Mark(Mark),
     Directory(String, Directory),
@@ -262,6 +264,7 @@ pub enum Event {
     SearchWritten(SearchWrite),
     Prepared(String, usize, Result<Vec<Attachment>>),
     Preview(String, Preview),
+    Image(media::Job, Result<media::Raster>),
     Counts(String, u64, u64),
     Marked(Mark, Result<i64>),
     UnreadFrom(String, i64),
@@ -425,6 +428,10 @@ impl Session {
                 self.download(&id, &path, &control),
             )),
             Command::Preview(id) => return self.preview(id),
+            Command::Image(job) => {
+                let picture = self.image(&job);
+                Event::Image(job, picture)
+            }
             Command::Send(mut p, control) => {
                 let result = self.send_with(&mut p, &control);
                 p.failed = result.is_err();
@@ -613,6 +620,7 @@ fn command_worker(
     let background = side_worker(session.clone(), tx.clone());
     let intake = side_worker(session.clone(), tx.clone());
     let art = side_worker(session.clone(), tx.clone());
+    let images = side_worker(session.clone(), tx.clone());
     let complete = side_worker(session.clone(), tx.clone());
     // Sequential sends preserve posting order. Transfers must not block
     // history, read markers, profile fetches or draft synchronization.
@@ -629,6 +637,8 @@ fn command_worker(
                 Some(&downloads)
             }
             Command::PrepareAttachments(..) => Some(&intake),
+            Command::Image(job) if job.thumbnail => Some(&art),
+            Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) => Some(&art),
             Command::Complete(_) => Some(&complete),
             Command::Profiles(_)
