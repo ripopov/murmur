@@ -218,11 +218,10 @@ impl Murmur {
                                     .child(
                                         Button::new(("open", i))
                                             .small()
-                                            .label("Open channel")
+                                            .label("Show in context")
                                             .on_click(cx.listener(move |this, _, w, cx| {
                                                 this.save(cx);
-                                                this.channel(post.channel.clone(), w, cx);
-                                                this.timeline.merge(post.clone());
+                                                this.reveal(&post, w, cx);
                                                 cx.notify();
                                             })),
                                     )
@@ -244,7 +243,7 @@ impl Murmur {
             .on_click(cx.listener(|this, _, _, _| {
                 if let Some(post) = this.timeline.rows.iter().find(|p| !p.id.is_empty()) {
                     this.scroll.pause();
-                    this.request(Command::Before(this.channel.clone(), post.id.clone()));
+                    this.load_history(murmur_core::Direction::Before(post.id.clone()));
                 }
             }))
     }

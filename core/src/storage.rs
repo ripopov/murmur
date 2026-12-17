@@ -13,6 +13,8 @@ use tempfile::NamedTempFile;
 pub struct Workspace {
     #[serde(default)]
     pub searches: crate::Searches,
+    #[serde(default)]
+    pub anchors: HashMap<String, (String, f32)>,
     pub team: String,
     pub channel: String,
     pub drafts: HashMap<String, String>,

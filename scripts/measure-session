@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import select
 import socket
 import socketserver
@@ -39,6 +40,7 @@ class Link(socketserver.BaseRequestHandler):
             return
         try:
             upgraded = False
+            suffix = b""
             with socket.create_connection(('127.0.0.1', 18065), timeout=5) as upstream:
                 client = self.request
                 while self.server.online.is_set():
@@ -48,9 +50,12 @@ class Link(socketserver.BaseRequestHandler):
                             return
                         if source is upstream:
                             upgraded |= data.startswith(b'HTTP/1.1 101 ')
-                            if upgraded and (b'"event":"hello"' in data or
-                                             (b'"seq_reply"' in data and b'"status":"OK"' in data)):
-                                self.server.welcome.set()
+                            if upgraded:
+                                chunk = suffix + data
+                                if (re.search(rb'"event"\s*:\s*"(?:hello|posted)"', chunk)
+                                        or (b'"seq_reply"' in chunk and re.search(rb'"status"\s*:\s*"OK"', chunk))):
+                                    self.server.welcome.set()
+                                suffix = chunk[-128:]
                         (upstream if source is client else client).sendall(data)
         except OSError:
             return

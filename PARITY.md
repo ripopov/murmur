@@ -48,7 +48,7 @@ existingCatalogWithoutCredentialsRemainsUsable | tests/ApplicationStartupTest.cp
 unavailableWebSocketRefreshesClosedChannelCountersWithoutHistory | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 concurrentlyAuthenticatesTwoIndependentBackends | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 retainedPostLeaseDoesNotAffectReplacementWithSameId | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/measure-session replayed offline marker, local Preview
 explicitDisconnectSuspendsSessionWithoutLogoutOrAutoReconnect | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 preventsPathTraversalAndWindowsDeviceNames | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
@@ -763,7 +763,7 @@ floatingToolbarRecoversFromLostLeave | tests/PostReactionInteractionTest.cpp | D
 oneFloatingToolbarFollowsTheHoveredPost | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 floatingToolbarAndPostHoverFollowApplicationPaletteWithoutRecreation | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 reactionCountTracksInheritedChatFont | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
-reactionEventsAreIdempotentAndUseUserIds | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
+reactionEventsAreIdempotentAndUseUserIds | tests/PostReactionInteractionTest.cpp | D+A | base | partial | timeline::tests::reconnect_removes_holes_and_preserves_live_mutations
 serverEmojiNameRemainsReactionIdentity | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 customReactionSurvivesUntilEmojiRegistration | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 largeCustomReactionUsesSmoothedImageSource | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
@@ -1113,7 +1113,7 @@ genericProjectionPreservesResidentIdentity | tests/VirtualListModelTest.cpp | D+
 microphoneOnlyForEmptyComposer | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
 fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
 recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
-authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | open | —
+authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
 rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
 materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
 doesNotDownloadOwnNightlyBuild | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
@@ -1369,3 +1369,6 @@ File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | p
 Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
 Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | partial | scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
+Fill a gap larger than one page | docs/long-list-architecture.md | D+A | base | partial | timeline::tests::missing_page recovers 103 posts on Preview
+Show post with older and newer context | docs/sidebar-virtual-destinations.md | D+A | base | partial | timeline::tests::exercise and detached_context_can_step_forward_and_back
+Restore visible message offset | docs/navigation-tabs.md | D+A | secure storage | partial | restore_existing_anchor_even_when_count_is_unchanged

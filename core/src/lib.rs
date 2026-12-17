@@ -4,6 +4,7 @@ pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 pub use files::{Attachment, Preview};
 mod directory;
+mod live;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
 pub use accounts::saved_sessions;
@@ -16,9 +17,9 @@ use reqwest::{
     blocking::{Client, RequestBuilder},
 };
 use serde_json::{Value, json};
-use std::{collections::HashMap, thread, time::Duration};
+use std::{thread, time::Duration};
 pub use storage::Workspace;
-use tungstenite::Message;
+
 use uuid::Uuid;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -119,108 +120,8 @@ impl Post {
     }
 }
 
-#[derive(Default)]
-pub struct Timeline {
-    pub rows: Vec<Post>,
-    deleted: HashMap<String, i64>,
-    provisional: std::collections::HashSet<String>,
-    detached: bool,
-    beginning: bool,
-}
-impl Timeline {
-    /// Extend the window towards the past without displacing its oldest rows
-    /// with incoming messages. Ignore responses for a superseded cursor.
-    pub fn prepend(&mut self, cursor: &str, posts: Vec<Post>) {
-        if self
-            .rows
-            .iter()
-            .find(|p| !p.id.is_empty())
-            .is_none_or(|p| p.id != cursor)
-        {
-            return;
-        }
-        self.beginning = posts.len() < 100;
-        for post in posts {
-            self.insert(post, true);
-        }
-    }
-    #[must_use]
-    pub const fn detached(&self) -> bool {
-        self.detached
-    }
-    #[must_use]
-    pub const fn can_prepend(&self) -> bool {
-        !self.beginning && self.rows.len() >= 100
-    }
-    pub fn latest(&mut self) {
-        self.rows.retain(|p| p.id.is_empty());
-        self.detached = false;
-        self.beginning = false;
-    }
-    pub fn seed(&mut self, posts: &[Post]) {
-        for post in posts {
-            self.insert(post.clone(), false);
-            self.provisional.insert(post.id.clone());
-        }
-    }
-    pub fn discard_snapshot(&mut self) {
-        self.rows.retain(|p| !self.provisional.contains(&p.id));
-        self.provisional.clear();
-    }
-    pub fn merge(&mut self, post: Post) {
-        self.provisional.remove(&post.id);
-        self.insert(post, false);
-    }
-    fn insert(&mut self, post: Post, older: bool) {
-        if self.deleted.contains_key(&post.id)
-            || (post.id.is_empty()
-                && self
-                    .rows
-                    .iter()
-                    .any(|p| !p.id.is_empty() && p.pending == post.pending))
-        {
-            return;
-        }
-        if !post.id.is_empty() && !post.pending.is_empty() {
-            self.rows
-                .retain(|p| !p.id.is_empty() || p.pending != post.pending);
-        }
-        if let Some(old) = self.rows.iter_mut().find(|p| {
-            if post.id.is_empty() {
-                p.id.is_empty() && p.pending == post.pending
-            } else {
-                p.id == post.id
-            }
-        }) {
-            if post.revision >= old.revision {
-                *old = post;
-            }
-        } else {
-            if self.detached && !older && !post.id.is_empty() {
-                return;
-            }
-            self.rows.push(post);
-        }
-        self.rows
-            .sort_by(|a, b| (a.time, &a.id).cmp(&(b.time, &b.id)));
-        if self.rows.len() > 500 {
-            self.detached |= older;
-            let discard = if self.detached {
-                self.rows.iter().rposition(|p| !p.id.is_empty())
-            } else {
-                self.beginning = false;
-                self.rows.iter().position(|p| !p.id.is_empty())
-            };
-            if let Some(i) = discard {
-                self.rows.remove(i);
-            }
-        }
-    }
-    pub fn delete(&mut self, post: &Post) {
-        self.rows.retain(|p| p.id != post.id);
-        self.deleted.insert(post.id.clone(), post.revision);
-    }
-}
+mod timeline;
+pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
     Preferences,
@@ -230,11 +131,11 @@ pub enum Command {
     Unread(String),
     Directory(String, Directory),
     Teams,
-    Before(String, String),
+
     Collection(Collection),
     Action(Post, Action),
     Channels(String),
-    History(String),
+    History(HistoryQuery),
     Send(Post),
     Author(String),
     Logout,
@@ -258,13 +159,14 @@ pub enum Event {
     Updated(String, Directory),
     Opened(String, String),
     Posts(String, Vec<Post>),
-    Recent(String, Vec<Post>),
-    Earlier(String, String, Vec<Post>),
+    History(HistoryQuery, Result<Page>),
     Deleted(Post),
     Author(Item),
     Notice(&'static str),
     Rejected(&'static str),
     Connected,
+    Reconnected(bool),
+    Reaction(String, String, String, bool),
 }
 
 struct Session {
@@ -307,16 +209,9 @@ impl Session {
             Command::Channels(team) => return self.channels(team),
             Command::Collection(q) => return self.collection(q),
             Command::Action(post, action) => return self.action(post, action),
-            Command::Before(channel, before) => {
-                let v = response(
-                    self.get(&format!("channels/{channel}/posts?per_page=100"))
-                        .query(&[("before", &before)]),
-                )?;
-                Event::Earlier(channel, before, posts::posts(&v)?)
-            }
-            Command::History(channel) => {
-                let v = response(self.get(&format!("channels/{channel}/posts?per_page=100")))?;
-                Event::Recent(channel, posts::posts(&v)?)
+            Command::History(query) => {
+                let page = self.history(&query);
+                Event::History(query, page)
             }
             Command::Author(id) => {
                 let v = response(self.get(&format!("users/{id}")))?;
@@ -335,58 +230,6 @@ impl Session {
             }
             Command::Logout => return Err("Signed out"),
         })
-    }
-    fn listen(&self, tx: &Sender<Event>, me: &str, notify: fn()) -> Result<()> {
-        let url = format!("{}/api/v4/websocket", self.base.replacen("http", "ws", 1));
-        let (mut socket, _) = tungstenite::connect(url.as_str()).map_err(|_| "Offline")?;
-        socket
-            .send(Message::text(
-                json!({"seq":1,"action":"authentication_challenge","data":{"token":self.token}})
-                    .to_string(),
-            ))
-            .map_err(|_| "Offline")?;
-        let mut seen = std::collections::VecDeque::new();
-        while !tx.is_closed() {
-            let msg = socket.read().map_err(|_| "Offline")?;
-            let Message::Text(s) = msg else { continue };
-            let Ok(v) = serde_json::from_str::<Value>(&s) else {
-                continue;
-            };
-            let event = match v["event"].as_str() {
-                Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
-                    Event::PreferencesChanged
-                }
-                Some("posted" | "post_edited" | "post_deleted") => {
-                    let p = Post::parse(
-                        &serde_json::from_str(&field(&v["data"], "post"))
-                            .map_err(|_| "Bad event")?,
-                    );
-                    if v["event"] == "posted"
-                        && p.author != me
-                        && !tx.is_closed()
-                        && !seen.contains(&p.id)
-                    {
-                        if seen.len() >= 512 {
-                            seen.pop_front();
-                        }
-                        seen.push_back(p.id.clone());
-                        notify();
-                        tx.send_blocking(Event::Activity(p.channel.clone()))
-                            .map_err(|_| "Closed")?;
-                    }
-                    if v["event"] == "post_deleted" {
-                        Event::Deleted(p)
-                    } else {
-                        Event::Posts(p.channel.clone(), vec![p])
-                    }
-                }
-                _ if v["seq_reply"] == 1 && v["status"] == "OK" => Event::Connected,
-                _ if v["status"] == "FAIL" => return Err("Authentication failed"),
-                _ => continue,
-            };
-            tx.send_blocking(event).map_err(|_| "Closed")?;
-        }
-        Ok(())
     }
 }
 
@@ -528,8 +371,9 @@ pub fn connect_with_notifications(
         let ws = session.clone();
         let updates = tx.clone();
         thread::spawn(move || {
+            let mut stream = live::Stream::default();
             while !updates.is_closed() {
-                let _ = ws.listen(&updates, &id, notify);
+                let _ = stream.listen(&ws, &updates, &id, notify);
                 if updates
                     .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
                     .is_err()
@@ -838,7 +682,7 @@ mod tests {
         let live = std::sync::Arc::new(s);
         let socket = live.clone();
         thread::spawn(move || {
-            let _ = socket.listen(&tx, "other", || {});
+            let _ = live::Stream::default().listen(&socket, &tx, "other", || {});
         });
         assert!(matches!(next(&rx)?, Event::Connected));
         let mut t = Timeline::default();
@@ -851,10 +695,12 @@ mod tests {
         let Event::Posts(_, events) = next(&rx)? else {
             return Err("event".into());
         };
-        let Event::Recent(_, history) = live.execute(Command::History(channel))? else {
+        let Event::History(_, Ok(history)) =
+            live.execute(t.request(&channel, Direction::Latest))?
+        else {
             return Err("history".into());
         };
-        for post in events.into_iter().chain(sent).chain(history) {
+        for post in events.into_iter().chain(sent).chain(history.posts) {
             t.merge(post);
         }
         assert_eq!(t.rows.iter().filter(|p| p.body == "hello").count(), 1);
@@ -885,12 +731,8 @@ mod tests {
             _ => Err("unexpected collection"),
         };
         let channel = p.channel.clone();
-        let Event::Earlier(_, _, previous) =
-            session.execute(Command::Before(channel.clone(), p.id.clone()))?
-        else {
-            return Err("before");
-        };
-        assert!(previous.iter().all(|row| row.id != p.id));
+        timeline::tests::exercise(session, p)?;
+        timeline::tests::missing_page(session, p)?;
         assert!(
             query(Collection::Thread(p.id.clone()))?
                 .iter()

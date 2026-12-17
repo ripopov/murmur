@@ -236,9 +236,9 @@ impl Murmur {
         for p in self.state.pending(&self.channel) {
             self.timeline.merge(p.clone());
         }
-        self.scroll = History::default();
+        self.scroll = History::new(cx);
         self.reply.clear();
-        self.request(Command::History(self.channel.clone()));
+        self.refresh_history();
     }
     fn author(&mut self, p: &Post) {
         if !self.names.contains_key(&p.author) {
@@ -308,15 +308,8 @@ impl Murmur {
                 self.notice = e;
             }
             Event::Notice(e) => self.notice = e,
-            Event::Connected => {
-                if self.notice.starts_with("Disconnected") {
-                    self.sync_preferences();
-                    self.notice = "";
-                }
-                if !self.channel.is_empty() {
-                    self.request(Command::History(self.channel.clone()));
-                }
-            }
+            Event::Connected => self.connected(false),
+            Event::Reconnected(_) => self.connected(true),
             Event::Teams(rows) => {
                 if let Some(row) = rows
                     .iter()
@@ -342,15 +335,11 @@ impl Murmur {
                 }
                 self.names.insert(row.id, row.name);
             }
-            Event::Recent(channel, posts) if channel == self.channel => {
-                self.timeline.discard_snapshot();
-                self.merge(&channel, posts);
-            }
-            Event::Earlier(channel, cursor, posts) if channel == self.channel => {
-                for post in &posts {
-                    self.author(post);
+            Event::History(q, page) => self.history_received(&q, page),
+            Event::Reaction(id, emoji, user, add) => {
+                if self.timeline.react(&id, emoji, user, add) {
+                    self.scroll.invalidate();
                 }
-                self.timeline.prepend(&cursor, posts);
             }
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
                 self.results_loaded(&query, rows);
@@ -617,6 +606,9 @@ impl Murmur {
         h_flex().w_full().when(mine, Styled::justify_end).child(
             v_flex()
                 .max_w(relative(0.82))
+                .when(self.scroll.is_target(&p.id), |d| {
+                    d.border_1().border_color(cx.theme().primary)
+                })
                 .rounded_lg()
                 .px_4()
                 .py_2()
@@ -726,7 +718,7 @@ impl Murmur {
                                 if this.channel.is_empty() {
                                     this.request(Command::Teams);
                                 } else {
-                                    this.request(Command::History(this.channel.clone()));
+                                    this.refresh_history();
                                 }
                             })),
                     ),
@@ -740,16 +732,7 @@ impl Murmur {
                 })
                 .child(self.history(cx))
                 .when(self.timeline.detached(), |d| {
-                    d.child(
-                        Button::new("latest")
-                            .label("Jump to latest")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.timeline.latest();
-                                this.scroll.finish();
-                                this.request(Command::History(this.channel.clone()));
-                                cx.notify();
-                            })),
-                    )
+                    d.child(Self::forward_buttons(cx))
                 })
                 .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
                 .when(!self.reply.is_empty(), |d| {

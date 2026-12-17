@@ -1,0 +1,339 @@
+//! A cursor belongs to one session. Carry it across socket attempts, including
+//! the recent delivery IDs used to suppress duplicate alerts on server replay.
+use crate::{Event, Post, Result, Session, field};
+use async_channel::Sender;
+use reqwest::Url;
+use serde_json::{Value, json};
+use std::{
+    collections::VecDeque,
+    io::ErrorKind,
+    net::TcpStream,
+    time::{Duration, Instant},
+};
+use tungstenite::{Error, Message, WebSocket, client::IntoClientRequest, stream::MaybeTlsStream};
+
+const OFFLINE: &str = "Disconnected. Reconnecting…";
+const TIMEOUT: Duration = Duration::from_secs(10);
+type Socket = WebSocket<MaybeTlsStream<TcpStream>>;
+
+#[derive(Default)]
+pub struct Stream {
+    id: String,
+    next: u64,
+    seen: VecDeque<String>,
+    connected_once: bool,
+    ready: bool,
+}
+
+impl Stream {
+    fn reset(&mut self) {
+        self.id.clear();
+        self.next = 0;
+        self.ready = false;
+    }
+
+    fn url(&self, base: &str) -> Result<Url> {
+        let mut url = Url::parse(&format!(
+            "{}/api/v4/websocket",
+            base.replacen("http", "ws", 1)
+        ))
+        .map_err(|_| OFFLINE)?;
+        if !self.id.is_empty() {
+            url.query_pairs_mut()
+                .append_pair("connection_id", &self.id)
+                .append_pair("sequence_number", &self.next.to_string());
+        }
+        Ok(url)
+    }
+
+    fn accept(&mut self, v: &Value) -> Result<Option<Event>> {
+        if v["seq_reply"].is_number() {
+            if v["status"] == "FAIL" && v["seq_reply"] == 1 {
+                self.reset();
+                return Err("Authentication failed");
+            }
+            return Ok(None);
+        }
+        let hello = v["event"] == "hello";
+        let changed = hello && v["data"]["connection_id"] != self.id;
+        if changed {
+            self.next = 0;
+            self.id = field(&v["data"], "connection_id");
+        }
+        if (!hello && !self.ready && self.id.is_empty()) || v["seq"].as_u64() != Some(self.next) {
+            self.reset();
+            return Err("WebSocket event gap");
+        }
+        self.next = self.next.saturating_add(1);
+        if self.ready {
+            return Ok(None);
+        }
+        self.ready = true;
+        Ok(Some(if self.connected_once {
+            Event::Reconnected(changed || self.id.is_empty())
+        } else {
+            self.connected_once = true;
+            Event::Connected
+        }))
+    }
+
+    fn dispatch(&mut self, v: &Value, me: &str, tx: &Sender<Event>, notify: fn()) -> Result<()> {
+        if let Some(event) = self.accept(v)? {
+            tx.send_blocking(event).map_err(|_| "Closed")?;
+        }
+        let data = &v["data"];
+        let event = match v["event"].as_str() {
+            Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
+                Event::PreferencesChanged
+            }
+            Some("reaction_added" | "reaction_removed") => {
+                let reaction = serde_json::from_str::<Value>(&field(data, "reaction"))
+                    .map_err(|_| "Bad reaction")?;
+                Event::Reaction(
+                    field(&reaction, "post_id"),
+                    field(&reaction, "emoji_name"),
+                    field(&reaction, "user_id"),
+                    v["event"] == "reaction_added",
+                )
+            }
+            Some("posted" | "post_edited" | "post_deleted") => {
+                let p = Post::parse(
+                    &serde_json::from_str(&field(data, "post")).map_err(|_| "Bad event")?,
+                );
+                if p.id.is_empty() || p.channel.is_empty() {
+                    return Err("Missing post identifiers");
+                }
+                if v["event"] == "posted"
+                    && p.author != me
+                    && !tx.is_closed()
+                    && !self.seen.contains(&p.id)
+                {
+                    if self.seen.len() >= 512 {
+                        self.seen.pop_front();
+                    }
+                    self.seen.push_back(p.id.clone());
+                    notify();
+                    tx.send_blocking(Event::Activity(p.channel.clone()))
+                        .map_err(|_| "Closed")?;
+                }
+                if v["event"] == "post_deleted" {
+                    Event::Deleted(p)
+                } else {
+                    Event::Posts(p.channel.clone(), vec![p])
+                }
+            }
+            _ => return Ok(()),
+        };
+        tx.send_blocking(event).map_err(|_| "Closed")
+    }
+
+    fn connect(&self, session: &Session) -> Result<Socket> {
+        let url = self.url(&session.base)?;
+        let tcp = url
+            .socket_addrs(|| None)
+            .map_err(|_| OFFLINE)?
+            .into_iter()
+            .find_map(|addr| TcpStream::connect_timeout(&addr, TIMEOUT).ok())
+            .ok_or(OFFLINE)?;
+        tcp.set_read_timeout(Some(TIMEOUT)).map_err(|_| OFFLINE)?;
+        tcp.set_write_timeout(Some(TIMEOUT)).map_err(|_| OFFLINE)?;
+        let timeout = tcp.try_clone().map_err(|_| OFFLINE)?;
+        let mut request = url.as_str().into_client_request().map_err(|_| OFFLINE)?;
+        // Mattermost resolves the replay cursor during HTTP upgrade. The
+        // subsequent challenge also supports proxies that strip Authorization.
+        let mut auth =
+            tungstenite::http::HeaderValue::from_str(&format!("Bearer {}", session.token))
+                .map_err(|_| OFFLINE)?;
+        auth.set_sensitive(true);
+        request.headers_mut().insert("authorization", auth);
+        let (mut socket, _) = tungstenite::client_tls(request, tcp).map_err(|_| OFFLINE)?;
+        timeout
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .map_err(|_| OFFLINE)?;
+        socket
+            .send(Message::text(
+                json!({"seq":1,"action":"authentication_challenge","data":{"token":session.token}})
+                    .to_string(),
+            ))
+            .map_err(|_| OFFLINE)?;
+        Ok(socket)
+    }
+
+    pub(super) fn listen(
+        &mut self,
+        session: &Session,
+        tx: &Sender<Event>,
+        me: &str,
+        notify: fn(),
+    ) -> Result<()> {
+        self.ready = false;
+        let mut socket = self.connect(session)?;
+        let start = Instant::now();
+        let mut last = start;
+        let mut ping = None;
+        while !tx.is_closed() {
+            if !self.ready && start.elapsed() >= TIMEOUT {
+                self.reset();
+                return Err(OFFLINE);
+            }
+            if ping.is_some_and(|at: Instant| at.elapsed() >= TIMEOUT) {
+                return Err(OFFLINE);
+            }
+            if ping.is_none() && last.elapsed() >= Duration::from_secs(30) {
+                socket
+                    .send(Message::Ping(Vec::new().into()))
+                    .map_err(|_| OFFLINE)?;
+                ping = Some(Instant::now());
+            }
+            match socket.read() {
+                Ok(Message::Text(text)) => {
+                    let value =
+                        serde_json::from_str(&text).map_err(|_| "Malformed WebSocket event")?;
+                    self.dispatch(&value, me, tx, notify)?;
+                }
+                Ok(Message::Pong(_)) => ping = None,
+                Ok(Message::Close(_)) => break,
+                Ok(_) => {}
+                Err(Error::Io(e))
+                    if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) =>
+                {
+                    continue;
+                }
+                Err(_) => return Err(OFFLINE),
+            }
+            last = Instant::now();
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn hello(id: &str, seq: u64) -> Value {
+        json!({"event":"hello","seq":seq,"data":{"connection_id":id}})
+    }
+    #[test]
+    fn handshake_replay_and_gap() -> Result<()> {
+        let mut stream = Stream::default();
+        let ack = json!({"status":"OK","seq_reply":1});
+        assert!(stream.accept(&ack)?.is_none());
+        assert!(stream.accept(&json!({"event":"posted","seq":0})).is_err());
+        assert!(matches!(
+            stream.accept(&hello("a", 0))?,
+            Some(Event::Connected)
+        ));
+        assert!(stream.accept(&ack)?.is_none());
+        assert_eq!(
+            stream.url("https://chat.test/sub")?.as_str(),
+            "wss://chat.test/sub/api/v4/websocket?connection_id=a&sequence_number=1"
+        );
+        stream.ready = false;
+        assert!(matches!(
+            stream.accept(&hello("a", 1))?,
+            Some(Event::Reconnected(false))
+        ));
+        stream.ready = false;
+        assert!(matches!(
+            stream.accept(&hello("b", 0))?,
+            Some(Event::Reconnected(true))
+        ));
+        assert!(stream.accept(&json!({"event":"posted","seq":7})).is_err());
+        assert!(stream.url("https://chat.test")?.query().is_none());
+        assert!(matches!(
+            stream.accept(&hello("c", 0))?,
+            Some(Event::Reconnected(true))
+        ));
+        stream.ready = false;
+        assert!(matches!(
+            stream.accept(&json!({"event":"unknown","seq":1}))?,
+            Some(Event::Reconnected(false))
+        ));
+        assert!(
+            stream
+                .accept(&json!({"event":"unknown","seq":2}))?
+                .is_none()
+        );
+        assert!(
+            stream
+                .accept(&json!({"seq_reply":1,"status":"FAIL"}))
+                .is_err()
+        );
+        Ok(())
+    }
+    #[test]
+    fn loopback_resume_and_sequence_loss() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let session = Session {
+            me: "person".into(),
+            http: reqwest::blocking::Client::new(),
+            token: "test".into(),
+            base: format!("http://{}", listener.local_addr()?),
+        };
+        let fake = std::thread::spawn(move || -> Result<()> {
+            for messages in [
+                vec![hello("test", 0)],
+                vec![
+                    json!({"event":"preferences_changed","seq":1}),
+                    json!({"event":"ignored","seq":4}),
+                ],
+            ] {
+                let (tcp, _) = listener.accept().map_err(|_| OFFLINE)?;
+                let mut ws = tungstenite::accept(tcp).map_err(|_| OFFLINE)?;
+                let first = ws.read().map_err(|_| OFFLINE)?;
+                assert!(
+                    first
+                        .to_text()
+                        .is_ok_and(|s| s.contains("authentication_challenge"))
+                );
+                for msg in messages {
+                    ws.send(Message::text(msg.to_string()))
+                        .map_err(|_| OFFLINE)?;
+                }
+                let _ = ws.close(None);
+            }
+            Ok(())
+        });
+        let (tx, rx) = async_channel::unbounded();
+        let mut stream = Stream::default();
+        stream.listen(&session, &tx, "person", || {})?;
+        assert!(matches!(rx.try_recv()?, Event::Connected));
+        assert_eq!(
+            stream.listen(&session, &tx, "person", || {}),
+            Err("WebSocket event gap")
+        );
+        assert!(matches!(rx.try_recv()?, Event::Reconnected(false)));
+        assert!(matches!(rx.try_recv()?, Event::PreferencesChanged));
+        assert_eq!(stream.next, 0);
+        fake.join().map_err(|_| "socket task failed")??;
+        Ok(())
+    }
+    #[test]
+    fn replay_deduplicates_activity() -> Result<()> {
+        let (tx, rx) = async_channel::unbounded();
+        let mut s = Stream::default();
+        let mut emit = |v: Value| s.dispatch(&v, "me", &tx, || {});
+        emit(hello("a", 0))?;
+        let body = json!({"id":"id","user_id":"peer","channel_id":"c"}).to_string();
+        for seq in 1..=2 {
+            emit(json!({"event":"posted","seq":seq,"data":{"post":body}}))?;
+        }
+        emit(json!({"event":"post_deleted","seq":3,"data":{"post":body}}))?;
+        emit(json!({"event":"reaction_added","seq":4,"data":{"reaction":"{}"}}))?;
+        emit(json!({"event":"preferences_changed","seq":5}))?;
+        let events: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert!(matches!(
+            &events[..],
+            [
+                Event::Connected,
+                Event::Activity(_),
+                Event::Posts(..),
+                Event::Posts(..),
+                Event::Deleted(_),
+                Event::Reaction(..),
+                Event::PreferencesChanged
+            ]
+        ));
+        Ok(())
+    }
+}
