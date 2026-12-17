@@ -1,3 +1,4 @@
+mod conversation;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, ScrollHandle, SharedString, Task, TaskExt, Window,
     WindowBounds, WindowOptions,
@@ -18,6 +19,8 @@ use murmur_core::{
 use std::collections::HashMap;
 
 struct Murmur {
+    search: Entity<InputState>,
+    tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
     password: Entity<InputState>,
@@ -72,7 +75,16 @@ impl Murmur {
             }
         })
         .detach();
+        let search = input("Search messages", window, cx);
+        cx.subscribe(&search, |this, _, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. }) {
+                this.search(cx);
+            }
+        })
+        .detach();
         let mut view = Self {
+            search,
+            tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
             password,
@@ -159,12 +171,23 @@ impl Murmur {
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
         let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
         self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        self.tools.query = None;
+        self.tools.results.clear();
+        self.tools.menu.clear();
+        self.tools.edit = None;
+        self.tools.deleting.clear();
         self.channel = id;
         self.save(cx);
         self.timeline = Timeline::default();
         self.scroll = ScrollHandle::new();
         self.reply.clear();
         self.request(Command::History(self.channel.clone()));
+    }
+    fn author(&mut self, p: &Post) {
+        if !self.names.contains_key(&p.author) {
+            self.names.insert(p.author.clone(), "…".into());
+            self.request(Command::Author(p.author.clone()));
+        }
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
@@ -213,10 +236,7 @@ impl Murmur {
             Event::Posts(channel, posts) if channel == self.channel => {
                 let bottom = self.scroll.max_offset().y + self.scroll.offset().y < px(30.);
                 for p in posts {
-                    if !self.names.contains_key(&p.author) {
-                        self.names.insert(p.author.clone(), "…".into());
-                        self.request(Command::Author(p.author.clone()));
-                    }
+                    self.author(&p);
                     self.timeline.merge(p);
                 }
                 if bottom {
@@ -226,7 +246,49 @@ impl Murmur {
             Event::Author(row) => {
                 self.names.insert(row.id, row.name);
             }
-            Event::Deleted(p) if p.channel == self.channel => self.timeline.delete(&p),
+            Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
+                for p in &rows {
+                    self.author(p);
+                }
+                if query == murmur_core::Collection::Saved {
+                    self.tools.saved.extend(rows.iter().map(|p| p.id.clone()));
+                }
+                self.tools.results = rows;
+            }
+            Event::Saved(id, enabled) => {
+                if enabled {
+                    self.tools.saved.insert(id);
+                    self.notice = "Saved";
+                } else {
+                    self.tools.saved.remove(&id);
+                    self.tools.results.retain(|p| p.id != id);
+                    self.notice = "Removed from Saved";
+                }
+            }
+            Event::Edited(p) => {
+                if self
+                    .tools
+                    .edit
+                    .as_ref()
+                    .is_some_and(|(row, _)| row.id == p.id)
+                {
+                    self.tools.edit = None;
+                }
+                if p.channel == self.channel {
+                    self.timeline.merge(p);
+                }
+            }
+            Event::Changed(p, msg) if p.channel == self.channel => {
+                self.timeline.merge(p);
+                self.notice = msg;
+            }
+            Event::Deleted(p) => {
+                if p.channel == self.channel {
+                    self.timeline.delete(&p);
+                }
+                self.tools.results.retain(|r| r.id != p.id);
+            }
+
             _ => {}
         }
     }
@@ -373,6 +435,23 @@ impl Murmur {
                     .child(self.choices(false, cx)),
             )
             .child(
+                Button::new("theme")
+                    .label(if cx.theme().is_dark() {
+                        "Light theme"
+                    } else {
+                        "Dark theme"
+                    })
+                    .on_click(cx.listener(|_, _, w, cx| {
+                        let mode = if cx.theme().is_dark() {
+                            ThemeMode::Light
+                        } else {
+                            ThemeMode::Dark
+                        };
+                        Theme::change(mode, Some(w), cx);
+                        cx.notify();
+                    })),
+            )
+            .child(
                 Button::new("logout")
                     .label("Sign out")
                     .on_click(cx.listener(|this, _, w, cx| {
@@ -385,13 +464,14 @@ impl Murmur {
                         this.channels.clear();
                         this.timeline = Timeline::default();
                         this.names.clear();
+                        this.tools = conversation::Tools::default();
                         this.state = Workspace::default();
                         this.saver = None;
                         this.reply.clear();
                         this.channel.clear();
                         this.team.clear();
                         this.notice = "";
-                        for input in [&this.composer, &this.filter, &this.user] {
+                        for input in [&this.composer, &this.filter, &this.user, &this.search] {
                             input.update(cx, |p, cx| p.set_value("", w, cx));
                         }
                         cx.notify();
@@ -399,6 +479,7 @@ impl Murmur {
             )
     }
     fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let id = p.id.clone();
         let mine = p.author == self.me;
         let name = if mine {
             "You".into()
@@ -431,8 +512,21 @@ impl Murmur {
                 })
                 .child(
                     h_flex()
-                        .gap_3()
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(name))
+                        .gap_1()
+                        .child(
+                            div()
+                                .truncate()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(name),
+                        )
+                        .when(!p.id.is_empty(), |d| {
+                            d.child(Button::new(("more", i)).ghost().label("•••").on_click(
+                                cx.listener(move |this, _, _, cx| {
+                                    this.toggle_menu(&id);
+                                    cx.notify();
+                                }),
+                            ))
+                        })
                         .child(Button::new(("action", i)).ghost().label(label).on_click(
                             cx.listener(move |this, _, _, cx| {
                                 if let Some(p) = &failed {
@@ -447,7 +541,22 @@ impl Murmur {
                 .when(!p.root.is_empty(), |d| {
                     d.child(div().text_xs().child("Thread reply"))
                 })
-                .child(p.body.clone()),
+                .when(p.pinned, |d| d.child(div().text_xs().child("Pinned")))
+                .child(Self::body(p))
+                .when(!p.reactions.is_empty(), |d| {
+                    d.child(
+                        div().text_sm().child(
+                            p.reactions
+                                .iter()
+                                .map(|(e, _)| format!(":{e}:"))
+                                .collect::<Vec<_>>()
+                                .join(" "),
+                        ),
+                    )
+                })
+                .when(!p.id.is_empty() && self.tools.menu == p.id, |d| {
+                    d.child(self.options(p, cx))
+                }),
         )
     }
     fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -493,40 +602,49 @@ impl Murmur {
                             })),
                     ),
             )
+            .child(self.toolbar(cx))
             .when(!self.notice.is_empty(), |d| d.child(self.notice))
-            .child(
-                v_flex()
-                    .id("history")
-                    .track_scroll(&self.scroll)
-                    .flex_1()
-                    .overflow_y_scroll()
-                    .gap_2()
-                    .children(
-                        self.timeline
-                            .rows
-                            .iter()
-                            .enumerate()
-                            .map(|(i, p)| self.post(p, i, cx)),
-                    ),
-            )
-            .when(!self.reply.is_empty(), |d| {
+            .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
+            .when(self.tools.query.is_none(), |d| {
                 d.child(
-                    Button::new("cancel")
-                        .label("Replying in thread   ×")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.reply.clear();
-                            cx.notify();
-                        })),
+                    v_flex()
+                        .id("history")
+                        .track_scroll(&self.scroll)
+                        .flex_1()
+                        .overflow_y_scroll()
+                        .gap_2()
+                        .when(
+                            self.timeline.rows.len() >= 100 && self.timeline.rows.len() < 500,
+                            |d| d.child(Self::load_older(cx)),
+                        )
+                        .children(
+                            self.timeline
+                                .rows
+                                .iter()
+                                .enumerate()
+                                .map(|(i, p)| self.post(p, i, cx)),
+                        ),
+                )
+                .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
+                .when(!self.reply.is_empty(), |d| {
+                    d.child(
+                        Button::new("cancel")
+                            .label("Replying in thread   ×")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.reply.clear();
+                                cx.notify();
+                            })),
+                    )
+                })
+                .child(
+                    h_flex().gap_2().child(Input::new(&self.composer)).child(
+                        Button::new("send")
+                            .primary()
+                            .label("Send")
+                            .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
+                    ),
                 )
             })
-            .child(
-                h_flex().gap_2().child(Input::new(&self.composer)).child(
-                    Button::new("send")
-                        .primary()
-                        .label("Send")
-                        .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
-                ),
-            )
     }
 }
 impl Render for Murmur {

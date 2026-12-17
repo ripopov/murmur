@@ -1320,26 +1320,26 @@ session restore | sources/login | D+A | base | partial | Linux scripts/smoke and
 Teams | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 private channels | README.md | D+A | base | open | —
-DM | README.md | D+A | base | open | —
+DM | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 group DM | README.md | D+A | base | open | —
-search | README.md | D+A | base | open | —
+search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 saved queries | README.md | D+A | base | open | —
 mentions | README.md | D+A | base | open | —
 Activity | README.md | D+A | base | open | —
 Personal | README.md | D+A | base | open | —
 Drafts | README.md | D+A | base | open | —
-Saved | README.md | D+A | base | open | —
+Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-pagination | README.md | D+A | base | open | —
+pagination | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 live posts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 send | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 retry | README.md | D+A | base | open | —
-edit | README.md | D+A | base | open | —
-delete | README.md | D+A | base | open | —
+edit | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
+delete | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 quote | README.md | D+A | base | open | —
 forward | README.md | D+A | base | open | —
-react | README.md | D+A | base | open | —
-pin | README.md | D+A | base | open | —
+react | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
+pin | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 schedule | README.md | D+A | base | open | —
 reminders | README.md | D+A | base | open | —
 priority | README.md | D+A | base | open | —

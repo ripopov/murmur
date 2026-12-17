@@ -13,7 +13,7 @@ Run the three checks from goal.md. For integration use an empty disposable serve
 ```sh
 docker run --rm -d --name murmur-local -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
 curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
-scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 91.21 -- --include-ignored
+scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 92.5 -- --include-ignored
 cargo build --locked
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
 docker stop murmur-local
@@ -34,3 +34,7 @@ The script fetches Longbridge's GPUI mobile backend at 7548ebc4b24f00494af9976af
 With the disposable server above and a dedicated API 35 emulator (1080×2200, 420 dpi, English Gboard, lavapipe, ARM64 translation), set ANDROID_SERIAL and run `scripts/android-smoke`. It grants notification permission, launches the ARM64 APK, types through the keyboard bridge, taps Send, checks the server, backgrounds the client, sends a DM, verifies a notification and resumes. Tested on Linux with the translated ARM64 build. SwiftShader crashed in the emulator Vulkan driver. Physical ARM64 and Windows remain unverified.
 
 Mobile limitations include temporary sessions and drafts, generic background notifications only while the process and WebSocket survive, no per-channel notification rules or notification deep links, and incomplete IME and accessibility support. Use synthetic data for testing.
+
+## Conversation controls
+
+Use Find or Enter in the message search field to search the current team. Saved lists flagged posts. Pins lists pinned messages in the active channel. Open the ••• menu on a confirmed message for thread history, quoting, pinning, saving, three quick reactions and editing or deleting your own posts. Delete needs a second click. Load earlier messages extends the current history to 500 rows. Search and collection results show a single page. Switching away closes the editor. Theme selection applies to the current run.

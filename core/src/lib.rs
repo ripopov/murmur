@@ -1,6 +1,8 @@
 //! Account-local Mattermost transport and conversation state.
+mod posts;
 mod storage;
 use async_channel::Sender;
+pub use posts::{Action, Collection};
 use reqwest::{
     Url,
     blocking::{Client, RequestBuilder},
@@ -68,8 +70,18 @@ pub struct Post {
     pending: String,
     revision: i64,
     pub failed: bool,
+    pub pinned: bool,
+    pub reactions: Vec<(String, String)>,
 }
 impl Post {
+    #[must_use]
+    pub fn key(&self) -> &str {
+        if self.id.is_empty() {
+            &self.pending
+        } else {
+            &self.id
+        }
+    }
     fn parse(v: &Value) -> Self {
         Self {
             id: field(v, "id"),
@@ -81,6 +93,13 @@ impl Post {
             pending: field(v, "pending_post_id"),
             revision: v["update_at"].as_i64().unwrap_or_default(),
             failed: false,
+            pinned: v["is_pinned"] == true,
+            reactions: v["metadata"]["reactions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|r| (field(r, "emoji_name"), field(r, "user_id")))
+                .collect(),
         }
     }
     #[must_use]
@@ -138,6 +157,9 @@ impl Timeline {
 
 pub enum Command {
     Teams,
+    Before(String, String),
+    Collection(Collection),
+    Action(Post, Action),
     Channels(String),
     History(String),
     Send(Post),
@@ -147,6 +169,10 @@ pub enum Command {
 pub enum Event {
     SignedIn(String, Workspace, Option<Sender<Workspace>>),
     Teams(Vec<Item>),
+    Collection(Collection, Vec<Post>),
+    Edited(Post),
+    Changed(Post, &'static str),
+    Saved(String, bool),
     Channels(String, Vec<Item>),
     Posts(String, Vec<Post>),
     Deleted(Post),
@@ -157,6 +183,7 @@ pub enum Event {
 }
 
 struct Session {
+    me: String,
     base: String,
     token: String,
     http: Client,
@@ -181,19 +208,19 @@ impl Session {
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
             Command::Teams => Event::Teams(items(&response(self.get("users/me/teams"))?)),
-            Command::Channels(team) => {
-                let v = response(self.get(&format!("users/me/teams/{team}/channels")))?;
-                Event::Channels(team, items(&v))
+            Command::Channels(team) => return self.channels(team),
+            Command::Collection(q) => return self.collection(q),
+            Command::Action(post, action) => return self.action(post, action),
+            Command::Before(channel, before) => {
+                let v = response(
+                    self.get(&format!("channels/{channel}/posts?per_page=100"))
+                        .query(&[("before", before)]),
+                )?;
+                Event::Posts(channel, posts::posts(&v)?)
             }
             Command::History(channel) => {
                 let v = response(self.get(&format!("channels/{channel}/posts?per_page=100")))?;
-                let posts = v["posts"]
-                    .as_object()
-                    .ok_or("Malformed history")?
-                    .values()
-                    .map(Post::parse)
-                    .collect();
-                Event::Posts(channel, posts)
+                Event::Posts(channel, posts::posts(&v)?)
             }
             Command::Author(id) => {
                 let v = response(self.get(&format!("users/{id}")))?;
@@ -296,8 +323,17 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
             .ok_or("Sign in failed. Check credentials.")?
             .to_owned()
     };
-    let session = Session { base, token, http };
+    let mut session = Session {
+        base,
+        token,
+        http,
+        me: String::new(),
+    };
     let me = response(session.get("users/me"))?;
+    session.me = field(&me, "id");
+    if session.me.is_empty() {
+        return Err("Missing profile identifier");
+    }
     Ok((session, field(&me, "id")))
 }
 
@@ -407,6 +443,8 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         revision: 0,
         time: i64::MAX,
         failed: false,
+        pinned: false,
+        reactions: vec![],
     }
 }
 
@@ -440,6 +478,8 @@ mod tests {
         let mut t = Timeline::default();
         let mut p = outgoing("a".into(), "b".into(), "first".into(), String::new());
         t.merge(p.clone());
+        assert!(p.sending());
+        assert_eq!(p.key(), p.pending);
         let mut failure = p.clone();
         failure.failed = true;
         p.id = "c".into();
@@ -575,6 +615,20 @@ mod tests {
             return Err("channels".into());
         };
         let channel = channels.first().ok_or("empty team")?.id.clone();
+        let direct = response(
+            http.post(format!("{base}/api/v4/channels/direct"))
+                .bearer_auth(&s.token)
+                .json(&json!([id, id])),
+        )?;
+        let Event::Channels(_, with_direct) = s.execute(Command::Channels(field(&team, "id")))?
+        else {
+            return Err("channels".into());
+        };
+        assert!(
+            with_direct
+                .iter()
+                .any(|r| r.id == direct["id"] && r.name == format!("@{name}"))
+        );
         if std::env::var("MURMUR_TEST_KEYRING").as_deref() == Ok("isolated") {
             restart(&s, &id, &channel)?;
         }
@@ -584,23 +638,14 @@ mod tests {
         thread::spawn(move || {
             let _ = socket.listen(&tx, "other", || {});
         });
-        let next = || {
-            for _ in 0..200 {
-                if let Ok(e) = rx.try_recv() {
-                    return Ok(e);
-                }
-                thread::sleep(Duration::from_millis(50));
-            }
-            Err("websocket timeout")
-        };
-        assert!(matches!(next()?, Event::Connected));
+        assert!(matches!(next(&rx)?, Event::Connected));
         let mut t = Timeline::default();
         let p = outgoing(channel.clone(), id, "hello".into(), String::new());
         t.merge(p.clone());
         let Event::Posts(_, sent) = live.execute(Command::Send(p))? else {
             return Err("send".into());
         };
-        let Event::Posts(_, events) = next()? else {
+        let Event::Posts(_, events) = next(&rx)? else {
             return Err("event".into());
         };
         let Event::Posts(_, history) = live.execute(Command::History(channel))? else {
@@ -610,7 +655,59 @@ mod tests {
             t.merge(post);
         }
         assert_eq!(t.rows.iter().filter(|p| p.body == "hello").count(), 1);
+        let post = t
+            .rows
+            .iter()
+            .find(|p| p.body == "hello")
+            .ok_or("missing post")?;
+        post_actions(&live, post, &field(&team, "id"))?;
         assert!(t.rows.iter().all(|p| !p.id.is_empty()));
+        Ok(())
+    }
+    fn next(rx: &async_channel::Receiver<Event>) -> Result<Event> {
+        for _ in 0..200 {
+            if let Ok(e) = rx.try_recv() {
+                return Ok(e);
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        Err("websocket timeout")
+    }
+    fn post_actions(session: &Session, p: &Post, team: &str) -> Result<()> {
+        let act = |a| session.execute(Command::Action(p.clone(), a));
+        let query = |q| match session.execute(Command::Collection(q))? {
+            Event::Collection(_, rows) => Ok(rows),
+            _ => Err("unexpected collection"),
+        };
+        let channel = p.channel.clone();
+        let Event::Posts(_, previous) =
+            session.execute(Command::Before(channel.clone(), p.id.clone()))?
+        else {
+            return Err("before");
+        };
+        assert!(previous.iter().all(|row| row.id != p.id));
+        assert!(
+            query(Collection::Thread(p.id.clone()))?
+                .iter()
+                .any(|row| row.id == p.id)
+        );
+        let _ = query(Collection::Search(team.into(), "hello".into()))?;
+        assert!(matches!(act(Action::Pin(true))?,Event::Changed(p,_) if p.pinned));
+        assert!(
+            query(Collection::Pinned(channel))?
+                .iter()
+                .any(|row| row.id == p.id)
+        );
+        act(Action::Pin(false))?;
+        act(Action::Save(true))?;
+        assert!(query(Collection::Saved)?.iter().any(|row| row.id == p.id));
+        act(Action::Save(false))?;
+        act(Action::React("+1".into(), true))?;
+        act(Action::React("+1".into(), false))?;
+        assert!(
+            matches!(act(Action::Edit("Changed".into()))?,Event::Edited(row) if row.body=="Changed")
+        );
+        assert!(matches!(act(Action::Delete)?, Event::Deleted(_)));
         Ok(())
     }
 }
