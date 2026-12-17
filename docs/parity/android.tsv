@@ -1,15 +1,15 @@
 Scenario	Reference	Platform	Requires	Status	Evidence
-agent mention · display regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:170	A	Agents	open	—
-agent mention · not display AGENT tag for regular bot at-mention	detox/e2e/test/products/agents/agent_mention.e2e.ts:192	A	Agents	open	—
-agent mention · select regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:212	A	Agents	open	—
-agent mention · display agent AGENT tag at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:284	A	Agents	open	—
-agent mention · not display BOT tag for agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:310	A	Agents	open	—
-agent mention · display agent display name at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:336	A	Agents	open	—
-agent mention · select agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:359	A	Agents	open	—
-dm call button · MM-70370_1 - display call button header direct message	detox/e2e/test/products/calls/dm_call_button.e2e.ts:94	A	Calls	open	—
-dm call button · MM-70370_2 - not display call button header group	detox/e2e/test/products/calls/dm_call_button.e2e.ts:107	A	Calls	open	—
-dm call button · MM-70370_3 - not display call button header public	detox/e2e/test/products/calls/dm_call_button.e2e.ts:120	A	Calls	open	—
-dm call button · MM-70370_4 - not display start call option channel	detox/e2e/test/products/calls/dm_call_button.e2e.ts:131	A	Calls	open	—
+agent mention · display regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:170	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · not display AGENT tag for regular bot at-mention	detox/e2e/test/products/agents/agent_mention.e2e.ts:192	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · select regular bot at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:212	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · display agent AGENT tag at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:284	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · not display BOT tag for agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:310	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · display agent display name at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:336	A	Agents	deferred	Scope decision, 2026-12-17
+agent mention · select agent at-mention autocomplete	detox/e2e/test/products/agents/agent_mention.e2e.ts:359	A	Agents	deferred	Scope decision, 2026-12-17
+dm call button · MM-70370_1 - display call button header direct message	detox/e2e/test/products/calls/dm_call_button.e2e.ts:94	A	Calls	deferred	Scope decision, 2026-12-17
+dm call button · MM-70370_2 - not display call button header group	detox/e2e/test/products/calls/dm_call_button.e2e.ts:107	A	Calls	deferred	Scope decision, 2026-12-17
+dm call button · MM-70370_3 - not display call button header public	detox/e2e/test/products/calls/dm_call_button.e2e.ts:120	A	Calls	deferred	Scope decision, 2026-12-17
+dm call button · MM-70370_4 - not display start call option channel	detox/e2e/test/products/calls/dm_call_button.e2e.ts:131	A	Calls	deferred	Scope decision, 2026-12-17
 MM-T5104_1 · - match elements about screen	detox/e2e/test/products/channels/account/about.e2e.ts:125	A	base	open	—
 MM-T4988_1 · - match elements account screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:62	A	base	open	—
 MM-T4988_2 · - set user presence	detox/e2e/test/products/channels/account/account_menu.e2e.ts:76	A	base	open	—
@@ -361,31 +361,31 @@ interactive dialog collapsible · MM-T collapsible -2 reveal nested fields expan
 interactive dialog collapsible · MM-T collapsible -3 fill fields across sections submit	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:98	A	base	open	—
 interactive dialog collapsible · MM-T collapsible -4 auto-expand collapsed section its field	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_collapsible.e2e.ts:125	A	base	open	—
 MM-T6074_1 · - show upload disabled warning file fields mobile	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_mobile_upload_disabled.e2e.ts:67	A	files enabled	open	—
-MM-T4101 · open simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:70	A	base	open	—
-MM-T4102 · submit simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:77	A	base	open	—
-MM-T4103 · fill text field submit dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:86	A	base	open	—
-MM-T4104 · handle server error dialog submission Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:97	A	base	open	—
-MM-T4401 · toggle boolean fields submit Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:110	A	base	open	—
-MM-T4402 · handle boolean field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:126	A	base	open	—
-MM-T4498 · open handle interactive dialog select fields Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:141	A	base	open	—
-MM-T4499 · handle required select field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:173	A	base	open	—
-MM-T4500 · handle different selector types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:201	A	base	open	—
-MM-T4201 · fill submit all text field types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:233	A	base	open	—
-MM-T4202 · validate required text field Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:249	A	base	open	—
-MM-T4203 · handle different text input subtypes Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:270	A	base	open	—
-MM-T4976 · handle multiselect fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:283	A	base	open	—
-MM-T4977 · handle dynamic select fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:322	A	base	open	—
-MM-T4981 · handle multistep dialog cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:386	A	base	open	—
-MM-T4986 · handle field refresh changes cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:436	A	base	open	—
-MM-T6070_1 · - render file upload dialog open attachment options	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:472	A	base	open	—
-MM-T6071_1 · - submit file upload dialog pre-loaded file verify	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:510	A	base	open	—
-MM-T6072_1 · - allow_multiple field keeps choose button enabled file	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:546	A	base	open	—
-MM-T6075_1 · - hydrate file field plugin persisted file IDs	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:571	A	base	open	—
-MM-T2530 · open date datetime dialog display fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:600	A	base	open	—
-MM-T2530 · B validate required date datetime fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:620	A	base	open	—
-MM-T2530 · C select date display formatted value	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:639	A	base	open	—
-MM-T2530 · D display relative date defaults	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:662	A	base	open	—
-MM-T5900_2 · display day user picked not day before Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:898	A	base	open	—
+MM-T4101 · open simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:70	A	base	deferred	Scope decision, 2026-12-17
+MM-T4102 · submit simple interactive dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:77	A	base	deferred	Scope decision, 2026-12-17
+MM-T4103 · fill text field submit dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:86	A	base	deferred	Scope decision, 2026-12-17
+MM-T4104 · handle server error dialog submission Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:97	A	base	deferred	Scope decision, 2026-12-17
+MM-T4401 · toggle boolean fields submit Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:110	A	base	deferred	Scope decision, 2026-12-17
+MM-T4402 · handle boolean field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:126	A	base	deferred	Scope decision, 2026-12-17
+MM-T4498 · open handle interactive dialog select fields Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:141	A	base	deferred	Scope decision, 2026-12-17
+MM-T4499 · handle required select field validation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:173	A	base	deferred	Scope decision, 2026-12-17
+MM-T4500 · handle different selector types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:201	A	base	deferred	Scope decision, 2026-12-17
+MM-T4201 · fill submit all text field types Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:233	A	base	deferred	Scope decision, 2026-12-17
+MM-T4202 · validate required text field Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:249	A	base	deferred	Scope decision, 2026-12-17
+MM-T4203 · handle different text input subtypes Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:270	A	base	deferred	Scope decision, 2026-12-17
+MM-T4976 · handle multiselect fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:283	A	base	deferred	Scope decision, 2026-12-17
+MM-T4977 · handle dynamic select fields dialog Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:322	A	base	deferred	Scope decision, 2026-12-17
+MM-T4981 · handle multistep dialog cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:386	A	base	deferred	Scope decision, 2026-12-17
+MM-T4986 · handle field refresh changes cancellation Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:436	A	base	deferred	Scope decision, 2026-12-17
+MM-T6070_1 · - render file upload dialog open attachment options	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:472	A	base	deferred	Scope decision, 2026-12-17
+MM-T6071_1 · - submit file upload dialog pre-loaded file verify	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:510	A	base	deferred	Scope decision, 2026-12-17
+MM-T6072_1 · - allow_multiple field keeps choose button enabled file	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:546	A	base	deferred	Scope decision, 2026-12-17
+MM-T6075_1 · - hydrate file field plugin persisted file IDs	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:571	A	base	deferred	Scope decision, 2026-12-17
+MM-T2530 · open date datetime dialog display fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:600	A	base	deferred	Scope decision, 2026-12-17
+MM-T2530 · B validate required date datetime fields	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:620	A	base	deferred	Scope decision, 2026-12-17
+MM-T2530 · C select date display formatted value	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:639	A	base	deferred	Scope decision, 2026-12-17
+MM-T2530 · D display relative date defaults	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:662	A	base	deferred	Scope decision, 2026-12-17
+MM-T5900_2 · display day user picked not day before Plugin	detox/e2e/test/products/channels/interactive_dialog/interactive_dialog_plugin.e2e.ts:898	A	base	deferred	Scope decision, 2026-12-17
 MM-T6230_1 · - render mm_blocks ephemeral post created via API	detox/e2e/test/products/channels/interactive_messages/mm_blocks_ephemeral.e2e.ts:60	A	base	open	—
 MM-T6214_1 · - render native mm_blocks payload incoming webhook	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:60	A	integrations	open	—
 MM-T6215_1 · - show disabled mm_blocks button without firing integration	detox/e2e/test/products/channels/interactive_messages/mm_blocks_incoming_webhook.e2e.ts:77	A	integrations	open	—
@@ -647,17 +647,17 @@ help url	detox/maestro/flows/account/help_url.yml:1	A	base	open	—
 report problem action	detox/maestro/flows/account/report_problem_action.yml:1	A	base	open	—
 report problem link mode	detox/maestro/flows/account/report_problem_link_mode.yml:1	A	base	open	—
 report problem mail mode	detox/maestro/flows/account/report_problem_mail_mode.yml:1	A	base	open	—
-call ui permission	detox/maestro/flows/calls/call_ui_permission.yml:1	A	Calls	open	—
-leave call	detox/maestro/flows/calls/leave_call.yml:1	A	Calls	open	—
-mute unmute	detox/maestro/flows/calls/mute_unmute.yml:1	A	Calls	open	—
-start call	detox/maestro/flows/calls/start_call.yml:1	A	Calls	open	—
+call ui permission	detox/maestro/flows/calls/call_ui_permission.yml:1	A	Calls	deferred	Scope decision, 2026-12-17
+leave call	detox/maestro/flows/calls/leave_call.yml:1	A	Calls	deferred	Scope decision, 2026-12-17
+mute unmute	detox/maestro/flows/calls/mute_unmute.yml:1	A	Calls	deferred	Scope decision, 2026-12-17
+start call	detox/maestro/flows/calls/start_call.yml:1	A	Calls	deferred	Scope decision, 2026-12-17
 channel bookmark file	detox/maestro/flows/channels/channel_bookmark_file.yml:1	A	bookmarks enabled, files enabled	open	—
 channel bookmark file android picker	detox/maestro/flows/channels/channel_bookmark_file_android_picker.yml:1	A	bookmarks enabled, files enabled	open	—
 channel bookmark link external	detox/maestro/flows/channels/channel_bookmark_link_external.yml:1	A	bookmarks enabled	open	—
 file type preview	detox/maestro/flows/channels/file_type_preview.yml:1	A	files enabled	open	—
 device a creates channel	detox/maestro/flows/multi_device/device_a_creates_channel.yml:1	A	base	open	—
-device a start call	detox/maestro/flows/multi_device/device_a_start_call.yml:1	A	base	open	—
-device b join call	detox/maestro/flows/multi_device/device_b_join_call.yml:1	A	base	open	—
+device a start call	detox/maestro/flows/multi_device/device_a_start_call.yml:1	A	base	deferred	Scope decision, 2026-12-17
+device b join call	detox/maestro/flows/multi_device/device_b_join_call.yml:1	A	base	deferred	Scope decision, 2026-12-17
 device b verifies channel	detox/maestro/flows/multi_device/device_b_verifies_channel.yml:1	A	base	open	—
 user a sends message	detox/maestro/flows/multi_device/user_a_sends_message.yml:1	A	base	open	—
 user b receives message	detox/maestro/flows/multi_device/user_b_receives_message.yml:1	A	base	open	—

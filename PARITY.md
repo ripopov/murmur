@@ -3,7 +3,7 @@
 See the [official Mattermost checklists](docs/parity/README.md) for additional mandatory scenarios. Use the pinned clients together with this baseline.
 
 
-D = Linux and Windows, A = Android ARM64. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans are roadmap items. Screen sharing is tracked against the official Calls client. Platform and capability assignments preliminary.
+D = Linux and Windows, A = Android ARM64. Default prerequisite is standard Mattermost where networked. Test names index reference contracts, never Murmur evidence. Later upstream changes excluded. Roadmap.md unchecked plans are roadmap items. Calls and plugin cases are deferred under [current scope exceptions](goal.md#current-scope-exceptions). Platform and capability assignments preliminary.
 
 Behavior | Reference | Platform | Requires | Status | Evidence
 ---|---|---|---|---|---
@@ -38,7 +38,7 @@ cacheSectionsShareEditorGeometry | tests/ApplicationFontTest.cpp | D+A | base | 
 fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A | base | open | —
 importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
 forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | open | —
-runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
 activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | base | open | —
@@ -121,11 +121,11 @@ parsesPictureVersion | tests/BackendUserTest.cpp | D+A | base | open | —
 profileUpdateChangesPictureVersionButNotLoadedAvatarVersion | tests/BackendUserTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 parsesStringAndBooleanNotificationFlags | tests/BackendUserTest.cpp | D+A | base | open | —
 recentMentionsUseQuotedPersonalMentionKeys | tests/BackendUserTest.cpp | D+A | base | open | —
-terminalPresentationDoesNotReserveCall | tests/CallsMessagePackTest.cpp | D+A | base | open | —
-delayedEndDoesNotCancelReplacement | tests/CallsMessagePackTest.cpp | D+A | base | open | —
-invitationDeclineRoutes | tests/CallsMessagePackTest.cpp | D+A | base | open | —
-encodesRealCallsBinarySdp | tests/CallsMessagePackTest.cpp | D+A | base | open | —
-rejectsInvalidDescriptions | tests/CallsMessagePackTest.cpp | D+A | base | open | —
+terminalPresentationDoesNotReserveCall | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+delayedEndDoesNotCancelReplacement | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+invitationDeclineRoutes | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+encodesRealCallsBinarySdp | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+rejectsInvalidDescriptions | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 deletedEventChecksOnlyRelevantUnreadMessages | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 deletedUnreadReconciliationNeedsCompleteServerProof | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 unreadBadgeCountsRespectCrtAndOwnPostCredits | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
@@ -618,7 +618,7 @@ historyIdentityIncludesAccountForChatsAndCollections | tests/NavigationTabsModel
 widgetsUseTheSameLocationAsTheViewSession | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
 appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | open | —
 externalImageTransportRespectsServerModeAndCredentialBoundary | tests/NetworkRequestTest.cpp | D+A | base | open | —
-callsPluginRequestUsesServerRootNotApiV4 | tests/NetworkRequestTest.cpp | D+A | base | open | —
+callsPluginRequestUsesServerRootNotApiV4 | tests/NetworkRequestTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 preservesEndpointSpecificHeaders | tests/NetworkRequestTest.cpp | D+A | base | open | —
 mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | open | —
 isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | open | —
@@ -629,7 +629,7 @@ unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestT
 neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | open | —
 clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | open | —
 destroyedSessionCannotLeaveActionableTarget | tests/NotificationMessageOwnerTest.cpp | D+A | base | open | —
-closingAnAccountOrCallDoesNotClearAnotherAccountsPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | open | —
+closingAnAccountOrCallDoesNotClearAnotherAccountsPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 taskbarAttention_data | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
 taskbarAttention | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
 incomingNotificationsMustNotRequestWindowFocus | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
@@ -679,9 +679,9 @@ reconnectWithMultiplePendingReplies | tests/OwnStatusTest.cpp | D+A | base | ope
 canceledStatusMutationIsSilent_data | tests/OwnStatusTest.cpp | D+A | base | open | —
 canceledStatusMutationIsSilent | tests/OwnStatusTest.cpp | D+A | base | open | —
 statusEndpointsAndFailedUpdate | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
-supportsCallsProviderLifecycleAndMediaIndependentAbi | tests/PluginHostTest.cpp | D+A | base | open | —
-optionalVisibilityHostIsInjectedBeforeEnable | tests/PluginHostTest.cpp | D+A | base | open | —
-supportsEnableDisableAndReenableLifecycle | tests/PluginHostTest.cpp | D+A | base | open | —
+supportsCallsProviderLifecycleAndMediaIndependentAbi | tests/PluginHostTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+optionalVisibilityHostIsInjectedBeforeEnable | tests/PluginHostTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+supportsEnableDisableAndReenableLifecycle | tests/PluginHostTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 savedAttachmentsOpenWithoutAnotherDownload_data | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
 savedAttachmentsOpenWithoutAnotherDownload | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
 savedFileLookupFallsBackToOlderValidCopy | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
@@ -819,7 +819,7 @@ policyMatrix_data | tests/RootNotificationPolicyTest.cpp | D+A | base | open | �
 policyMatrix | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 followedThreadNotifications | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
-verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
 connectionProgressAppearsInsideServersTreeWithoutReset | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
@@ -1052,7 +1052,7 @@ rejectedAutoDeletingLoginDoesNotLeaveDanglingTrayTarget | tests/TrayWindowContro
 logoutCannotReactivateAnOldButStillAliveMainWindow | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
 preservesGeometryAcrossTrayToggleAndWindowClose | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
 toggleAStillAliveWindow | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
-acceptsSignedLibraryAndRejectsAlterations | tests/TrustedPluginLoadTest.cpp | D+A | base | open | —
+acceptsSignedLibraryAndRejectsAlterations | tests/TrustedPluginLoadTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 tracksUsersAndContextsIndependently | tests/TypingActivityStateTest.cpp | D+A | base | open | —
 postingOnlyRemovesMatchingUserAndThread | tests/TypingActivityStateTest.cpp | D+A | base | open | —
 expiredEventDoesNotRemoveRefreshedUser | tests/TypingActivityStateTest.cpp | D+A | base | open | —
@@ -1195,27 +1195,27 @@ provenBoundaryRedirectsExpansionToOtherSide | tests/deprecated/TimelineSeekPolic
 expansionBudgetIsBounded | tests/deprecated/TimelineSeekPolicyTest.cpp | D+A | base | open | —
 rejectsEntireInvalidBundle | tests/extra-ca/BundledCaInvalidTest.cpp | D+A | base | open | —
 trustAndTransport | tests/extra-ca/BundledCaTest.cpp | D+A | base | open | —
-loadsAndCreatesRealLocalOpusOffer | tests/plugins/CallsGStreamerTest.cpp | D+A | base | open | —
-missingCallsServerEndpoint | tests/plugins/CallsGStreamerTest.cpp | D+A | base | open | —
-videoDisabledByServerIsExplained | tests/plugins/CallsGStreamerTest.cpp | D+A | base | open | —
-realRtcdIncomingVideoInCorrectParticipantTile | tests/plugins/CallsGStreamerTest.cpp | D+A | base | open | —
-missingSessionIsNotAConnection | tests/plugins/CallsGStreamerTest.cpp | D+A | base | open | —
-decodesVideoMap | tests/plugins/CallsMediaMapTest.cpp | D+A | base | open | —
-decodesForwardedSdp | tests/plugins/CallsMediaMapTest.cpp | D+A | base | open | —
-rejectsAmbiguousScreenIdentity | tests/plugins/CallsMediaMapTest.cpp | D+A | base | open | —
-rejectsMalformedFrames | tests/plugins/CallsMediaMapTest.cpp | D+A | base | open | —
-groupTilesAndControls | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-screenStageDoesNotReplaceCameraOrResurrectAfterStop | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-microphoneDeviceSelection | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-cameraControlsAndParticipantVideo | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-responsiveStageAndFailureClose | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-errorAndIdle | tests/plugins/CallsWindowTest.cpp | D+A | base | open | —
-activatesOnlyDuringHolidaySeason | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
-schedulesDailyLocalDateCheck | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
-snowSettingsScaleSizeAndPopulation | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
-spritesRepeatAndReuseExactlyOneRotationSector | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
-sharedVisibilityMonitorTracksWindowWithoutPolling | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
-overlayStaysClickThroughAndCanBeUnloaded | tests/plugins/SeasonalSnowTest.cpp | D+A | base | open | —
+loadsAndCreatesRealLocalOpusOffer | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+missingCallsServerEndpoint | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+videoDisabledByServerIsExplained | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+realRtcdIncomingVideoInCorrectParticipantTile | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+missingSessionIsNotAConnection | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+decodesVideoMap | tests/plugins/CallsMediaMapTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+decodesForwardedSdp | tests/plugins/CallsMediaMapTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+rejectsAmbiguousScreenIdentity | tests/plugins/CallsMediaMapTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+rejectsMalformedFrames | tests/plugins/CallsMediaMapTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+groupTilesAndControls | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+screenStageDoesNotReplaceCameraOrResurrectAfterStop | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+microphoneDeviceSelection | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+cameraControlsAndParticipantVideo | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+responsiveStageAndFailureClose | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+errorAndIdle | tests/plugins/CallsWindowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+activatesOnlyDuringHolidaySeason | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+schedulesDailyLocalDateCheck | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+snowSettingsScaleSizeAndPopulation | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+spritesRepeatAndReuseExactlyOneRotationSector | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+sharedVisibilityMonitorTracksWindowWithoutPolling | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
+overlayStaysClickThroughAndCanBeUnloaded | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 Setting config/downloadLocation | sources/Settings.h | D+A | base | open | —
 Setting config/downloadAsk | sources/Settings.h | D+A | base | open | —
 Setting config/managedDownloadMaxMB | sources/Settings.h | D+A | base | open | —
@@ -1303,15 +1303,15 @@ notifications | docs/android-architecture-plan.md | A | base | partial | scripts
 background | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
 custom CA | docs/android-architecture-plan.md | A | base | open | —
 signed APK | docs/android-architecture-plan.md | A | base | open | —
-Load plugins | plugins/api | D | SDK | open | —
-signature enforcement | plugins/api | D | SDK | open | —
-plugin migration | plugins/api | D | SDK | open | —
-Audio | plugins/calls-gstreamer | Linux | Calls | open | —
-video | plugins/calls-gstreamer | Linux | Calls | open | —
-Audio | sources/mobile | A | Calls | open | —
-video | sources/mobile | A | Calls | open | —
-call presentation | sources/mobile | A | Calls | open | —
-Snow | plugins/seasonal-snow | D | plugin | open | —
+Load plugins | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
+signature enforcement | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
+plugin migration | plugins/api | D | SDK | deferred | Scope decision, 2026-12-17
+Audio | plugins/calls-gstreamer | Linux | Calls | deferred | Scope decision, 2026-12-17
+video | plugins/calls-gstreamer | Linux | Calls | deferred | Scope decision, 2026-12-17
+Audio | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
+video | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
+call presentation | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
+Snow | plugins/seasonal-snow | D | plugin | deferred | Scope decision, 2026-12-17
 Delivery indicators | README.md | D+A | extensions | open | —
 read receipts | README.md | D+A | extensions | open | —
 Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2

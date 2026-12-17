@@ -1036,7 +1036,7 @@ MM-T673 · Prompting set status online	e2e-tests/cypress/tests/integration/chann
 MM-T612 · Regenerate token	e2e-tests/cypress/tests/integration/channels/integrations/outgoing_webhook/regenerate_token_spec.js:39	D+A	integrations	open	—
 MM-T614 · Search Outgoing Webhooks page	e2e-tests/cypress/tests/integration/channels/integrations/outgoing_webhook/search_on_outgoing_webhooks_spec.js:83	D+A	integrations	open	—
 MM-T616 · Copy icon for Outgoing Webhook token	e2e-tests/cypress/tests/integration/channels/integrations/outgoing_webhook/token_copy_icon_spec.js:25	D+A	integrations	open	—
-MM-T2835 · Slash command help stays visible for plugin	e2e-tests/cypress/tests/integration/channels/integrations/plugin_slash_command_stays_visible_spec.js:31	D+A	integrations, plugins	open	—
+MM-T2835 · Slash command help stays visible for plugin	e2e-tests/cypress/tests/integration/channels/integrations/plugin_slash_command_stays_visible_spec.js:31	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
 MM-T576_1 · poll	e2e-tests/cypress/tests/integration/channels/integrations/poll_spec.js:51	D+A	integrations	open	—
 MM-T576_2 · poll	e2e-tests/cypress/tests/integration/channels/integrations/poll_spec.js:115	D+A	integrations	open	—
 MM-T576_3 · poll	e2e-tests/cypress/tests/integration/channels/integrations/poll_spec.js:132	D+A	integrations	open	—
@@ -1392,8 +1392,8 @@ message auto response · shows out-of-office notice above DM composer	e2e-tests/
 MM-T87 · Text bullet points same size as text above	e2e-tests/cypress/tests/integration/channels/messaging/message_bullets_spec.js:20	D+A	base	open	—
 MM-T1321 · WebApp Truncated Numbered List Chat History Panel	e2e-tests/cypress/tests/integration/channels/messaging/message_bullets_spec.js:48	D+A	base	open	—
 MM-T73 · Mobile view Clicking airplane icon does not open	e2e-tests/cypress/tests/integration/channels/messaging/message_by_aeroplane_icon_spec.js:24	D+A	base	open	—
-message channel draw · successful upload via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:37	D+A	base	open	—
-message channel draw · upload cancel via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:53	D+A	base	open	—
+message channel draw · successful upload via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:37	D+A	base	deferred	Scope decision, 2026-12-17
+message channel draw · upload cancel via Draw plugin	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:53	D+A	base	deferred	Scope decision, 2026-12-17
 message channel draw · upload attempt via Your Computer	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:68	D+A	base	open	—
 MM-T112 · Delete parent message has reply - reply thread	e2e-tests/cypress/tests/integration/channels/messaging/message_deletion_spec.js:29	D+A	base	open	—
 message deletion · Permanently delete post ensure s reflected UI	e2e-tests/cypress/tests/integration/channels/messaging/message_deletion_spec.js:82	D+A	base	open	—
@@ -1550,43 +1550,43 @@ MM-T400 · Create account login page link using email-password	e2e-tests/cypress
 MM-T398 · Use team invite link sign up using email	e2e-tests/cypress/tests/integration/channels/onboarding/use_team_invite_link_to_sign_up_spec.js:46	D+A	base	open	—
 channel switch · measures switching between two channels LHS	e2e-tests/cypress/tests/integration/channels/performance/channel_switch_spec.js:27	D+A	base	open	—
 team switch · measures switching between two teams LHS	e2e-tests/cypress/tests/integration/channels/performance/team_switch_spec.js:31	D+A	base	open	—
-MM-T2408_1 · - User posts message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:81	D+A	integrations, plugins	open	—
-MM-T2408_2 · - User joined channel Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:91	D+A	integrations, plugins	open	—
-MM-T2408_3 · - User left channel Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:101	D+A	integrations, plugins	open	—
-MM-T2408_4 · - User edited message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:111	D+A	integrations, plugins	open	—
-MM-T2408_5 · - User adds reaction message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:140	D+A	integrations, plugins	open	—
-MM-T2408_6 · - User joined team Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:159	D+A	integrations, plugins	open	—
-MM-T2408_7 · - User left team Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:171	D+A	integrations, plugins	open	—
-MM-T2408_8 · - User user login Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:182	D+A	integrations, plugins	open	—
-MM-T2408_9 · - User user created Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:193	D+A	integrations, plugins	open	—
-MM-T3422 · fade out animation	e2e-tests/cypress/tests/integration/channels/plugins/link_tooltip_spec.js:44	D+A	plugins	open	—
-disabled remote marketplace · not display any plugins no error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/disabled_remote_marketplace_spec.js:47	D+A	plugins	open	—
-MM-T1979 · display installed plugins	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/disabled_remote_marketplace_spec.js:55	D+A	plugins	open	—
-invalid marketplace url · render error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:50	D+A	plugins	open	—
-invalid marketplace url · show error bar failing filter	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:55	D+A	plugins	open	—
-invalid marketplace url · display installed plugins error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:72	D+A	plugins	open	—
-MM-T1952 · Plugin Marketplace not available normal users	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:31	D+A	plugins	open	—
-MM-T1957 · Marketplace not available Enable Marketplace set false	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:49	D+A	plugins	open	—
-MM-T1959 · Marketplace not available Enable Plugins false	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:67	D+A	plugins	open	—
-MM-T1960 · Marketplace available Enable Plugins true	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/render_in_main_menu_spec.js:28	D+A	plugins	open	—
-MM-T1958 · Marketplace available Enable Marketplace set true	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/render_in_main_menu_spec.js:49	D+A	plugins	open	—
-MM-T2001 · autofocus search plugin input box	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:76	D+A	plugins	open	—
-ui · render list all plugins by default	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:87	D+A	plugins	open	—
-ui · render list installed plugins demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:99	D+A	plugins	open	—
-ui · close modal demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:112	D+A	plugins	open	—
-ui · filter all search	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:124	D+A	plugins	open	—
-ui · show error bar failing filter	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:144	D+A	plugins	open	—
-ui · install plugin demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:161	D+A	plugins	open	—
-ui · install plugin search results demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:177	D+A	plugins	open	—
-ui · prompt update old GitHub plugin all plugins	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:200	D+A	plugins	open	—
-MM-T1986 · change tab All Plugins Install Plugins link clicked	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:236	D+A	plugins	open	—
-MM-T1649 · Greater than 15 plugin buttons collapse one icon	e2e-tests/cypress/tests/integration/channels/plugins/plugin_buttons_spec.js:31	D+A	plugins	open	—
-MM-T2400 · Plugins Management	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:33	D+A	plugins	open	—
-MM-T5714 · Enable disable uninstall plugin its settings page	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:100	D+A	plugins	open	—
-MM-T5715 · Blocks plugin actions settings page there are unsaved	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:138	D+A	plugins	open	—
-MM-T2391 · If plugins fail start they disabled	e2e-tests/cypress/tests/integration/channels/plugins/plugin_startup_fail_spec.js:33	D+A	plugins	open	—
-MM-T40 · Plugin remains enabled upgraded	e2e-tests/cypress/tests/integration/channels/plugins/upgrade_spec.js:36	D+A	plugins	open	—
-MM-T39 · Disable Plugin Removal	e2e-tests/cypress/tests/integration/channels/plugins/upgrade_spec.js:105	D+A	plugins	open	—
+MM-T2408_1 · - User posts message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:81	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_2 · - User joined channel Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:91	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_3 · - User left channel Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:101	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_4 · - User edited message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:111	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_5 · - User adds reaction message Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:140	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_6 · - User joined team Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:159	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_7 · - User left team Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:171	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_8 · - User user login Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:182	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T2408_9 · - User user created Webhook event	e2e-tests/cypress/tests/integration/channels/plugins/demo_plugin/webhook_spec.js:193	D+A	integrations, plugins	deferred	Scope decision, 2026-12-17
+MM-T3422 · fade out animation	e2e-tests/cypress/tests/integration/channels/plugins/link_tooltip_spec.js:44	D+A	plugins	deferred	Scope decision, 2026-12-17
+disabled remote marketplace · not display any plugins no error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/disabled_remote_marketplace_spec.js:47	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1979 · display installed plugins	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/disabled_remote_marketplace_spec.js:55	D+A	plugins	deferred	Scope decision, 2026-12-17
+invalid marketplace url · render error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:50	D+A	plugins	deferred	Scope decision, 2026-12-17
+invalid marketplace url · show error bar failing filter	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:55	D+A	plugins	deferred	Scope decision, 2026-12-17
+invalid marketplace url · display installed plugins error bar	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/invalid_marketplace_url_spec.js:72	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1952 · Plugin Marketplace not available normal users	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:31	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1957 · Marketplace not available Enable Marketplace set false	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:49	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1959 · Marketplace not available Enable Plugins false	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/not_render_in_main_menu_spec.js:67	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1960 · Marketplace available Enable Plugins true	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/render_in_main_menu_spec.js:28	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1958 · Marketplace available Enable Marketplace set true	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/render_in_main_menu_spec.js:49	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T2001 · autofocus search plugin input box	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:76	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · render list all plugins by default	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:87	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · render list installed plugins demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:99	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · close modal demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:112	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · filter all search	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:124	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · show error bar failing filter	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:144	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · install plugin demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:161	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · install plugin search results demand	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:177	D+A	plugins	deferred	Scope decision, 2026-12-17
+ui · prompt update old GitHub plugin all plugins	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:200	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1986 · change tab All Plugins Install Plugins link clicked	e2e-tests/cypress/tests/integration/channels/plugins/marketplace/ui_spec.js:236	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1649 · Greater than 15 plugin buttons collapse one icon	e2e-tests/cypress/tests/integration/channels/plugins/plugin_buttons_spec.js:31	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T2400 · Plugins Management	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:33	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T5714 · Enable disable uninstall plugin its settings page	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:100	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T5715 · Blocks plugin actions settings page there are unsaved	e2e-tests/cypress/tests/integration/channels/plugins/plugin_install_spec.js:138	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T2391 · If plugins fail start they disabled	e2e-tests/cypress/tests/integration/channels/plugins/plugin_startup_fail_spec.js:33	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T40 · Plugin remains enabled upgraded	e2e-tests/cypress/tests/integration/channels/plugins/upgrade_spec.js:36	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T39 · Disable Plugin Removal	e2e-tests/cypress/tests/integration/channels/plugins/upgrade_spec.js:105	D+A	plugins	deferred	Scope decision, 2026-12-17
 MM-T2044 · Clear fields values revert	e2e-tests/cypress/tests/integration/channels/profile_settings/profile_settings_spec.js:24	D+A	base	open	—
 MM-T2078 · _ index + 1 Profile picture file fileType	e2e-tests/cypress/tests/integration/channels/profile_settings/profile_settings_spec.js:72	D+A	base	open	—
 MM-T2378 · Channel only few posts opens at bottom	e2e-tests/cypress/tests/integration/channels/scroll/channel_scroll_spec.js:38	D+A	base	open	—
@@ -1701,13 +1701,13 @@ signup · match elements back button	e2e-tests/cypress/tests/integration/channel
 signup · match elements body	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:56	D+A	base	open	—
 signup · match elements footer	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:94	D+A	base	open	—
 signup · enable submit button terms checkbox checked	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:127	D+A	base	open	—
-MM-T2829 · Test example plugin uses sub commands	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:28	D+A	base	open	—
-MM-T2830 · Test example plugin using static list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:56	D+A	base	open	—
-MM-T2831 · Test example plugin using dynamic list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:101	D+A	base	open	—
+MM-T2829 · Test example plugin uses sub commands	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:28	D+A	base	deferred	Scope decision, 2026-12-17
+MM-T2830 · Test example plugin using static list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:56	D+A	base	deferred	Scope decision, 2026-12-17
+MM-T2831 · Test example plugin using dynamic list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:101	D+A	base	deferred	Scope decision, 2026-12-17
 MM-T2832 · Use slash command omits optional argument	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:125	D+A	base	open	—
 MM-T2833 · Use slash command accepts optional argument	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:135	D+A	base	open	—
 MM-T2834 · Slash command help stays visible for system slash	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:145	D+A	base	open	—
-MM-T2835 · Slash command help stays visible for plugin	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:171	D+A	base	open	—
+MM-T2835 · Slash command help stays visible for plugin	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:171	D+A	base	deferred	Scope decision, 2026-12-17
 status dnd 1 · MM-8497_1 Set status DND predefined end times	e2e-tests/cypress/tests/integration/channels/status/status_dnd_1_spec.js:29	D+A	base	open	—
 status dnd 1 · MM-8497_2 Set status DND custom end time	e2e-tests/cypress/tests/integration/channels/status/status_dnd_1_spec.js:51	D+A	base	open	—
 status updates · Changes current user s status made profile status	e2e-tests/cypress/tests/integration/channels/status/status_updates_spec.ts:20	D+A	base	open	—
@@ -1761,7 +1761,7 @@ MM-T911 · open Troubleshooting Forum	e2e-tests/cypress/tests/integration/channe
 MM-T914 · log out system console	e2e-tests/cypress/tests/integration/channels/system_console/main_menu_spec.js:74	D+A	admin	open	—
 MM-T912 · open Commercial Support	e2e-tests/cypress/tests/integration/channels/system_console/main_menu_spec.js:79	D+A	admin	open	—
 MM-T1149 · Hide mobile-specific settings	e2e-tests/cypress/tests/integration/channels/system_console/mobile_settings_spec.js:17	D+A	admin	open	—
-MM-T4742 · Plugin Marketplace URL disabled if EnableUploads are disabled	e2e-tests/cypress/tests/integration/channels/system_console/plugin_marketplace_url_spec.js:20	D+A	admin, plugins	open	—
+MM-T4742 · Plugin Marketplace URL disabled if EnableUploads are disabled	e2e-tests/cypress/tests/integration/channels/system_console/plugin_marketplace_url_spec.js:20	D+A	admin, plugins	deferred	Scope decision, 2026-12-17
 MM-T908 · Logs - Verify content categories	e2e-tests/cypress/tests/integration/channels/system_console/reporting/server_logs_spec.js:26	D+A	admin	open	—
 MM-T903 · - Site Statistics Deactivating user increments Daily Monthly	e2e-tests/cypress/tests/integration/channels/system_console/reporting/site_statistics_spec.js:31	D+A	admin	open	—
 MM-T3804 · Site Statistics displays expected content categories	e2e-tests/cypress/tests/integration/channels/system_console/reporting/site_statistics_te_spec.js:20	D+A	admin	open	—
@@ -2055,22 +2055,22 @@ personal access tokens · shows status expiry for existing tokens	e2e-tests/play
 personal access tokens · regenerates token reveals new secret	e2e-tests/playwright/specs/functional/channels/account_settings/security/personal_access_tokens.spec.ts:209	D+A	base	open	—
 personal access tokens · lets user pick new expiry regenerating	e2e-tests/playwright/specs/functional/channels/account_settings/security/personal_access_tokens.spec.ts:244	D+A	base	open	—
 personal access tokens · does not offer regenerate disabled token	e2e-tests/playwright/specs/functional/channels/account_settings/security/personal_access_tokens.spec.ts:273	D+A	base	open	—
-recaps · creates selected-channels recap auto-renders mocked summary	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:18	D+A	Agents	open	—
-recaps · creates all-unreads recap for only unread channels	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:90	D+A	Agents	open	—
-recaps · disables recap creation bridge unavailable	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:178	D+A	Agents	open	—
-recaps · moves recap unread read marked read	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:199	D+A	Agents	open	—
-recaps · deletes recap recaps page	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:252	D+A	Agents	open	—
-recaps · regenerates recap new mocked summary	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:301	D+A	Agents	open	—
-recaps · recovers failed recap through regeneration	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:372	D+A	Agents	open	—
-recaps · executes recap channel card actions	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:427	D+A	Agents	open	—
-recaps · enforces per-recap token limit immediate recap path	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:490	D+A	Agents	open	—
-recaps · enforces per-recap token limit independently per channel	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:609	D+A	Agents	open	—
-recaps scheduled · creates manages scheduled recap	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:13	D+A	Agents, scheduled posts	open	—
-recaps scheduled · rejects scheduled recap creation after active schedule limit	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:80	D+A	Agents, scheduled posts	open	—
-recaps scheduled · edits scheduled recap through options menu	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:155	D+A	Agents, scheduled posts	open	—
-recaps scheduled · deletes scheduled recap through options menu	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:247	D+A	Agents, scheduled posts	open	—
-recaps scheduled · shows scheduled empty state for user no scheduled	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:312	D+A	Agents, scheduled posts	open	—
-recaps scheduled · creates all-unreads scheduled recap through modal	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:336	D+A	Agents, scheduled posts	open	—
+recaps · creates selected-channels recap auto-renders mocked summary	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:18	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · creates all-unreads recap for only unread channels	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:90	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · disables recap creation bridge unavailable	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:178	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · moves recap unread read marked read	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:199	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · deletes recap recaps page	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:252	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · regenerates recap new mocked summary	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:301	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · recovers failed recap through regeneration	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:372	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · executes recap channel card actions	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:427	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · enforces per-recap token limit immediate recap path	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:490	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps · enforces per-recap token limit independently per channel	e2e-tests/playwright/specs/functional/channels/ai/recaps.spec.ts:609	D+A	Agents	deferred	Scope decision, 2026-12-17
+recaps scheduled · creates manages scheduled recap	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:13	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
+recaps scheduled · rejects scheduled recap creation after active schedule limit	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:80	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
+recaps scheduled · edits scheduled recap through options menu	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:155	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
+recaps scheduled · deletes scheduled recap through options menu	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:247	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
+recaps scheduled · shows scheduled empty state for user no scheduled	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:312	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
+recaps scheduled · creates all-unreads scheduled recap through modal	e2e-tests/playwright/specs/functional/channels/ai/recaps_scheduled.spec.ts:336	D+A	Agents, scheduled posts	deferred	Scope decision, 2026-12-17
 rewrite korean · AI Rewrite custom prompt handles Korean IME input	e2e-tests/playwright/specs/functional/channels/ai/rewrite_korean.spec.ts:16	D+A	base	open	—
 anonymous urls · enables anonymous URLs setting System Console verifies persists	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:112	D+A	base	open	—
 anonymous urls · hides channel URL editor creating new channel anonymous	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:202	D+A	base	open	—
@@ -2087,7 +2087,7 @@ anonymous urls · opens anonymous channel permalinks before after disabling anon
 anonymous urls · channel search finds channels obfuscated URLs	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:797	D+A	base	open	—
 anonymous urls · navigates post search results back anonymous URL channels	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:846	D+A	base	open	—
 anonymous urls · creates anonymous URL channels unicode emoji display names	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:890	D+A	base	open	—
-anonymous urls · shows calls entry point anonymous URL channels special-character	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:956	D+A	base	open	—
+anonymous urls · shows calls entry point anonymous URL channels special-character	e2e-tests/playwright/specs/functional/channels/anonymous_urls/anonymous_urls.spec.ts:956	D+A	base	deferred	Scope decision, 2026-12-17
 MM-T1716 · hides center RHS message boxes archived channel	e2e-tests/playwright/specs/functional/channels/archived_channels/archived_channel_restrictions.spec.ts:9	D+A	base	open	—
 MM-T1722 · opens saved post archived channel without reply box	e2e-tests/playwright/specs/functional/channels/archived_channels/archived_channel_restrictions.spec.ts:50	D+A	base	open	—
 MM-T1671 · shows read-only member list for archived channel	e2e-tests/playwright/specs/functional/channels/archived_channels/archived_channels.spec.ts:9	D+A	base	open	—
@@ -2569,8 +2569,8 @@ system console · Push Notification Contents setting displays correctly saves al
 MM-T1210 · change Support Email setting	e2e-tests/playwright/specs/functional/channels/notifications/system_console.spec.ts:214	D+A	admin	open	—
 system console · MM-41671 cannot save notifications page if mandatory fields	e2e-tests/playwright/specs/functional/channels/notifications/system_console.spec.ts:274	D+A	admin	open	—
 pdf preview · pdfjs cmaps are copied static cmaps served correctly	e2e-tests/playwright/specs/functional/channels/pdf_preview/pdf_preview.spec.ts:22	D+A	base	open	—
-MM-T4023 · system admin install configure remove plugin Marketplace	e2e-tests/playwright/specs/functional/channels/plugin_marketplace/install_configure_remove_plugin.spec.ts:11	D+A	plugins	open	—
-MM-T1945 · system admin view plugin marketplace	e2e-tests/playwright/specs/functional/channels/plugin_marketplace/view_marketplace.spec.ts:12	D+A	plugins	open	—
+MM-T4023 · system admin install configure remove plugin Marketplace	e2e-tests/playwright/specs/functional/channels/plugin_marketplace/install_configure_remove_plugin.spec.ts:11	D+A	plugins	deferred	Scope decision, 2026-12-17
+MM-T1945 · system admin view plugin marketplace	e2e-tests/playwright/specs/functional/channels/plugin_marketplace/view_marketplace.spec.ts:12	D+A	plugins	deferred	Scope decision, 2026-12-17
 post attributes card · reads every attribute hover card overflow included	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_card.spec.ts:28	D+A	base	open	—
 post attributes card · closes pointer leaves Edit opens modal	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_card.spec.ts:122	D+A	base	open	—
 post attributes chips · renders attribute chips first paint without fetching values	e2e-tests/playwright/specs/functional/channels/post_attributes/post_attributes_chips.spec.ts:49	D+A	base	open	—
@@ -2923,42 +2923,42 @@ openid login · logout invalidates session created via OpenID	e2e-tests/playwrig
 openid login errors · login fails gracefully wrong Keycloak credentials	e2e-tests/playwright/specs/functional/oidc/openid_login_errors.spec.ts:13	D+A	OIDC	open	—
 openid login errors · suspended Keycloak user cannot log via OpenID	e2e-tests/playwright/specs/functional/oidc/openid_login_errors.spec.ts:44	D+A	OIDC	open	—
 openid login errors · OpenID button visibility follows config	e2e-tests/playwright/specs/functional/oidc/openid_login_errors.spec.ts:75	D+A	OIDC	open	—
-demo dialog · open dialog post submit confirmation submit	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:8	D+A	plugins	open	—
-demo dialog · post cancellation notification dialog cancelled	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:66	D+A	plugins	open	—
-demo dialog · show validation errors required fields are submitted empty	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:104	D+A	plugins	open	—
-demo dialog · show general error keep dialog open dialog error	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:139	D+A	plugins	open	—
-demo dialog · show general error dialog error-no-elements confirm	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:176	D+A	plugins	open	—
-demo dialog date · open dialog date post submit confirmation after selecting	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog_date.spec.ts:8	D+A	plugins	open	—
-demo dialog field refresh · update form fields dynamically project type changes via	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog_field_refresh.spec.ts:8	D+A	plugins	open	—
-demo ephemeral · send ephemeral post Update Delete actions via ephemeral	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_ephemeral.spec.ts:8	D+A	plugins	open	—
-demo interactive · post interactive button respond click attribution via interactive	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_interactive.spec.ts:8	D+A	plugins	open	—
-demo list files · list uploaded files running total via list_files command	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_list_files.spec.ts:34	D+A	plugins, files enabled	open	—
-demo plugin hook toggle · toggle hooks off via demo_plugin command	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_plugin_hook_toggle.spec.ts:8	D+A	plugins	open	—
-demo show mentions · parse user channel mentions show_mentions command text	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_show_mentions.spec.ts:6	D+A	plugins	open	—
-plugin crash · crash plugin via crash command verify recovery	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/plugin_crash.spec.ts:6	D+A	plugins	open	—
-demo channel header button · open right-hand sidebar demo plugin App Bar button	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_channel_header_button.spec.ts:6	D+A	plugins	open	—
-demo file components · show Upload using Demo Plugin entry attachment menu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:23	D+A	plugins, files enabled	open	—
-demo file components · show Demo Plugin entry file attachment dropdown for	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:48	D+A	plugins, files enabled	open	—
-demo file components · render custom preview for demo files	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:86	D+A	plugins, files enabled	open	—
-demo file components · upload file via Your computer demo plugin attachment	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:132	D+A	plugins, files enabled	open	—
-demo root modal menus · open Root Modal team dropdown main menu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:8	D+A	plugins	open	—
-demo root modal menus · open Root Modal channel header dropdown More actions	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:33	D+A	plugins	open	—
-demo root modal menus · open Sample Confirmation Dialog team dropdown respond Confirm	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:65	D+A	plugins	open	—
-demo root modal post dropdown · open Root Modal post actions menu all submenu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_post_dropdown.spec.ts:8	D+A	plugins	open	—
-demo root modal user actions · show Demo Plugin User Attributes link profile popover	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_user_actions.spec.ts:8	D+A	plugins	open	—
-demo root modal user actions · open Root Modal user profile popover Action button	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_user_actions.spec.ts:42	D+A	plugins	open	—
-demo sidebar components · show Demo Plugin enabled disabled status left sidebar	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:8	D+A	plugins	open	—
-demo sidebar components · show demo plugin plug icon at bottom team	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:48	D+A	plugins	open	—
-demo sidebar components · show Demo Plugin Item Browse or create channels	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:65	D+A	plugins	open	—
-demo user settings · show demo plugin settings sections save changes alert	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_user_settings.spec.ts:6	D+A	plugins	open	—
-demo plugin installation · install enable demo plugin URL	e2e-tests/playwright/specs/functional/plugins/demo_plugin_installation.spec.ts:6	D+A	plugins	open	—
-pre auth webapp plugins · restricts unauthenticated webapp plugins by default fresh install	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:60	D+A	plugins	open	—
-pre auth webapp plugins · returns only pre-auth plugin manifests unauthenticated requests	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:72	D+A	plugins	open	—
-pre auth webapp plugins · returns all webapp plugins unauthenticated requests restriction off	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:98	D+A	plugins	open	—
-pre auth webapp plugins · loads only pre-auth plugins login page	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:121	D+A	plugins	open	—
-pre auth webapp plugins · loads post-auth plugins login so plugin route deep	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:149	D+A	plugins	open	—
-pre auth webapp plugins · loads all plugins full page load session	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:181	D+A	plugins	open	—
-pre auth webapp plugins · reloads post-auth plugins logging as another user after	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:200	D+A	plugins	open	—
+demo dialog · open dialog post submit confirmation submit	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog · post cancellation notification dialog cancelled	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:66	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog · show validation errors required fields are submitted empty	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:104	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog · show general error keep dialog open dialog error	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:139	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog · show general error dialog error-no-elements confirm	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog.spec.ts:176	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog date · open dialog date post submit confirmation after selecting	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog_date.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo dialog field refresh · update form fields dynamically project type changes via	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_dialog_field_refresh.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo ephemeral · send ephemeral post Update Delete actions via ephemeral	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_ephemeral.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo interactive · post interactive button respond click attribution via interactive	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_interactive.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo list files · list uploaded files running total via list_files command	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_list_files.spec.ts:34	D+A	plugins, files enabled	deferred	Scope decision, 2026-12-17
+demo plugin hook toggle · toggle hooks off via demo_plugin command	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_plugin_hook_toggle.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo show mentions · parse user channel mentions show_mentions command text	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/demo_show_mentions.spec.ts:6	D+A	plugins	deferred	Scope decision, 2026-12-17
+plugin crash · crash plugin via crash command verify recovery	e2e-tests/playwright/specs/functional/plugins/demo_plugin/server/slash_commands/plugin_crash.spec.ts:6	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo channel header button · open right-hand sidebar demo plugin App Bar button	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_channel_header_button.spec.ts:6	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo file components · show Upload using Demo Plugin entry attachment menu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:23	D+A	plugins, files enabled	deferred	Scope decision, 2026-12-17
+demo file components · show Demo Plugin entry file attachment dropdown for	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:48	D+A	plugins, files enabled	deferred	Scope decision, 2026-12-17
+demo file components · render custom preview for demo files	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:86	D+A	plugins, files enabled	deferred	Scope decision, 2026-12-17
+demo file components · upload file via Your computer demo plugin attachment	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_file_components.spec.ts:132	D+A	plugins, files enabled	deferred	Scope decision, 2026-12-17
+demo root modal menus · open Root Modal team dropdown main menu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo root modal menus · open Root Modal channel header dropdown More actions	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:33	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo root modal menus · open Sample Confirmation Dialog team dropdown respond Confirm	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_menus.spec.ts:65	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo root modal post dropdown · open Root Modal post actions menu all submenu	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_post_dropdown.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo root modal user actions · show Demo Plugin User Attributes link profile popover	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_user_actions.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo root modal user actions · open Root Modal user profile popover Action button	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_root_modal_user_actions.spec.ts:42	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo sidebar components · show Demo Plugin enabled disabled status left sidebar	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:8	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo sidebar components · show demo plugin plug icon at bottom team	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:48	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo sidebar components · show Demo Plugin Item Browse or create channels	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_sidebar_components.spec.ts:65	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo user settings · show demo plugin settings sections save changes alert	e2e-tests/playwright/specs/functional/plugins/demo_plugin/webapp/demo_user_settings.spec.ts:6	D+A	plugins	deferred	Scope decision, 2026-12-17
+demo plugin installation · install enable demo plugin URL	e2e-tests/playwright/specs/functional/plugins/demo_plugin_installation.spec.ts:6	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · restricts unauthenticated webapp plugins by default fresh install	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:60	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · returns only pre-auth plugin manifests unauthenticated requests	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:72	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · returns all webapp plugins unauthenticated requests restriction off	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:98	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · loads only pre-auth plugins login page	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:121	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · loads post-auth plugins login so plugin route deep	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:149	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · loads all plugins full page load session	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:181	D+A	plugins	deferred	Scope decision, 2026-12-17
+pre auth webapp plugins · reloads post-auth plugins logging as another user after	e2e-tests/playwright/specs/functional/plugins/pre_auth_webapp_plugins.spec.ts:200	D+A	plugins	deferred	Scope decision, 2026-12-17
 MM-T1426_1 · SAML login provisions member guest attribute does not	e2e-tests/playwright/specs/functional/saml/saml_guest.spec.ts:15	D+A	SAML, guest accounts	open	—
 MM-T1426_2 · SAML guest attribute provisions user as guest	e2e-tests/playwright/specs/functional/saml/saml_guest.spec.ts:53	D+A	SAML, guest accounts	open	—
 MM-T3665 · removing synced user LDAP deactivates their Mattermost account	e2e-tests/playwright/specs/functional/saml/saml_ldap_remove.spec.ts:16	D+A	LDAP, SAML	open	—
@@ -3349,8 +3349,8 @@ MM-T3621 · saves GitLab OpenID Connect settings shows login button	e2e-tests/pl
 MM-T3622 · saves Entra ID OpenID Connect settings shows login	e2e-tests/playwright/specs/functional/system_console/openid/openid_gitlab_office365.spec.ts:54	D+A	admin, OIDC	open	—
 system role assignment · Assigning user roleId persists after page reload	e2e-tests/playwright/specs/functional/system_console/permissions/system_role_assignment.spec.ts:10	D+A	admin	open	—
 team access · MM-63378 System Manager without team access permissions cannot	e2e-tests/playwright/specs/functional/system_console/permissions/team_access.spec.ts:10	D+A	admin	open	—
-plugin settings search highlight · MM-56489 plugin settings header keeps its name intact	e2e-tests/playwright/specs/functional/system_console/plugins/plugin_settings_search_highlight.spec.ts:21	D+A	admin, plugins	open	—
-restrict unauthenticated webapp plugins · system admin toggle restricting webapp plugins available before	e2e-tests/playwright/specs/functional/system_console/plugins/restrict_unauthenticated_webapp_plugins.spec.ts:24	D+A	admin, plugins	open	—
+plugin settings search highlight · MM-56489 plugin settings header keeps its name intact	e2e-tests/playwright/specs/functional/system_console/plugins/plugin_settings_search_highlight.spec.ts:21	D+A	admin, plugins	deferred	Scope decision, 2026-12-17
+restrict unauthenticated webapp plugins · system admin toggle restricting webapp plugins available before	e2e-tests/playwright/specs/functional/system_console/plugins/restrict_unauthenticated_webapp_plugins.spec.ts:24	D+A	admin, plugins	deferred	Scope decision, 2026-12-17
 server logs · displays newly written server log entry narrows list	e2e-tests/playwright/specs/functional/system_console/reporting/server_logs.spec.ts:36	D+A	admin	open	—
 server logs · picks up new server log entry while live	e2e-tests/playwright/specs/functional/system_console/reporting/server_logs.spec.ts:80	D+A	admin	open	—
 server logs · holds new entries while entry expanded shows them	e2e-tests/playwright/specs/functional/system_console/reporting/server_logs.spec.ts:122	D+A	admin	open	—
@@ -3393,7 +3393,7 @@ autotranslation system console · without EA license auto-translation shows feat
 autotranslation system console · EA license Auto-translation toggle visible off by default	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:43	D+A	admin, translation	open	—
 autotranslation system console · enabling system toggle expands provider target language configuration	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:72	D+A	admin, translation	open	—
 autotranslation system console · selecting LibreTranslate shows endpoint API key fields	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:100	D+A	admin, translation	open	—
-autotranslation system console · selecting Mattermost Agents hides LibreTranslate fields shows plugin	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:131	D+A	admin, translation	open	—
+autotranslation system console · selecting Mattermost Agents hides LibreTranslate fields shows plugin	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:131	D+A	admin, translation	deferred	Scope decision, 2026-12-17
 autotranslation system console · admin select multiple target languages	e2e-tests/playwright/specs/functional/system_console/site_configuration/autotranslation_system_console.spec.ts:170	D+A	admin, translation	open	—
 MM-T6202 · classification markings feature flag loads configuration page	e2e-tests/playwright/specs/functional/system_console/site_configuration/classification_markings.spec.ts:59	D+A	admin, licensed feature	open	—
 MM-T6203 · classification markings save fails enabled zero levels	e2e-tests/playwright/specs/functional/system_console/site_configuration/classification_markings.spec.ts:86	D+A	admin, licensed feature	open	—

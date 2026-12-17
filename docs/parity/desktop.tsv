@@ -1,19 +1,19 @@
 Scenario	Reference	Platform	Requires	Status	Evidence
-MM-T4841 · Calls UI Functionality - Self-managed	e2e/specs/calls/calls_functionality.test.ts:101	D	Calls	open	—
-MM-T5587 · Calls - Slash Commands	e2e/specs/calls/calls_functionality.test.ts:127	D	Calls	open	—
-MM-T5411 · Calls - Keyboard Shortcuts self-managed	e2e/specs/calls/calls_functionality.test.ts:142	D	Calls	open	—
-calls logs branch · treats Calls 1 12 0 newer including pre-releases	e2e/specs/calls/calls_logs_branch.test.ts:11	D	Calls	open	—
-calls logs branch · treats older resolved Calls versions as seeded echo	e2e/specs/calls/calls_logs_branch.test.ts:23	D	Calls	open	—
-calls logs branch · accepts either marker plugin version cannot resolved	e2e/specs/calls/calls_logs_branch.test.ts:34	D	Calls	open	—
-calls plugin setup · Calls plugin installed enabled test server	e2e/specs/calls/calls_plugin_setup.test.ts:29	D	Calls, plugins	open	—
-keyboard shortcuts · MM Calls - Mute Unmute keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:87	D	Calls	open	—
-keyboard shortcuts · MM Calls - Raise Lower hand keyboard shortcut	e2e/specs/calls/keyboard_shortcuts.test.ts:111	D	Calls	open	—
-keyboard shortcuts · MM Calls - Participants list keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:150	D	Calls	open	—
-keyboard shortcuts · MM Calls - Screen share keyboard shortcut triggers	e2e/specs/calls/keyboard_shortcuts.test.ts:195	D	Calls	open	—
-keyboard shortcuts · MM Calls - Leave call keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:225	D	Calls	open	—
-MM-T5588 · host ends call via Calls REST API desktop	e2e/specs/calls/slash_commands.test.ts:128	D	Calls	open	—
-MM-T5589 · call stats returns call statistics	e2e/specs/calls/slash_commands.test.ts:157	D	Calls	open	—
-MM-T5590 · call logs returns call log output	e2e/specs/calls/slash_commands.test.ts:186	D	Calls	open	—
+MM-T4841 · Calls UI Functionality - Self-managed	e2e/specs/calls/calls_functionality.test.ts:101	D	Calls	deferred	Scope decision, 2026-12-17
+MM-T5587 · Calls - Slash Commands	e2e/specs/calls/calls_functionality.test.ts:127	D	Calls	deferred	Scope decision, 2026-12-17
+MM-T5411 · Calls - Keyboard Shortcuts self-managed	e2e/specs/calls/calls_functionality.test.ts:142	D	Calls	deferred	Scope decision, 2026-12-17
+calls logs branch · treats Calls 1 12 0 newer including pre-releases	e2e/specs/calls/calls_logs_branch.test.ts:11	D	Calls	deferred	Scope decision, 2026-12-17
+calls logs branch · treats older resolved Calls versions as seeded echo	e2e/specs/calls/calls_logs_branch.test.ts:23	D	Calls	deferred	Scope decision, 2026-12-17
+calls logs branch · accepts either marker plugin version cannot resolved	e2e/specs/calls/calls_logs_branch.test.ts:34	D	Calls	deferred	Scope decision, 2026-12-17
+calls plugin setup · Calls plugin installed enabled test server	e2e/specs/calls/calls_plugin_setup.test.ts:29	D	Calls, plugins	deferred	Scope decision, 2026-12-17
+keyboard shortcuts · MM Calls - Mute Unmute keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:87	D	Calls	deferred	Scope decision, 2026-12-17
+keyboard shortcuts · MM Calls - Raise Lower hand keyboard shortcut	e2e/specs/calls/keyboard_shortcuts.test.ts:111	D	Calls	deferred	Scope decision, 2026-12-17
+keyboard shortcuts · MM Calls - Participants list keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:150	D	Calls	deferred	Scope decision, 2026-12-17
+keyboard shortcuts · MM Calls - Screen share keyboard shortcut triggers	e2e/specs/calls/keyboard_shortcuts.test.ts:195	D	Calls	deferred	Scope decision, 2026-12-17
+keyboard shortcuts · MM Calls - Leave call keyboard shortcut Cmd	e2e/specs/calls/keyboard_shortcuts.test.ts:225	D	Calls	deferred	Scope decision, 2026-12-17
+MM-T5588 · host ends call via Calls REST API desktop	e2e/specs/calls/slash_commands.test.ts:128	D	Calls	deferred	Scope decision, 2026-12-17
+MM-T5589 · call stats returns call statistics	e2e/specs/calls/slash_commands.test.ts:157	D	Calls	deferred	Scope decision, 2026-12-17
+MM-T5590 · call logs returns call log output	e2e/specs/calls/slash_commands.test.ts:186	D	Calls	deferred	Scope decision, 2026-12-17
 MM-T1430 · cross-server permalink switches server tabs in-app	e2e/specs/deep_linking/cross_server_permalink.test.ts:272	D	base	open	—
 MM-T1304 · open app requested deep link	e2e/specs/deep_linking/deeplink.test.ts:46	D	base	open	—
 deeplink · DL-02 macOS open-url event navigates deep link while	e2e/specs/deep_linking/deeplink.test.ts:74	D	base	open	—
@@ -44,7 +44,7 @@ MM-T2465 · Linux Dark Mode Toggle	e2e/specs/linux_dark_mode.test.ts:33	Linux	ba
 MM-T1310 · Mac set Appearance Dark macOS ONLY	e2e/specs/linux_dark_mode.test.ts:45	Linux	base	open	—
 MM-T2633 · back button returns login after mock SSO navigation	e2e/specs/login/sso_back_button.test.ts:41	D	identity provider	open	—
 MM-T2023 · ALT+ENTER inserts newline without sending message	e2e/specs/mattermost/alt_enter.test.ts:43	D	base	open	—
-MM-T4416 · Refreshing board reopen same board	e2e/specs/mattermost/boards_refresh.test.ts:16	D	base	open	—
+MM-T4416 · Refreshing board reopen same board	e2e/specs/mattermost/boards_refresh.test.ts:16	D	base	deferred	Scope decision, 2026-12-17
 MM-T5600 · Bookmarks Bar option shown channel drop-down menu Enterprise	e2e/specs/mattermost/bookmarks.test.ts:68	D	bookmarks enabled	open	—
 MM-T5611 · Open bookmark URL link External Internal links	e2e/specs/mattermost/bookmarks.test.ts:94	D	bookmarks enabled	open	—
 MM-T126 · Windows Ctrl+M post textbox reaches textbox without minimizing	e2e/specs/mattermost/cmd_m.test.ts:58	D	base	open	—
@@ -110,7 +110,7 @@ MM-T825 · hidden keyboard shortcuts are pressed	e2e/specs/menu_bar/window_menu.
 MM-T5888 · Popout window file upload drag-and-drop not automatable	e2e/specs/multi_window/multi_window.test.ts:90	D	base	open	—
 MM-T5889 · Focus notification behavior	e2e/specs/multi_window/multi_window.test.ts:136	D	base	open	—
 MM-T5890 · Opening channels new windows	e2e/specs/multi_window/multi_window.test.ts:173	D	base	open	—
-MM-T5891 · Opening RHS plugin content new windows	e2e/specs/multi_window/multi_window.test.ts:241	D	base	open	—
+MM-T5891 · Opening RHS plugin content new windows	e2e/specs/multi_window/multi_window.test.ts:241	D	base	deferred	Scope decision, 2026-12-17
 MM-T5892 · Opening threads new windows	e2e/specs/multi_window/multi_window.test.ts:284	D	base	open	—
 MM-T5893 · State synchronization between windows	e2e/specs/multi_window/multi_window.test.ts:373	D	base	open	—
 MM-T5894 · Tab behavior changes	e2e/specs/multi_window/multi_window.test.ts:401	D	base	open	—
