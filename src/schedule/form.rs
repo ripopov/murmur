@@ -64,7 +64,9 @@ impl Murmur {
         if !self.config.enabled(Feature::Scheduled) || self.schedule.pending.is_some() {
             return;
         }
-        if self.state.conflict(slot).is_some() {
+        if self.importing.contains_key(slot) {
+            self.notice = "Wait for attachments to finish preparing";
+        } else if self.state.conflict(slot).is_some() {
             self.notice = "Choose a draft version before scheduling";
         } else if let Some(snapshot) = self.state.draft(slot) {
             let next = When::Minutes(60)

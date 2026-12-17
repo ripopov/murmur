@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Disable file attachments while preserving text entry and server connectivity."""
+import os
+from io import BytesIO
+from pathlib import Path
+import subprocess as sp
+from tempfile import TemporaryDirectory
+import time
+from PIL import Image
+import gui
+from gui import click_in, history, logged_in, reader, url, wait_for, xdo
+from feature_server import feature_server
+from gtk_drag import drag
+
+config = reader.get(url+'config/client?format=old', timeout=6).json()
+config['EnableFileAttachments'] = 'false'
+attempts = []
+caption = 'Keep this text'
+
+
+def observe(method, path, body, _headers):
+    if path == 'config/client?format=old':
+        return 200, config
+    if method == 'POST' and path == 'files':
+        attempts.append(len(body))
+        return 403, {}
+    return None
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window, TemporaryDirectory() as work:
+    click_in(window, 442, 727)
+    xdo('type', caption)
+    xdo('key', 'ctrl+u')
+    time.sleep(.8)
+    assert xdo('getwindowfocus') == window, 'Disabled upload opened the chooser'
+    image = BytesIO()
+    Image.new('RGB',(42,28)).save(image, format='PNG')
+    owner = sp.Popen(['xclip', '-selection', 'clipboard', '-target', 'image/png', '-in', '-quiet'],
+                     stdin=sp.PIPE, stderr=sp.DEVNULL)
+    try:
+        owner.stdin.write(image.getvalue())
+        owner.stdin.close()
+        time.sleep(.25)
+        xdo('key', 'ctrl+v')
+        time.sleep(.5)
+    finally:
+        owner.terminate()
+        owner.wait(timeout=5)
+    assert not list(Path(os.environ['XDG_DATA_HOME']).glob('murmur/*.files/*'))
+    file = Path(work, 'blocked.txt')
+    file.write_text('Do not upload')
+    drag([file])
+    xdo('key', 'Return')
+    wait_for(lambda:history()[0]['message'] == caption, 'Restricted sharing lost the caption')
+    assert not attempts and not history()[0].get('file_ids')
+print('Verified disabled sharing through Ctrl+U, clipboard and drag')

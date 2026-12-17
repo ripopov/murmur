@@ -882,10 +882,10 @@ search teams · clears results search term deleted backspace	e2e-tests/cypress/t
 MM-T4418 · Channel files search	e2e-tests/cypress/tests/integration/channels/files_and_attachments/channel_files_spec.js:30	D+A	files enabled	partial	scripts/check-search on Linux with real Preview and server extension terms, core/src/file_search.rs
 compact file attachment · vertically center attachment icon filename compact display	e2e-tests/cypress/tests/integration/channels/files_and_attachments/compact_file_attachment_spec.js:23	D+A	files enabled	open	—
 compact file attachment · use block display for file attachment name standard	e2e-tests/cypress/tests/integration/channels/files_and_attachments/compact_file_attachment_spec.js:58	D+A	files enabled	open	—
-MM-T1147_1 · Disallow file sharing channel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:42	D+A	files enabled	open	—
-MM-T1147_2 · drag drop file center RHS produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:84	D+A	files enabled	open	—
-MM-T1147_3 · copy file paste message box reply box produce	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:127	D+A	files enabled	open	—
-MM-T1147_4 · keyboard shortcut CMD CTRL+U produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:180	D+A	files enabled	open	—
+MM-T1147_1 · Disallow file sharing channel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:42	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
+MM-T1147_2 · drag drop file center RHS produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:84	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
+MM-T1147_3 · copy file paste message box reply box produce	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:127	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
+MM-T1147_4 · keyboard shortcut CMD CTRL+U produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:180	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
 MM-T3825_1 · - MP3	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:35	D+A	files enabled	open	—
 MM-T3825_2 · - M4A	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:45	D+A	files enabled	open	—
 MM-T3825_3 · - AAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:54	D+A	files enabled	open	—
@@ -918,16 +918,16 @@ MM-T329 · Image link preview	e2e-tests/cypress/tests/integration/channels/files
 MM-T331 · Image link preview - Collapse expand	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:39	D+A	files enabled	open	—
 MM-T2389 · Inline markdown image links open preview modal	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:98	D+A	files enabled	open	—
 MM-T1447 · Images below min-width min-height are posted container clickable	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:142	D+A	files enabled	open	—
-MM-T2263 · - Paste image message box post	e2e-tests/cypress/tests/integration/channels/files_and_attachments/paste_image_spec.js:28	D+A	files enabled	open	—
+MM-T2263 · - Paste image message box post	e2e-tests/cypress/tests/integration/channels/files_and_attachments/paste_image_spec.js:28	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
 MM-T346 · Public link related deleted post no longer open	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_not_cloud_spec.js:48	D+A	files enabled	open	—
 MM-T345 · Public links for common file types open new	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_not_cloud_spec.js:141	D+A	files enabled	open	—
 MM-T336 · Image thumbnail - expanded RHS	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:44	D+A	files enabled	open	—
 MM-T340 · Download - File name link thumbnail	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:79	D+A	files enabled	open	—
 MM-T341 · Download link preview - Image file non SVG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:159	D+A	files enabled	open	—
 MM-T12 · Loading indicator posting images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:193	D+A	files enabled	open	—
-MM-T337 · CTRL CMD+U - Five files one message thumbnails	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:225	D+A	files enabled	open	—
+MM-T337 · CTRL CMD+U - Five files one message thumbnails	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:225	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
 MM-T338 · Image Attachment Upload Mobile View	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:245	D+A	files enabled	deferred	Mobile only, 2026-12-17
-MM-T2265 · Multiple File Upload - 5 successful image video	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:295	D+A	files enabled	open	—
+MM-T2265 · Multiple File Upload - 5 successful image video	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:295	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
 MM-T2261 · Upload SVG post	e2e-tests/cypress/tests/integration/channels/files_and_attachments/upload_files_spec.js:378	D+A	files enabled	open	—
 MM-T2258 · YouTube Video play collapse	e2e-tests/cypress/tests/integration/channels/files_and_attachments/youtube_video_spec.js:30	D+A	files enabled	open	—
 MM-T573 · autocomplete list scroll	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/common_commands_1_spec.js:47	D+A	integrations	open	—

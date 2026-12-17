@@ -65,7 +65,7 @@ decodeKeepsSourceResolution | tests/AvatarImageTest.cpp | D+A | base | open | �
 ephemeralProtocolEventIsIndependentOfPresentation | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry
 nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
-attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
+attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip, [Attachment checks](docs/checks/files.md), files::intake, storage::tests::encrypted_capture_survives_draft_restart_and_pending_retry
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | core/src/drafts.rs missing_text_draft_recovers_only_after_a_successful_list
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
 nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs, core/src/scheduled.rs synthetic server workflow tests, real license pending, [GPUI scheduling](docs/checks/composer.md), scripts/check-scheduled
@@ -278,7 +278,7 @@ malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | b
 channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | partial | [Read checks](docs/checks/read.md)
 crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | partial | scripts/check-thread on Linux, core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
-roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | open | —
+roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | partial | [Attachment checks](docs/checks/files.md), files::intake, storage::tests::encrypted_capture_survives_draft_restart_and_pending_retry
 roundTripsMultipleRecoveredDraftsForOneConversation | tests/DraftStoreTest.cpp | D+A | base | open | —
 preservesDeletionTombstone | tests/DraftStoreTest.cpp | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
 rejectsCorruptFile | tests/DraftStoreTest.cpp | D+A | base | open | —

@@ -51,6 +51,7 @@ use murmur_core::{
 use profiles::Contacts;
 
 struct Murmur {
+    importing: std::collections::HashMap<String, usize>,
     preview_id: String,
     preview: Option<files::Viewer>,
     browser: directory::Browser,
@@ -177,6 +178,7 @@ impl Murmur {
         })
         .detach();
         let mut view = Self {
+            importing: std::collections::HashMap::new(),
             preview_id: String::new(),
             preview: None,
             browser: directory::Browser::default(),
@@ -488,6 +490,7 @@ impl Murmur {
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
+            Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
                 self.tools.result_list.invalidate();
@@ -596,6 +599,11 @@ impl Murmur {
         }
     }
     fn submit(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.importing.contains_key(&self.slot()) {
+            self.notice = "Wait for attachments to finish preparing";
+            cx.notify();
+            return;
+        }
         let body = self.composer.read(cx).value().to_string();
         if self.channel.is_empty()
             || (body.trim().is_empty()
@@ -617,9 +625,9 @@ impl Murmur {
             .state
             .files
             .get(&self.slot())
-            .is_some_and(|files| files.len() > 10)
+            .is_some_and(|files| files.len() > murmur_core::Selection::LIMIT)
         {
-            self.notice = "A message can have up to 10 attachments";
+            self.notice = murmur_core::Selection::TOO_MANY;
             cx.notify();
             return;
         }

@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Exercise the GPUI file picker via the desktop portal."""
+from gui import click_in, history, logged_in, reader, url, wait_for, xdo
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with logged_in() as window, TemporaryDirectory() as work:
+    file = Path(work, 'Test picker.txt')
+    file.write_text('Notes selected through a desktop portal.')
+    click_in(window, 442, 727)
+    xdo('key', 'ctrl+u')
+    time.sleep(2)
+    picker = xdo("getwindowfocus")
+    assert picker != window, "A desktop file portal is required"
+    time.sleep(.5)
+    xdo('key', 'ctrl+l')
+    xdo('type', str(file))
+    time.sleep(.6)
+    xdo('key', 'Return')
+    time.sleep(1.5)
+    if xdo('getwindowfocus') == picker:
+        xdo('key', 'Return')
+        time.sleep(1)
+    xdo('windowfocus', window)
+    click_in(window, 442, 727)
+    xdo('key', 'Return')
+    wait_for(lambda: history()[0].get('file_ids'), 'File picker did not send attachment')
+    remote = history()[0]['file_ids'][0]
+    assert reader.get(url+'files/'+remote, timeout=6).content == file.read_bytes()
+print('Verified portal file picker shortcut')

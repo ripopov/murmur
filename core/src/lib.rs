@@ -18,7 +18,7 @@ pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 #[cfg(test)]
 mod fixture;
-pub use files::{Attachment, Preview};
+pub use files::{Attachment, Preview, Selection};
 mod directory;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
@@ -211,6 +211,7 @@ pub enum Command {
     ReactTo(Box<Post>, Invocation),
     Preferences,
     WriteSearch(SearchWrite),
+    PrepareAttachments(String, Selection),
     Download(String, std::path::PathBuf),
     Preview(String),
     Unread(String),
@@ -257,6 +258,7 @@ pub enum Event {
     Preferences(Preferences),
     PreferencesChanged,
     SearchWritten(SearchWrite),
+    Prepared(String, usize, Result<Vec<Attachment>>),
     Preview(String, Preview),
     Counts(String, u64, u64),
     Marked(Mark, Result<i64>),
@@ -413,6 +415,9 @@ impl Session {
             }
             Command::ChangeProfile(epoch, change) => return self.change_profile(epoch, change),
             Command::RecentStatuses(epoch) => return self.recent_statuses(epoch),
+            Command::PrepareAttachments(slot, items) => {
+                Event::Prepared(slot, items.count(), self.prepare_selection(items))
+            }
             Command::Download(id, path) => return self.download(&id, &path),
             Command::Preview(id) => return self.preview(id),
             Command::Send(mut p) => {
@@ -525,10 +530,10 @@ pub fn connect_with_notifications(
             }
         };
         let storage = storage::Store::open(&session.base, &id)
-            .and_then(|store| store.load().map(|state| (store, state)));
+            .and_then(|mut store| store.load().map(|state| (store, state)));
         let mut warning = None;
         let (state, saver) = match storage {
-            Ok((store, state)) => {
+            Ok((mut store, state)) => {
                 let (save, changes) = async_channel::unbounded();
                 let notices = tx.clone();
                 thread::spawn(move || {
@@ -597,9 +602,16 @@ fn command_worker(
     persisted: bool,
 ) {
     let background = side_worker(session.clone(), tx.clone());
+    let intake = side_worker(session.clone(), tx.clone());
     let art = side_worker(session.clone(), tx.clone());
     let complete = side_worker(session.clone(), tx.clone());
     while let Ok(cmd) = rx.recv_blocking() {
+        if matches!(cmd, Command::PrepareAttachments(..)) {
+            if intake.send_blocking(cmd).is_err() {
+                break;
+            }
+            continue;
+        }
         if matches!(cmd, Command::Custom(_)) {
             if art.send_blocking(cmd).is_err() {
                 break;
@@ -857,7 +869,7 @@ mod tests {
         }
         drop(cmd);
         drop(events);
-        let store = storage::Store::open(&session.base, id)?;
+        let mut store = storage::Store::open(&session.base, id)?;
         for _ in 0..100 {
             if store.load()?.drafts.contains_key(channel) {
                 break;

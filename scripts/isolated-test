@@ -10,6 +10,7 @@ unset GNOME_KEYRING_CONTROL
 if [[ "${1:-}" == cargo ]]; then unset DISPLAY WAYLAND_DISPLAY; export GIO_USE_VFS=local; fi
 dbus-run-session -- bash -ec '
 printf test | GIO_USE_VFS=local gnome-keyring-daemon --unlock --components=secrets >/dev/null
+gdbus wait --session --timeout 12 org.freedesktop.secrets
 export MURMUR_TEST_KEYRING=isolated
 exec "$@"
 ' -- "$@"

@@ -26,6 +26,7 @@ pub struct Capabilities {
     pub typing: crate::signals::Policy,
     pub collapsed: bool,
     pub post_limit: usize,
+    pub max_file_size: u64,
     pub site_url: String,
     pub recipient_limit: usize,
     pub notify_minutes: usize,
@@ -86,6 +87,7 @@ impl Capabilities {
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
+            max_file_size: crate::files::file_limit(config),
             site_url: field(config, "SiteURL"),
             recipient_limit: field(config, "PersistentNotificationMaxRecipients")
                 .parse()

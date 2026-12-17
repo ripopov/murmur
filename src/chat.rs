@@ -387,8 +387,32 @@ impl Murmur {
                     .child("Keep ideas, links and files here for later."),
             )
     }
+    fn drop_target(&self, cx: &Context<Self>) -> gpui_kit::Stateful<gpui_kit::Div> {
+        v_flex().id("chat-drop").when(
+            !self.channel.is_empty()
+                && self.tools.feed.query.is_none()
+                && self.tools.edit.is_none(),
+            |d| {
+                d.on_drag_move::<gpui_kit::ExternalPaths>(crate::files::native_drag)
+                    .drag_over::<gpui_kit::ExternalPaths>(|style, _, _, cx| {
+                        style
+                            .bg(cx.theme().accent)
+                            .border_2()
+                            .border_color(cx.theme().primary)
+                    })
+                    .on_drop(cx.listener(|v, paths: &gpui_kit::ExternalPaths, w, cx| {
+                        v.stage(
+                            v.slot(),
+                            murmur_core::Selection::Paths(paths.paths().to_vec()),
+                            cx,
+                        );
+                        v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                    }))
+            },
+        )
+    }
     pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        v_flex()
+        self.drop_target(cx)
             .relative()
             .flex_1()
             .min_w_0()
@@ -450,13 +474,9 @@ impl Murmur {
                 .when_some(self.tools.edit.as_ref(), |d, e| {
                     d.child(div().mx_4().child(e.render(self, cx)))
                 })
-                .when(
-                    self.state
-                        .files
-                        .get(&self.slot())
-                        .is_some_and(|files| !files.is_empty()),
-                    |d| d.child(div().mx_4().child(self.queued_files(cx))),
-                )
+                .when(self.has_attachments(), |d| {
+                    d.child(div().mx_4().child(self.queued_files(cx)))
+                })
                 .when(!self.channel.is_empty(), |d| {
                     d.child(self.composer_bar(compact, cx))
                 })

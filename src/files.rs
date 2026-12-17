@@ -2,7 +2,7 @@ use crate::Murmur;
 use gpui_kit::{
     Image, ImageFormat, PathPromptOptions, SharedString,
     component::{
-        Sizable,
+        ActiveTheme, Sizable,
         button::{Button, ButtonVariants},
         h_flex, v_flex,
     },
@@ -10,9 +10,26 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use murmur_core::{Attachment, Command, Preview};
+use murmur_core::{Attachment, Command, Feature, Preview, Selection};
 use std::sync::Arc;
 
+/// GPUI 0.3 updates input modality before translating external drag motion
+/// into a mouse move. After a keystroke the drop hitbox stays suppressed.
+/// Replay just that first motion after dispatch to re-enable mouse hit tests.
+pub fn native_drag(
+    event: &gpui_kit::DragMoveEvent<gpui_kit::ExternalPaths>,
+    window: &mut gpui_kit::Window,
+    cx: &mut gpui_kit::App,
+) {
+    if window.last_input_was_keyboard() {
+        let movement = event.event.clone();
+        window.defer(cx, move |w, cx| {
+            if cx.has_active_drag() && w.last_input_was_keyboard() {
+                let _ = w.dispatch_event(gpui_kit::PlatformInput::MouseMove(movement), cx);
+            }
+        });
+    }
+}
 pub enum Viewer {
     Text(SharedString),
     Image(Arc<Image>),
@@ -29,67 +46,137 @@ impl From<Preview> for Viewer {
     }
 }
 impl Murmur {
+    pub fn stage(&mut self, room: String, choice: Selection, cx: &mut Context<Self>) {
+        let n = choice.count();
+        if room.is_empty() || n == 0 {
+            return;
+        }
+        let total = self.state.files.get(&room).map_or(0, Vec::len)
+            + self.importing.get(&room).copied().unwrap_or_default();
+        if !self.config.enabled(Feature::Uploads) {
+            self.notice = Selection::DISABLED;
+        } else if total + n > Selection::LIMIT {
+            self.notice = Selection::TOO_MANY;
+        } else {
+            *self.importing.entry(room.clone()).or_default() += n;
+            self.request(Command::PrepareAttachments(room, choice));
+        }
+        cx.notify();
+    }
+    pub fn prepared(
+        &mut self,
+        room: &str,
+        n: usize,
+        result: Result<Vec<Attachment>, &'static str>,
+        cx: &Context<Self>,
+    ) {
+        if let Some(count) = self.importing.get_mut(room) {
+            *count = count.saturating_sub(n);
+            if *count == 0 {
+                self.importing.remove(room);
+            }
+        }
+        match result {
+            Ok(items) => {
+                let pasted = items.iter().any(Attachment::pasted_text) && self.slot() == room;
+                let files = self.state.files.entry(room.to_owned()).or_default();
+                if files.len() + items.len() > Selection::LIMIT {
+                    self.notice = Selection::TOO_MANY;
+                    return;
+                }
+                files.extend(items);
+                self.draft_changed(room, cx);
+                if pasted {
+                    self.notice = "Long paste attached as a text file";
+                } else if self.notice == "Wait for attachments to finish preparing" {
+                    self.notice = "";
+                }
+            }
+            Err(error) => self.notice = error,
+        }
+    }
     pub fn attach(cx: &Context<Self>) -> Button {
         crate::theme::icon(
             "upload",
             gpui_kit::assets::IconName::Paperclip,
-            "Attach files",
+            "Attach files (Ctrl+U)",
         )
-        .on_click(cx.listener(|this, _, _, cx| {
-            if this.channel.is_empty() {
-                return;
-            }
-            let room = this.slot();
-            let prompt = cx.prompt_for_paths(PathPromptOptions {
-                files: true,
-                directories: false,
-                multiple: true,
-                prompt: Some("Attach".into()),
-            });
-            cx.spawn(async move |this, cx| {
-                let result = prompt.await;
-                let _ = this.update(cx, |v, cx| {
-                    match result {
-                        Ok(Ok(Some(paths))) => {
-                            v.state
-                                .files
-                                .entry(room.clone())
-                                .or_default()
-                                .extend(paths.into_iter().map(Attachment::local));
-                            v.draft_changed(&room, cx);
-                        }
-                        Ok(Ok(None)) => {}
-                        _ => v.notice = "Unable to open the file picker",
+        .on_click(cx.listener(|this, _, _, cx| this.choose_files(cx)))
+    }
+    pub fn choose_files(&mut self, cx: &mut Context<Self>) {
+        if self.channel.is_empty() {
+            return;
+        }
+        if !self.config.enabled(Feature::Uploads) {
+            self.notice = Selection::DISABLED;
+            cx.notify();
+            return;
+        }
+        let room = self.slot();
+        let prompt = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some("Attach".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = prompt.await;
+            let _ = this.update(cx, |v, cx| {
+                match result {
+                    Ok(Ok(Some(paths))) => {
+                        v.stage(room, Selection::Paths(paths), cx);
                     }
-                    cx.notify();
-                });
-            })
-            .detach();
-        }))
+                    Ok(Ok(None)) => {}
+                    _ => v.notice = "Unable to open the file picker",
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+    pub fn has_attachments(&self) -> bool {
+        let slot = self.slot();
+        self.importing.contains_key(&slot)
+            || self
+                .state
+                .files
+                .get(&slot)
+                .is_some_and(|files| !files.is_empty())
     }
     pub fn queued_files(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        h_flex().flex_wrap().gap_1().children(
-            self.state
-                .files
-                .get(&self.slot())
-                .into_iter()
-                .flatten()
-                .enumerate()
-                .map(|(i, f)| {
-                    Button::new(("pending-file", i))
-                        .small()
-                        .label(format!("{}  ×", f.name))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(files) = this.state.files.get_mut(&this.slot())
-                                && i < files.len()
-                            {
-                                files.remove(i);
-                                this.draft_changed(&this.slot(), cx);
-                                cx.notify();
-                            }
-                        }))
-                }),
-        )
+        h_flex()
+            .flex_wrap()
+            .gap_1()
+            .when(self.importing.contains_key(&self.slot()), |d| {
+                d.child(
+                    div()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child("Preparing attachments…"),
+                )
+            })
+            .children(
+                self.state
+                    .files
+                    .get(&self.slot())
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                    .map(|(i, f)| {
+                        Button::new(("pending-file", i))
+                            .small()
+                            .label(format!("{}  ×", f.name))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if let Some(files) = this.state.files.get_mut(&this.slot())
+                                    && i < files.len()
+                                {
+                                    files.remove(i);
+                                    this.draft_changed(&this.slot(), cx);
+                                    cx.notify();
+                                }
+                            }))
+                    }),
+            )
     }
     fn save_file(file: &Attachment, cx: &Context<Self>) -> Button {
         let remote = file.clone();

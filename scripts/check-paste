@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Exercise the platform clipboard, encrypted restoration, send and cleanup."""
+from io import BytesIO
+from pathlib import Path
+import os
+import subprocess as sp
+import time
+from PIL import Image, ImageDraw
+from gui import click_in, history, launch, logged_in, reader, url, wait_for, xdo
+
+sample = Image.new("RGB", (380, 140), "#152c49")
+pen = ImageDraw.Draw(sample)
+pen.rounded_rectangle((24, 22, 355, 117), radius=22, fill="#4585a6")
+pen.ellipse((45, 37, 112, 104), fill="#a8ead4")
+pen.rectangle((138, 50, 304, 60), fill="#ecf6fb")
+pen.rectangle((138, 78, 243, 88), fill="#99d2e8")
+encoded = BytesIO()
+sample.save(encoded, format='PNG')
+payload = encoded.getvalue()
+caption = 'Review the revised card'
+
+
+def captures():
+    return list(Path(os.environ['XDG_DATA_HOME']).glob('murmur/*.files/*'))
+
+
+def paste(window, data=payload, kind='image/png'):
+    owner = sp.Popen(['xclip', '-selection', 'clipboard', '-target', kind, '-in', '-quiet'],
+                     stdin=sp.PIPE, stderr=sp.DEVNULL)
+    try:
+        owner.stdin.write(data)
+        owner.stdin.close()
+        time.sleep(.25)
+        click_in(window, 442, 727)
+        xdo('key', 'ctrl+v')
+        wait_for(lambda: len(captures()) == 1, 'Paste did not stage an attachment')
+        time.sleep(.5)
+    finally:
+        owner.terminate()
+        owner.wait(timeout=5)
+
+
+def sent():
+    return [p for p in history() if p['message'] == caption]
+
+
+with logged_in() as window:
+    paste(window)
+    xdo('type', caption)
+    time.sleep(1)
+    assert payload not in captures()[0].read_bytes()
+    assert not sent()
+
+client, window = launch()
+try:
+    click_in(window, 442, 727)
+    xdo('key', 'Return')
+    wait_for(sent, 'Restarted draft was not sent')
+    assert len(sent()) == 1
+    ids = sent()[0]['file_ids']
+    assert len(ids) == 1
+    info = reader.get(url+'files/'+ids[0]+'/info', timeout=6).json()
+    assert info['name'].startswith('clipboard-') and info['name'].endswith('.png')
+    assert reader.get(url+'files/'+ids[0], timeout=6).content == payload
+    wait_for(lambda: not captures(), 'Confirmed file still cached on disk')
+    text = ('Unicode büro — 1234567890\n' * 12000).encode()
+    xdo('type', 'Snippet')
+    paste(window, text, 'UTF8_STRING')
+    xdo('key', 'Return')
+    wait_for(lambda: history()[0]['message']=='Snippet', 'Long paste replaced the caption')
+    [file] = history()[0]['file_ids']
+    assert reader.get(url+'files/'+file+'/info',timeout=6).json()['name']=='pasted-text.txt'
+    assert reader.get(url+'files/'+file,timeout=6).content == text
+    wait_for(lambda: not captures(), 'Text capture was retained')
+    assert client.poll() is None
+finally:
+    client.terminate()
+    client.wait(timeout=5)
+print('Verified clipboard image, encrypted restoration, long text and confirmed uploads')

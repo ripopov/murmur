@@ -1,7 +1,11 @@
+mod intake;
+pub use intake::Selection;
+mod staged;
 use crate::{Event, Post, Result, Session, field, response};
 use reqwest::{Method, blocking::multipart};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+pub use staged::Manifest;
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -13,6 +17,8 @@ pub struct Attachment {
     pub id: String,
     pub name: String,
     local: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    capture: Option<staged::Blob>,
 }
 
 fn safe_name(raw: &str) -> String {
@@ -21,13 +27,43 @@ fn safe_name(raw: &str) -> String {
         .next()
         .unwrap_or_default()
         .trim_matches([' ', '.']);
-    if name.is_empty() || name.contains([':', '\0']) || name.chars().any(char::is_control) {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    let reserved = matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || ["COM", "LPT"].into_iter().any(|prefix| {
+        stem.strip_prefix(prefix).is_some_and(|s| {
+            matches!(
+                s,
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        })
+    });
+    if reserved
+        || name.is_empty()
+        || name.contains([':', '\0', '<', '>', '"', '|', '?', '*'])
+        || name
+            .chars()
+            .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+    {
         "attachment".into()
     } else {
         name.into()
     }
 }
 impl Attachment {
+    #[must_use]
+    pub fn pasted_text(&self) -> bool {
+        self.capture.is_some() && self.name == "pasted-text.txt"
+    }
+    pub(crate) fn capture_id(&self) -> Option<&str> {
+        self.capture.as_ref().map(|b| b.id.as_str())
+    }
     #[must_use]
     pub fn local(path: PathBuf) -> Self {
         let name = safe_name(
@@ -39,6 +75,7 @@ impl Attachment {
             id: String::new(),
             name,
             local: Some(path),
+            capture: None,
         }
     }
     pub(super) fn from_result(info: &Value) -> Option<Self> {
@@ -50,6 +87,7 @@ impl Attachment {
             id: id.into(),
             name: safe_name(info["name"].as_str()?),
             local: None,
+            capture: None,
         })
     }
     pub(super) fn parse(post: &Value) -> Vec<Self> {
@@ -70,6 +108,7 @@ impl Attachment {
                     id: id.into(),
                     name,
                     local: None,
+                    capture: None,
                 }
             })
             .collect()
@@ -82,59 +121,68 @@ pub enum Preview {
     Text(String),
 }
 const FILE_ERROR: &str = "Could not transfer attachment";
+pub fn file_limit(config: &Value) -> u64 {
+    let val = &config["MaxFileSize"];
+    val.as_u64()
+        .or_else(|| val.as_str()?.parse().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(u64::MAX)
+}
 fn validate_upload(config: &Value, size: u64) -> Result<()> {
     let enabled = &config["EnableFileAttachments"];
     if enabled == false || enabled == "false" {
-        return Err("File attachments disabled by this server");
+        return Err(Selection::DISABLED);
     }
-    let limit = &config["MaxFileSize"];
-    if let Some(max) = limit.as_u64().or_else(|| limit.as_str()?.parse().ok())
-        && max > 0
-        && size > max
-    {
-        return Err("File exceeds this server’s size limit");
+    if size > file_limit(config) {
+        return Err(Selection::LARGE);
     }
     Ok(())
 }
 impl Session {
-    fn upload(&self, channel: &str, file: &mut Attachment) -> Result<()> {
-        let Some(path) = &file.local else {
+    fn upload(&self, channel: &str, file: &mut Attachment, config: &Value) -> Result<()> {
+        let part = if let Some(path) = &file.local {
+            let (handle, size) = intake::open(path)?;
+            validate_upload(config, size)?;
+            multipart::Part::reader_with_length(handle.take(size), size)
+        } else if let Some(blob) = &file.capture {
+            validate_upload(config, blob.size)?;
+            multipart::Part::bytes(blob.read(&self.capture_dir()?)?)
+        } else if crate::quote::safe_id(&file.id) {
             return Ok(());
+        } else {
+            return Err(FILE_ERROR);
         };
-
         let form = multipart::Form::new()
             .text("channel_id", channel.to_owned())
-            .file("files", path)
-            .map_err(|_| FILE_ERROR)?;
+            .part("files", part.file_name(file.name.clone()));
         let data = response(
             self.request(Method::POST, "files")
                 .timeout(Duration::from_secs(300))
                 .multipart(form),
         )?;
-        let id = field(&data["file_infos"][0], "id");
-        if id.is_empty() {
-            return Err(FILE_ERROR);
-        }
-        file.id = id;
-        file.local = None;
+        *file = Attachment::from_result(&data["file_infos"][0]).ok_or(FILE_ERROR)?;
         Ok(())
     }
     pub(super) fn prepare_files(&self, channel: &str, files: &mut [Attachment]) -> Result<()> {
-        if files.len() > 10 {
-            return Err("A message can have up to 10 attachments");
+        if files.len() > Selection::LIMIT {
+            return Err(Selection::TOO_MANY);
         }
-        if files.iter().any(|f| f.local.is_some()) {
-            let config = response(self.get("config/client?format=old"))?;
-            for path in files.iter().filter_map(|f| f.local.as_ref()) {
-                let info = path.metadata().map_err(|_| FILE_ERROR)?;
-                if !info.is_file() {
-                    return Err(FILE_ERROR);
+        let mut config = Value::Null;
+        if files
+            .iter()
+            .any(|f| f.local.is_some() || f.capture.is_some())
+        {
+            config = response(self.get("config/client?format=old"))?;
+            for file in files.iter() {
+                if let Some(path) = &file.local {
+                    validate_upload(&config, intake::open(path)?.1)?;
+                } else if let Some(blob) = &file.capture {
+                    validate_upload(&config, blob.size)?;
                 }
-                validate_upload(&config, info.len())?;
             }
         }
         for file in files {
-            self.upload(channel, file)?;
+            self.upload(channel, file, &config)?;
         }
         Ok(())
     }
@@ -271,7 +319,16 @@ pub mod tests {
     fn sanitize() {
         assert_eq!(safe_name("../../topic.txt"), "topic.txt");
         assert_eq!(safe_name("C:\\folder\\file.txt"), "file.txt");
-        for invalid in ["..", "hidden:stream", "a\0b"] {
+        for invalid in [
+            "..",
+            "hidden:stream",
+            "a\0b",
+            "prn.txt",
+            "cOm2.log",
+            "fake\u{202e}gpj.exe",
+            "bad?.png",
+            "LPT³",
+        ] {
             assert_eq!(safe_name(invalid), "attachment");
         }
     }
@@ -327,6 +384,27 @@ pub mod tests {
         assert!(detached.files.is_empty());
         let delete = Revision::new(&detached, "", &[]).confirm_delete();
         assert!(matches!(s.revise(&delete)?, RevisionResult::Deleted(_)));
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(5, 2)
+            .write_to(&mut out, image::ImageFormat::Png)
+            .map_err(|_| FILE_ERROR)?;
+        let bytes = out.into_inner();
+        let mut post = crate::outgoing(
+            channel.to_owned(),
+            s.me.clone(),
+            String::new(),
+            String::new(),
+        );
+        post.files = s.prepare_selection(Selection::Image(bytes.clone()))?;
+        let encrypted = s
+            .capture_dir()?
+            .join(post.files[0].capture_id().ok_or(FILE_ERROR)?);
+        s.send(&mut post)?;
+        assert!(post.files[0].capture_id().is_none());
+        let target = dir.path().join("capture.png");
+        s.download(&post.files[0].id, &target)?;
+        assert_eq!(std::fs::read(target).map_err(|_| FILE_ERROR)?, bytes);
+        std::fs::remove_file(encrypted).map_err(|_| FILE_ERROR)?;
         Ok(())
     }
 }

@@ -49,6 +49,32 @@ impl Murmur {
         }
     }
     fn paste(&mut self, item: &ClipboardItem, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        // GPUI also exposes external paths as text. Never insert local paths in a message.
+        let paths: Vec<_> = item
+            .entries()
+            .iter()
+            .filter_map(|entry| match entry {
+                gpui_kit::ClipboardEntry::ExternalPaths(p) => Some(p.paths()),
+                _ => None,
+            })
+            .flatten()
+            .cloned()
+            .collect();
+        if !paths.is_empty() {
+            self.stage(self.slot(), murmur_core::Selection::Paths(paths), cx);
+            return true;
+        }
+        if let Some(bytes) = item.entries().iter().find_map(|entry| match entry {
+            gpui_kit::ClipboardEntry::Image(i) => Some(&i.bytes),
+            _ => None,
+        }) {
+            self.stage(
+                self.slot(),
+                murmur_core::Selection::Image(bytes.clone()),
+                cx,
+            );
+            return true;
+        }
         let Some(text) = item.text() else {
             return false;
         };
@@ -61,8 +87,12 @@ impl Murmur {
             &field.selected_value(),
             change.as_deref().unwrap_or(&text),
         ) {
-            self.notice = "Paste would exceed the server limit";
-            cx.notify();
+            if self.config.enabled(Feature::Uploads) && !text.is_empty() {
+                self.stage(self.slot(), murmur_core::Selection::Text(text), cx);
+            } else {
+                self.notice = "Paste would exceed the server limit";
+                cx.notify();
+            }
             return true;
         }
         if let Some(value) = change {
@@ -100,6 +130,16 @@ impl Murmur {
         }
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
+        if key == "u"
+            && m.control
+            && !m.shift
+            && !m.alt
+            && !self.channel.is_empty()
+            && self.tools.edit.is_none()
+        {
+            self.choose_files(cx);
+            return true;
+        }
         if key == "enter"
             && self.formatting.link.as_ref().is_some_and(|link| {
                 link.address.read(cx).focus_handle(cx).is_focused(w)

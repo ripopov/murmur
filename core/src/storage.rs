@@ -217,7 +217,20 @@ impl Workspace {
     }
 }
 
+impl Workspace {
+    fn captures(&self) -> std::collections::HashSet<String> {
+        self.files
+            .values()
+            .flatten()
+            .chain(self.pending.values().flat_map(|post| &post.files))
+            .filter_map(crate::Attachment::capture_id)
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
 pub struct Store {
+    manifest: crate::files::Manifest,
     path: PathBuf,
     cipher: XChaCha20Poly1305,
 }
@@ -226,15 +239,18 @@ const CORRUPT: &str = "Cannot open saved drafts. Original file preserved.";
 pub fn account(server: &str, user: &str) -> String {
     format!("{:x}", Sha256::digest(format!("{server}\n{user}")))
 }
+pub fn account_path(id: &str) -> Result<PathBuf> {
+    #[cfg(target_os = "android")]
+    let parent = DATA_PATH.get().ok_or(UNAVAILABLE)?.join("murmur");
+    #[cfg(not(target_os = "android"))]
+    let parent = dirs::data_local_dir().ok_or(UNAVAILABLE)?.join("murmur");
+    fs::create_dir_all(&parent).map_err(|_| UNAVAILABLE)?;
+    Ok(parent.join(id))
+}
 impl Store {
     pub fn open(server: &str, user: &str) -> Result<Self> {
         let id = account(server, user);
-        #[cfg(target_os = "android")]
-        let parent = DATA_PATH.get().ok_or(UNAVAILABLE)?.join("murmur");
-        #[cfg(not(target_os = "android"))]
-        let parent = dirs::data_local_dir().ok_or(UNAVAILABLE)?.join("murmur");
-        fs::create_dir_all(&parent).map_err(|_| UNAVAILABLE)?;
-        let path = parent.join(&id);
+        let path = account_path(&id)?;
         let entry = keyring::Entry::new("murmur-drafts", &id).map_err(|_| UNAVAILABLE)?;
         let cipher = match entry.get_secret() {
             Ok(key) => XChaCha20Poly1305::new_from_slice(&key).map_err(|_| CORRUPT)?,
@@ -245,12 +261,20 @@ impl Store {
             }
             _ => return Err(UNAVAILABLE),
         };
-        Ok(Self { path, cipher })
+        Ok(Self {
+            manifest: crate::files::Manifest::default(),
+            path,
+            cipher,
+        })
     }
-    pub fn load(&self) -> Result<Workspace> {
+    pub fn load(&mut self) -> Result<Workspace> {
         let bytes = match fs::read(&self.path) {
             Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Workspace::default()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.manifest
+                    .loaded(&self.path, std::collections::HashSet::new());
+                return Ok(Workspace::default());
+            }
             Err(_) => return Err(CORRUPT),
         };
         let (nonce, data) = bytes.split_at_checked(24).ok_or(CORRUPT)?;
@@ -263,9 +287,10 @@ impl Store {
         for post in state.pending.values_mut() {
             post.failed = true;
         }
+        self.manifest.loaded(&self.path, state.captures());
         Ok(state)
     }
-    pub fn save(&self, state: &Workspace) -> Result<()> {
+    pub fn save(&mut self, state: &Workspace) -> Result<()> {
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
         let plain = serde_json::to_vec(state).map_err(|_| UNAVAILABLE)?;
         let encrypted = self
@@ -279,6 +304,7 @@ impl Store {
             .and_then(|()| file.as_file().sync_all())
             .map_err(|_| UNAVAILABLE)?;
         file.persist(&self.path).map_err(|_| UNAVAILABLE)?;
+        self.manifest.saved(&self.path, state.captures());
         Ok(())
     }
 }
@@ -290,10 +316,11 @@ mod tests {
         let dir = tempfile::tempdir().map_err(|_| UNAVAILABLE)?;
         let path = dir.path().join("data");
         let new_store = || Store {
+            manifest: crate::files::Manifest::default(),
             path: path.clone(),
             cipher: XChaCha20Poly1305::new(&XChaCha20Poly1305::generate_key(&mut OsRng)),
         };
-        let store = new_store();
+        let mut store = new_store();
         let mut state = store.load()?;
         state.enqueue(&crate::outgoing(
             "one".into(),
@@ -444,4 +471,39 @@ static DATA_PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 #[cfg(target_os = "android")]
 pub fn set_data_path(path: PathBuf) {
     let _ = DATA_PATH.set(path);
+    #[test]
+    fn encrypted_capture_survives_draft_restart_and_pending_retry() -> crate::fixture::Test {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("account");
+        let files = path.with_extension("files");
+        let mut store = Store {
+            manifest: crate::files::Manifest::default(),
+            path,
+            cipher: XChaCha20Poly1305::new(&XChaCha20Poly1305::generate_key(&mut OsRng)),
+        };
+        let mut state = store.load()?;
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(5, 2).write_to(&mut bytes, image::ImageFormat::Png)?;
+        let file = crate::Attachment::capture(&files, bytes.into_inner(), 10_000)?;
+        let data = files.join(file.capture_id().ok_or(CORRUPT)?);
+        state.files.insert("room:root".into(), vec![file]);
+        store.save(&state)?;
+        let mut state = store.load()?;
+        let mut post = crate::outgoing("room".into(), "me".into(), String::new(), "root".into());
+        state.submit(&mut post);
+        store.save(&state)?;
+        assert!(data.exists());
+        let mut state = store.load()?;
+        assert!(
+            state
+                .pending("room")
+                .any(|p| p.failed && p.files == post.files)
+        );
+        post.id = "confirmed".into();
+        assert!(state.reconcile(&post));
+        assert!(data.exists());
+        store.save(&state)?;
+        assert!(!data.exists());
+        Ok(())
+    }
 }

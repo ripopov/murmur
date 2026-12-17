@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Drag real files from GTK to the native X11 conversation canvas."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from gtk_drag import drag
+import gui
+from gui import history, logged_in, reader, url, wait_for, xdo
+from feature_server import feature_server
+
+submissions = []
+
+
+def observe(method, path, body, _headers):
+    if method == 'POST' and path == 'posts':
+        submissions.append(json.loads(body))
+    return None
+
+
+caption = 'Two local documents'
+
+
+def sent():
+    return [p for p in history() if p['message'] == caption]
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window, TemporaryDirectory() as work:
+    files = [Path(work, name) for name in ('Design notes.txt', 'Agenda.txt')]
+    for file in files:
+        file.write_text('Private text in '+file.name)
+    # Begin outside Murmur with the last input inside it still a keypress.
+    drag(files)
+    assert not sent()
+    xdo('type', caption)
+    xdo('key', 'Return')
+    wait_for(sent, 'Drop did not focus the composer or send the post')
+    assert len(sent()) == 1
+    assert len(submissions) == 1
+    ids = submissions[0].get('file_ids', [])
+    assert sorted(ids) == sorted(sent()[0].get('file_ids', []))
+    assert len(ids) == len(files), 'Missing dropped documents'
+    for file, remote in zip(files, ids):
+        assert reader.get(url+'files/'+remote+'/info', timeout=6).json()['name'] == file.name
+        assert reader.get(url+'files/'+remote, timeout=6).content == file.read_bytes()
+print('Verified X11 file dragging and ordered upload of both documents')
