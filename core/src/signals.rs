@@ -155,6 +155,10 @@ impl Publisher {
     }
     /// Only call after a real input event, or with a measured native idle time.
     pub fn record(&mut self, now: Instant, idle: Duration) {
+        if self.input.is_some_and(|t| t > now) || self.reported.is_some_and(|t| t > now) {
+            self.input = None;
+            self.reported = None;
+        }
         if let Some(last) = now.checked_sub(idle)
             && self.input.is_none_or(|i| i < last)
         {
@@ -286,6 +290,16 @@ mod tests {
         p.connect(Some(other), idle);
         assert_eq!(fresh.drain(idle).len(), 1);
         Ok(())
+    }
+    #[test]
+    fn monotonic_jump_resets_presence_deadline() {
+        let now = Instant::now();
+        let (output, mut pipe) = Pipe::open();
+        let mut p = Publisher::default();
+        p.connect(Some(output), now);
+        p.record(now + Duration::from_secs(10), Duration::ZERO);
+        p.record(now, Duration::ZERO);
+        assert_eq!(pipe.drain(now).len(), 2);
     }
     #[test]
     fn send_scoped_and_rate_limited_typing() -> Test {

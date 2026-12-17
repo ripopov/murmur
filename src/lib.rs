@@ -12,6 +12,7 @@ mod edit;
 mod files;
 mod forward;
 mod history;
+mod idle;
 mod markdown;
 mod markup;
 mod mentions;

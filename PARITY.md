@@ -39,7 +39,7 @@ fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A 
 importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
 forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | open | —
 runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
-activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry
+activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry, [X11 and Wayland evidence](docs/checks/signals.md#desktop-activity-sources)
 invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 unsupportedVersionDoesNotRestore | tests/ApplicationStartupTest.cpp | D+A | base | open | —
@@ -792,9 +792,9 @@ sendsOncePerMinuteWhileActive | tests/PresenceActivityPolicyTest.cpp | D+A | bas
 idleThresholdAndResume | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
 disconnectionAndReconnect | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
 unknownIdleDoesNotClaimUserIsOnline | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
-compositorWatchRequiresFreshEvidence | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-compositorActivityDoesNotRequireApplicationInput | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-monotonicClockDiscontinuityRecovers | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
+compositorWatchRequiresFreshEvidence | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | src/idle/wayland.rs and core/src/signals.rs tests
+compositorActivityDoesNotRequireApplicationInput | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | src/idle/wayland.rs and core/src/signals.rs tests
+monotonicClockDiscontinuityRecovers | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | src/idle/wayland.rs and core/src/signals.rs tests
 sharedBusyAnimationRunsOnlyWhileRequested | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —
 connectionIndicatorIsVisibleBeforeAvatarLoads | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —
 connectionIndicatorAnimatesAndRestoresPresence | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —

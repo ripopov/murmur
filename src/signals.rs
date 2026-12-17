@@ -136,9 +136,15 @@ impl InputClock {
     }
     pub fn watch(&self, cx: &Context<Accounts>) -> Task<()> {
         let evidence = self.input.clone();
+        let native = crate::idle::samples();
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
+                if let Ok(at) = native.try_recv()
+                    && evidence.get().is_none_or(|current| current < at)
+                {
+                    evidence.set(Some(at));
+                }
                 let Some(seen) = evidence.get() else {
                     continue;
                 };
