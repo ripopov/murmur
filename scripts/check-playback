@@ -66,6 +66,17 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     click(361,662) # replay
     time.sleep(.6)
     assert len(loads)==3, 'Replay repeated the signed request'
+    click(240,728)
+    click(120,621)
+    click(86,19)
+    wait_for(lambda:not has_controls(),'Opening a second account left media active')
+    click(843,662)
+    wait_for(has_controls,'Could not play after returning to the first tab')
+    click(359,19)
+    click(86,19)
+    wait_for(lambda:not has_controls(),'Switching away left media active')
+    click(843,662)
+    wait_for(has_controls,'Playback failed after switching tabs')
     writer.delete(url+'posts/'+item['id'],timeout=8).raise_for_status()
     wait_for(lambda:not has_controls(),'Deleted media remained open')
 print('Lazy authenticated audio, late cancellation, denial, seek, replay and deletion passed')

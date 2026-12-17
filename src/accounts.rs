@@ -170,9 +170,10 @@ impl Accounts {
                         .iter()
                         .position(|v| v.read(cx).me.is_empty() && v.read(cx).auth.bound.is_none())
                     {
-                        this.active = i;
+                        this.select(i, window, cx);
                     } else {
                         this.add(None, window, cx);
+                        this.select(this.active, window, cx);
                     }
                 }
                 AccountEvent::Expired(account) => {
@@ -295,9 +296,8 @@ impl Render for Accounts {
                         Button::new(("account", i))
                             .label(title)
                             .when(i == self.active, ButtonVariants::primary)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.active = i;
-                                crate::theme::apply(this.tabs[i].read(cx).state.light, cx);
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                this.select(i, w, cx);
                                 cx.notify();
                             }))
                     })),
