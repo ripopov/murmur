@@ -25,6 +25,8 @@ impl EventEmitter<AccountEvent> for Murmur {}
 pub struct Accounts {
     tabs: Vec<Entity<Murmur>>,
     _shortcuts: gpui_kit::Subscription,
+    input: crate::signals::InputClock,
+    _idle: gpui_kit::Task<()>,
     active: usize,
     activity: Option<activity::Panel>,
     notify: fn(),
@@ -33,9 +35,15 @@ impl Accounts {
     pub fn new(w: &Window, cx: &mut Context<Self>, notify: fn()) -> Self {
         // Intercept before Kit dispatches Enter, Tab and cursor actions to the
         // text area. Only the active account in this window may consume a key.
+        let input = crate::signals::InputClock::default();
+        let idle = input.watch(cx);
+        let keys = input.clone();
         let accounts = cx.weak_entity();
         let id = w.window_handle();
         let shortcuts = cx.intercept_keystrokes(move |e, w, cx| {
+            if w.window_handle() == id {
+                keys.record();
+            }
             if w.window_handle() != id
                 || matches!(
                     e.input_preference,
@@ -72,9 +80,21 @@ impl Accounts {
         Self {
             tabs: vec![],
             _shortcuts: shortcuts,
+            _idle: idle,
+            input,
             active: 0,
             activity: None,
             notify,
+        }
+    }
+    pub fn record_activity(&self, seen: std::time::Instant, cx: &mut Context<Self>) {
+        let now = std::time::Instant::now();
+        for tab in &self.tabs {
+            tab.update(cx, |v, _| {
+                v.signals
+                    .publisher
+                    .record(now, now.saturating_duration_since(seen));
+            });
         }
     }
     fn add(&mut self, login: Option<Login>, window: &mut Window, cx: &mut Context<Self>) {
@@ -128,7 +148,13 @@ impl Render for Accounts {
             "Noto Color Emoji"
         };
         font.fallbacks = Some(gpui_kit::FontFallbacks::from_fonts(vec![emoji.into()]));
+        let clicks = self.input.clone();
+        let mouse = self.input.clone();
+        let wheel = self.input.clone();
         let root = v_flex()
+            .capture_any_mouse_down(move |_, _, _| clicks.record())
+            .on_mouse_move(move |e, _, _| mouse.motion(e.position))
+            .on_scroll(move |_, _, _| wheel.record())
             .font(font)
             .size_full()
             .bg(cx.theme().background)

@@ -23,6 +23,7 @@ pub enum Feature {
 }
 #[derive(Clone)]
 pub struct Capabilities {
+    pub typing: crate::signals::Policy,
     pub collapsed: bool,
     pub post_limit: usize,
     pub site_url: String,
@@ -82,6 +83,7 @@ impl Capabilities {
             })
             .collect();
         Self {
+            typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
             site_url: field(config, "SiteURL"),

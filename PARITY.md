@@ -39,7 +39,7 @@ fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A 
 importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
 forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | open | —
 runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
-activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry
 invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 unsupportedVersionDoesNotRestore | tests/ApplicationStartupTest.cpp | D+A | base | open | —
@@ -63,7 +63,7 @@ oldSourceCannotAcknowledgeNewTimeline | tests/AttentionFlashLifetimeTest.cpp | D
 cachedPixmapUsesEncodedContentIdentity | tests/AvatarImageTest.cpp | D+A | base | open | —
 decodeKeepsSourceResolution | tests/AvatarImageTest.cpp | D+A | base | open | —
 ephemeralProtocolEventIsIndependentOfPresentation | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry
 nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | core/src/drafts.rs missing_text_draft_recovers_only_after_a_successful_list
@@ -787,11 +787,11 @@ spillsUnusedOldestQuotaIntoNewerSide | tests/PostWindowSelectionTest.cpp | D+A |
 usesAllAvailablePostsWhenTimelineIsShort | tests/PostWindowSelectionTest.cpp | D+A | base | open | —
 rejectsMissingTarget | tests/PostWindowSelectionTest.cpp | D+A | base | open | —
 neverExceedsRequestedCount | tests/PostWindowSelectionTest.cpp | D+A | base | open | —
-automaticWebSocketPresenceNeverOverridesManualStatus | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-sendsOncePerMinuteWhileActive | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-idleThresholdAndResume | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-disconnectionAndReconnect | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
-unknownIdleDoesNotClaimUserIsOnline | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
+automaticWebSocketPresenceNeverOverridesManualStatus | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+sendsOncePerMinuteWhileActive | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+idleThresholdAndResume | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+disconnectionAndReconnect | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+unknownIdleDoesNotClaimUserIsOnline | tests/PresenceActivityPolicyTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
 compositorWatchRequiresFreshEvidence | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
 compositorActivityDoesNotRequireApplicationInput | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
 monotonicClockDiscontinuityRecovers | tests/PresenceActivityPolicyTest.cpp | D+A | base | open | —
@@ -1053,10 +1053,10 @@ logoutCannotReactivateAnOldButStillAliveMainWindow | tests/TrayWindowControllerT
 preservesGeometryAcrossTrayToggleAndWindowClose | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
 toggleAStillAliveWindow | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
 acceptsSignedLibraryAndRejectsAlterations | tests/TrustedPluginLoadTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
-tracksUsersAndContextsIndependently | tests/TypingActivityStateTest.cpp | D+A | base | open | —
-postingOnlyRemovesMatchingUserAndThread | tests/TypingActivityStateTest.cpp | D+A | base | open | —
-expiredEventDoesNotRemoveRefreshedUser | tests/TypingActivityStateTest.cpp | D+A | base | open | —
-inactiveContextIsRemovedCompletely | tests/TypingActivityStateTest.cpp | D+A | base | open | —
+tracksUsersAndContextsIndependently | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+postingOnlyRemovesMatchingUserAndThread | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+expiredEventDoesNotRemoveRefreshedUser | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
+inactiveContextIsRemovedCompletely | tests/TypingActivityStateTest.cpp | D+A | base | pass | core/src/signals.rs tests, [wire and UI checks](docs/checks/signals.md)
 defaultChannelPolicy | tests/UpdateTrustPolicyTest.cpp | D+A | base | open | —
 endpointPolicy | tests/UpdateTrustPolicyTest.cpp | D+A | base | open | —
 rejectUnauthenticatedManifest | tests/UpdateTrustPolicyTest.cpp | D+A | base | open | —

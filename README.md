@@ -132,3 +132,7 @@ Open Mentions → Filters. Choose a team, type part of a channel name to narrow 
 ## Activity
 
 Choose the pulse icon next to the team name or press Ctrl+Shift+A. Activity shows conversations across signed-in accounts without advancing their read markers. Use Ctrl+F to filter, the arrow keys to select and Enter to open. Use the check beside a conversation to mark just that row read. **Mark shown read** asks for confirmation and shows a count per account. Escape cancels the confirmation or returns to the previous view. F5 refreshes the list. See [filters, limitations and verification](docs/checks/activity.md).
+
+## Typing and availability
+
+The conversation title shows who is typing in the current channel or thread. The desktop client reports observed activity once a minute while active. Set a manual status in your profile to control availability. See [typing and presence checks](docs/checks/signals.md).

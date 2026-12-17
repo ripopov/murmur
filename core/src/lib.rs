@@ -4,6 +4,7 @@ mod attention;
 pub mod drafts;
 mod reactions;
 pub mod scheduled;
+pub mod signals;
 pub use attention::{Acknowledgements, Ephemeral, Level, Priority, Receipt, When};
 pub use reactions::Ranking;
 mod completion;
@@ -190,6 +191,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    MemberCount(String),
     Overview(u64, activity::Request),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
@@ -228,6 +230,10 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Socket(Option<signals::Output>),
+    Typing(signals::Writer),
+    MemberCount(String, Result<u64>),
+    LiveEdit(Post),
     Overview(u64, activity::Response),
     Schedule(String, u64, Result<scheduled::Reply>),
     ScheduleChanged,
@@ -321,6 +327,10 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::MemberCount(id) => {
+                let count = self.member_count(&id);
+                Event::MemberCount(id, count)
+            }
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
             Command::Schedule(team, id, request) => self.schedule(team, id, request),
             Command::Drafts(q) => self.drafts(&q),
@@ -548,6 +558,7 @@ pub fn connect_with_notifications(
             let mut stream = live::Stream::default();
             while !updates.is_closed() {
                 let _ = stream.listen(&ws, &updates, &id, notify);
+                let _ = updates.send_blocking(Event::Socket(None));
                 if updates
                     .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
                     .is_err()
@@ -586,7 +597,10 @@ fn command_worker(
         }
         if matches!(
             cmd,
-            Command::Profiles(_) | Command::Picture(_) | Command::Overview(..)
+            Command::Profiles(_)
+                | Command::Picture(_)
+                | Command::Overview(..)
+                | Command::MemberCount(_)
         ) {
             if background.send_blocking(cmd).is_err() {
                 break;
@@ -880,14 +894,17 @@ mod tests {
         assert_eq!(restored, id);
         Ok(())
     }
-    #[test]
-    #[ignore = "Creates synthetic user and team on disposable local server"]
-    fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    fn local_server() -> String {
         let listen_port = std::env::var("MURMUR_TEST_PORT")
             .ok()
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(18065);
-        let host = format!("http://127.0.0.1:{listen_port}");
+        format!("http://127.0.0.1:{listen_port}")
+    }
+    #[test]
+    #[ignore = "Creates synthetic user and team on disposable local server"]
+    fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let host = local_server();
         let base = host.as_str();
         let name = format!("test{}", Uuid::new_v4().simple());
         let password = Uuid::new_v4().to_string() + "Aa!";
@@ -953,6 +970,8 @@ mod tests {
             let _ = live::Stream::default().listen(&socket, &tx, "other", || {});
         });
         assert!(matches!(next(&rx)?, Event::Connected));
+        assert!(matches!(next(&rx)?, Event::Socket(Some(_))));
+        assert!(live.member_count(&channel)? > 0);
         let mut t = Timeline::default();
         let p = outgoing(channel.clone(), id, "hello".into(), String::new());
         t.merge(p.clone());

@@ -102,6 +102,8 @@ impl Stream {
         }
         Ok(if v["event"] == "post_deleted" {
             Event::Deleted(p)
+        } else if v["event"] == "post_edited" {
+            Event::LiveEdit(p)
         } else {
             Event::Posts(p.channel.clone(), vec![p])
         })
@@ -113,6 +115,12 @@ impl Stream {
         }
         let data = &v["data"];
         let event = match v["event"].as_str() {
+            Some("typing") => {
+                let Some(writer) = crate::signals::Writer::parse(v, me) else {
+                    return Ok(());
+                };
+                Event::Typing(writer)
+            }
             Some("thread_updated" | "thread_follow_changed" | "thread_read_changed") => {
                 Event::ThreadsChanged(field(data, "team_id"))
             }
@@ -213,7 +221,7 @@ impl Stream {
         request.headers_mut().insert("authorization", auth);
         let (mut socket, _) = tungstenite::client_tls(request, tcp).map_err(|_| OFFLINE)?;
         timeout
-            .set_read_timeout(Some(Duration::from_secs(1)))
+            .set_read_timeout(Some(Duration::from_millis(450)))
             .map_err(|_| OFFLINE)?;
         socket
             .send(Message::text(
@@ -233,6 +241,8 @@ impl Stream {
     ) -> Result<()> {
         self.ready = false;
         let mut socket = self.connect(session)?;
+        let (output, mut pipe) = crate::signals::Pipe::open();
+        let mut control = Some(output);
         let start = Instant::now();
         let mut last = start;
         let mut ping = None;
@@ -249,6 +259,15 @@ impl Stream {
                     .send(Message::Ping(Vec::new().into()))
                     .map_err(|_| OFFLINE)?;
                 ping = Some(Instant::now());
+            }
+            if self.ready {
+                if let Some(output) = control.take() {
+                    tx.send_blocking(Event::Socket(Some(output)))
+                        .map_err(|_| "Closed")?;
+                }
+                for frame in pipe.drain(Instant::now()) {
+                    socket.send(Message::text(frame)).map_err(|_| OFFLINE)?;
+                }
             }
             match socket.read() {
                 Ok(Message::Text(text)) => {
@@ -365,16 +384,49 @@ mod tests {
         let mut stream = Stream::default();
         stream.listen(&session, &tx, "person", || {})?;
         assert!(matches!(rx.try_recv()?, Event::Connected));
+        assert!(matches!(rx.try_recv()?, Event::Socket(Some(_))));
         assert_eq!(
             stream.listen(&session, &tx, "person", || {}),
             Err("WebSocket event gap")
         );
         assert!(matches!(rx.try_recv()?, Event::Reconnected(false)));
         assert!(matches!(rx.try_recv()?, Event::PreferencesChanged));
+        assert!(matches!(rx.try_recv()?, Event::Socket(Some(_))));
         assert_eq!(stream.next, 0);
         fake.join().map_err(|_| "socket task failed")??;
         Ok(())
     }
+    #[test]
+    fn typing_follows_channel_and_parent_and_skips_my_own_keys() -> crate::fixture::Test {
+        let mut stream = Stream::default();
+        let (tx, rx) = async_channel::unbounded();
+        stream.dispatch(&hello("a", 0), "me", &tx, || {})?;
+        assert!(matches!(rx.try_recv()?, Event::Connected));
+        for (seq, user) in [(1, "me"), (2, "alice")] {
+            stream.dispatch(
+                &json!({"event":"typing","seq":seq,"data":{"user_id":user,"parent_id":"p"},
+                "broadcast":{"channel_id":"c"}}),
+                "me",
+                &tx,
+                || {},
+            )?;
+        }
+        assert!(
+            matches!(rx.try_recv()?,Event::Typing(w) if w.user=="alice" && w.root=="p" && w.channel=="c")
+        );
+        assert!(rx.try_recv().is_err());
+        let post =
+            json!({"id":"p","channel_id":"c","user_id":"alice","message":"Edited"}).to_string();
+        stream.dispatch(
+            &json!({"event":"post_edited","seq":3,"data":{"post":post}}),
+            "me",
+            &tx,
+            || {},
+        )?;
+        assert!(matches!(rx.try_recv()?,Event::LiveEdit(p) if p.id=="p"));
+        Ok(())
+    }
+
     #[test]
     fn acknowledgements_come_from_the_post_event() -> Result<()> {
         let (tx, rx) = async_channel::unbounded();

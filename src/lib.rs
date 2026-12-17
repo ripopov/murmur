@@ -24,6 +24,7 @@ mod results;
 mod schedule;
 mod search;
 mod sidebar;
+mod signals;
 mod status;
 mod theme;
 mod threads;
@@ -54,6 +55,7 @@ struct Murmur {
     panel: search::SearchPanel,
     mentions: mentions::Panel,
     overview: overview::Overview,
+    signals: signals::Session,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -108,6 +110,7 @@ impl Murmur {
         });
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::Change) {
+                this.typing_changed(w, cx);
                 this.save(cx);
                 this.complete(cx);
                 cx.notify();
@@ -175,6 +178,7 @@ impl Murmur {
             panel: search::SearchPanel::new(window, cx),
             mentions: mentions::Panel::default(),
             overview: overview::Overview::default(),
+            signals: signals::Session::default(),
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -269,6 +273,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.leave_typing();
         self.contacts.close();
         self.browser = directory::Browser::default();
         self.team = id;
@@ -320,6 +325,11 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         self.save(cx);
+        self.leave_typing();
+        if self.channel != id {
+            self.signals.members = None;
+            self.request(Command::MemberCount(id.clone()));
+        }
         let slot = Workspace::slot(&id, &root);
         self.drafts.close();
         self.channel = id;
@@ -502,7 +512,11 @@ impl Murmur {
             | Event::ThreadsChanged(_)
             | Event::Parent(_)
             | Event::Followed(..)) => self.thread_event(e),
-            Event::Posts(channel, posts) => self.merge(&channel, posts),
+            e @ (Event::Socket(_)
+            | Event::Typing(_)
+            | Event::MemberCount(..)
+            | Event::Posts(..)
+            | Event::LiveEdit(_)) => self.signal_event(e, cx),
             e @ (Event::Profiles(_)
             | Event::ProfileChanged(_)
             | Event::ProfileSaved(_)

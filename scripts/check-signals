@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Watch GPUI typing frames on a peer socket and compare the title during a reply."""
+import json
+import os
+import time
+import websocket
+from PIL import ImageGrab
+from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+me=reader.get(url+'users/me',timeout=10).json()['id']
+status=url+f'users/{me}/status'
+reader.put(status,json=dict(user_id=me,status='dnd'),timeout=10).raise_for_status()
+token=writer.headers['Authorization']
+root=data['root']
+thread=url+f'users/me/teams/{data["team"]}/threads/{root}'
+reader.put(thread+'/following',timeout=10).raise_for_status()
+peer=websocket.create_connection('ws'+url[4:]+'websocket',timeout=8,
+                                 header=['Authorization: '+token],suppress_origin=True)
+
+
+def signal(seq,action,**kw):
+    peer.send(json.dumps(dict(seq=seq,action=action,data=kw)))
+
+
+def expect_typing(parent):
+    deadline=time.monotonic()+7
+    while time.monotonic()<deadline:
+        entry=json.loads(peer.recv())
+        if entry.get('event')=='typing' and entry['data']['user_id']==me:
+            assert entry['broadcast']['channel_id']==channel
+            assert entry['data'].get('parent_id','')==parent
+            return
+    raise AssertionError('No typing frame received')
+
+
+def header():
+    coords=dict(line.split('=',1) for line in xdo('getwindowgeometry','--shell',window).splitlines() if '=' in line)
+    x,y=int(coords['X']),int(coords['Y'])
+    shot=ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+    return shot.crop((x+287,y+5,x+547,y+52)).tobytes()
+
+
+signal(1,'authentication_challenge',token=token.split()[1])
+with logged_in() as window:
+    click_in(window,456,723)
+    xdo('type','Work in progress')
+    expect_typing('')
+    original=header()
+    signal(2,'user_typing',channel_id=channel,parent_id=root)
+    time.sleep(.8)
+    assert header()==original, 'Thread typing leaked into parent'
+    signal(3,'user_typing',channel_id=channel,parent_id='')
+    wait_for(lambda:header()!=original,'Incoming typing was not rendered')
+    time.sleep(.5)
+    post(writer,'posts',dict(channel_id=channel,root_id=root,message='Unrelated thread reply'))
+    time.sleep(.7)
+    assert header()!=original, 'Unrelated reply cleared parent typing'
+    post(writer,'posts',dict(channel_id=channel,message='Done typing'))
+    wait_for(lambda:header()==original,'Typing lingered after post')
+    xdo('key','ctrl+shift+t')
+    time.sleep(.9)
+    click_in(window,520,158)
+    time.sleep(.8)
+    click_in(window,460,727)
+    xdo('type','Private draft contents')
+    expect_typing(root)
+    assert reader.get(status,timeout=10).json()['status']=='dnd', 'Auto presence overrode manual status'
+    peer.close()

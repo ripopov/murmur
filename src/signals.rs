@@ -1,0 +1,154 @@
+//! GPUI inputs and typing labels. The server sees a channel and parent only.
+use crate::{Murmur, accounts::Accounts};
+use gpui_kit::{Context, Focusable, Task, Window};
+use murmur_core::{
+    Event, Feature,
+    signals::{Publisher, Writer, Writers},
+};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+#[derive(Default)]
+pub struct Session {
+    writers: Writers,
+    timer: Option<Task<()>>,
+    pub members: Option<u64>,
+    pub publisher: Publisher,
+}
+impl Murmur {
+    pub fn typing_changed(&mut self, w: &Window, cx: &Context<Self>) {
+        let area = self.composer.read(cx);
+        if self.foreground.get()
+            && !self.channel.is_empty()
+            && w.is_window_active()
+            && area.focus_handle(cx).is_focused(w)
+            && !area.value().trim().is_empty()
+        {
+            self.signals.publisher.typing(
+                &self.channel,
+                &self.reply,
+                self.signals.members,
+                &self.config,
+                Instant::now(),
+            );
+        }
+    }
+    fn receive_typing(&mut self, writer: Writer, cx: &Context<Self>) {
+        if !self.config.enabled(Feature::Typing)
+            || writer.channel != self.channel
+            || writer.root != self.reply
+        {
+            return;
+        }
+        self.load_profiles([writer.user.clone()], false);
+        if self
+            .signals
+            .writers
+            .observe(writer, Instant::now(), self.config.typing)
+        {
+            self.schedule_expiry(cx);
+        }
+    }
+    fn schedule_expiry(&mut self, cx: &Context<Self>) {
+        self.signals.timer = self.signals.writers.next_expiry().map(|at| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(at.saturating_duration_since(Instant::now()))
+                    .await;
+                let _ = this.update(cx, |v, cx| {
+                    v.signals.writers.expire(Instant::now());
+                    v.schedule_expiry(cx);
+                    cx.notify();
+                });
+            })
+        });
+    }
+    pub fn signal_event(&mut self, event: Event, cx: &Context<Self>) {
+        match event {
+            Event::Socket(output) => {
+                self.leave_typing();
+                self.signals.publisher.connect(output, Instant::now());
+            }
+            Event::MemberCount(room, result) if room == self.channel => {
+                self.signals.members = result.ok();
+            }
+            Event::Typing(writer) => self.receive_typing(writer, cx),
+            Event::Posts(channel, posts) => {
+                for p in &posts {
+                    self.signals.writers.posted(&channel, &p.root, &p.author);
+                }
+                self.merge(&channel, posts);
+            }
+            Event::LiveEdit(p) => self.merge(&p.channel.clone(), vec![p]),
+            _ => {}
+        }
+    }
+    pub fn leave_typing(&mut self) {
+        self.signals.writers = Writers::default();
+        self.signals.timer = None;
+    }
+    pub fn typing_label(&self) -> Option<String> {
+        let mut users = self
+            .signals
+            .writers
+            .users(&self.channel, &self.reply, Instant::now());
+        let name = |user: &str| {
+            self.contacts
+                .people
+                .get(user)
+                .map_or_else(|| "Someone".to_owned(), murmur_core::Profile::display)
+        };
+        let first = name(users.next()?);
+        let Some(other) = users.next() else {
+            return Some(format!("{first} is typing…"));
+        };
+        Some({
+            let more = users.count();
+            if more == 0 {
+                format!("{first} and {} are typing…", name(other))
+            } else {
+                format!("{first} and {} others are typing…", more + 1)
+            }
+        })
+    }
+}
+
+#[derive(Default, Clone)]
+pub struct InputClock {
+    input: Rc<Cell<Option<Instant>>>,
+    mouse: Rc<Cell<Option<gpui_kit::Point<gpui_kit::Pixels>>>>,
+}
+impl InputClock {
+    pub fn record(&self) {
+        self.input.set(Some(Instant::now()));
+    }
+    pub fn motion(&self, point: gpui_kit::Point<gpui_kit::Pixels>) {
+        if self
+            .mouse
+            .replace(Some(point))
+            .is_some_and(|last| last != point)
+        {
+            self.record();
+        }
+    }
+    pub fn watch(&self, cx: &Context<Accounts>) -> Task<()> {
+        let evidence = self.input.clone();
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                let Some(seen) = evidence.get() else {
+                    continue;
+                };
+                if this
+                    .update(cx, |v, cx| v.record_activity(seen, cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+    }
+}

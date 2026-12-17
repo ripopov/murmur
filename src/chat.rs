@@ -64,6 +64,7 @@ impl Murmur {
             Some("G") => I::Users,
             _ => I::Hash,
         };
+        let typing = self.typing_label();
         let details = current
             .map_or("", |m| {
                 if m.header.is_empty() {
@@ -109,7 +110,16 @@ impl Murmur {
                                     .text_color(cx.theme().muted_foreground),
                             ),
                     )
-                    .when(!details.is_empty(), |d| {
+                    .when_some(typing.clone(), |d, label| {
+                        d.child(
+                            div()
+                                .truncate()
+                                .text_sm()
+                                .text_color(cx.theme().primary)
+                                .child(label),
+                        )
+                    })
+                    .when(typing.is_none() && !details.is_empty(), |d| {
                         d.child(
                             div()
                                 .text_xs()
