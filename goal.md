@@ -21,7 +21,7 @@ Before implementation, create a parity checklist with one row per behavior, refe
 
 - Use a local Mattermost server for development and integration testing.
 
-- Make intermediate Git commits in the Murmur repository throughout development. Commit each coherent, verified change with a descriptive message. Split large milestones into independently reviewable commits and keep each commit buildable.
+- Commit frequently throughout each milestone. Give each coherent, verified change a descriptive commit message and keep every commit buildable. Push commits to [ripopov/murmur](https://github.com/ripopov/murmur) regularly and ensure all commits are pushed by the end of every milestone.
 - Enforce the strictest practical linting across the workspace. Deny Rust warnings and enable Clippy's all, pedantic, nursery and restriction groups' applicable lints. Select restriction lints individually to avoid conflicting rules. Forbid unsafe code outside audited native bindings. Keep exceptions narrowly scoped and document the reason for each.
 - Before committing, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace --all-features`. Run incompatible feature sets separately. Enforce the same checks in CI across supported platforms.
 - Add tests alongside each behavior change and a regression test for every bug fix. Measure line coverage with `cargo llvm-cov` in CI. Require at least 90% line coverage for the shared Rust core and prevent coverage regressions. Document any exclusions. Exercise UI and platform workflows with integration and smoke tests, including failure and recovery paths.
