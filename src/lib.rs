@@ -36,6 +36,7 @@ mod quote;
 mod results;
 mod schedule;
 mod search;
+mod shutdown;
 mod sidebar;
 mod signals;
 mod signin;
@@ -627,8 +628,7 @@ impl Murmur {
         self.proof = spelling::Proof::default();
         self.proofread(false, cx);
         if let Some(writer) = &saver {
-            let drain = writer.drain();
-            gpui_kit::App::on_app_quit(cx, move |_| drain.clone().finish()).detach();
+            shutdown::observe(writer.drain(), cx);
         }
         self.saver = saver;
         self.me = me;
@@ -1028,6 +1028,8 @@ pub fn run_with_links(
     notify: fn(),
     links: Option<async_channel::Receiver<String>>,
 ) {
+    let saves = shutdown::Saves::default();
+    let pending = saves.clone();
     let startup = application
         .background_executor()
         .spawn(async { placement::Layout::load() });
@@ -1048,6 +1050,7 @@ pub fn run_with_links(
             }
             cx.set_app_identity("io.github.ripopov.Murmur", "Murmur");
             gpui_kit::init(cx);
+            pending.install(cx);
             install_quit(cx);
             theme::apply(false, cx);
             cx.on_window_closed(|cx, _| {
@@ -1076,6 +1079,7 @@ pub fn run_with_links(
             })
             .detach();
         });
+    saves.finish();
 }
 
 fn timestamp(ms: i64) -> String {

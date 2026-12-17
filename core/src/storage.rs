@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, fs, io::Write, path::PathBuf};
 use tempfile::NamedTempFile;
-pub use writer::Writer;
+pub use writer::{Drain, Writer};
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]

@@ -178,8 +178,7 @@ pub fn init(layout: Layout, cx: &mut App) {
             eprintln!("Could not save Murmur window positions.");
         }
     });
-    let finish = updates.drain();
-    cx.on_app_quit(move |_| finish.clone().finish()).detach();
+    crate::shutdown::observe(updates.drain(), cx);
     cx.set_global(State {
         layout: Cell::new(layout),
         origins: Default::default(),

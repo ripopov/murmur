@@ -75,7 +75,7 @@ use reqwest::{
 };
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
-pub use storage::{ComposerOptions, Workspace, Writer};
+pub use storage::{ComposerOptions, Drain, Workspace, Writer};
 
 use uuid::Uuid;
 

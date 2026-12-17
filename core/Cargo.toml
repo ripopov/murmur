@@ -14,6 +14,7 @@ reqwest={version="0.12",default-features=false,features=["blocking","multipart",
 tungstenite={version="0.28",features=["rustls-tls-webpki-roots"]}
 uuid={version="1",features=["v4"]}
 async-channel="2"
+event-listener="5.4"
 keyring={version="3",features=["sync-secret-service","windows-native"]}
 chacha20poly1305={version="0.10",features=["stream"]}
 sha2="0.10"

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check all normal exits with a local-only draft and no pre-exit sleep."""
 import signal
+import subprocess as sp
 import gui
 from feature_server import feature_server
-from gui import click_in, launch, reader, sign_in, url, wait_for_editor, xdo
+from gui import click_in, launch, reader, sign_in, url, wait_for, wait_for_editor, xdo
 
 config=reader.get(url+'config/client?format=old',timeout=6).json()
 config['AllowSyncedDrafts']='false'
@@ -18,6 +19,16 @@ def observe(method,path,body,headers):
     return None
 
 
+def confirm_input(text):
+    # A Unix signal can overtake keyboard events still queued in the X server.
+    # Dispatch it as soon as the real editor acknowledges this unique revision.
+    xdo('key','--delay',0,'ctrl+a','ctrl+c')
+    def received():
+        result=sp.run(['xclip','-selection','clipboard','-out'],capture_output=True,timeout=3)
+        return result.returncode==0 and result.stdout==text.encode()
+    wait_for(received, 'The last keystrokes did not reach the composer before signalling')
+
+
 with feature_server(url,observe) as gui.url:
     expected=''
     for i, method in enumerate(['shortcut',signal.SIGTERM,signal.SIGINT,'button']):
@@ -27,7 +38,10 @@ with feature_server(url,observe) as gui.url:
                 sign_in(win)
             click_in(win,450,727)
             if expected:
-                wait_for_editor(expected)
+                try:
+                    wait_for_editor(expected)
+                except AssertionError as exc:
+                    raise AssertionError(f'Failed to restore local draft revision {i-1} after restart') from exc
             if method!='button':
                 xdo('key','ctrl+a')
                 expected='Only on this device '+str(i)+' '+('quick edits '*6)+'done'
@@ -38,6 +52,7 @@ with feature_server(url,observe) as gui.url:
                 click_in(win,241,725)
                 click_in(win,233,658)
             else:
+                confirm_input(expected)
                 child.send_signal(method)
             assert child.wait(timeout=6)==0,method
         finally:

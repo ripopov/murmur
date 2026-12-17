@@ -109,8 +109,7 @@ impl Accounts {
                 writer,
                 errors,
             }) => {
-                let drain = writer.drain();
-                gpui_kit::App::on_app_quit(cx, move |_| drain.clone().finish()).detach();
+                crate::shutdown::observe(writer.drain(), cx);
                 self.spaces.layout = layout;
                 self.spaces.writer = Some(writer);
                 cx.spawn(async move |this, cx| {
