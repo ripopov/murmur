@@ -11,6 +11,7 @@ jiff="0.2"
 murmur-core={path="core"}
 async-channel="2"
 dirs="6"
+rodio={version="0.23",default-features=false,features=["playback","wav","mp3","mp4","flac","vorbis"]}
 
 [dev-dependencies]
 tempfile="3"

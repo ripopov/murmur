@@ -444,3 +444,21 @@ fn unchanged_fields_and_bad_requests_do_not_write() -> fixture::Test {
         Ok(())
     })
 }
+
+#[test]
+fn original_markdown_controls_personal_tones() {
+    let mut profile = user();
+    profile.username = "user.a".into();
+    for (body, expected) in [
+        ("Hello @User.A.", true),
+        ("**@User.A**", true),
+        ("@user.ab", false),
+        ("mail@user.a", false),
+        ("`@user.a`", false),
+        ("[@user.a](https://example.invalid)", false),
+        ("~~~\n@user.a\n~~~", false),
+        ("@group.a", false),
+    ] {
+        assert_eq!(incoming(body, true).personal(&profile), expected, "{body}");
+    }
+}

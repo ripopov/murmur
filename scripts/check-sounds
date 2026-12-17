@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Exercise the GPUI slider, preview, inheritance, cancellation and device persistence."""
+import time
+from PIL import ImageGrab
+from gui import click_in, data, logged_in, launch, post, writer, xdo
+from notification_bus import expect, received
+
+
+def key(press):
+    xdo('key', press)
+    time.sleep(.45)
+
+
+def editor():
+    key('ctrl+comma')
+    key('alt+5')
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def volume():
+    pos = xdo('getwindowgeometry','--shell',window)
+    rect = dict(line.split('=',1) for line in pos.splitlines() if '=' in line)
+    left, top = int(rect['X'])+873, int(rect['Y'])+285
+    return ImageGrab.grab(xdisplay=None).crop((left,top,left+42,top+24)).tobytes()
+
+
+def mention(native):
+    n=len(received)+1
+    post(writer,'posts',dict(channel_id=data['channels'][1],message=f"@{data['user']} sound test {n}"))
+    expect(n, f'sound test {n}')
+    hints=received[-1][6]
+    assert bool(hints.get('suppress-sound')) != native,hints
+    assert (hints.get('sound-name')=='message-new-instant') == native,hints
+
+
+with logged_in() as window:
+    editor()
+    original=volume()
+    click(907,409) # preview Quiet on the null output
+    click(798,298)
+    updated=volume()
+    assert original != updated
+    click(829,253) # System
+    key('Escape')
+    mention(False)
+    editor()
+    assert volume()==original
+    click(798,298)
+    click(829,253)
+    key('ctrl+s')
+    time.sleep(1)
+    mention(True)
+    time.sleep(.7)
+
+client,window=launch()
+try:
+    time.sleep(1.5)
+    editor()
+    assert volume()==updated
+    click(761,499) # mention off, personal mentions inherit
+    key('ctrl+s')
+    time.sleep(.8)
+    mention(False)
+    assert client.poll() is None
+finally:
+    client.terminate()
+    client.wait(timeout=5)
+print('Sound volume, cancel, restart, native routing and inheritance passed')

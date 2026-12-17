@@ -4,6 +4,7 @@ mod incoming;
 mod keywords;
 pub use keywords::Keywords;
 mod preferences;
+pub mod sounds;
 pub use preferences::{Comments, Edit, Mail, MentionRules, Preferences, PushWhen, Room, Save};
 #[cfg(test)]
 mod tests;
@@ -138,8 +139,9 @@ pub struct Context<'a> {
     pub now: i64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Sound {
+    Sent,
     Personal,
     Mention,
     Favorite,

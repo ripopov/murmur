@@ -30,6 +30,7 @@ mod search;
 mod sidebar;
 mod signals;
 mod signin;
+mod sound;
 mod status;
 mod teams;
 mod theme;

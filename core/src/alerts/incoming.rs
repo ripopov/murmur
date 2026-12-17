@@ -80,6 +80,37 @@ fn word(text: &str, needle: &str) -> bool {
             .any(|(i, _)| complete_word(text, i..i + needle.len()))
 }
 
+// A username inside code, an image or a link is not a personal
+// mention. Parse it here on the socket worker, before delivery.
+fn message_text(body: &str) -> String {
+    use markdown::mdast::Node;
+    fn collect(node: &Node, out: &mut String) {
+        match node {
+            Node::Text(t) => {
+                out.push_str(&t.value);
+                out.push(' ');
+            }
+            Node::Link(_) | Node::LinkReference(_) => {}
+            _ => {
+                if let Some(children) = node.children() {
+                    for child in children {
+                        collect(child, out);
+                    }
+                }
+            }
+        }
+    }
+    let text: String = body.chars().take(16384).collect();
+    if !text.contains(['@', '[', '`']) {
+        return text;
+    }
+    let mut out = String::new();
+    if let Ok(doc) = markdown::to_mdast(&text, &markdown::ParseOptions::gfm()) {
+        collect(&doc, &mut out);
+    }
+    out
+}
+
 impl Incoming {
     pub(crate) fn parse(data: &Value, raw: &Value, p: &Post, me: &str) -> Self {
         let props = &raw["props"];
@@ -133,7 +164,7 @@ impl Incoming {
             } else {
                 room
             },
-            plain: body.chars().take(16_384).collect(),
+            plain: message_text(body),
             message,
         }
     }

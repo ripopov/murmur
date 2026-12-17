@@ -38,3 +38,13 @@ Device preferences are local to the signed-in account. For account updates Murmu
 ![Keywords in a conversation](notification-highlights.png)
 
 Murmur uses GPUI Kit's rendered Markdown ranges for username mentions, account keywords and highlight-only words. `scripts/check-highlights` checks words split across formatting, double-click and copy, remote edits and silent matching in a different channel. The clipboard returned the selected word alone. Editing the post removed the old highlights and added the new ones. `scripts/check-quotes` verified partial selection and reply drafts after restart.
+
+## Event sounds
+
+![Event sounds with volume and previews](notification-sounds.png)
+
+Open Notifications with Ctrl+, then press Alt+5. Quiet and Minimal use short Rodio tones. System delegates incoming sounds to the Linux desktop at its configured volume or uses the Windows messaging sound when available. Choose Silent to play only custom overrides. A personal mention can inherit the ordinary mention choice. The Sent cue is off by default. A server or device mute takes priority.
+
+The audio worker opens the default output on demand. It plays up to five seconds of a selected local recording and releases its device after eight seconds of inactivity. Only the path and preferences are stored with the encrypted account state. A removed file stays silent and Preview reports the problem.
+
+`scripts/check-sounds` checks the volume display, Cancel, saving across restart, Linux sound hints and inheritance against a real Mattermost server. Run in Xvfb with `scripts/isolated-test`, which uses a private D-Bus service and a null ALSA device. `scripts/isolated-test cargo test -p murmur --lib isolated_audio -- --ignored` verifies that the output opens and accepts consecutive cues. Unit tests check signal values at half volume, invalid files, mode inheritance and extraction of personal mentions from Markdown. The null device cannot verify physical speaker output.

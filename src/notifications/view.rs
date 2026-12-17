@@ -31,13 +31,13 @@ const THREADS: &[(Level, &str)] = &[
 const FLAG: &[(Option<bool>, &str)] =
     &[(None, "Default"), (Some(true), "On"), (Some(false), "Off")];
 
-fn note(text: &'static str, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+pub(super) fn note(text: &'static str, cx: &Context<Murmur>) -> impl IntoElement + use<> {
     div()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
         .child(text)
 }
-fn heading<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
+pub(super) fn heading<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
     div()
         .pt_2()
         .pb_1()
@@ -49,7 +49,10 @@ fn heading<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement +
 fn label(text: &'static str) -> impl IntoElement {
     div().text_sm().font_weight(FontWeight::MEDIUM).child(text)
 }
-fn item(text: &'static str, cx: &Context<Murmur>) -> impl ParentElement + IntoElement + use<> {
+pub(super) fn item(
+    text: &'static str,
+    cx: &Context<Murmur>,
+) -> impl ParentElement + IntoElement + use<> {
     h_flex()
         .flex_wrap()
         .justify_between()
@@ -59,7 +62,7 @@ fn item(text: &'static str, cx: &Context<Murmur>) -> impl ParentElement + IntoEl
         .border_color(cx.theme().border)
         .child(label(text))
 }
-fn choice<T: Copy + PartialEq + 'static>(
+pub(super) fn choice<T: Copy + PartialEq + 'static>(
     text: &'static str,
     current: T,
     options: &[(T, &'static str)],
@@ -88,7 +91,7 @@ fn choice<T: Copy + PartialEq + 'static>(
         }));
     item(text, cx).child(line)
 }
-fn toggle(
+pub(super) fn toggle(
     text: &'static str,
     checked: bool,
     change: fn(&mut Form, bool),
@@ -271,6 +274,7 @@ impl Form {
             (Tab::Account, "Account", I::UserRound),
             (Tab::Mentions, "Mentions", I::AtSign),
             (Tab::Channel, "Channel", I::Hash),
+            (Tab::Sounds, "Sounds", I::AudioLines),
         ];
         v_flex()
             .gap_3()
@@ -408,6 +412,7 @@ impl Form {
                             .pt_2()
                             .pb_4()
                             .map(|d| match self.tab {
+                                Tab::Sounds => d.child(self.tones(cx)),
                                 Tab::Device => d.child(self.device(cx)),
                                 Tab::Account => d.child(self.account(cx)),
                                 Tab::Mentions => d.child(self.mentions(cx)),

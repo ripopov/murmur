@@ -171,6 +171,11 @@ impl Murmur {
                     self.transfers.errors.insert(key, error);
                 } else {
                     self.transfers.errors.remove(&key);
+                    if self.state.alerts.sounds
+                        && let Some(cue) = self.state.sounds.cue(murmur_core::alerts::Sound::Sent)
+                    {
+                        let _ = crate::sound::play(cue);
+                    }
                 }
                 self.transfers
                     .rows

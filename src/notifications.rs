@@ -1,5 +1,6 @@
 //! Draft all tabs together. Store device choices in this account's encrypted
 //! workspace after the requested server writes have succeeded.
+mod sounds;
 mod view;
 use crate::{Murmur, input, sidebar::Popup};
 use gpui_kit::Focusable;
@@ -16,6 +17,7 @@ enum Tab {
     Account,
     Mentions,
     Channel,
+    Sounds,
 }
 pub struct Form {
     tab: Tab,
@@ -23,6 +25,7 @@ pub struct Form {
     room: String,
     team: String,
     local: Settings,
+    sounds: sounds::Editor,
     save: Save,
     keywords: Entity<InputState>,
     highlights: Entity<InputState>,
@@ -104,6 +107,7 @@ impl Murmur {
             room,
             team: self.team.clone(),
             local: self.state.alerts,
+            sounds: sounds::Editor::new(self.state.sounds.clone(), cx),
             save: Save {
                 account: original.clone(),
                 original,
@@ -144,6 +148,7 @@ impl Murmur {
             "2" if m.alt => form.switch(Tab::Account),
             "3" if m.alt => form.switch(Tab::Mentions),
             "4" if m.alt => form.switch(Tab::Channel),
+            "5" if m.alt => form.switch(Tab::Sounds),
             "s" if m.control => self.update_notifications(false, w, cx),
             "t" if m.alt => self.update_notifications(true, w, cx),
             _ => return,
@@ -206,6 +211,7 @@ impl Murmur {
                 "Test message sent. Check your saved notification settings if no alert appears.";
         } else {
             self.state.alerts = form.local;
+            self.state.sounds = form.sounds.settings.clone();
             self.persist();
             self.clear_alerts(cx);
             self.notice = "Notification settings saved";

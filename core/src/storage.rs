@@ -22,6 +22,8 @@ pub struct Workspace {
     #[serde(default)]
     pub alerts: crate::alerts::Settings,
     #[serde(default)]
+    pub sounds: crate::alerts::sounds::Sounds,
+    #[serde(default)]
     pub sources: crate::activity::Sources,
     #[serde(default)]
     pub rewound: std::collections::BTreeSet<String>,

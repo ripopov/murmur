@@ -54,6 +54,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           xvfb-run -a cargo test -p murmur --lib x11_query_reports -- --ignored
+          scripts/isolated-test cargo test -p murmur --lib isolated_audio -- --ignored
           docker run -d --rm -e MM_SERVICESETTINGS_SITEURL=http://127.0.0.1:18065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
           cargo install cargo-llvm-cov --version 0.9.4 --locked
           curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
@@ -75,6 +76,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-activity
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-notifications
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-alert-settings
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-sounds
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-highlights
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-signals
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-search

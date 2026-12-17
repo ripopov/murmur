@@ -33,7 +33,7 @@ genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A 
 systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | open | —
 describedControlsHaveCompactHelpAndAlignedFields | tests/ApplicationFontTest.cpp | D+A | base | open | —
 inlineSettingsLayoutSettlesAfterChangingValue | tests/ApplicationFontTest.cpp | D+A | base | open | —
-soundVolumeUsesSliderWithLivePercentage | tests/ApplicationFontTest.cpp | D+A | base | open | —
+soundVolumeUsesSliderWithLivePercentage | tests/ApplicationFontTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 cacheSectionsShareEditorGeometry | tests/ApplicationFontTest.cpp | D+A | base | open | —
 fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A | base | open | —
 importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
@@ -455,7 +455,7 @@ viewportLockScalesRelativeYAcrossResize | tests/LongListWidgetTest.cpp | D+A | b
 viewportLockRemapKeepsScreenPosition | tests/LongListWidgetTest.cpp | D+A | base | open | —
 lateGeometryCannotLeaveViewportWithoutMaterializedItems | tests/LongListWidgetTest.cpp | D+A | base | open | —
 emojiSettingsFollowTheirPurpose | tests/MLOptionsTest.cpp | D+A | base | open | —
-soundSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | open | —
+soundSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 customSchemeCatalogAndSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | open | —
 desktopAppearanceModeSelectsOnlyItsMappedPalette | tests/MLOptionsTest.cpp | D+A | base | open | —
 boolOption | tests/MLOptionsTest.cpp | D+A | base | open | —
@@ -520,7 +520,7 @@ multilineCodeKeepsAllLinesVisibleAboveScrollbar | tests/MessageContentWidgetTest
 fencedJsonSelectsJsonHighlighter | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 unknownLanguageStillGetsCodeWidget | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 promotedMultilineBackticksUseCodeWidget | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-personalSoundRecognitionUsesOriginalMarkdown | tests/MessageFormatterTest.cpp | D+A | base | open | —
+personalSoundRecognitionUsesOriginalMarkdown | tests/MessageFormatterTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 pastedNumberedItemsUseNativeListAndLinkColor | tests/MessageFormatterTest.cpp | D+A | base | open | —
 linksExposeActualTargetsAsToolTips | tests/MessageFormatterTest.cpp | D+A | base | open | —
 multilineSingleBacktickCodeBecomesPreformattedBlock | tests/MessageFormatterTest.cpp | D+A | base | open | —
@@ -634,8 +634,8 @@ taskbarAttention_data | tests/NotificationPassiveFocusTest.cpp | D+A | base | pa
 taskbarAttention | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 incomingNotificationsMustNotRequestWindowFocus | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 userClickStillActivatesAndNavigates | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
-generatedTonesAndVolume | tests/NotificationSoundThemeTest.cpp | D+A | base | open | —
-rejectsInvalidAndSilentSounds | tests/NotificationSoundThemeTest.cpp | D+A | base | open | —
+generatedTonesAndVolume | tests/NotificationSoundThemeTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
+rejectsInvalidAndSilentSounds | tests/NotificationSoundThemeTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 appendGap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 removeFirstByRemap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 uploadStateTextIncludesMeasuredProgress | tests/OutboxPostSourceTest.cpp | D+A | base | pass | src/transfers/render.rs full_upload_still_waits_for_the_server, core/src/transfer.rs exact_progress_cancellation_and_commit_exclude_each_other, [Transfers](docs/checks/files.md)
@@ -813,7 +813,7 @@ fallbackRequiresMatchingReplyIdentity | tests/QuotedReplyFormatTest.cpp | D+A | 
 partialSelectionPreservesLinesAndDraft | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
 compactsLongQuotedText | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
 soundEventPrecedenceAndServerEvidence | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs (calls deferred)
-soundOverridesAndInheritance | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+soundOverridesAndInheritance | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 defaultsToMentionsOrFavorites | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 policyMatrix_data | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 policyMatrix | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs

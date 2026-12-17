@@ -118,7 +118,7 @@ impl Murmur {
             ),
             now: jiff::Timestamp::now().as_millisecond(),
         };
-        let Some(banner) = context.decide(p) else {
+        let Some(mut banner) = context.decide(p) else {
             return;
         };
         let thread = if collapsed {
@@ -139,6 +139,15 @@ impl Murmur {
             team,
             time: p.time,
         };
+        if let Some(event) = banner.sound.take()
+            && let Some(cue) = self.state.sounds.cue(event)
+        {
+            if cfg!(target_os = "linux") && cue.source == alerts::sounds::Source::System {
+                banner.sound = Some(event);
+            } else {
+                let _ = crate::sound::play(cue);
+            }
+        }
         if !w.is_window_active() {
             w.request_attention();
         }
