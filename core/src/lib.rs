@@ -259,6 +259,7 @@ pub enum Command {
     Custom(custom::Request),
     Complete(Query),
     Mentions(references::Request),
+    Groups(transfer::Id, Box<groups::Request>),
     Invoke(Invocation),
     ReactTo(Box<Post>, Invocation),
     Preferences,
@@ -326,6 +327,7 @@ pub enum Event {
     Suggestions(u64, Vec<Suggestion>),
     MentionScope(transfer::Id, Box<references::Roster>),
     GroupsChanged,
+    Groups(transfer::Id, Result<Box<groups::Reply>>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
     Visibility(direct::Write, Result<()>),
@@ -435,14 +437,9 @@ impl Session {
                 Event::AlertContext(revision, self.alert_context(post).ok().map(Box::new))
             }
             Command::Enroll(ticket, request) => Event::Enrolled(ticket, self.enroll(&request)),
-            Command::Manage(ticket, scope, request) => {
-                let result = self.manage(&scope, &request);
-                Event::Managed(ticket, scope, result)
-            }
-            Command::MemberCount(id) => {
-                let count = self.member_count(&id);
-                Event::MemberCount(id, count)
-            }
+            Command::Manage(ticket, scope, req) => self.managed_event(ticket, scope, &req),
+            Command::Groups(id, req) => Event::Groups(id, req.execute(self).map(Box::new)),
+            Command::MemberCount(id) => self.count_event(id),
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
             Command::Choices(ticket, team, source, query) => {
                 Event::Choices(ticket, self.integration_choices(team, source, query))
@@ -766,6 +763,7 @@ fn command_worker(
             | Command::Profiles(_)
             | Command::Picture(_)
             | Command::Overview(..)
+            | Command::Groups(..)
             | Command::Mentions(_)
             | Command::MemberCount(_) => Some(&background),
             _ => None,

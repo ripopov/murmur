@@ -43,6 +43,16 @@ impl Grants {
 }
 impl Session {
     fn permissions(&self, info: &Info, membership: &Value) -> Option<HashSet<String>> {
+        self.scope_permissions(
+            info.channel().then_some(info.team_id.as_str()),
+            (info.access != Access::Outside).then_some(membership),
+        )
+    }
+    pub(crate) fn scope_permissions(
+        &self,
+        parent_team: Option<&str>,
+        membership: Option<&Value>,
+    ) -> Option<HashSet<String>> {
         let mut roles = BTreeSet::<String>::new();
         let mut extend = |row: &Value| {
             let names = field(row, "roles");
@@ -57,13 +67,12 @@ impl Session {
             return None;
         }
         extend(&user)?;
-        if info.channel() {
-            if !safe_id(&info.team_id) {
+        if let Some(team_id) = parent_team {
+            if !safe_id(team_id) {
                 return None;
             }
-            let team =
-                response(self.get(&format!("teams/{}/members/{}", info.team_id, self.me))).ok()?;
-            if team["team_id"] != info.team_id
+            let team = response(self.get(&format!("teams/{team_id}/members/{}", self.me))).ok()?;
+            if team["team_id"] != team_id
                 || team["user_id"] != self.me
                 || team["delete_at"].as_i64().unwrap_or_default() != 0
             {
@@ -71,7 +80,7 @@ impl Session {
             }
             extend(&team)?;
         }
-        if info.access != Access::Outside {
+        if let Some(membership) = membership {
             extend(membership)?;
         }
         let rows = response(self.request(Method::POST, "roles/names").json(&roles)).ok()?;

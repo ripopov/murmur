@@ -173,6 +173,19 @@ pub enum Reply {
 }
 
 impl Session {
+    pub(crate) fn managed_event(
+        &self,
+        ticket: u64,
+        scope: Scope,
+        request: &Request,
+    ) -> crate::Event {
+        let result = self.manage(&scope, request);
+        crate::Event::Managed(ticket, scope, result)
+    }
+    pub(crate) fn count_event(&self, id: String) -> crate::Event {
+        let count = self.member_count(&id);
+        crate::Event::MemberCount(id, count)
+    }
     pub(super) fn inspect(&self, scope: &Scope, path: &str) -> Result<Info> {
         let row = response(self.get(path))?;
         if row["id"] != scope.id() {
