@@ -205,11 +205,13 @@ impl Murmur {
                                 cx.notify();
                             })),
                     )
-                    .child(
-                        self.act(p, title, Action::Save(!saved), cx)
-                            .ghost()
-                            .icon(if saved { I::BookmarkMinus } else { I::Bookmark }),
-                    ),
+                    .when(!p.protected(), |d| {
+                        d.child(
+                            self.act(p, title, Action::Save(!saved), cx)
+                                .ghost()
+                                .icon(if saved { I::BookmarkMinus } else { I::Bookmark }),
+                        )
+                    }),
             )
     }
     fn results_title(

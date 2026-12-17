@@ -4,6 +4,7 @@ pub mod alerts;
 mod attention;
 pub mod auth;
 pub mod bookmarks;
+pub mod burn;
 pub mod drafts;
 pub mod links;
 mod reactions;
@@ -135,6 +136,10 @@ pub struct Post {
     pub embeds: Vec<Embed>,
     #[serde(default)]
     pub original: Option<Box<forward::Original>>,
+    #[serde(skip)]
+    pub burn: Option<Box<burn::Stamp>>,
+    #[serde(default)]
+    pub withheld_files: u64,
     pub body: String,
     pub root: String,
     pub time: i64,
@@ -164,8 +169,19 @@ impl Post {
         }
     }
     fn parse(v: &Value) -> Self {
+        if burn::protected(v) {
+            Self::placeholder(v)
+        } else {
+            Self::plain(v)
+        }
+    }
+    fn plain(v: &Value) -> Self {
         let (quote, body) = Quote::split(v);
         Self {
+            burn: None,
+            withheld_files: v["metadata"]["redacted_file_count"]
+                .as_u64()
+                .unwrap_or_default(),
             priority: Priority::parse(&v["metadata"]["priority"]),
             acknowledgements: Self::acknowledgements(v),
             embeds: Embed::read(v),
@@ -770,6 +786,8 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         channel,
         author,
         body,
+        burn: None,
+        withheld_files: 0,
         quote: None,
         priority: Priority::default(),
         acknowledgements: Acknowledgements::new(),

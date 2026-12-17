@@ -258,6 +258,20 @@ impl Murmur {
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(self.attachment_rows(&p.files, &p.id, cx))
+            .when(p.withheld_files > 0, |d| {
+                d.child(
+                    h_flex()
+                        .gap_1()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(Icon::new(I::LockKeyhole).small())
+                        .child(if p.withheld_files == 1 {
+                            "1 restricted attachment".to_owned()
+                        } else {
+                            format!("{} restricted attachments", p.withheld_files)
+                        }),
+                )
+            })
             .when(p.id.is_empty() && (p.failed || !p.files.is_empty()), |d| {
                 d.child(self.delivery(p, cx))
             })
@@ -394,6 +408,30 @@ impl Murmur {
             )
     }
     pub fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        if p.protected() {
+            return h_flex()
+                .mx_5()
+                .py_2()
+                .gap_3()
+                .items_start()
+                .child(self.avatar(&p.author, 34., cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .child(self.user_line(p, i, cx))
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .text_sm()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(Icon::new(I::LockKeyhole).small())
+                                .child(p.body.clone()),
+                        ),
+                )
+                .into_any_element();
+        }
         if p.kind.starts_with("system_") && p.files.is_empty() && !p.body.is_empty() {
             return v_flex()
                 .mx_5()

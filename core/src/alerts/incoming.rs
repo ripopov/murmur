@@ -114,10 +114,7 @@ fn message_text(body: &str) -> String {
 impl Incoming {
     pub(crate) fn parse(data: &Value, raw: &Value, p: &Post, me: &str) -> Self {
         let props = &raw["props"];
-        let restricted = raw["restricted"] == true
-            || raw["redacted"] == true
-            || p.kind == "burn_on_read"
-            || raw["metadata"]["burn_on_read"].is_object();
+        let restricted = p.protected();
         let added = p.kind == "system_add_to_channel" && props["addedUserId"] == me;
         let hidden = p.kind.starts_with("system_") && !added;
         let prohibited = hidden

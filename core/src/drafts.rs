@@ -98,7 +98,8 @@ impl Remote {
         let props = &v["props"];
         // Do not write back or accidentally send a plugin draft with lost
         // attributes. Keep unsupported entries intact on their source server.
-        if !field(v, "type").is_empty()
+        if crate::burn::protected(v)
+            || !field(v, "type").is_empty()
             || updated <= 0
             || v["message"].as_str().is_none()
             || (!props.is_null()
@@ -446,6 +447,7 @@ pub(crate) mod tests {
             ("props", json!({"plugin":true})),
             ("file_ids", json!([".."])),
             ("type", json!("custom")),
+            ("metadata", json!({"burn_on_read":{}})),
             ("priority", json!({"priority":"unknown"})),
             ("update_at", json!(-1)),
         ] {

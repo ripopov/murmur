@@ -66,7 +66,8 @@ impl Embed {
                 }
                 let data = &v["data"];
                 let post = &data["post"];
-                if post.as_object().is_none_or(serde_json::Map::is_empty)
+                if crate::burn::protected(post)
+                    || post.as_object().is_none_or(serde_json::Map::is_empty)
                     || post["delete_at"].as_i64().unwrap_or_default() != 0
                 {
                     return None;

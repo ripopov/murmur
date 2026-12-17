@@ -46,6 +46,9 @@ impl Session {
         Ok(())
     }
     pub(super) fn action(&self, post: Post, action: Action) -> Result<Event> {
+        if post.protected() {
+            return Err("This action is unavailable on protected messages");
+        }
         let path = format!("posts/{}", post.id);
         let result = match action {
             Action::Delete => {

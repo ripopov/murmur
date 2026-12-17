@@ -15,6 +15,19 @@ pub struct Timeline {
     loading: bool,
     arrivals: HashSet<String>,
 }
+impl Post {
+    // An in-flight page must not restore withheld content. Always accept
+    // newly reported restrictions, even without an updated server timestamp.
+    fn supersedes(&self, old: &Self) -> bool {
+        if self.protected() != old.protected() {
+            return self.protected();
+        }
+        if self.burn.is_some() != old.burn.is_some() {
+            return self.burn.is_none();
+        }
+        self.revision >= old.revision
+    }
+}
 impl Timeline {
     /// Extend the window towards the past without displacing its oldest rows
     /// with incoming messages. Ignore responses for a superseded cursor.
@@ -83,7 +96,7 @@ impl Timeline {
                 p.id == post.id
             }
         }) {
-            if post.revision >= old.revision {
+            if post.supersedes(old) {
                 *old = post;
             }
         } else {
@@ -179,7 +192,7 @@ impl Timeline {
             && self
                 .parent
                 .as_ref()
-                .is_none_or(|old| old.revision <= parent.revision)
+                .is_none_or(|old| parent.supersedes(old))
         {
             self.parent = Some(parent);
         }

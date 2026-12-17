@@ -25,7 +25,7 @@ fn ids(files: &[Attachment]) -> Vec<String> {
 impl Post {
     #[must_use]
     pub fn ordinary(&self) -> bool {
-        !self.id.is_empty() && !self.kind.starts_with("system_") && self.kind != "burn_on_read"
+        !self.id.is_empty() && !self.kind.starts_with("system_") && !self.protected()
     }
     #[must_use]
     pub fn redirect(&self, server: &str) -> Option<String> {
@@ -110,7 +110,8 @@ impl Session {
         job: &crate::Invocation,
     ) -> Result<crate::CommandReply> {
         let (name, add) = reaction_expression(&job.text).ok_or("Malformed reaction")?;
-        if post.channel != job.channel
+        if post.protected()
+            || post.channel != job.channel
             || (!job.root.is_empty() && ![&post.root, &post.id].contains(&&job.root))
         {
             return Err("Invalid reaction target");
@@ -129,7 +130,7 @@ impl Session {
         }
         let path = format!("posts/{}", edit.id);
         let post = Post::parse(&response(self.get(&path))?);
-        if !edit.matches(&post) {
+        if post.protected() || !edit.matches(&post) {
             return Ok(RevisionResult::Conflict(post));
         }
         if edit.delete {

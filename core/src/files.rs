@@ -127,7 +127,12 @@ impl Attachment {
                     .into_iter()
                     .flatten()
                     .find(|f| f["id"] == id);
-                if info.is_some_and(|row| !Self::accessible(row)) {
+                if (info.is_none()
+                    && post["metadata"]["redacted_file_count"]
+                        .as_u64()
+                        .is_some_and(|n| n > 0))
+                    || info.is_some_and(|row| !Self::accessible(row))
+                {
                     return None;
                 }
                 Some(Self {

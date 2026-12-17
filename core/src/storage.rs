@@ -71,7 +71,9 @@ pub struct Workspace {
     pub save_dir: Option<PathBuf>,
     #[serde(default)]
     pending: HashMap<String, Post>,
-    #[serde(default)]
+    // Older snapshots did not retain the server's restrictions. Drop only
+    // this replaceable cache on upgrade and refill from authorized history.
+    #[serde(default, rename = "recent_v2")]
     recent: Vec<(String, std::sync::Arc<Vec<Post>>)>,
     // Only opened rooms need a team association. Empty means a cross-team DM.
     #[serde(default)]
@@ -110,7 +112,10 @@ impl Workspace {
             .iter()
             .rev()
             .filter(|p| {
-                p.channel == channel_id && !p.id.is_empty() && (root.is_empty() || p.root == root)
+                !p.protected()
+                    && p.channel == channel_id
+                    && !p.id.is_empty()
+                    && (root.is_empty() || p.root == root)
             })
             .take(100)
             .cloned()

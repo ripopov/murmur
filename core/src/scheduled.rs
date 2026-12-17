@@ -79,7 +79,8 @@ impl Row {
         let channel = field(raw, "channel_id");
         let root = field(raw, "root_id");
         let plan = Plan::parse(raw)?;
-        if !safe_id(&id)
+        if crate::burn::protected(raw)
+            || !safe_id(&id)
             || !safe_id(&channel)
             || (!root.is_empty() && !safe_id(&root))
             || raw["user_id"] != user
@@ -412,6 +413,12 @@ mod tests {
     fn raw() -> Value {
         json!({"id":"first","user_id":"reader","channel_id":"channel","root_id":"","message":"Team update","scheduled_at":START,
             "file_ids":[],"props":{},"update_at":10,"create_at":1,"repeat_type":"","repeat_timezone":""})
+    }
+    #[test]
+    fn protected_schedules_are_never_converted_to_ordinary_posts() {
+        let mut v = raw();
+        v["type"] = json!("burn_on_read");
+        assert!(Row::parse(&v, "reader").is_err());
     }
     fn listed(raw: &Value) -> Exchange {
         Exchange::new("GET", LIST, json!({"team":[raw],"directChannels":null}))
