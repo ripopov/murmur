@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 const PAGE: usize = 20;
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Collection {
     Search(String, String),
     Files(String, String, Kind),

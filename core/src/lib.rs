@@ -55,6 +55,7 @@ pub mod collections;
 pub mod file_search;
 pub mod manage;
 pub mod mentions;
+pub mod navigation;
 pub mod teams;
 pub use collections::Collection;
 use reqwest::{

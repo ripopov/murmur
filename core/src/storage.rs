@@ -20,6 +20,8 @@ pub struct ComposerOptions {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
     #[serde(default)]
+    pub tabs: crate::navigation::Tabs,
+    #[serde(default)]
     pub alerts: crate::alerts::Settings,
     #[serde(default)]
     pub sounds: crate::alerts::sounds::Sounds,
@@ -127,6 +129,8 @@ impl Workspace {
     /// while the user was reading a different team or while Murmur was offline.
     pub fn retain_teams(&mut self, items: &[crate::Item]) {
         let available: std::collections::HashSet<_> = items.iter().map(|t| t.id.as_str()).collect();
+        self.tabs
+            .retain(|p| p.valid() && available.contains(p.team.as_str()));
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -144,6 +148,8 @@ impl Workspace {
         });
     }
     pub fn retain_rooms(&mut self, team: &str, items: &crate::Memberships) {
+        self.tabs
+            .retain(|p| p.team != team || items.contains_key(&p.channel));
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -155,6 +161,7 @@ impl Workspace {
         }
     }
     pub fn evict_team(&mut self, team: &str) {
+        self.tabs.retain(|p| p.team != team);
         let revoked: Vec<_> = self
             .owners
             .iter()
@@ -168,6 +175,7 @@ impl Workspace {
     /// Purge downloaded history and server references after losing access.
     /// Keep a user's own draft text and locally selected attachments.
     pub fn evict_room(&mut self, channel: &str) {
+        self.tabs.retain(|p| p.channel != channel);
         self.owners.remove(channel);
         let related =
             |s: &str| s == channel || s.split_once(':').is_some_and(|(id, _)| id == channel);

@@ -4,13 +4,13 @@ use crate::{Feature, Profile, Result, Session, field, response};
 use jiff::{Timestamp, ToSpan, tz::TimeZone};
 use std::collections::BTreeSet;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     Direct,
     Keyword,
     Group,
 }
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum DateRange {
     #[default]
     Any,
@@ -18,7 +18,7 @@ pub enum DateRange {
     Week,
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Filters {
     pub team: String,
     pub channels: BTreeSet<String>,
