@@ -41,6 +41,16 @@ pub fn native(data: Raster) -> Arc<Image> {
     };
     Arc::new(Image::from_bytes(kind, data.bytes))
 }
+/// Drop the decoded asset with the owning view, even on a server switch.
+pub fn temporary(data: Raster, cx: &mut Context<Murmur>) -> gpui_kit::Entity<Arc<Image>> {
+    cx.new(|cx| {
+        cx.on_release(|image: &mut Arc<Image>, cx| {
+            gpui_kit::ImageSource::Image(image.clone()).remove_asset(cx);
+        })
+        .detach();
+        native(data)
+    })
+}
 impl From<Raster> for Picture {
     fn from(data: Raster) -> Self {
         let size = (data.width, data.height);

@@ -111,13 +111,7 @@ impl Murmur {
         let ready = result.ok().map(|r| Picture {
             width: r.width,
             height: r.height,
-            source: cx.new(|cx| {
-                cx.on_release(|image: &mut Arc<Image>, cx| {
-                    gpui_kit::ImageSource::Image(image.clone()).remove_asset(cx);
-                })
-                .detach();
-                crate::gallery::native(r)
-            }),
+            source: crate::gallery::temporary(r, cx),
         });
         cache.recent.put(job.source, ready);
         self.scroll.invalidate();

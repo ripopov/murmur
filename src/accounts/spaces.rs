@@ -149,6 +149,10 @@ impl Accounts {
             self.add(None, w, cx);
         }
         self.active = self.focused(cx);
+        // A fast resume can request a code before the first account paint.
+        if let Some(view) = self.tabs.get(self.active) {
+            view.read(cx).foreground.set(true);
+        }
         if let Some(issue) = issue
             && let Some(view) = self.tabs.get(self.active)
         {

@@ -111,7 +111,7 @@ impl Form {
             browser: None,
         }
     }
-    fn clear_secrets(&self, w: &mut Window, cx: &mut Context<Murmur>) {
+    pub fn clear_secrets(&self, w: &mut Window, cx: &mut Context<Murmur>) {
         for field in [&self.password, &self.code, &self.repeat, &self.link] {
             field.update(cx, |v, cx| {
                 v.set_masked(true, w, cx);
@@ -157,7 +157,8 @@ impl Murmur {
             self.retry_session(w, cx);
         }
     }
-    fn cancel_login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn cancel_login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.admission = None;
         self.commands = None;
         self.worker = None;
         self.auth.challenge = false;
@@ -358,7 +359,9 @@ impl Murmur {
         cx.notify();
     }
     pub fn auth_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
-        if e.keystroke.key == "escape" && self.commands.is_some() {
+        if self.admission.is_some() {
+            self.setup_key(e, w, cx);
+        } else if e.keystroke.key == "escape" && self.commands.is_some() {
             self.cancel_login(w, cx);
             w.prevent_default();
             cx.stop_propagation();

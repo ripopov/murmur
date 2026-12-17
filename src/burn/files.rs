@@ -25,13 +25,7 @@ pub(super) enum Preview {
 impl Preview {
     pub(super) fn new(view: View, cx: &mut Context<Murmur>) -> Self {
         match view {
-            View::Image(raster) => Self::Picture(cx.new(|cx| {
-                cx.on_release(|image: &mut Arc<Image>, cx| {
-                    gpui_kit::ImageSource::Image(image.clone()).remove_asset(cx);
-                })
-                .detach();
-                crate::gallery::native(raster)
-            })),
+            View::Image(raster) => Self::Picture(crate::gallery::temporary(raster, cx)),
             View::Text(text) => Self::Text(text),
         }
     }

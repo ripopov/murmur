@@ -238,6 +238,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Answer(security::Answer),
     AlertSettings(u64, Box<alerts::Edit>),
     AlertContext(u64, Box<alerts::Incoming>),
     CheckSession,
@@ -299,6 +300,8 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Required(security::Requirement),
+    AnswerRejected(&'static str),
     AlertSettings(u64, Result<()>),
     AlertContext(u64, Option<Box<alerts::Resolved>>),
     Expired(Account),
@@ -532,7 +535,9 @@ impl Session {
             Command::Image(job) => self.image_event(job),
             Command::Inline(job) => self.inline_event(job),
             Command::Send(p, control) => self.send_event(p, &control),
-            Command::Logout | Command::CheckSession => return Err("Unexpected account command"),
+            Command::Answer(_) | Command::Logout | Command::CheckSession => {
+                return Err("Unexpected account command");
+            }
         })
     }
 }
@@ -655,6 +660,16 @@ pub fn connect_with_notifications(
                 return;
             }
         };
+        if let Err(message) = security::admit(&session, &tx, &rx) {
+            if fresh || message == security::DECLINED {
+                session.end_login();
+            }
+            if message == security::DECLINED {
+                let _ = session.forget();
+            }
+            let _ = tx.send_blocking(Event::Rejected(message));
+            return;
+        }
         let storage = storage::Store::open(&session.base, &id)
             .and_then(|mut store| store.load().map(|state| (store, state)));
         let mut warning = None;

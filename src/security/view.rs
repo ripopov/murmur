@@ -28,7 +28,7 @@ impl Panel {
         let user = app.contacts.people.username(&app.me);
         let tab = self.tab;
         let (page, _) = self.page();
-        let confirmed = self.confirm.is_some() || self.edit.is_some();
+        let confirmed = self.confirm.is_some() || self.edit.is_some() || self.enroll.is_some();
         let tabs = [
             (
                 Tab::Devices,
@@ -133,6 +133,12 @@ impl Panel {
                 ),
                 "Sign out",
             ),
+            Confirm::Remove(f) if f.required()=>(
+                "Reset two-factor authentication?".to_owned(),
+                "This removes the existing authenticator and signs you out. You must set up a new authenticator when you sign back in.".to_owned(),"Reset and sign out"),
+            Confirm::Remove(_)=>(
+                "Remove two-factor authentication?".to_owned(),
+                "Future sign-ins will no longer require a code from your authenticator.".to_owned(),"Remove"),
             Confirm::App(name, target) => (
                 format!("Disconnect {name}?"),
                 format!(

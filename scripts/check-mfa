@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Use Preview's actual authenticator. Only the licensed requirements are simulated."""
+import json
+import time
+import gui
+import pyotp
+import requests
+from av import region
+from feature_server import feature_server
+from gui import click_in, history, logged_in, reader, url, wait_for, xdo
+
+config=reader.get(url+'config/client?format=old',timeout=6).json()
+assert config['EnableMultifactorAuthentication']=='true','Enable MFA on the disposable Preview server'
+mode='optional'
+apps,changes,views,terms,decisions,logouts=[],[],[],[],[],[]
+version='first'
+login_codes=[]
+verified=[]
+
+
+def observe(method,path,body,headers):
+    if path=='users/login':
+        login_codes.append(bool(json.loads(body).get("token")))
+    if path=='users/me/teams':
+        verified.append(True)
+    if mode=='enforce':
+        assert path!='users/login', 'Expected the existing session to resume'
+    if mode!='optional':
+        if path=='config/client?format=old':
+            return 200,dict(config,EnforceMultifactorAuthentication='true' if mode=='enforce' else 'false',
+                            EnableCustomTermsOfService='true',CustomTermsOfServiceId=version,
+                            CustomTermsOfServiceReAcceptancePeriod='14')
+        if path=='license/client?format=old':
+            return 200,{'IsLicensed':'true','MFA':'true'}
+        if path=='terms_of_service':
+            assert method=='GET' and 'Authorization' in headers
+            terms.append(version)
+            return 200,dict(id=version,text='## Orbit Studio · '+version.title()+' edition\n\n'
+                'Only share material approved for this workspace. Follow the project’s data handling guidelines.\n\n'
+                '### Working together\n\n- Respect other team members.\n- Keep private conversations confidential.')
+        if path=='users/me/terms_of_service':
+            assert method=='POST' and 'Authorization' in headers
+            decisions.append(json.loads(body))
+            if mode=='enforce' and len(decisions)==1:
+                return 409,{}
+            return 200,{'status':'OK'}
+        if path.startswith(('users/me/teams','channels/','users/me/drafts')):
+            views.append(path)
+    if path=='users/logout':
+        logouts.append(True)
+    if path=='users/me/mfa/generate':
+        # The test authenticator is separate from the desktop app. Never save,
+        # print or upload an enrollment secret, QR image or live code.
+        assert method=='POST'
+        r=requests.post(url+path,headers=headers,timeout=8)
+        r.raise_for_status()
+        apps.append(pyotp.TOTP(r.json()['secret']))
+        return 200,r.json()
+    if path=='users/me/mfa':
+        assert method=='PUT' and 'Authorization' in headers
+        changes.append(json.loads(body)['activate'])
+    return None
+
+
+def key(*values):
+    xdo('key','--delay',95,*values)
+    time.sleep(.38)
+
+
+def active():
+    reply=reader.get(url+'users/me',timeout=6)
+    reply.raise_for_status()
+    return reply.json().get('mfa_active',False)
+
+
+def scanning():
+    # Count white modules without retaining an image of the QR code.
+    sample=region(window,367,110,370,482).convert('L')
+    return sum(sample.histogram()[246:])>15000
+
+
+def enter(value):
+    xdo('key','ctrl+a')
+    xdo('type',value)
+    key('Return')
+
+
+last_slot=0
+
+
+def fresh_code():
+    # Preview rejects reuse of a time slot, including the enrollment code.
+    global last_slot
+    otp=apps[-1]
+    now=time.time()
+    slot=int(now//otp.interval)
+    boundary=(slot+1)*otp.interval
+    if slot<=last_slot or boundary-now<1.5:
+        time.sleep(boundary-now+.5)
+    last_slot=int(time.time()//otp.interval)
+    return otp.now()
+
+
+def enroll():
+    prior=len(changes)
+    wait_for(scanning,'Missing enrollment image')
+    key('ctrl+k')
+    wait_for(lambda:not scanning(),'Missing manual setup')
+    key('ctrl+k')
+    wait_for(scanning,'No QR code after returning')
+    enter('12')
+    assert len(changes)==prior
+    otp=apps[-1]
+    wrong=next(f'{n:06d}' for n in range(20) if not otp.verify(f'{n:06d}',valid_window=3))
+    enter(wrong)
+    wait_for(lambda:len(changes)==prior+1,'No code verification')
+    time.sleep(.5)
+    assert not active()
+    enter(fresh_code())
+    wait_for(active,'Real code was not accepted')
+    time.sleep(.65)
+
+
+with feature_server(url,observe) as gui.url:
+    with logged_in() as window:
+        key('ctrl+alt+s')
+        key('alt+4')
+        time.sleep(.5)
+        key('ctrl+m')
+        wait_for(scanning,'Cannot start setup')
+        key('Escape')
+        assert not active() and not changes
+        key('ctrl+m')
+        enroll()
+        key('Escape')
+        click_in(window,242,726)
+        click_in(window,122,657)
+        wait_for(lambda:logouts,'Missing sign out')
+    verified.clear()
+    logouts.clear()
+    with logged_in() as window:
+        assert not verified and login_codes==[False,False]
+        enter(fresh_code())
+        wait_for(lambda:verified,'Real MFA login failed')
+        assert login_codes==[False,False,True]
+        time.sleep(2)
+        key('ctrl+alt+s')
+        key('alt+4')
+        time.sleep(.5)
+        key('ctrl+m','Escape')
+        assert active()
+        key('ctrl+m','Return')
+        wait_for(lambda:not active(),'Cannot turn off MFA')
+        assert changes==[True,True,False]
+    print('Real optional setup, cancellation, retry, login with authenticator and removal passed',flush=True)
+
+    mode='enforce'
+    with logged_in(resume=True) as window:
+        enroll()
+        wait_for(lambda:terms==['first'],'Terms not shown after MFA')
+        assert not views
+        key('Return')
+        assert not decisions
+        version='revised'
+        key('ctrl+Return')
+        wait_for(lambda:terms==['first','revised'],'New revision not loaded')
+        assert not decisions and not views
+        key('ctrl+Return')
+        wait_for(lambda:len(decisions)==1,'Consent was not submitted')
+        assert not views
+        time.sleep(.5)
+        key('ctrl+Return')
+        wait_for(lambda:views,'Workspace did not open after acceptance')
+        assert decisions==[dict(termsOfServiceId='revised',accepted=True)]*2
+        time.sleep(2)
+        click_in(window,468,726)
+        enter('Accepted the revised workspace terms')
+        wait_for(lambda:history()[0]['message']=='Accepted the revised workspace terms','No conversation')
+        key('ctrl+alt+s')
+        key('alt+4')
+        time.sleep(.5)
+        key('ctrl+m','Return')
+        wait_for(lambda:logouts and not active(),'Required reset did not sign out')
+    print('Enforced setup, revised terms, server rejection, explicit retry, successful entry and reset passed',flush=True)
+
+    mode='decline'
+    views.clear()
+    logouts.clear()
+    decisions.clear()
+    terms.clear()
+    with logged_in() as window:
+        wait_for(lambda:terms,'Missing terms for decline')
+        key('alt+d')
+        wait_for(lambda:logouts,'Declining terms did not end sign-in')
+        assert decisions==[dict(termsOfServiceId='revised',accepted=False)] and not views
+    print('Terms declined without opening the workspace')

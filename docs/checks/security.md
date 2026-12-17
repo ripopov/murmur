@@ -14,6 +14,7 @@ Choose **[Sign-in details](account-login.png)** or press Alt+4. Account changes 
 
 - Ctrl+U edits the username. Use 3 to 22 characters. Start with a lowercase letter. Digits, periods, hyphens and underscores are also allowed after the first character. If a [name is taken](rename-conflict.png), correct it and save again.
 - Ctrl+E changes the email address. Confirm it and enter your current password. If your server requires verification, use the link sent to the new address.
+- Ctrl+M [sets up or removes an authenticator](mfa.md) on supporting servers.
 - Ctrl+P changes the password. Enter your current password, choose one that meets your server’s requirements and [enter it again](password-mismatch.png).
 
 Use Tab or Enter to advance through the form, Ctrl+S to submit and Escape to cancel. A rejected request clears the password fields. The server and user ID still identify your drafts and preferences after a rename.

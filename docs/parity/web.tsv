@@ -624,7 +624,7 @@ guest experience ui · MM-18049 Verify Guest User Restrictions removed promoted	
 MM-T1417 · Add Guest User New Team System Console	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_experience_ui_spec.ts:186	D+A	licensed feature, guest accounts	open	—
 MM-T1412 · Revoke Guest User Sessions Guest feature disabled	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_experience_ui_spec.ts:212	D+A	licensed feature, guest accounts	open	—
 MM-T1411 · Update Guest Users User Management Guest feature disabled	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_feature_spec.ts:28	D+A	licensed feature, guest accounts	open	—
-MM-T1390 · Enforce Guest MFA MFA enabled enforced	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_identification_spec.ts:68	D+A	licensed feature, guest accounts	open	—
+MM-T1390 · Enforce Guest MFA MFA enabled enforced	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_identification_spec.ts:68	D+A	licensed feature, guest accounts	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
 MM-T1419 · Deactivating Guest removes Channel has guests message channel	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_identification_ui_not_cloud_spec.ts:51	D+A	licensed feature, guest accounts	open	—
 MM-T1370 · Verify Guest Badge Channel Members dropdown dialog	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_identification_ui_spec.ts:60	D+A	licensed feature, guest accounts	open	—
 guest identification ui · Verify Guest Badge Team Members dialog	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/guest_identification_ui_spec.ts:69	D+A	licensed feature, guest accounts	open	—
@@ -1694,8 +1694,8 @@ MM-T3306_6 · show error invalid email username password	e2e-tests/cypress/tests
 MM-T3306_7 · show error invalid password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:156	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T3306_8 · login valid email password logout	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:178	D+A	base	partial	scripts/check-session, docs/checks/signin.md
 login open server · MM-42489 login valid email password using enter key	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:201	D+A	base	partial	scripts/check-login, docs/checks/signin.md
-MM-T404 · Set up Multi-factor Authentication Email login - Enabled	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:46	D+A	MFA	partial	scripts/check-login, docs/checks/signin.md
-MM-T405 · MFA - Remove	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:87	D+A	MFA	open	—
+MM-T404 · Set up Multi-factor Authentication Email login - Enabled	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:46	D+A	MFA	partial	scripts/check-login, docs/checks/signin.md, docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
+MM-T405 · MFA - Remove	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:87	D+A	MFA	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
 signup · render	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:35	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 signup · match elements back button	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:46	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 signup · match elements body	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:56	D+A	base	partial	scripts/check-login, docs/checks/signin.md
@@ -2028,12 +2028,12 @@ MM-T1760 · hides create-account link open server disabled	e2e-tests/playwright/
 MM-T1769 · login placeholder Email username sign-in disabled	e2e-tests/playwright/specs/functional/auth/login_signin_settings.spec.ts:10	D+A	base	open	—
 MM-T1767 · login placeholder Username email sign-in disabled	e2e-tests/playwright/specs/functional/auth/login_signin_settings.spec.ts:39	D+A	base	open	—
 MM-T1768 · login placeholder Email or Username both sign-in methods	e2e-tests/playwright/specs/functional/auth/login_signin_settings.spec.ts:63	D+A	base	open	—
-MM-T1778 · sends unenrolled user MFA setup MFA enforced	e2e-tests/playwright/specs/functional/auth/mfa_enforced.spec.ts:12	D+A	MFA	open	—
+MM-T1778 · sends unenrolled user MFA setup MFA enforced	e2e-tests/playwright/specs/functional/auth/mfa_enforced.spec.ts:12	D+A	MFA	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
 MM-T1781 · lets admin remove MFA enrolled user	e2e-tests/playwright/specs/functional/auth/mfa_enforced.spec.ts:49	D+A	MFA	open	—
 MM-T1782 · hides Remove MFA for user who has not	e2e-tests/playwright/specs/functional/auth/mfa_enforced.spec.ts:90	D+A	MFA	open	—
-MM-T1777 · hides MFA Profile multifactor authentication disabled	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:13	D+A	MFA	open	—
-MM-T1779 · shows MFA Profile multifactor authentication enabled	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:40	D+A	MFA	open	—
-MM-T1780 · logs without MFA prompt MFA not enforced	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:73	D+A	MFA	open	—
+MM-T1777 · hides MFA Profile multifactor authentication disabled	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:13	D+A	MFA	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
+MM-T1779 · shows MFA Profile multifactor authentication enabled	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:40	D+A	MFA	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
+MM-T1780 · logs without MFA prompt MFA not enforced	e2e-tests/playwright/specs/functional/auth/mfa_visibility.spec.ts:73	D+A	MFA	partial	docs/checks/mfa.md, scripts/check-mfa, core/src/security/tests/admission.rs
 MM-T1770 · shows default password length requirement checkboxes	e2e-tests/playwright/specs/functional/auth/password_defaults.spec.ts:9	D+A	base	open	—
 MM-T1783 · rejects invalid usernames signup	e2e-tests/playwright/specs/functional/auth/password_defaults.spec.ts:38	D+A	base	open	—
 MM-T1771 · rejects minimum password length outside allowed range	e2e-tests/playwright/specs/functional/auth/password_length.spec.ts:9	D+A	base	open	—

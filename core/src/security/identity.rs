@@ -25,6 +25,7 @@ pub struct Identity {
     pub username: String,
     pub email: String,
     pub provider: String,
+    pub factor: Option<super::Factor>,
     pub verify_email: bool,
     pub last_password: i64,
     locked: bool,
@@ -59,6 +60,7 @@ pub(super) fn load(s: &Session) -> Result<Identity> {
             .is_some_and(|p| p.contains("edit_other_users"));
     Ok(Identity {
         owner: Target::parse(s, &me)?,
+        factor: super::Factor::parse(s, &config, &me)?,
         username: me["username"].as_str().ok_or(INVALID)?.to_owned(),
         email: field(&me, "email"),
         provider: auth::label(

@@ -87,6 +87,7 @@ struct Murmur {
     team_picker: Option<teams::Picker>,
     groups: Option<groups::Panel>,
     security: Option<security::Panel>,
+    admission: Option<security::Gate>,
     notifications: Option<notifications::Form>,
     waiting_alerts: std::collections::VecDeque<murmur_core::alerts::Incoming>,
     access_revision: u64,
@@ -174,6 +175,20 @@ impl Murmur {
         .detach();
         composer
     }
+    fn make_search(window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
+        let search = input("Search messages", window, cx);
+        cx.subscribe_in(
+            &search,
+            window,
+            |this, _, ev: &InputEvent, w, cx| match ev {
+                InputEvent::Change => this.search_changed(w, cx),
+                InputEvent::PressEnter { .. } => this.search(cx),
+                _ => {}
+            },
+        )
+        .detach();
+        search
+    }
     fn new(
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -194,17 +209,7 @@ impl Murmur {
         let category = input("Category name", window, cx);
         cx.subscribe(&category, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
-        let search = input("Search messages", window, cx);
-        cx.subscribe_in(
-            &search,
-            window,
-            |this, _, ev: &InputEvent, w, cx| match ev {
-                InputEvent::Change => this.search_changed(w, cx),
-                InputEvent::PressEnter { .. } => this.search(cx),
-                _ => {}
-            },
-        )
-        .detach();
+        let search = Self::make_search(window, cx);
         let mut view = Self {
             panes: panes::Panes::default(),
             bookmarks: bookmarks::Bar::default(),
@@ -228,6 +233,7 @@ impl Murmur {
             team_picker: None,
             groups: None,
             security: None,
+            admission: None,
             notifications: None,
             waiting_alerts: std::collections::VecDeque::new(),
             access_revision: 0,
@@ -548,7 +554,9 @@ impl Murmur {
                 | Event::BurnChanged(_)
         );
         match &event {
+            Event::SignedIn(..) | Event::Rejected(_) => self.admission = None,
             Event::SignedOut | Event::Expired(_) => {
+                self.admission = None;
                 self.burn = burn::State::default();
                 self.groups = None;
                 self.security = None;
@@ -664,6 +672,8 @@ impl Murmur {
             Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
+            Event::Required(stage) => self.require(stage, w, cx),
+            Event::AnswerRejected(message) => self.setup_error(message, w, cx),
             Event::Security(id, reply) => self.access_result(id, reply, w, cx),
             Event::GroupsChanged => self.group_refresh(cx),
             Event::Groups(id, reply) => self.group_response(id, reply, w, cx),
@@ -933,7 +943,9 @@ impl Render for Murmur {
             .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground);
-        if self.me.is_empty() {
+        if let Some(gate) = &self.admission {
+            root.child(gate.render(self, compact, cx))
+        } else if self.me.is_empty() {
             root.child(self.sign_in(window, cx))
         } else if self.dialog_open() {
             root.child(self.show_dialog(cx))

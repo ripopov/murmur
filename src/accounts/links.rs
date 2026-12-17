@@ -46,7 +46,9 @@ impl Accounts {
             tab.update(cx, |v, cx| {
                 v.foreground.set(index == i && !editing);
                 if index == i && !editing {
-                    if v.me.is_empty() {
+                    if let Some(gate) = &v.admission {
+                        gate.focus(w, cx);
+                    } else if v.me.is_empty() {
                         v.auth.server.read(cx).focus_handle(cx).focus(w, cx);
                     } else if v.chat_visible(w) && v.tools.edit.is_none() && !v.channel.is_empty() {
                         v.composer.read(cx).focus_handle(cx).focus(w, cx);

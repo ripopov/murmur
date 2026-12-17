@@ -188,6 +188,16 @@ fn rotated(bytes: &[u8], turns: u8) -> Result<DynamicImage> {
     Ok(image)
 }
 
+/// Only small square PNGs are valid for authenticator enrollment. Re-encode
+/// them to avoid passing arbitrary metadata or extra frames into the UI.
+pub(crate) fn enrollment_qr(bytes: &[u8]) -> Result<Raster> {
+    let (width, height, format) = inspect(bytes)?;
+    if format != ImageFormat::Png || width != height || !(64..=1024).contains(&width) {
+        return Err(INVALID);
+    }
+    png(&pixels(bytes)?)
+}
+
 fn decode(bytes: Vec<u8>, thumbnail: bool) -> Result<Raster> {
     let (width, height, format) = inspect(&bytes)?;
     if thumbnail {

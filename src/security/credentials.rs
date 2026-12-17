@@ -175,6 +175,11 @@ impl Panel {
                 let Some(Reply::Identity(info)) = &self.rows else {
                     return body;
                 };
+                if let Some(form) = &self.enroll {
+                    return body
+                        .items_center()
+                        .child(form.render(false, self.writing(), cx));
+                }
                 if let Some(editor) = &self.edit {
                     return body
                         .items_center()
@@ -248,6 +253,7 @@ impl Panel {
                             }
                         })
                 }))
+                .when_some(info.factor.as_ref(), |d, f| d.child(self.factor_row(f, cx)))
             })
     }
 }

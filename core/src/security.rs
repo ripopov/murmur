@@ -1,6 +1,11 @@
 //! Only the signed-in account's own access. Keep server rows out of caches,
 //! and carry the originating account through destructive confirmations.
 mod activity;
+mod admission;
+mod mfa;
+pub use admission::{Answer, Requirement, Terms};
+pub(crate) use admission::{DECLINED, Policy, admit};
+pub use mfa::{Activation, Factor, Setup};
 mod identity;
 pub use identity::{Change, Field, Identity};
 #[cfg(test)]
@@ -41,6 +46,9 @@ impl Target {
 
 pub enum Request {
     Identity,
+    Setup(Factor),
+    Activate(Activation),
+    RemoveFactor(Factor),
     Change(Change),
     Sessions,
     History(u32),
@@ -51,6 +59,9 @@ pub enum Request {
 
 pub enum Reply {
     Identity(Box<Identity>),
+    Setup(Setup),
+    Activated,
+    Removed { required: bool },
     Changed(Field, &'static str),
     Sessions(Vec<Device>),
     History(Page<Audit>),
@@ -69,11 +80,20 @@ impl Request {
     pub const fn writing(&self) -> bool {
         matches!(
             self,
-            Self::Change(_) | Self::Revoke(_) | Self::Disconnect(_)
+            Self::Change(_)
+                | Self::Revoke(_)
+                | Self::Disconnect(_)
+                | Self::Activate(_)
+                | Self::RemoveFactor(_)
         )
     }
     pub(super) fn execute(&self, s: &Session) -> Result<Reply> {
         match self {
+            Self::Setup(current) => current.setup(s).map(Reply::Setup),
+            Self::Activate(code) => code.submit(s).map(|()| Reply::Activated),
+            Self::RemoveFactor(current) => current
+                .remove(s)
+                .map(|required| Reply::Removed { required }),
             Self::Identity => identity::load(s).map(Box::new).map(Reply::Identity),
             Self::Change(change) => change.execute(s),
             Self::Sessions => activity::sessions(s).map(Reply::Sessions),

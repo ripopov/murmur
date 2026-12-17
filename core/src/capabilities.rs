@@ -31,6 +31,7 @@ pub enum Feature {
 }
 #[derive(Clone)]
 pub struct Capabilities {
+    pub(crate) admission: crate::security::Policy,
     pub typing: crate::signals::Policy,
     pub collapsed: bool,
     pub post_limit: usize,
@@ -103,6 +104,7 @@ impl Capabilities {
             })
             .collect();
         Self {
+            admission: crate::security::Policy::default(),
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
@@ -149,6 +151,7 @@ impl Session {
         };
         let mut caps = Capabilities::parse(&config, &value);
         let license = response(self.get("license/client?format=old")).unwrap_or_default();
+        caps.admission = crate::security::Policy::parse(&config, &license);
         if license["IsLicensed"] == true || license["IsLicensed"] == "true" {
             caps.features.insert(Feature::Bookmarks);
             if license["LDAPGroups"] == true || license["LDAPGroups"] == "true" {

@@ -87,10 +87,11 @@ def sign_in(window, user=data["user"], *, second=False):
 
 
 @contextmanager
-def logged_in():
+def logged_in(*, resume=False):
     client, window = launch()
     try:
-        sign_in(window)
+        if not resume:
+            sign_in(window)
         yield window
         assert client.poll() is None
     finally:

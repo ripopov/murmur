@@ -1,6 +1,9 @@
 //! Account-scoped access controls. Every navigation replaces the read ticket.
 //! Freeze destructive actions until their own exact request has returned.
+mod admission;
+pub use admission::Gate;
 mod credentials;
+mod factor;
 mod view;
 use crate::Murmur;
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, ScrollHandle, Window};
@@ -35,12 +38,14 @@ struct Pending {
 enum Confirm {
     Device(String, Target),
     App(String, Target),
+    Remove(murmur_core::security::Factor),
 }
 impl Confirm {
     fn request(self) -> Request {
         match self {
             Self::Device(_, key) => Request::Revoke(key),
             Self::App(_, key) => Request::Disconnect(key),
+            Self::Remove(target) => Request::RemoveFactor(target),
         }
     }
 }
@@ -52,6 +57,7 @@ pub struct Panel {
     pending: Option<Pending>,
     confirm: Option<Confirm>,
     edit: Option<credentials::Editor>,
+    enroll: Option<factor::Enrollment>,
     selected: Option<usize>,
     expanded: Option<usize>,
     issue: Option<&'static str>,
@@ -131,6 +137,7 @@ impl Murmur {
             pending: None,
             confirm: None,
             edit: None,
+            enroll: None,
             selected: None,
             expanded: None,
             issue: None,
@@ -142,7 +149,7 @@ impl Murmur {
         let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
             return;
         };
-        if f.edit.take().is_some() {
+        if f.edit.take().is_some() || f.enroll.take().is_some() {
             f.issue = None;
             f.focus.focus(w, cx);
         } else if f.confirm.take().is_none() {
@@ -155,11 +162,9 @@ impl Murmur {
         cx.notify();
     }
     fn access_load(&mut self, tab: Tab, index: u32, cx: &mut Context<Self>) {
-        let Some(f) = self
-            .security
-            .as_mut()
-            .filter(|p| !p.writing() && p.confirm.is_none() && p.edit.is_none())
-        else {
+        let Some(f) = self.security.as_mut().filter(|p| {
+            !p.writing() && p.confirm.is_none() && p.edit.is_none() && p.enroll.is_none()
+        }) else {
             return;
         };
         if f.tab != tab {
@@ -206,6 +211,27 @@ impl Murmur {
         let writing = f.writing();
         f.pending = None;
         match reply.map(|r| *r) {
+            Ok(Reply::Setup(setup)) => {
+                f.note = None;
+                f.enroll = Some(factor::Enrollment::new(setup, self.foreground.get(), w, cx));
+            }
+            Ok(Reply::Removed { required: true }) => {
+                self.security = None;
+                self.save(cx);
+                self.request(Command::Logout);
+                return;
+            }
+            Ok(Reply::Activated | Reply::Removed { required: false }) => {
+                f.note = Some(if f.enroll.is_some() {
+                    "Two-factor authentication enabled. Wait for a new code before signing in again."
+                } else {
+                    "Two-factor authentication removed"
+                });
+                f.enroll = None;
+                f.rows = None;
+                f.focus.focus(w, cx);
+                self.access_run(Request::Identity, cx);
+            }
             Ok(Reply::Changed(_, notice)) => {
                 f.note = Some(notice);
                 f.rows = None;
@@ -231,6 +257,12 @@ impl Murmur {
                 f.scroll.scroll_to_top_of_item(0);
             }
             Err(issue) => {
+                if let Some(enrollment) = &f.enroll {
+                    enrollment.clear(w, cx);
+                    if self.foreground.get() {
+                        enrollment.focus(w, cx);
+                    }
+                }
                 if let Some(editor) = &f.edit {
                     editor.focus(w, cx);
                 }
@@ -258,6 +290,10 @@ impl Murmur {
             _ if f.confirm.is_some() => return,
             "s" if m.control && f.edit.is_some() => self.save_signin(w, cx),
             _ if f.edit.is_some() => return,
+            "s" if m.control && f.enroll.is_some() => self.submit_code(w, cx),
+            "k" if m.control && f.enroll.is_some() => self.toggle_key(cx),
+            _ if f.enroll.is_some() => return,
+            "m" if m.control && tab == Tab::SignIn => self.factor_action(cx),
             "4" if m.alt => self.access_load(Tab::SignIn, 0, cx),
             "u" if m.control && tab == Tab::SignIn => self.edit_signin(Field::Username, w, cx),
             "e" if m.control && tab == Tab::SignIn => self.edit_signin(Field::Email, w, cx),

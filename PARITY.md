@@ -1316,7 +1316,7 @@ Delivery indicators | README.md | D+A | base | open | Server acceptance only. Pl
 read receipts | README.md | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, real challenge pending
+MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, [Authenticator](docs/checks/mfa.md), scripts/check-mfa, scripts/check-login
 SSO | sources/login | D+A | base | open | —
 expired session | sources/login | D+A | base | open | —
 session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
