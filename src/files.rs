@@ -30,39 +30,42 @@ impl From<Preview> for Viewer {
 }
 impl Murmur {
     pub fn attach(cx: &Context<Self>) -> Button {
-        Button::new("upload")
-            .label("+")
-            .on_click(cx.listener(|this, _, _, cx| {
-                if this.channel.is_empty() {
-                    return;
-                }
-                let room = this.slot();
-                let prompt = cx.prompt_for_paths(PathPromptOptions {
-                    files: true,
-                    directories: false,
-                    multiple: true,
-                    prompt: Some("Attach".into()),
-                });
-                cx.spawn(async move |this, cx| {
-                    let result = prompt.await;
-                    let _ = this.update(cx, |v, cx| {
-                        match result {
-                            Ok(Ok(Some(paths))) => {
-                                v.state
-                                    .files
-                                    .entry(room)
-                                    .or_default()
-                                    .extend(paths.into_iter().map(Attachment::local));
-                                v.persist();
-                            }
-                            Ok(Ok(None)) => {}
-                            _ => v.notice = "Unable to open the file picker",
+        crate::theme::icon(
+            "upload",
+            gpui_kit::assets::IconName::Paperclip,
+            "Attach files",
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            if this.channel.is_empty() {
+                return;
+            }
+            let room = this.slot();
+            let prompt = cx.prompt_for_paths(PathPromptOptions {
+                files: true,
+                directories: false,
+                multiple: true,
+                prompt: Some("Attach".into()),
+            });
+            cx.spawn(async move |this, cx| {
+                let result = prompt.await;
+                let _ = this.update(cx, |v, cx| {
+                    match result {
+                        Ok(Ok(Some(paths))) => {
+                            v.state
+                                .files
+                                .entry(room)
+                                .or_default()
+                                .extend(paths.into_iter().map(Attachment::local));
+                            v.persist();
                         }
-                        cx.notify();
-                    });
-                })
-                .detach();
-            }))
+                        Ok(Ok(None)) => {}
+                        _ => v.notice = "Unable to open the file picker",
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+        }))
     }
     pub fn queued_files(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         h_flex().flex_wrap().gap_1().children(

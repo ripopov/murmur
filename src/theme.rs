@@ -28,7 +28,17 @@ pub fn apply(light: bool, cx: &mut App) {
         cx,
     );
     let tone = |dark, day| -> Hsla { rgb(if light { day } else { dark }).into() };
+    #[cfg(target_os = "linux")]
+    let noto = cx
+        .text_system()
+        .all_font_names()
+        .iter()
+        .any(|name| name == "Noto Sans");
     Theme::update(cx, |theme| {
+        #[cfg(target_os = "linux")]
+        if noto {
+            theme.font_family = "Noto Sans".into();
+        }
         theme.radius = px(7.);
         theme.radius_lg = px(12.);
         let c = &mut theme.colors;
@@ -49,6 +59,14 @@ pub fn apply(light: bool, cx: &mut App) {
         c.primary_active = tone(0x003a_d1ba, 0x0000_534d);
         c.primary_foreground = tone(0x000b_2730, 0x00ff_ffff);
         c.ring = c.primary;
+        c.button_primary = c.primary;
+        c.button_primary_foreground = c.primary_foreground;
+        c.button_primary_hover = c.primary_hover;
+        c.button_primary_active = c.primary_active;
+        c.button_secondary = c.secondary;
+        c.button_secondary_foreground = c.secondary_foreground;
+        c.button_secondary_hover = c.secondary_hover;
+        c.button_secondary_active = c.secondary_active;
         c.sidebar = tone(0x000e_1521, 0x00f4_f7fb);
         c.sidebar_border = c.border;
         c.sidebar_foreground = tone(0x00be_cbdd, 0x0038_4b62);

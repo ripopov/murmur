@@ -700,18 +700,18 @@ attachmentSlotsNeverPaintHoverOrSelection | tests/PostAttachmentListWidgetTest.c
 singleItemSizeHintIncludesOuterSpacing | tests/PostAttachmentListWidgetTest.cpp | D+A | base | open | —
 multipleItemsIncludeOuterAndInterItemSpacing | tests/PostAttachmentListWidgetTest.cpp | D+A | base | open | —
 sizeHintKeepsPreviewInsideViewport | tests/PostAttachmentListWidgetTest.cpp | D+A | base | open | —
-compatibleConsecutivePostsContinueRun | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-fiveMinuteWindowMatchesOfficialClient | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+compatibleConsecutivePostsContinueRun | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
+fiveMinuteWindowMatchesOfficialClient | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
 timestampPresentationMatchesMattermostContexts | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 fullTimestampContainsOnlyLocalDateAndTime | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-dateBoundaryUsesLocalCalendarAndIsResilientToSparseHistory | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+dateBoundaryUsesLocalCalendarAndIsResilientToSparseHistory | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
 collectionUsesVisibleRegionalFullTimestamp | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 editMarkerTracksAuthoritativePostEdits | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 dayDividerIsPresentationOnlyAndCanBeReclassified | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 unreadDividerIsOutsideBubbleAndIndependentOfDate | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-existingReactionCountFollowsPalette | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+existingReactionCountFollowsPalette | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
 dateDividerCaptionFollowsLightAndDarkPalettes | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-meaningfulBoundariesBreakRun | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+meaningfulBoundariesBreakRun | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
 authorUsesSameSizeAsConfiguredChatFont | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubbleWidthSettingUpdatesExistingPost | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
@@ -1032,7 +1032,7 @@ coldThreadsOpenInSuccessiveTabs | tests/ThreadTabsIntegrationTest.cpp | D+A | ba
 missingRootFailureCanBeRetried | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 rootDeliveredByAnotherRequestResolvesSummary | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 unreadBoundaryResetsWhenThreadIsReentered | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Thread checks](docs/checks/threads.md)
-threadTimelineHasDaySeparatorsAndRetainsRelativeTimestamps | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+threadTimelineHasDaySeparatorsAndRetainsRelativeTimestamps | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | src/message.rs tests
 threadTimestampAppearanceSettingPersists | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 coldThreadSummaryPreservesNavigationIntent_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 coldThreadSummaryPreservesNavigationIntent | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1246,7 +1246,7 @@ Setting appearance/customSchemes | sources/Settings.h | D+A | base | open | —
 Setting appearance/desktopMode | sources/Settings.h | D+A | base | open | —
 Setting appearance/systemLightScheme | sources/Settings.h | D+A | base | open | —
 Setting appearance/systemDarkScheme | sources/Settings.h | D+A | base | open | —
-Setting appearance/chatTheme | sources/Settings.h | D+A | base | open | —
+Setting appearance/chatTheme | sources/Settings.h | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
 Setting modern | sources/Settings.h | D+A | base | open | —
 Setting appearance/bubbleColumns | sources/Settings.h | D+A | base | open | —
 Setting appearance/bubbleAllowTrailing | sources/Settings.h | D+A | base | open | —

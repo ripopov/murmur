@@ -1,0 +1,404 @@
+use crate::{Murmur, theme::icon};
+use gpui_kit::{
+    Focusable, FontWeight, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Icon, Sizable,
+        button::{Button, ButtonVariants},
+        h_flex,
+        input::Textarea,
+        v_flex,
+    },
+    div,
+    prelude::*,
+    px,
+};
+use murmur_core::{Collection, Command, Directory};
+
+#[derive(PartialEq, Eq)]
+pub enum Shelf {
+    None,
+    Search,
+    Details,
+}
+
+impl Murmur {
+    pub fn bubbles(&self) -> bool {
+        self.state.bubbles.unwrap_or(cfg!(target_os = "android"))
+    }
+    pub fn reload_conversation(&mut self) {
+        if let Some(q) = self.tools.query.clone() {
+            self.collect(q);
+        } else if self.channel.is_empty() {
+            self.request(Command::Teams);
+        } else {
+            self.refresh_history();
+            self.inspect_thread();
+        }
+    }
+    pub fn open_search(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.shelf = Shelf::Search;
+        self.inbox.open = false;
+        self.navigation = false;
+        self.contacts.close();
+        self.search.read(cx).focus_handle(cx).focus(w, cx);
+        cx.notify();
+    }
+    pub fn hide_shelf(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.shelf = Shelf::None;
+        self.tools.query = None;
+        if !cfg!(target_os = "android") {
+            self.composer.read(cx).focus_handle(cx).focus(w, cx);
+        }
+        cx.notify();
+    }
+    fn channel_title(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let current = self.browser.members.get(&self.channel);
+        let title = self
+            .channels
+            .iter()
+            .find(|r| r.id == self.channel)
+            .map_or_else(|| "Conversations".into(), |r| r.name.clone());
+        let mark = match current.map(|m| m.kind.as_str()) {
+            Some("P") => I::LockKeyhole,
+            Some("G") => I::Users,
+            _ => I::Hash,
+        };
+        let details = current
+            .map_or("", |m| {
+                if m.header.is_empty() {
+                    &m.purpose
+                } else {
+                    &m.header
+                }
+            })
+            .to_owned();
+        h_flex()
+            .id("conversation-title")
+            .min_w_0()
+            .flex_1()
+            .gap_2()
+            .cursor_pointer()
+            .when_some(current, |d, m| {
+                if m.peer.is_empty() {
+                    d.child(
+                        Icon::new(mark)
+                            .with_size(px(20.))
+                            .text_color(cx.theme().muted_foreground),
+                    )
+                } else {
+                    d.child(self.avatar(&m.peer, 34., cx))
+                }
+            })
+            .child(
+                v_flex()
+                    .min_w_0()
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_lg()
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(title),
+                            )
+                            .child(
+                                Icon::new(I::ChevronDown)
+                                    .small()
+                                    .text_color(cx.theme().muted_foreground),
+                            ),
+                    )
+                    .when(!details.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .text_xs()
+                                .truncate()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(details),
+                        )
+                    }),
+            )
+            .on_click(cx.listener(|v, _, _, cx| {
+                v.shelf = if v.shelf == Shelf::Details {
+                    Shelf::None
+                } else {
+                    Shelf::Details
+                };
+                cx.notify();
+            }))
+    }
+    fn layout_switch(&self, cx: &Context<Self>) -> Button {
+        let bubbles = self.bubbles();
+        icon(
+            "layout",
+            if bubbles { I::List } else { I::MessagesSquare },
+            if bubbles {
+                "Classic layout"
+            } else {
+                "Bubble layout"
+            },
+        )
+        .on_click(cx.listener(move |v, _, _, cx| {
+            v.state.bubbles = Some(!bubbles);
+            v.persist();
+            v.scroll.invalidate();
+            cx.notify();
+        }))
+    }
+    fn title_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let channel = self.channel.clone();
+        let member = self.browser.members.get(&channel);
+
+        h_flex()
+            .w_full()
+            .h(px(64.))
+            .flex_shrink_0()
+            .px_4()
+            .gap_1()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .when(compact, |d| {
+                d.px_2().child(
+                    icon("back", I::ArrowLeft, "Conversations").on_click(cx.listener(
+                        |v, _, _, cx| {
+                            v.navigation = true;
+                            cx.notify();
+                        },
+                    )),
+                )
+            })
+            .child(self.channel_title(cx))
+            .when_some(member, |d, m| {
+                let favorite = m.favorite;
+                let direct = m.direct();
+                d.when(!compact, |d| {
+                    d.child(
+                        icon(
+                            "star",
+                            I::Star,
+                            if favorite {
+                                "Remove favorite"
+                            } else {
+                                "Add favorite"
+                            },
+                        )
+                        .when(favorite, ButtonVariants::primary)
+                        .on_click(cx.listener(move |v, _, _, _| {
+                            v.directory(Directory::Favorite(channel.clone(), !favorite, direct));
+                        })),
+                    )
+                })
+                .child(
+                    icon("pins", I::Pin, "Pinned messages")
+                        .when(
+                            matches!(self.tools.query, Some(Collection::Pinned(_))),
+                            ButtonVariants::primary,
+                        )
+                        .on_click(cx.listener(|v, _, _, cx| {
+                            v.shelf = Shelf::None;
+                            v.collect(Collection::Pinned(v.channel.clone()));
+                            cx.notify();
+                        })),
+                )
+            })
+            .child(
+                icon("search-messages", I::Search, "Search messages (Ctrl+F)")
+                    .when(self.shelf == Shelf::Search, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        if v.shelf == Shelf::Search {
+                            v.hide_shelf(w, cx);
+                        } else {
+                            v.open_search(w, cx);
+                        }
+                    })),
+            )
+            .when(!compact, |d| {
+                d.child(
+                    icon("refresh", I::RefreshCw, "Refresh (F5)")
+                        .on_click(cx.listener(|v, _, _, _| v.reload_conversation())),
+                )
+            })
+            .child(self.layout_switch(cx))
+            .when(!compact, |d| {
+                d.child(div().h(px(22.)).w(px(1.)).bg(cx.theme().border).mx_1())
+                    .child(
+                        icon("details", I::Info, "Conversation details")
+                            .when(self.shelf == Shelf::Details, ButtonVariants::primary)
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.shelf = if v.shelf == Shelf::Details {
+                                    Shelf::None
+                                } else {
+                                    Shelf::Details
+                                };
+                                cx.notify();
+                            })),
+                    )
+            })
+    }
+    fn details(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let channel = self.channel.clone();
+        v_flex()
+            .id("details-content")
+            .gap_2()
+            .mx_4()
+            .p_3()
+            .max_h(px(240.))
+            .overflow_y_scroll()
+            .rounded_lg()
+            .bg(cx.theme().muted)
+            .child(
+                h_flex()
+                    .justify_between()
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Conversation details"),
+                    )
+                    .child(
+                        icon("close-details", I::X, "Close details")
+                            .on_click(cx.listener(|v, _, w, cx| v.hide_shelf(w, cx))),
+                    ),
+            )
+            .when_some(self.browser.members.get(&channel), |d, m| {
+                let mute = Directory::Mute(channel.clone(), !m.muted);
+                let fav = Directory::Favorite(channel.clone(), !m.favorite, m.direct());
+                let peer = m.peer.clone();
+                let kind = match m.kind.as_str() {
+                    "O" => "Public channel",
+                    "P" => "Private channel",
+                    "G" => "Group message",
+                    _ => "Direct message",
+                };
+                d.child(
+                    div()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(kind),
+                )
+                .when(!m.header.is_empty(), |d| d.child(m.header.clone()))
+                .when(!m.purpose.is_empty(), |d| d.child(m.purpose.clone()))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .when(!peer.is_empty(), |d| {
+                            d.child(Button::new("dm-profile").label("Profile").small().on_click(
+                                cx.listener(move |v, _, _, cx| v.show_profile(peer.clone(), cx)),
+                            ))
+                        })
+                        .child(
+                            Button::new("favorite")
+                                .label(if m.favorite {
+                                    "Remove favorite"
+                                } else {
+                                    "Add favorite"
+                                })
+                                .small()
+                                .on_click(cx.listener(move |v, _, _, _| v.directory(fav.clone()))),
+                        )
+                        .child(
+                            Button::new("mute-channel")
+                                .label(if m.muted { "Unmute" } else { "Mute" })
+                                .small()
+                                .on_click(cx.listener(move |v, _, _, _| v.directory(mute.clone()))),
+                        )
+                        .child(
+                            Button::new("read-channel")
+                                .label("Mark as read")
+                                .small()
+                                .on_click(cx.listener(move |v, _, _, _| {
+                                    v.directory(Directory::Read(vec![channel.clone()]));
+                                })),
+                        )
+                        .child(
+                            icon("reload-chat", I::RefreshCw, "Refresh")
+                                .small()
+                                .on_click(cx.listener(|v, _, _, _| v.reload_conversation())),
+                        ),
+                )
+            })
+    }
+    fn feedback(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        h_flex()
+            .gap_2()
+            .mx_4()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(cx.theme().muted)
+            .text_sm()
+            .child(div().flex_1().child(self.notice))
+            .child(
+                icon("clear-notice", I::X, "Dismiss")
+                    .small()
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.notice = "";
+                        cx.notify();
+                    })),
+            )
+    }
+    fn composer_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        h_flex()
+            .mx_4()
+            .mb_3()
+            .gap_1()
+            .flex_shrink_0()
+            .rounded_lg()
+            .bg(cx.theme().muted)
+            .border_1()
+            .border_color(cx.theme().input)
+            .px_1()
+            .py_1()
+            .child(Self::attach(cx))
+            .child(
+                div().flex_1().min_w_0().child(
+                    Textarea::new(&self.composer)
+                        .appearance(false)
+                        .bordered(false),
+                ),
+            )
+            .child(
+                icon("send", I::SendHorizontal, "Send (Enter)")
+                    .primary()
+                    .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
+            )
+    }
+    pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .gap_2()
+            .child(self.title_bar(compact, cx))
+            .when(self.shelf == Shelf::Search, |d| {
+                d.child(div().mx_4().child(self.search_panel(cx)))
+            })
+            .when(self.shelf == Shelf::Details, |d| d.child(self.details(cx)))
+            .when(!self.notice.is_empty(), |d| d.child(self.feedback(cx)))
+            .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
+            .when(self.tools.query.is_none(), |d| {
+                d.when(!self.reply.is_empty(), |d| {
+                    d.child(div().mx_4().child(self.thread_header(cx)))
+                })
+                .when(self.timeline.can_prepend(), |d| {
+                    d.child(Self::load_older(cx))
+                })
+                .child(self.history(cx))
+                .when(self.timeline.detached(), |d| {
+                    d.child(Self::forward_buttons(cx))
+                })
+                .when(self.tools.edit.is_some(), |d| {
+                    d.child(div().mx_4().child(self.editor(cx)))
+                })
+                .when(
+                    self.state
+                        .files
+                        .get(&self.slot())
+                        .is_some_and(|files| !files.is_empty()),
+                    |d| d.child(div().mx_4().child(self.queued_files(cx))),
+                )
+                .when(!self.channel.is_empty(), |d| d.child(self.composer_bar(cx)))
+            })
+    }
+}

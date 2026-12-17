@@ -123,7 +123,9 @@ impl Murmur {
                 div()
                     .relative()
                     .w_full()
-                    .py_1()
+                    .when_some(this.day_change(post, index), |d, date| {
+                        d.child(Self::date_line(date, cx))
+                    })
                     .when(
                         !post.id.is_empty() && post.id == this.scroll.reading.boundary,
                         |d| d.child(Self::unread_line(cx)),

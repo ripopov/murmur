@@ -1,9 +1,11 @@
 mod accounts;
 use accounts::AccountEvent;
+mod chat;
 mod conversation;
 mod directory;
 mod files;
 mod history;
+mod message;
 mod profiles;
 mod search;
 mod sidebar;
@@ -16,12 +18,12 @@ use gpui_kit::{
         ActiveTheme,
         button::{Button, ButtonVariants},
         h_flex,
-        input::{Input, InputEvent, InputState},
+        input::{Input, InputEvent, InputState, TextareaState},
         v_flex,
     },
     div,
     prelude::*,
-    px, relative, size,
+    px, size,
 };
 use history::History;
 use murmur_core::{
@@ -41,7 +43,8 @@ struct Murmur {
     code: Entity<InputState>,
     challenge: bool,
     password: Entity<InputState>,
-    composer: Entity<InputState>,
+    composer: Entity<TextareaState>,
+    shelf: chat::Shelf,
     filter: Entity<InputState>,
     category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
@@ -72,6 +75,30 @@ fn input(
     cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
 }
 impl Murmur {
+    fn make_composer(window: &mut Window, cx: &mut Context<Self>) -> Entity<TextareaState> {
+        let composer = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, 6)
+                .submit_on_enter(true)
+                .placeholder("Write a message…")
+        });
+        cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
+            if matches!(ev, InputEvent::Change) {
+                this.save(cx);
+            } else if matches!(
+                ev,
+                InputEvent::PressEnter { shift: false, .. }
+                    | InputEvent::PressEnter {
+                        secondary: true,
+                        ..
+                    }
+            ) {
+                this.submit(w, cx);
+            }
+        })
+        .detach();
+        composer
+    }
     fn new(
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -80,15 +107,7 @@ impl Murmur {
     ) -> Self {
         cx.observe_window_activation(window, |_, _, cx| cx.notify())
             .detach();
-        let composer = input("Write a message…", window, cx);
-        cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
-            if matches!(ev, InputEvent::Change) {
-                this.save(cx);
-            } else if matches!(ev, InputEvent::PressEnter { .. }) {
-                this.submit(w, cx);
-            }
-        })
-        .detach();
+        let composer = Self::make_composer(window, cx);
         let filter = input("Jump to a conversation", window, cx);
         cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
@@ -138,6 +157,7 @@ impl Murmur {
             code,
             challenge: false,
             composer,
+            shelf: chat::Shelf::None,
             filter,
             category,
             commands: None,
@@ -262,13 +282,22 @@ impl Murmur {
         self.channel = id;
         self.reply = root;
         self.inbox.open = false;
+        self.shelf = chat::Shelf::None;
         self.notice = "";
         self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
         if !cfg!(target_os = "android") {
             gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
         }
         let draft = self.state.drafts.get(&slot).cloned().unwrap_or_default();
-        self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        let placeholder = if self.reply.is_empty() {
+            "Write a message…"
+        } else {
+            "Reply to this thread…"
+        };
+        self.composer.update(cx, |p, cx| {
+            p.set_placeholder(placeholder, w, cx);
+            p.set_value(draft, w, cx);
+        });
         self.contacts.close();
         self.preview_id.clear();
         self.preview = None;
@@ -547,207 +576,6 @@ impl Murmur {
                 )
                 .child(self.notice),
         )
-    }
-    fn post_header(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let id = p.id.clone();
-        let mine = p.author == self.me;
-        let author = p.author.clone();
-        let name = if mine {
-            "You".into()
-        } else {
-            self.contacts
-                .people
-                .get(&p.author)
-                .map_or_else(|| "…".into(), murmur_core::Profile::display)
-        };
-        let root = if p.root.is_empty() {
-            p.id.clone()
-        } else {
-            p.root.clone()
-        };
-        let label = if p.sending() {
-            "Sending…"
-        } else if p.failed {
-            "Retry"
-        } else {
-            "Reply"
-        };
-
-        let failed = p.failed.then(|| p.clone());
-        h_flex()
-            .gap_1()
-            .child(
-                h_flex()
-                    .min_w_0()
-                    .gap_1()
-                    .id(("author", i))
-                    .cursor_pointer()
-                    .hover(gpui_kit::Styled::underline)
-                    .truncate()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(self.avatar(&author, 26., cx))
-                    .child(div().truncate().child(name))
-                    .on_click(cx.listener(move |v, _, _, cx| {
-                        v.show_profile(author.clone(), cx);
-                    })),
-            )
-            .when(!p.id.is_empty(), |d| {
-                d.child(
-                    Button::new(("more", i))
-                        .ghost()
-                        .label("•••")
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.toggle_menu(&id);
-                            cx.notify();
-                        })),
-                )
-            })
-            .child(
-                Button::new(("action", i))
-                    .ghost()
-                    .label(label)
-                    .on_click(cx.listener(move |this, _, w, cx| {
-                        if let Some(p) = &failed {
-                            this.send(p.clone());
-                        } else if !root.is_empty() {
-                            this.open_thread(root.clone(), w, cx);
-                        }
-                        cx.notify();
-                    })),
-            )
-    }
-    fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let mine = p.author == self.me;
-        let stamp = timestamp(p.time);
-        h_flex().w_full().when(mine, Styled::justify_end).child(
-            v_flex()
-                .max_w(relative(0.82))
-                .when(self.scroll.is_target(&p.id), |d| {
-                    d.border_1().border_color(cx.theme().primary)
-                })
-                .rounded_lg()
-                .px_4()
-                .py_2()
-                .bg(if mine {
-                    gpui_kit::rgb(if cx.theme().is_dark() {
-                        0x0019_3855
-                    } else {
-                        0x00dc_eeff
-                    })
-                    .into()
-                } else {
-                    cx.theme().muted
-                })
-                .child(self.post_header(p, i, cx))
-                .when(!p.root.is_empty() && self.reply.is_empty(), |d| {
-                    d.child(div().text_xs().child("Thread reply"))
-                })
-                .when(p.pinned, |d| d.child(div().text_xs().child("Pinned")))
-                .when(!p.body.is_empty(), |d| d.child(Self::body(p)))
-                .children(p.files.iter().map(|f| self.attachment(f, cx)))
-                .when(!stamp.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .text_xs()
-                            .text_color(cx.theme().muted_foreground)
-                            .child(stamp),
-                    )
-                })
-                .when(!p.reactions.is_empty(), |d| {
-                    d.child(
-                        div().text_sm().child(
-                            p.reactions
-                                .iter()
-                                .map(|(e, _)| format!(":{e}:"))
-                                .collect::<Vec<_>>()
-                                .join(" "),
-                        ),
-                    )
-                })
-                .when(p.replies > 0 && self.reply.is_empty(), |d| {
-                    d.child(self.reply_link(p, i, cx))
-                })
-                .when(!p.id.is_empty() && self.tools.menu == p.id, |d| {
-                    d.child(self.options(p, cx))
-                }),
-        )
-    }
-    fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let title = self
-            .channels
-            .iter()
-            .find(|r| r.id == self.channel)
-            .map_or_else(|| "Select a channel".into(), |r| format!("#  {}", r.name));
-        v_flex()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .gap_2()
-            .p_4()
-            .child(
-                h_flex()
-                    .justify_between()
-                    .when(compact, |d| {
-                        d.child(Button::new("back").label("Channels").on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.navigation = true;
-                                cx.notify();
-                            },
-                        )))
-                    })
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_xl()
-                            .font_weight(FontWeight::BOLD)
-                            .child(title),
-                    )
-                    .child(
-                        Button::new("refresh")
-                            .label("Refresh")
-                            .on_click(cx.listener(|this, _, _, _| {
-                                if this.channel.is_empty() {
-                                    this.request(Command::Teams);
-                                } else {
-                                    this.refresh_history();
-                                }
-                            })),
-                    ),
-            )
-            .child(self.search_panel(cx))
-            .when(!self.notice.is_empty(), |d| d.child(self.notice))
-            .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
-            .when(self.tools.query.is_none(), |d| {
-                d.when(!self.reply.is_empty(), |d| d.child(self.thread_header(cx)))
-                    .when(self.timeline.can_prepend(), |d| {
-                        d.child(Self::load_older(cx))
-                    })
-                    .child(self.history(cx))
-                    .when(self.timeline.detached(), |d| {
-                        d.child(Self::forward_buttons(cx))
-                    })
-                    .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
-                    .when(
-                        self.state
-                            .files
-                            .get(&self.slot())
-                            .is_some_and(|files| !files.is_empty()),
-                        |d| d.child(self.queued_files(cx)),
-                    )
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .child(Self::attach(cx))
-                            .child(Input::new(&self.composer))
-                            .child(
-                                Button::new("send")
-                                    .primary()
-                                    .label("Send")
-                                    .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
-                            ),
-                    )
-            })
     }
 }
 impl Render for Murmur {

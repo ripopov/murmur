@@ -157,24 +157,12 @@ impl Murmur {
                             })),
                     )
                     .child(
-                        Button::new("saved")
-                            .small()
-                            .label("Saved")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.panel.open = false;
-                                this.collect(Collection::Saved);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new("pins")
-                            .small()
-                            .label("Pins")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.panel.open = false;
-                                this.collect(Collection::Pinned(this.channel.clone()));
-                                cx.notify();
-                            })),
+                        crate::theme::icon(
+                            "close-search",
+                            gpui_kit::assets::IconName::X,
+                            "Close search",
+                        )
+                        .on_click(cx.listener(|v, _, w, cx| v.hide_shelf(w, cx))),
                     ),
             )
             .when(self.panel.open, |d| d.child(self.query_picker(cx)))

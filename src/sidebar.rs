@@ -737,6 +737,7 @@ impl Murmur {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {
+            "f5" => self.reload_conversation(),
             "k" if m.control => {
                 self.navigation = true;
                 self.browser.panel = false;
@@ -748,7 +749,7 @@ impl Murmur {
                 self.navigation = false;
                 self.contacts.close();
                 self.inbox.open = false;
-                self.search.read(cx).focus_handle(cx).focus(w, cx);
+                self.open_search(w, cx);
             }
             "t" if m.control && m.shift && self.inbox.collapsed => self.show_threads(),
             "up" | "down" if m.alt => self.step_channel(key == "up", m.shift, w, cx),
@@ -770,6 +771,8 @@ impl Murmur {
                     self.tools.edit = None;
                 } else if self.tools.query.is_some() {
                     self.tools.query = None;
+                } else if self.shelf != crate::chat::Shelf::None {
+                    self.hide_shelf(w, cx);
                 } else if self.inbox.open {
                     self.inbox.open = false;
                 } else if !self.reply.is_empty() {

@@ -62,3 +62,9 @@ On Xvfb with x11-utils installed, run `scripts/isolated-test scripts/check-read`
 ## Threads
 
 Use Reply or a reply count to open a thread. Your channel draft and attachments stay separate. Use the back arrow or Escape to return. The link next to the original message shows it in the channel. A restored workspace reopens your last thread. When the server enables collapsed threads, follow or unfollow from the thread header. The overlapping messages button or Ctrl+Shift+T opens followed threads. Filter to Unread or mark all followed threads read. [Thread tests](docs/checks/threads.md) cover the wire protocol and independent draft recovery.
+
+## Conversation layout
+
+Switch [classic](docs/checks/classic.png) and [bubble](docs/checks/bubble.png) layouts from the title bar. The choice is saved per account. Desktop starts in classic mode with short runs by the same author grouped within five minutes. Android starts with bubbles. Select a reaction count to add or remove your own reaction. Shift+Enter inserts a line break and Ctrl+Enter or Enter sends. The composer grows to six lines.
+
+Select the conversation title to see the purpose and header, change favorite or mute settings, mark the channel read, or open a direct message profile. Search, pins and layout controls are also in the title bar. F5 reloads the open conversation or collection.

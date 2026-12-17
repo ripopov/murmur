@@ -83,6 +83,8 @@ try:
     assert unread['msg_count_root'] == 1, 'Thread acknowledged a root post'
     click(450, 727)
     xdo('type', 'Separate reply draft')
+    xdo('key', 'shift+Return')
+    xdo('type', 'Second line')
     time.sleep(1)
     client.terminate()
     client.wait(timeout=5)
@@ -97,7 +99,7 @@ try:
     xdo('key', 'Return')
     time.sleep(1)
     data = reader.get(url+f'channels/{channel}/posts', timeout=10).json()
-    for message, parent in [('Parent draft', ''), ('Separate reply draft', root)]:
+    for message, parent in [('Parent draft', ''), ("Separate reply draft\nSecond line", root)]:
         roots = [p['root_id'] for p in data['posts'].values() if p['message'] == message]
         assert roots == [parent], f'Lost, duplicated or misdirected {message}'
 finally:
