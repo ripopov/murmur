@@ -390,7 +390,7 @@ impl Murmur {
                     slot,
                     CommandReply {
                         message,
-                        redirect: String::new(),
+                        ..CommandReply::default()
                     },
                 );
             }

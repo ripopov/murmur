@@ -1,7 +1,7 @@
 //! Never put disappearing content into a regular Post. Posts travel through
 //! history, search, desktop notifications, quoted replies and the disk cache.
 mod requests;
-use crate::{Post, field, quote::safe_id};
+use crate::{Post, field, positive, quote::safe_id};
 pub use requests::{AttachmentRead, Letter, Opened, Reply, Request, View};
 use serde_json::{Value, json};
 
@@ -16,11 +16,6 @@ pub struct Stamp {
     pub readers: usize,
 }
 
-pub(super) fn positive(v: &Value) -> Option<i64> {
-    v.as_i64()
-        .or_else(|| v.as_str()?.parse().ok())
-        .filter(|n| *n > 0)
-}
 fn flagged(raw: &Value) -> bool {
     ["restricted", "redacted"]
         .iter()

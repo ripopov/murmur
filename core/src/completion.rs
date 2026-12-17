@@ -303,6 +303,7 @@ impl Workspace {
 pub struct CommandReply {
     pub message: String,
     pub redirect: String,
+    pub trigger: String,
 }
 impl Session {
     pub(super) fn invoke(&self, job: &Invocation) -> Result<CommandReply> {
@@ -329,12 +330,13 @@ impl Session {
         let result = crate::decode_response(reply)?;
         let redirect = field(&result, "goto_location");
         Ok(CommandReply {
+            trigger: field(&result, "trigger_id"),
             message: if result["response_type"] == "in_channel" {
                 String::new()
             } else {
                 field(&result, "text")
             },
-            redirect: if redirect.starts_with("https://") || redirect.starts_with("http://") {
+            redirect: if crate::links::web_url(&redirect, 8192) {
                 redirect
             } else {
                 String::new()

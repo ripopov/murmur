@@ -238,6 +238,7 @@ pub struct Ephemeral {
     pub channel: String,
     pub message: String,
     pub reminder: Option<(String, Timestamp)>,
+    pub presentation: Option<std::sync::Arc<crate::integration::Presentation>>,
 }
 impl Ephemeral {
     pub(super) fn parse(raw: &Value) -> Option<Self> {
@@ -247,7 +248,11 @@ impl Ephemeral {
         let id = field(raw, "id");
         let channel = field(raw, "channel_id");
         let message = field(raw, "message");
-        if !safe_id(&id) || !safe_id(&channel) || message.trim().is_empty() {
+        let presentation = crate::integration::Presentation::parse(raw);
+        if !safe_id(&id)
+            || !safe_id(&channel)
+            || (message.trim().is_empty() && presentation.is_none())
+        {
             return None;
         }
         let props = &raw["props"];
@@ -263,6 +268,7 @@ impl Ephemeral {
             channel,
             message,
             reminder,
+            presentation,
         })
     }
 }

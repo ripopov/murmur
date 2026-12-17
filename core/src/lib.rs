@@ -6,6 +6,7 @@ pub mod auth;
 pub mod bookmarks;
 pub mod burn;
 pub mod drafts;
+pub mod integration;
 pub mod links;
 mod reactions;
 pub mod scheduled;
@@ -95,6 +96,11 @@ pub struct Item {
     pub id: String,
     pub name: String,
 }
+fn positive(v: &Value) -> Option<i64> {
+    v.as_i64()
+        .or_else(|| v.as_str()?.parse().ok())
+        .filter(|n| *n > 0)
+}
 fn field(v: &Value, key: &str) -> String {
     v[key].as_str().unwrap_or_default().into()
 }
@@ -138,6 +144,10 @@ pub struct Post {
     pub original: Option<Box<forward::Original>>,
     #[serde(skip)]
     pub burn: Option<Box<burn::Stamp>>,
+    // Integration callbacks may include an opaque action cookie. They are
+    // valid for one authenticated response and must not enter the disk cache.
+    #[serde(skip)]
+    pub presentation: Option<std::sync::Arc<integration::Presentation>>,
     #[serde(default)]
     pub withheld_files: u64,
     pub body: String,
@@ -179,6 +189,7 @@ impl Post {
         let (quote, body) = Quote::split(v);
         Self {
             burn: None,
+            presentation: integration::Presentation::parse(v),
             withheld_files: v["metadata"]["redacted_file_count"]
                 .as_u64()
                 .unwrap_or_default(),
@@ -228,6 +239,7 @@ pub enum Command {
     Overview(u64, activity::Request),
     Bookmarks(String, bookmarks::Request, transfer::Control),
     Burn(burn::Request, transfer::Control),
+    Interact(integration::Press),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
@@ -287,6 +299,7 @@ pub enum Event {
     BookmarksChanged(String),
     Burn(transfer::Id, Result<burn::Reply>),
     BurnChanged(burn::Change),
+    Interacted(transfer::Id, Result<CommandReply>),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
     DraftsChanged,
@@ -415,6 +428,7 @@ impl Session {
                 Event::MemberCount(id, count)
             }
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
+            Command::Interact(p) => Event::Interacted(p.ticket(), self.interact(&p)),
             Command::Burn(request, control) => {
                 Event::Burn(control.id(), self.burn(request, &control))
             }
@@ -728,6 +742,7 @@ fn command_worker(
             Command::Custom(_) => Some(&art),
             Command::Complete(_) => Some(&complete),
             Command::Burn(_, _)
+            | Command::Interact(_)
             | Command::AlertContext(..)
             | Command::Profiles(_)
             | Command::Picture(_)
@@ -794,6 +809,7 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         author,
         body,
         burn: None,
+        presentation: None,
         withheld_files: 0,
         quote: None,
         priority: Priority::default(),

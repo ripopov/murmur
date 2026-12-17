@@ -3,6 +3,18 @@
 use crate::quote::safe_id;
 use reqwest::Url;
 
+pub(crate) fn web_url(input: &str, max: usize) -> bool {
+    input.chars().count() <= max
+        && !input.contains(['\\', '\n', '\r', '\t'])
+        && !input.chars().any(char::is_control)
+        && Url::parse(input).is_ok_and(|url| {
+            matches!(url.scheme(), "http" | "https")
+                && url.has_host()
+                && url.username().is_empty()
+                && url.password().is_none()
+        })
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     Channel(String),

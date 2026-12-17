@@ -4,7 +4,7 @@ use crate::{
     Attachment, Feature, Result, Selection, Session, emoji, field, manage::Scope, quote::safe_id,
     response, transfer::Control,
 };
-use reqwest::{Method, Url};
+use reqwest::Method;
 use serde_json::{Value, json};
 use std::{collections::HashSet, path::PathBuf};
 
@@ -94,15 +94,7 @@ impl Bookmark {
 }
 
 fn valid_url(input: &str) -> bool {
-    input.chars().count() <= 1024
-        && !input.contains(['\\', '\n', '\r', '\t'])
-        && !input.chars().any(char::is_control)
-        && Url::parse(input).is_ok_and(|url| {
-            matches!(url.scheme(), "http" | "https")
-                && url.has_host()
-                && url.username().is_empty()
-                && url.password().is_none()
-        })
+    crate::links::web_url(input, 1024)
 }
 
 pub enum Source {

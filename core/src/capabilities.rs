@@ -7,6 +7,8 @@ use std::collections::HashSet;
 pub enum Feature {
     Uploads,
     CustomEmoji,
+    OverrideUsername,
+    OverrideIcon,
     EmojiPicker,
     Commands,
     Drafts,
@@ -45,6 +47,12 @@ impl Capabilities {
         let flags = [
             ("EnableFileAttachments", Feature::Uploads, true),
             ("EnableCustomEmoji", Feature::CustomEmoji, false),
+            (
+                "EnablePostUsernameOverride",
+                Feature::OverrideUsername,
+                false,
+            ),
+            ("EnablePostIconOverride", Feature::OverrideIcon, false),
             ("EnableEmojiPicker", Feature::EmojiPicker, true),
             ("EnableCommands", Feature::Commands, true),
             ("AllowSyncedDrafts", Feature::Drafts, false),
@@ -90,8 +98,7 @@ impl Capabilities {
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
-            burn_seconds: crate::burn::positive(&config["BurnOnReadDurationSeconds"])
-                .unwrap_or(600),
+            burn_seconds: crate::positive(&config["BurnOnReadDurationSeconds"]).unwrap_or(600),
             max_file_size: crate::files::file_limit(config),
             site_url: field(config, "SiteURL"),
             recipient_limit: field(config, "PersistentNotificationMaxRecipients")
