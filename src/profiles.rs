@@ -487,6 +487,11 @@ impl Murmur {
                             })),
                     )
                     .child(Self::new_photo(cx))
+                    .child(
+                        Button::new("profile-security")
+                            .label("Security")
+                            .on_click(cx.listener(|v, _, w, cx| v.open_security(w, cx))),
+                    )
                     .when(p.picture > 0, |d| {
                         d.child(Button::new("reset-photo").label("Reset photo").on_click(
                             cx.listener(|v, _, _, _| v.change(ProfileChange::Photo(None))),

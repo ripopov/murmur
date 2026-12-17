@@ -71,8 +71,8 @@ MM-T2053 · Username w dot dash underscore still searches	e2e-tests/cypress/test
 MM-T2054 · Username cannot start dot dash or underscore	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:140	D+A	base	open	—
 MM-T2055 · Usernames are reserved	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:162	D+A	base	open	—
 MM-T2056 · Username changes viewed by other user	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:185	D+A	base	open	—
-MM-T2087 · View Access History	e2e-tests/cypress/tests/integration/channels/account_settings/security/access_history_spec.ts:32	D+A	base	open	—
-MM-T2088 · View Logout Active Sessions Se	e2e-tests/cypress/tests/integration/channels/account_settings/security/active_sessions_spec.ts:47	D+A	base	open	—
+MM-T2087 · View Access History	e2e-tests/cypress/tests/integration/channels/account_settings/security/access_history_spec.ts:32	D+A	base	partial	docs/checks/security.md, scripts/check-security
+MM-T2088 · View Logout Active Sessions Se	e2e-tests/cypress/tests/integration/channels/account_settings/security/active_sessions_spec.ts:47	D+A	base	partial	docs/checks/security.md, scripts/check-security
 MM-T2085 · Password Valid values password change fields allow form	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:54	D+A	base	open	—
 MM-T2082 · Password New password confirmation mismatch produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:72	D+A	base	open	—
 MM-T2083 · Password Too few characters new password produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:80	D+A	base	open	—
@@ -707,7 +707,7 @@ MM-T648_1 · OAuth 2 0 Application - Setup	e2e-tests/cypress/tests/integration/c
 MM-T648_2 · OAuth 2 0 Application - Exchange tokens	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:185	D+A	licensed feature, identity provider	deferred	Integration management, 2026-12-17
 MM-T648_3 · OAuth 2 0 Application - Post message using	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:198	D+A	licensed feature, identity provider	deferred	Integration management, 2026-12-17
 MM-T649 · Edit Oauth 2 0 Application	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:218	D+A	licensed feature, identity provider	deferred	Integration management, 2026-12-17
-MM-T650 · Deauthorize OAuth 2 0 Application	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:281	D+A	licensed feature, identity provider	open	—
+MM-T650 · Deauthorize OAuth 2 0 Application	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:281	D+A	licensed feature, identity provider	partial	docs/checks/security.md, scripts/check-security
 MM-T651_1 · Reconnect OAuth 2 0 Application - Connect application	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:319	D+A	licensed feature, identity provider	open	—
 MM-T651_2 · Reconnect OAuth 2 0 Application - Post message	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:332	D+A	licensed feature, identity provider	open	—
 MM-T652 · Regenerate Secret	e2e-tests/cypress/tests/integration/channels/enterprise/oauth/oauth_spec.ts:354	D+A	licensed feature, identity provider	deferred	Integration management, 2026-12-17

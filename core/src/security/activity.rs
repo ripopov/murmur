@@ -71,7 +71,11 @@ pub(super) fn sessions(s: &Session) -> Result<Vec<Device>> {
             target: Target::parse(s, row)?,
             platform,
             system,
-            browser: label(props, "browser", "Unknown"),
+            browser: if props["browser"] == "Unknown/0.0" {
+                "Unknown".into()
+            } else {
+                label(props, "browser", "Unknown")
+            },
             mobile: !device.is_empty() || props["isMobile"] == "true",
             oauth: row["is_oauth"] == true,
             first: row["create_at"].as_i64().ok_or(INVALID)?,
@@ -92,6 +96,7 @@ fn action(row: &Value) -> String {
             .and_then(|v| v.split_whitespace().next())
         {
             Some("attempt" | "attempted") => "Sign-in attempt",
+            Some("authenticated") => "Credentials accepted",
             Some("success") => "Signed in",
             Some("fail" | "failure" | "failed") => "Sign-in failed",
             _ => "Sign in",

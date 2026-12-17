@@ -36,6 +36,7 @@ mod quote;
 mod results;
 mod schedule;
 mod search;
+mod security;
 mod shutdown;
 mod sidebar;
 mod signals;
@@ -85,6 +86,7 @@ struct Murmur {
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
     groups: Option<groups::Panel>,
+    security: Option<security::Panel>,
     notifications: Option<notifications::Form>,
     waiting_alerts: std::collections::VecDeque<murmur_core::alerts::Incoming>,
     access_revision: u64,
@@ -225,6 +227,7 @@ impl Murmur {
             manage: None,
             team_picker: None,
             groups: None,
+            security: None,
             notifications: None,
             waiting_alerts: std::collections::VecDeque::new(),
             access_revision: 0,
@@ -548,6 +551,7 @@ impl Murmur {
             Event::SignedOut | Event::Expired(_) => {
                 self.burn = burn::State::default();
                 self.groups = None;
+                self.security = None;
             }
             Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
             _ => {}
@@ -660,6 +664,7 @@ impl Murmur {
             Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
+            Event::Security(id, reply) => self.access_result(id, reply, cx),
             Event::GroupsChanged => self.group_refresh(cx),
             Event::Groups(id, reply) => self.group_response(id, reply, w, cx),
             Event::SearchHints(id, rows) => self.found_hints(id, rows, cx),
@@ -940,6 +945,8 @@ impl Render for Murmur {
             root.child(self.gallery_view(window, cx))
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))
+        } else if let Some(form) = &self.security {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.groups {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.team_picker {

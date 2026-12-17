@@ -423,6 +423,14 @@ impl Murmur {
             .p_2()
             .bg(cx.theme().muted)
             .child(
+                Button::new("account-security")
+                    .ghost()
+                    .icon(I::ShieldCheck)
+                    .label("Account security")
+                    .tooltip("Account security (Ctrl+Alt+S)")
+                    .on_click(cx.listener(|v, _, w, cx| v.open_security(w, cx))),
+            )
+            .child(
                 Button::new("notification-settings")
                     .ghost()
                     .icon(I::Bell)
@@ -1150,6 +1158,10 @@ impl Murmur {
             self.bookmark_key(e, w, cx);
             return true;
         }
+        if self.security.is_some() {
+            self.security_key(e, w, cx);
+            return true;
+        }
         if self.groups.is_some() {
             self.group_key(e, w, cx);
             return true;
@@ -1205,6 +1217,7 @@ impl Murmur {
                 self.show_bookmarks(0, w, cx);
             }
             "h" if m.control && m.alt => self.hide_direct(&self.channel.clone()),
+            "s" if m.control && m.alt => self.open_security(w, cx),
             "n" if m.control && m.alt => self.notification_form(true, w, cx),
             "f5" if self.drafts.open && self.schedule.open => self.refresh_scheduled(),
             "enter" | "return"

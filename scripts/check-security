@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Exercise own sessions and access history on Preview. Simulate an OAuth grant."""
+import json
+import time
+import gui
+import requests
+from av import region
+from feature_server import feature_server
+from gui import click_in, data, history, logged_in, login, password, reader, url, wait_for, xdo
+
+devices = []
+revoked = []
+pages = []
+apps = []
+removed = []
+attempts = []
+grant = dict(id='calendar', name='Team Calendar', description='Show upcoming team events',
+             homepage='https://calendar.invalid')
+route = 'users/me/sessions'
+
+
+def ids():
+    return {entry['id'] for entry in reader.get(url+route,timeout=6).json()}
+
+
+def observe(method,path,body,headers):
+    if path == 'users/login':
+        assert headers['User-Agent'].startswith('Murmur/') and 'Linux' in headers['User-Agent']
+        attempts.append(True)
+    if path == route:
+        # Keep the actual Preview response and choose devices by ID, never by
+        # assuming that a user's newest session belongs to this client.
+        response = requests.get(url+path,headers=headers,timeout=8)
+        if response.status_code==401:
+            return 401,response.json()
+        response.raise_for_status()
+        rows = response.json()
+        devices.append([r['id'] for r in sorted(rows,key=lambda d:-d['last_activity_at'])])
+        return 200,rows
+    if path == route+'/revoke':
+        assert method == 'POST'
+        revoked.append(json.loads(body)['session_id'])
+    if path.startswith('users/me/audits?'):
+        response = requests.get(url+path,headers=headers,timeout=8)
+        response.raise_for_status()
+        records = response.json()
+        pages.append(path)
+        # Fill one complete page with real events, then deliver an empty page.
+        if path.endswith('page=0&per_page=50'):
+            assert records and records[0]['user_id'] == reader.get(url+'users/me',timeout=6).json()['id']
+            return 200,(records*50)[:50]
+        return 200,records
+    if path.startswith('users/me/oauth/apps/authorized?'):
+        assert 'Authorization' in headers
+        apps.append(path)
+        return 200,([grant] if len(removed)<2 else [])
+    if path == '/oauth/deauthorize':
+        assert method == 'POST' and 'Authorization' in headers
+        assert json.loads(body) == {'client_id':grant['id']}
+        removed.append(True)
+        return (403,{}) if len(removed)==1 else (200,{'status':'OK'})
+    return None
+
+
+def key(*args):
+    xdo('key','--delay',95,*args)
+    time.sleep(.28)
+
+
+def visible():
+    # Content below the title. No account data is written to disk.
+    image = region(window,116,200,415,50).convert('RGB')
+    return sum(n for n,(r,g,b) in image.getcolors(415*50) if r>115 and g>130 and b>130)>45
+
+
+def ready(predicate,description):
+    wait_for(lambda:predicate() and visible(),description)
+
+
+def select(identifier):
+    key(*(['Down']*(devices[-1].index(identifier)+1)))
+
+
+before = ids()
+remote = login(data['user'])
+other, = ids()-before
+with feature_server(url,observe) as gui.url:
+    with logged_in() as window:
+        local, = ids()-before-{other}
+        click_in(window,241,725)
+        click_in(window,115,513)
+        ready(lambda:devices,'Active sessions did not open')
+        select(other)
+        key('Return')
+        key('Delete')
+        key('Escape')
+        assert not revoked
+        key('Delete','Return')
+        wait_for(lambda:len(devices)>=2,'Sessions did not refresh after remote sign-out')
+        assert revoked==[other] and local in devices[-1] and other not in devices[-1]
+        assert remote.get(url+'users/me',timeout=8).status_code==401
+        key('alt+2')
+        ready(lambda:pages,'No access history')
+        key('Next')
+        wait_for(lambda:len(pages)>1 and pages[-1].endswith('page=1&per_page=50'),'Missing second page')
+        time.sleep(.3)
+        key('Prior')
+        ready(lambda:len(pages)>2 and pages[-1].endswith('page=0&per_page=50'),'Missing first page')
+        key('alt+3')
+        ready(lambda:apps,'Missing authorized applications')
+        key('Down','Return')
+        key('Delete','Return')
+        wait_for(lambda:removed,'No deauthorization request')
+        time.sleep(.5)
+        assert len(apps)==1
+        key('Delete','Return')
+        wait_for(lambda:len(apps)==2 and len(removed)==2,'Could not recover from denied request')
+        key('Escape')
+        key('ctrl+alt+s')
+        ready(lambda:len(devices)>=3,'Sessions did not reopen')
+        select(local)
+        key('Delete','Return')
+        wait_for(lambda:revoked==[other,local] and local not in ids(),'This device stayed active')
+        time.sleep(1.2)
+        click_in(window,738,360)
+        xdo('key','ctrl+a')
+        xdo('type',data['user'])
+        xdo('key','Tab')
+        xdo('type',password)
+        key('Return')
+        wait_for(lambda:len(attempts)==2,'Did not ask to sign in again')
+        time.sleep(2.5)
+        click_in(window,448,726)
+        xdo('type','Signed back in after a session review')
+        key('Return')
+        wait_for(lambda:history()[0]['message']=='Signed back in after a session review','No recovery')
+print('Session cancellation, remote and local sign-out, audit paging, OAuth denial, retry and reauthentication passed')

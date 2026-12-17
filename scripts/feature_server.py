@@ -24,20 +24,24 @@ class Service(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def serve(self):
-        if not self.path.startswith('/api/v4/'):
+        # OAuth deauthorization is a site route. Only a fixture may handle it.
+        site = self.path == '/oauth/deauthorize' and self.command == 'POST'
+        if not site and not self.path.startswith('/api/v4/'):
             return self.send(404, b'{}')
-        resource = self.path[len('/api/v4/'):]
+        resource = self.path if site else self.path[len('/api/v4/'):]
         if resource.split('?')[0] == 'websocket':
             with self.server.websocket():
                 if self.server.downstream:
                     return self.server.downstream(self)
                 return self.stream()
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-        headers = {k:self.headers[k] for k in ('Authorization','Content-Type') if self.headers.get(k)}
+        headers = {k:self.headers[k] for k in ('Authorization','Content-Type','User-Agent') if self.headers.get(k)}
         fake = self.server.fixture(self.command, resource, body, headers)
         if fake is not None:
             code, data, *token = fake
             return self.send(code, json.dumps(data).encode(), token=token[0] if token else None)
+        if site:
+            return self.send(404, b'{}')
         upstream = f'http://127.0.0.1:{self.server.preview}{self.path}'
         response = requests.request(self.command, upstream, data=body, headers=headers,
                                     allow_redirects=False, timeout=15)

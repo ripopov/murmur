@@ -323,6 +323,7 @@ impl Murmur {
             && !self.bookmarks.open
             && self.team_picker.is_none()
             && self.groups.is_none()
+            && self.security.is_none()
             && !self.drafts.open
             && !self.contacts.open()
             && self.tools.feed.query.is_none()

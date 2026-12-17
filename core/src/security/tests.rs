@@ -97,6 +97,7 @@ fn paged_audit_retains_session_and_ip_without_private_parameters() -> Test {
     list[1]["extra_info"] = json!("attempt");
     list[2]["extra_info"] = json!("failure");
     list[3]["extra_info"] = Value::Null;
+    list[5]["extra_info"] = json!("authenticated");
     list[4]["session_id"] = json!("bad/id");
     list[4]["action"] = json!("/other?private");
     fixture::run(
@@ -121,6 +122,7 @@ fn paged_audit_retains_session_and_ip_without_private_parameters() -> Test {
                     assert_eq!(rows[1].action, "Sign-in attempt");
                     assert_eq!(rows[2].action, "Sign-in failed");
                     assert_eq!(rows[3].action, "Sign in");
+                    assert_eq!(rows[5].action, "Credentials accepted");
                     assert_eq!(rows[4].action, "/other");
                     assert_eq!(rows[4].session, "—");
                 }

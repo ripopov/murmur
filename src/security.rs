@@ -1,0 +1,256 @@
+//! Account-scoped access controls. Every navigation replaces the read ticket.
+//! Freeze destructive actions until their own exact request has returned.
+mod view;
+use crate::Murmur;
+use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, ScrollHandle, Window};
+use murmur_core::{
+    Command,
+    security::{Reply, Request, Target},
+    transfer::Id,
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    Devices,
+    History,
+    Apps,
+}
+impl Tab {
+    const fn read(self, index: u32) -> Request {
+        match self {
+            Self::Devices => Request::Sessions,
+            Self::History => Request::History(index),
+            Self::Apps => Request::Apps(index),
+        }
+    }
+}
+
+struct Pending {
+    id: Id,
+    writing: bool,
+}
+enum Confirm {
+    Device(String, Target),
+    App(String, Target),
+}
+impl Confirm {
+    fn request(self) -> Request {
+        match self {
+            Self::Device(_, key) => Request::Revoke(key),
+            Self::App(_, key) => Request::Disconnect(key),
+        }
+    }
+}
+pub struct Panel {
+    focus: FocusHandle,
+    scroll: ScrollHandle,
+    tab: Tab,
+    rows: Option<Reply>,
+    pending: Option<Pending>,
+    confirm: Option<Confirm>,
+    selected: Option<usize>,
+    expanded: Option<usize>,
+    issue: Option<&'static str>,
+    note: Option<&'static str>,
+}
+
+impl Panel {
+    fn writing(&self) -> bool {
+        self.pending.as_ref().is_some_and(|p| p.writing)
+    }
+    const fn page(&self) -> (u32, bool) {
+        match &self.rows {
+            Some(Reply::History(page)) => (page.index, page.more),
+            Some(Reply::Apps(page)) => (page.index, page.more),
+            _ => (0, false),
+        }
+    }
+    const fn count(&self) -> usize {
+        match &self.rows {
+            Some(Reply::Sessions(list)) => list.len(),
+            Some(Reply::Apps(page)) => page.rows.len(),
+            Some(Reply::History(page)) => page.rows.len(),
+            _ => 0,
+        }
+    }
+    fn step(&mut self, down: bool) {
+        let n = self.count();
+        if n == 0 {
+            return;
+        }
+        let index = match (self.selected, down) {
+            (None, true) => 0,
+            (None, false) => n - 1,
+            (Some(i), true) => i.saturating_add(1).min(n - 1),
+            (Some(i), false) => i.saturating_sub(1),
+        };
+        self.selected = Some(index);
+        self.scroll.scroll_to_item(index);
+    }
+    fn toggle(&mut self, index: usize) {
+        self.selected = Some(index);
+        self.expanded = (self.expanded != Some(index)).then_some(index);
+        self.scroll.scroll_to_item(index);
+    }
+    fn ask(&mut self, index: usize) {
+        if self.pending.is_some() || self.confirm.is_some() {
+            return;
+        }
+        self.confirm = match &self.rows {
+            Some(Reply::Sessions(list)) => list
+                .get(index)
+                .map(|d| Confirm::Device(d.platform.clone(), d.target.clone())),
+            Some(Reply::Apps(page)) => page
+                .rows
+                .get(index)
+                .map(|a| Confirm::App(a.name.clone(), a.target.clone())),
+            _ => None,
+        };
+        self.selected = Some(index);
+    }
+}
+
+impl Murmur {
+    pub fn open_security(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.security.is_some() || self.me.is_empty() {
+            return;
+        }
+        self.leave_typing();
+        self.browser.popup = crate::sidebar::Popup::None;
+        let focus = cx.focus_handle();
+        focus.focus(w, cx);
+        self.security = Some(Panel {
+            focus,
+            scroll: ScrollHandle::new(),
+            tab: Tab::Devices,
+            rows: None,
+            pending: None,
+            confirm: None,
+            selected: None,
+            expanded: None,
+            issue: None,
+            note: None,
+        });
+        self.access_load(Tab::Devices, 0, cx);
+    }
+    fn access_back(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
+            return;
+        };
+        if f.confirm.take().is_none() {
+            self.security = None;
+            w.blur(cx);
+            if !self.channel.is_empty() {
+                self.composer.read(cx).focus_handle(cx).focus(w, cx);
+            }
+        }
+        cx.notify();
+    }
+    fn access_load(&mut self, tab: Tab, index: u32, cx: &mut Context<Self>) {
+        let Some(f) = self
+            .security
+            .as_mut()
+            .filter(|p| !p.writing() && p.confirm.is_none())
+        else {
+            return;
+        };
+        if f.tab != tab {
+            f.tab = tab;
+            f.rows = None;
+            f.selected = None;
+            f.expanded = None;
+        }
+        f.note = None;
+        self.access_run(tab.read(index), cx);
+    }
+    fn access_run(&mut self, request: Request, cx: &mut Context<Self>) {
+        let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
+            return;
+        };
+        let id = Id::new_v4();
+        f.pending = Some(Pending {
+            id,
+            writing: request.writing(),
+        });
+        f.issue = None;
+        self.request(Command::Security(id, Box::new(request)));
+        cx.notify();
+    }
+    fn access_confirm(&mut self, cx: &mut Context<Self>) {
+        if let Some(confirm) = self.security.as_mut().and_then(|f| f.confirm.take()) {
+            self.access_run(confirm.request(), cx);
+        }
+    }
+    pub fn access_result(
+        &mut self,
+        id: Id,
+        reply: Result<Box<Reply>, &'static str>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(f) = self
+            .security
+            .as_mut()
+            .filter(|f| f.pending.as_ref().is_some_and(|p| p.id == id))
+        else {
+            return;
+        };
+        let writing = f.writing();
+        f.pending = None;
+        match reply.map(|r| *r) {
+            Ok(updated @ (Reply::Revoked | Reply::Disconnected)) => {
+                f.note = Some(if matches!(updated, Reply::Revoked) {
+                    "Session signed out"
+                } else {
+                    "Application disconnected"
+                });
+                f.rows = None;
+                let request = f.tab.read(0);
+                self.access_run(request, cx);
+            }
+            Ok(list) => {
+                f.rows = Some(list);
+                f.selected = None;
+                f.expanded = None;
+                f.scroll.scroll_to_top_of_item(0);
+            }
+            Err(issue) => {
+                f.issue = Some(issue);
+            }
+        }
+        // Revocation may have included this very session. Also check after
+        // a lost reply. A network failure alone must never sign the user out.
+        if writing {
+            self.request(Command::CheckSession);
+        }
+        cx.notify();
+    }
+
+    pub fn security_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
+            return;
+        };
+        let m = e.keystroke.modifiers;
+        let tab = f.tab;
+        let (page, more) = f.page();
+        match e.keystroke.key.as_str() {
+            "escape" => self.access_back(w, cx),
+            "enter" | "return" if f.confirm.is_some() => self.access_confirm(cx),
+            _ if f.confirm.is_some() => return,
+            "1" if m.alt => self.access_load(Tab::Devices, 0, cx),
+            "2" if m.alt => self.access_load(Tab::History, 0, cx),
+            "3" if m.alt => self.access_load(Tab::Apps, 0, cx),
+            "f5" => self.access_load(tab, page, cx),
+            _ if f.pending.is_some() => return,
+            "up" => f.step(false),
+            "down" => f.step(true),
+            "pageup" if page > 0 => self.access_load(tab, page - 1, cx),
+            "pagedown" if more => self.access_load(tab, page.saturating_add(1), cx),
+            "enter" | "return" if let Some(i) = f.selected => f.toggle(i),
+            "delete" if let Some(i) = f.selected => f.ask(i),
+            _ => return,
+        }
+        w.prevent_default();
+        cx.stop_propagation();
+        cx.notify();
+    }
+}
