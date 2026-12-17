@@ -1,6 +1,6 @@
 # Murmur
 
-Early Rust Mattermost client. [Parity tracking](PARITY.md) records remaining work against MatterLeast a6ca36e7 and the [official Mattermost clients](docs/parity/README.md). Do not migrate a working profile yet.
+Early Rust Mattermost client. See the [remaining feature inventory](docs/parity/remaining.md). [Parity tracking](PARITY.md) records remaining work against MatterLeast a6ca36e7 and the [official Mattermost clients](docs/parity/README.md). Do not migrate a working profile yet.
 
 Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml](.github/workflows/check.yml) for Linux dependencies and the Windows build job. Kit 1.0 reexports GPUI 0.3.0. Check with `cargo tree -i gpui`. The workspace pins stable Rust 1.100.1.
 

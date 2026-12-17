@@ -1,6 +1,7 @@
 # Mattermost client comparisons
 
 Read alongside [MatterLeast](../../PARITY.md). These scenario indexes are work queues. Each entry identifies a concrete check in the pinned source by path and line. The short topic or case ID helps locate it. Use the referenced setup, action and expected result when exercising Murmur. No upstream result counts as a Murmur pass.
+[Remaining feature inventory](remaining.md) groups implementation gaps by workflow. Export the current active rows with `scripts/remaining > remaining.tsv` from the repository root.
 
 Index | Source at comparison | Platform | License reference
 ---|---|---|---
