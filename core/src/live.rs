@@ -300,7 +300,7 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
         let session = Session {
             me: "person".into(),
-            collapsed: false,
+            config: crate::Capabilities::default(),
             http: reqwest::blocking::Client::new(),
             token: "test".into(),
             base: format!("http://{}", listener.local_addr()?),

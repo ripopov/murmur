@@ -10,7 +10,17 @@ use std::{collections::HashMap, fs, io::Write, path::PathBuf};
 use tempfile::NamedTempFile;
 
 #[derive(Default, Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct ComposerOptions {
+    pub ctrl_enter: bool,
+    pub toolbar: bool,
+    pub pinned: bool,
+}
+
+#[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
+    #[serde(default)]
+    pub compose: ComposerOptions,
     #[serde(default)]
     pub light: bool,
     #[serde(default)]
@@ -88,6 +98,13 @@ impl Workspace {
                 std::sync::Arc::make_mut(rows).retain(|p| p.id != post.id);
             }
         }
+    }
+    /// Consume the draft and enqueue the send in the same encrypted snapshot.
+    pub fn submit(&mut self, post: &mut Post) {
+        let key = Self::slot(&post.channel, &post.root);
+        self.drafts.remove(&key);
+        post.files = self.files.remove(&key).unwrap_or_default();
+        self.enqueue(post);
     }
     pub fn enqueue(&mut self, post: &Post) {
         self.pending.insert(post.pending.clone(), post.clone());
@@ -239,6 +256,26 @@ mod tests {
         assert!(state.reconcile(&ack));
         assert!(!state.reconcile(&p));
         assert_eq!(state.pending("a").count(), 0);
+    }
+    #[test]
+    fn submission_consumes_only_its_draft_and_retry_keeps_subsequent_edits() {
+        let mut state = Workspace::default();
+        let mut reply = crate::outgoing("a".into(), "author".into(), "body".into(), "root".into());
+        state.edit("a:root", "body".into());
+        state.edit("a", "parent".into());
+        state.files.insert(
+            "a:root".into(),
+            vec![crate::Attachment::local("example".into())],
+        );
+        state.submit(&mut reply);
+        assert_eq!(reply.files.len(), 1);
+        assert!(!state.drafts.contains_key("a:root"));
+        assert!(!state.files.contains_key("a:root"));
+        state.edit("a:root", "later".into());
+        state.enqueue(&reply);
+        assert_eq!(state.drafts["a:root"], "later");
+        assert_eq!(state.drafts["a"], "parent");
+        assert_eq!(state.pending("a").count(), 1);
     }
     #[test]
     fn replies_never_cross_drafts_or_cache_slots() {

@@ -249,7 +249,7 @@ impl Session {
         let mut req = self.get(&format!(
             "channels/{channel}/posts?per_page=100&skipFetchThreads=true"
         ));
-        req = req.query(&[("collapsedThreads", self.collapsed)]);
+        req = req.query(&[("collapsedThreads", self.config.collapsed)]);
         if let Some(pair) = cursor {
             req = req.query(&[pair]);
         }
@@ -270,7 +270,7 @@ impl Session {
         };
         match &q.direction {
             Direction::Unread(tail) => {
-                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")).query(&[("collapsedThreads",self.collapsed)]))?;
+                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")).query(&[("collapsedThreads",self.config.collapsed)]))?;
                 page.posts = posts::posts(&data)?;
                 page.posts.retain(|p| p.channel == *id && !p.id.is_empty());
                 page.end = page.posts.last().is_some_and(|p| p.time >= *tail);

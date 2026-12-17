@@ -1,10 +1,13 @@
 mod accounts;
 use accounts::AccountEvent;
 mod chat;
+mod composer;
 mod conversation;
 mod directory;
 mod files;
 mod history;
+mod markdown;
+mod markup;
 mod message;
 mod profiles;
 mod search;
@@ -45,6 +48,8 @@ struct Murmur {
     password: Entity<InputState>,
     composer: Entity<TextareaState>,
     shelf: chat::Shelf,
+    config: murmur_core::Capabilities,
+    formatting: composer::Formatting,
     filter: Entity<InputState>,
     category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
@@ -85,15 +90,13 @@ impl Murmur {
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::Change) {
                 this.save(cx);
-            } else if matches!(
-                ev,
-                InputEvent::PressEnter { shift: false, .. }
-                    | InputEvent::PressEnter {
-                        secondary: true,
-                        ..
-                    }
-            ) {
-                this.submit(w, cx);
+                cx.notify();
+            } else if let InputEvent::PressEnter { secondary, shift } = ev {
+                if *secondary && !this.state.compose.ctrl_enter {
+                    this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
+                } else if !*shift && *secondary == this.state.compose.ctrl_enter {
+                    this.submit(w, cx);
+                }
             }
         })
         .detach();
@@ -158,6 +161,8 @@ impl Murmur {
             challenge: false,
             composer,
             shelf: chat::Shelf::None,
+            config: murmur_core::Capabilities::default(),
+            formatting: composer::Formatting::default(),
             filter,
             category,
             commands: None,
@@ -283,6 +288,7 @@ impl Murmur {
         self.reply = root;
         self.inbox.open = false;
         self.shelf = chat::Shelf::None;
+        self.formatting = composer::Formatting::default();
         self.notice = "";
         self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
         if !cfg!(target_os = "android") {
@@ -296,7 +302,9 @@ impl Murmur {
         };
         self.composer.update(cx, |p, cx| {
             p.set_placeholder(placeholder, w, cx);
+            let end = draft.len();
             p.set_value(draft, w, cx);
+            p.set_selected_range(end..end, cx);
         });
         self.contacts.close();
         self.preview_id.clear();
@@ -373,8 +381,12 @@ impl Murmur {
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
-            Event::SignedIn(me, state, saver, collapsed) => {
-                self.inbox.collapsed = collapsed;
+            Event::SignedIn(me, state, saver, config) => {
+                self.inbox.collapsed = config.collapsed;
+                self.config = config;
+                self.composer.update(cx, |v, cx| {
+                    v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
+                });
                 self.state = *state;
                 self.saver = saver;
                 self.me = me;
@@ -494,20 +506,42 @@ impl Murmur {
         {
             return;
         }
+        if !self.config.fits(&body) {
+            self.notice = "Message exceeds the server limit";
+            cx.notify();
+            return;
+        }
+        if self
+            .state
+            .files
+            .get(&self.slot())
+            .is_some_and(|files| files.len() > 10)
+        {
+            self.notice = "A message can have up to 10 attachments";
+            cx.notify();
+            return;
+        }
         let mut p = outgoing(
             self.channel.clone(),
             self.me.clone(),
             body,
             self.reply.clone(),
         );
-        p.files = self.state.files.remove(&self.slot()).unwrap_or_default();
-        self.send(p);
+        self.formatting = composer::Formatting::default();
+        if !self.state.compose.pinned {
+            self.state.compose.toolbar = false;
+        }
+        self.state.submit(&mut p);
+        self.dispatch(p);
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
     }
-    fn send(&mut self, mut p: Post) {
+    fn retry(&mut self, mut p: Post) {
         p.failed = false;
         self.state.enqueue(&p);
+        self.dispatch(p);
+    }
+    fn dispatch(&mut self, p: Post) {
         self.persist();
         self.timeline.merge(p.clone());
         self.request(Command::Send(p));

@@ -65,6 +65,12 @@ Use Reply or a reply count to open a thread. Your channel draft and attachments 
 
 ## Conversation layout
 
-Switch [classic](docs/checks/classic.png) and [bubble](docs/checks/bubble.png) layouts from the title bar. The choice is saved per account. Desktop starts in classic mode with short runs by the same author grouped within five minutes. Android starts with bubbles. Select a reaction count to add or remove your own reaction. Shift+Enter inserts a line break and Ctrl+Enter or Enter sends. The composer grows to six lines.
+Switch [classic](docs/checks/classic.png) and [bubble](docs/checks/bubble.png) layouts from the title bar. The choice is saved per account. Desktop starts in classic mode with short runs by the same author grouped within five minutes. Android starts with bubbles. Select a reaction count to add or remove your own reaction. By default Enter sends and Shift+Enter or Ctrl+Enter inserts a line break. The composer grows to six lines.
 
 Select the conversation title to see the purpose and header, change favorite or mute settings, mark the channel read, or open a direct message profile. Search, pins and layout controls are also in the title bar. F5 reloads the open conversation or collection.
+
+## Formatting
+
+Use the T button or Ctrl+Up to open the formatting toolbar, and Ctrl+Down to hide it. Pin it to keep it open after sending. Choose Enter or Ctrl+Enter in the toolbar to change the send shortcut. Shift+Enter always inserts a line break. The toolbar also includes headings, bulleted and numbered lists and quotes. Ctrl+B toggles bold, Ctrl+I italic, Ctrl+Shift+X strikethrough, Ctrl+Alt+C inline code and Ctrl+Shift+C a code block. Select a label and use Ctrl+Shift+K to insert a link, or paste an HTTP or HTTPS address over it. Ctrl+Shift+P toggles a [live preview](docs/checks/compose.png).
+
+The composer checks the server's maximum message length in Unicode code points before sending, with a fallback of 16,383. Markdown is kept in drafts and sent in its original form. The display and preview preserve hard line breaks, substitute built-in emoji aliases outside code, and include syntax highlighting and copy buttons for code blocks.

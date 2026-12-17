@@ -100,7 +100,7 @@ pub mod tests {
         let make = |host: &str, token: &str| Session {
             base: host.into(),
             me: "same".into(),
-            collapsed: false,
+            config: crate::Capabilities::default(),
             token: token.into(),
             http: reqwest::blocking::Client::new(),
         };

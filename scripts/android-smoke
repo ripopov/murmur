@@ -48,7 +48,7 @@ sleep 6
 tap 350 608
 tap 310 2030
 sleep 1
-tap 960 1210
+tap 1004 1205
 sleep 1
 adb shell input keyevent 3
 sleep 1

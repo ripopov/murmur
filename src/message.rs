@@ -150,7 +150,7 @@ impl Murmur {
                         .small()
                         .label("Retry")
                         .icon(I::RefreshCw)
-                        .on_click(cx.listener(move |v, _, _, _| v.send(post.clone()))),
+                        .on_click(cx.listener(move |v, _, _, _| v.retry(post.clone()))),
                 )
             })
             .when(!id.is_empty(), |d| {

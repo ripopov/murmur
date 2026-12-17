@@ -178,10 +178,9 @@ impl Session {
             if self.last_post(&channel) > mark.time {
                 return Err("New messages arrived");
             }
-            let reply = response(
-                self.request(Method::POST, "channels/members/me/view")
-                    .json(&json!({"channel_id":id,"collapsed_threads_supported":self.collapsed})),
-            )?;
+            let reply = response(self.request(Method::POST, "channels/members/me/view").json(
+                &json!({"channel_id":id,"collapsed_threads_supported":self.config.collapsed}),
+            ))?;
             return Ok(reply["last_viewed_at_times"][id]
                 .as_i64()
                 .unwrap_or(mark.time));
@@ -199,7 +198,7 @@ impl Session {
                 Method::POST,
                 &format!("users/me/posts/{}/set_unread", mark.next),
             )
-            .json(&json!({"collapsed_threads_supported":self.collapsed})),
+            .json(&json!({"collapsed_threads_supported":self.config.collapsed})),
         )?;
         result["last_viewed_at"]
             .as_i64()

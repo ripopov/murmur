@@ -1,0 +1,129 @@
+//! Only keep the public settings needed to drive this account's client.
+use crate::{Session, field, response};
+use serde_json::Value;
+use std::collections::HashSet;
+
+#[derive(Clone, Copy, Hash, Eq, PartialEq)]
+pub enum Feature {
+    Uploads,
+    CustomEmoji,
+    EmojiPicker,
+    Commands,
+    Drafts,
+    Typing,
+    Priority,
+    FileSearch,
+}
+#[derive(Clone)]
+pub struct Capabilities {
+    pub collapsed: bool,
+    pub post_limit: usize,
+    features: HashSet<Feature>,
+}
+impl Default for Capabilities {
+    fn default() -> Self {
+        Self::parse(&Value::Null, "")
+    }
+}
+impl Capabilities {
+    fn parse(config: &Value, pref: &str) -> Self {
+        let flags = [
+            ("EnableFileAttachments", Feature::Uploads, true),
+            ("EnableCustomEmoji", Feature::CustomEmoji, false),
+            ("EnableEmojiPicker", Feature::EmojiPicker, true),
+            ("EnableCommands", Feature::Commands, true),
+            ("AllowSyncedDrafts", Feature::Drafts, false),
+            ("EnableUserTypingMessages", Feature::Typing, true),
+            ("PostPriority", Feature::Priority, false),
+            ("EnableFileSearch", Feature::FileSearch, false),
+        ];
+        let val = &config["MaxPostSize"];
+        let post_limit = val
+            .as_str()
+            .and_then(|v| v.parse::<u64>().ok())
+            .or_else(|| val.as_u64())
+            .filter(|&n| n > 0 && i32::try_from(n).is_ok())
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(16_383);
+        let features = flags
+            .into_iter()
+            .filter_map(|(name, feature, default)| {
+                let flag = &config[name];
+                flag.as_bool()
+                    .or_else(|| flag.as_str()?.parse().ok())
+                    .unwrap_or(default)
+                    .then_some(feature)
+            })
+            .collect();
+        Self {
+            collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
+            post_limit,
+            features,
+        }
+    }
+    #[must_use]
+    pub fn enabled(&self, feature: Feature) -> bool {
+        self.features.contains(&feature)
+    }
+    #[must_use]
+    pub fn fits(&self, body: &str) -> bool {
+        body.len() <= self.post_limit || body.chars().count() <= self.post_limit
+    }
+    #[must_use]
+    pub fn fits_paste(&self, body: &str, selection: &str, insertion: &str) -> bool {
+        body.chars()
+            .count()
+            .saturating_sub(selection.chars().count())
+            + insertion.chars().count()
+            <= self.post_limit
+    }
+}
+impl Session {
+    pub(super) fn configure(&self) -> Capabilities {
+        let config = response(self.get("config/client?format=old")).unwrap_or_default();
+        let kind = field(&config, "CollapsedThreads");
+        let value = if matches!(kind.as_str(), "default_on" | "default_off") {
+            let pref =
+                response(self.get("users/me/preferences/display_settings/collapsed_reply_threads"))
+                    .unwrap_or_default();
+            field(&pref, "value")
+        } else {
+            String::new()
+        };
+        Capabilities::parse(&config, &value)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn client_setting_shapes_and_unicode_post_limits() {
+        let prefs = Capabilities::parse(
+            &json!({"MaxPostSize":"7","EnableFileAttachments":"false","EnableCustomEmoji":true,"CollapsedThreads":"default_off"}),
+            "on",
+        );
+        assert!(prefs.collapsed);
+        assert!(prefs.enabled(Feature::CustomEmoji));
+        assert!(!prefs.enabled(Feature::Uploads));
+        assert!(prefs.enabled(Feature::EmojiPicker));
+        assert!(prefs.fits("Привет🙂"));
+        assert!(!prefs.fits("Привет🙂!"));
+        assert!(prefs.fits_paste("Привет🙂", "вет", "вет"));
+        assert!(!prefs.fits_paste("Привет🙂", "🙂", "🙂!"));
+        for bad in [
+            json!("0"),
+            json!(-1),
+            json!(1.5),
+            json!("invalid"),
+            json!(4_294_967_296u64),
+        ] {
+            assert_eq!(
+                Capabilities::parse(&json!({"MaxPostSize":bad}), "").post_limit,
+                16_383
+            );
+        }
+        let large = Capabilities::parse(&json!({"MaxPostSize":262_144}), "");
+        assert_eq!(large.post_limit, 262_144);
+    }
+}

@@ -1,0 +1,361 @@
+use crate::{
+    Murmur, input,
+    markup::{self, Edit, Markup},
+    theme::icon,
+};
+use gpui_kit::{
+    ClipboardItem, Entity, Focusable, KeyDownEvent, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Sizable,
+        button::{Button, ButtonVariants},
+        h_flex,
+        input::{Input, InputState, Textarea},
+        v_flex,
+    },
+    div,
+    prelude::*,
+    px,
+};
+use murmur_core::Feature;
+use std::ops::Range;
+
+struct Link {
+    label: Entity<InputState>,
+    address: Entity<InputState>,
+    selection: Range<usize>,
+    original: String,
+}
+#[derive(Default)]
+pub struct Formatting {
+    preview: bool,
+    link: Option<Link>,
+}
+impl Murmur {
+    fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
+        self.composer.update(cx, |v, cx| {
+            v.set_selected_range(edit.remove, cx);
+            v.replace(edit.text, w, cx);
+            v.set_selected_range(edit.select, cx);
+            v.focus_handle(cx).focus(w, cx);
+        });
+        self.save(cx);
+        cx.notify();
+    }
+    fn format(&mut self, code: Markup, w: &mut Window, cx: &mut Context<Self>) {
+        let field = self.composer.read(cx);
+        if let Some(edit) = code.edit(&field.value(), field.selected_range()) {
+            self.apply_edit(edit, w, cx);
+        }
+    }
+    fn paste(&mut self, item: &ClipboardItem, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(text) = item.text() else {
+            return false;
+        };
+        let field = self.composer.read(cx);
+        let body = field.value();
+        let selection = field.selected_range();
+        let change = markup::paste(&body, selection.clone(), &text);
+        if !self.config.fits_paste(
+            &body,
+            &field.selected_value(),
+            change.as_deref().unwrap_or(&text),
+        ) {
+            self.notice = "Paste would exceed the server limit";
+            cx.notify();
+            return true;
+        }
+        if let Some(value) = change {
+            self.apply_edit(Edit::replace(selection, value), w, cx);
+            return true;
+        }
+        false
+    }
+    fn toolbar_visible(&mut self, show: bool) {
+        self.state.compose.toolbar = show;
+        if !show {
+            self.formatting = Formatting::default();
+        }
+        self.persist();
+    }
+    pub fn composer_shortcut(
+        &mut self,
+        e: &KeyDownEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.inbox.open || self.contacts.open() || self.tools.query.is_some() {
+            return false;
+        }
+        let key = e.keystroke.key.as_str();
+        let m = e.keystroke.modifiers;
+        if key == "enter"
+            && self.formatting.link.as_ref().is_some_and(|link| {
+                link.address.read(cx).focus_handle(cx).is_focused(w)
+                    || link.label.read(cx).focus_handle(cx).is_focused(w)
+            })
+        {
+            self.insert_link(w, cx);
+            return true;
+        }
+        if key == "escape" && (self.formatting.link.is_some() || self.formatting.preview) {
+            self.formatting = Formatting::default();
+            self.composer.read(cx).focus_handle(cx).focus(w, cx);
+            return true;
+        }
+        if !self.composer.read(cx).focus_handle(cx).is_focused(w) || !m.control {
+            return false;
+        }
+        if let Some(code) = Markup::shortcut(key, m.shift, m.alt) {
+            self.format(code, w, cx);
+        } else {
+            match key {
+                "up" | "down" if !m.alt => self.toolbar_visible(key == "up"),
+                "k" if m.shift => self.prompt_link(w, cx),
+                "p" if m.shift => self.formatting.preview = !self.formatting.preview,
+                _ => return false,
+            }
+        }
+        true
+    }
+    fn prompt_link(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let label = input("Link text", w, cx);
+        let address = input("https://example.com", w, cx);
+        let field = self.composer.read(cx);
+        let value = field.selected_value();
+        let selection = field.selected_range();
+        let original = field.value().to_string();
+        let (caption, url) = markup::link_fields(&value);
+        label.update(cx, |s, cx| s.set_value(caption.to_owned(), w, cx));
+        address.update(cx, |s, cx| s.set_value(url.to_owned(), w, cx));
+        address.read(cx).focus_handle(cx).focus(w, cx);
+        self.formatting = Formatting {
+            preview: false,
+            link: Some(Link {
+                label,
+                address,
+                selection,
+                original,
+            }),
+        };
+        cx.notify();
+    }
+    fn insert_link(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(link) = &self.formatting.link else {
+            return;
+        };
+        let Some(value) =
+            markup::link(&link.label.read(cx).value(), &link.address.read(cx).value())
+        else {
+            self.notice = "Enter an http or https address without spaces";
+            cx.notify();
+            return;
+        };
+        let field = self.composer.read(cx);
+        let range = if link.original == field.value().as_str() {
+            link.selection.clone()
+        } else {
+            field.selected_range()
+        };
+        self.formatting.link = None;
+        self.notice = "";
+        self.apply_edit(Edit::replace(range, value), w, cx);
+    }
+    fn link_form(link: &Link, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .gap_1()
+            .child(Input::new(&link.label))
+            .child(Input::new(&link.address))
+            .child(
+                h_flex()
+                    .justify_end()
+                    .gap_1()
+                    .child(Button::new("cancel-link").label("Cancel").small().on_click(
+                        cx.listener(|v, _, w, cx| {
+                            v.formatting.link = None;
+                            v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                            cx.notify();
+                        }),
+                    ))
+                    .child(
+                        Button::new("insert-link")
+                            .primary()
+                            .label("Insert link")
+                            .small()
+                            .on_click(cx.listener(|v, _, w, cx| v.insert_link(w, cx))),
+                    ),
+            )
+    }
+    fn format_toolbar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let tools = [
+            (I::Bold, "Bold (Ctrl+B)", Markup::Bold),
+            (I::Italic, "Italic (Ctrl+I)", Markup::Italic),
+            (
+                I::Strikethrough,
+                "Strikethrough (Ctrl+Shift+X)",
+                Markup::Strike,
+            ),
+            (I::Heading2, "Heading", Markup::Heading),
+            (I::List, "Bulleted list", Markup::Bullets),
+            (I::ListOrdered, "Numbered list", Markup::Numbered),
+            (I::Quote, "Quote", Markup::Quote),
+            (I::Code, "Inline code (Ctrl+Alt+C)", Markup::Inline),
+            (I::SquareCode, "Code block (Ctrl+Shift+C)", Markup::Fence),
+        ];
+        let ctrl = self.state.compose.ctrl_enter;
+        let pinned = self.state.compose.pinned;
+        h_flex()
+            .gap_1()
+            .flex_wrap()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .pb_1()
+            .children(
+                tools
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, (glyph, name, code))| {
+                        icon(("format", i), glyph, name)
+                            .small()
+                            .on_click(cx.listener(move |v, _, w, cx| v.format(code, w, cx)))
+                    }),
+            )
+            .child(
+                icon("link", I::Link, "Insert link (Ctrl+Shift+K)")
+                    .small()
+                    .on_click(cx.listener(|v, _, w, cx| v.prompt_link(w, cx))),
+            )
+            .child(
+                icon("preview-compose", I::Eye, "Preview (Ctrl+Shift+P)")
+                    .small()
+                    .when(self.formatting.preview, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.formatting.preview = !v.formatting.preview;
+                        v.formatting.link = None;
+                        cx.notify();
+                    })),
+            )
+            .child(div().flex_1())
+            .child(
+                icon("ctrl-enter", I::CornerDownLeft, "Toggle Ctrl+Enter to send")
+                    .small()
+                    .label(if ctrl { "Ctrl+Enter" } else { "Enter" })
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        let change = &mut v.state.compose.ctrl_enter;
+                        *change = !*change;
+                        v.composer.update(cx, |s, cx| {
+                            s.set_submit_on_enter(!*change, cx);
+                            s.focus_handle(cx).focus(w, cx);
+                        });
+                        v.persist();
+                        cx.notify();
+                    })),
+            )
+            .child(
+                icon("pin-toolbar", I::Pin, "Keep toolbar open after sending")
+                    .small()
+                    .when(pinned, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.state.compose.pinned = !v.state.compose.pinned;
+                        v.persist();
+                        cx.notify();
+                    })),
+            )
+    }
+    fn compose_line(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let ctrl = self.state.compose.ctrl_enter;
+        let weak = cx.weak_entity();
+        h_flex()
+            .gap_1()
+            .when(self.config.enabled(Feature::Uploads), |d| {
+                d.child(Self::attach(cx))
+            })
+            .child(
+                icon("formatting", I::Type, "Formatting (Ctrl+Up)")
+                    .when(self.state.compose.toolbar, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        v.toolbar_visible(!v.state.compose.toolbar);
+                        v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                        cx.notify();
+                    })),
+            )
+            .child(
+                div().flex_1().min_w_0().child(
+                    Textarea::new(&self.composer)
+                        .appearance(false)
+                        .bordered(false)
+                        .aria_label(if self.reply.is_empty() {
+                            "Write a message"
+                        } else {
+                            "Reply to thread"
+                        })
+                        .on_paste(move |item, w, cx| {
+                            weak.update(cx, |v, cx| v.paste(item, w, cx))
+                                .unwrap_or(false)
+                        }),
+                ),
+            )
+            .child(
+                icon(
+                    "send",
+                    I::SendHorizontal,
+                    if ctrl {
+                        "Send (Ctrl+Enter)"
+                    } else {
+                        "Send (Enter)"
+                    },
+                )
+                .primary()
+                .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
+            )
+    }
+    pub fn composer_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let body = self.composer.read(cx).value();
+        let length = body.chars().count();
+        let limit = self.config.post_limit;
+        v_flex()
+            .mx_4()
+            .mb_3()
+            .when(compact, Styled::mx_2)
+            .gap_1()
+            .flex_shrink_0()
+            .rounded_lg()
+            .bg(cx.theme().muted)
+            .border_1()
+            .border_color(cx.theme().input)
+            .p_1()
+            .when(self.formatting.preview, |d| {
+                d.child(
+                    div()
+                        .id("markdown-preview")
+                        .px_2()
+                        .py_2()
+                        .rounded_md()
+                        .bg(cx.theme().background)
+                        .max_h(px(if compact { 108. } else { 190. }))
+                        .overflow_y_scroll()
+                        .child(crate::markdown::view("preview-text", &body)),
+                )
+            })
+            .when_some(self.formatting.link.as_ref(), |d, f| {
+                d.child(Self::link_form(f, cx))
+            })
+            .when(self.state.compose.toolbar, |d| {
+                d.child(self.format_toolbar(cx))
+            })
+            .child(self.compose_line(cx))
+            .when(length.saturating_add(100) >= limit, |d| {
+                d.child(
+                    div()
+                        .px_2()
+                        .text_xs()
+                        .text_color(if length > limit {
+                            cx.theme().danger
+                        } else {
+                            cx.theme().muted_foreground
+                        })
+                        .child(format!("{length} / {limit} characters")),
+                )
+            })
+    }
+}

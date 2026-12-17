@@ -5,9 +5,7 @@ use gpui_kit::{
     component::{
         ActiveTheme, Icon, Sizable,
         button::{Button, ButtonVariants},
-        h_flex,
-        input::Textarea,
-        v_flex,
+        h_flex, v_flex,
     },
     div,
     prelude::*,
@@ -338,32 +336,6 @@ impl Murmur {
                     })),
             )
     }
-    fn composer_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        h_flex()
-            .mx_4()
-            .mb_3()
-            .gap_1()
-            .flex_shrink_0()
-            .rounded_lg()
-            .bg(cx.theme().muted)
-            .border_1()
-            .border_color(cx.theme().input)
-            .px_1()
-            .py_1()
-            .child(Self::attach(cx))
-            .child(
-                div().flex_1().min_w_0().child(
-                    Textarea::new(&self.composer)
-                        .appearance(false)
-                        .bordered(false),
-                ),
-            )
-            .child(
-                icon("send", I::SendHorizontal, "Send (Enter)")
-                    .primary()
-                    .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
-            )
-    }
     pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .flex_1()
@@ -398,7 +370,9 @@ impl Murmur {
                         .is_some_and(|files| !files.is_empty()),
                     |d| d.child(div().mx_4().child(self.queued_files(cx))),
                 )
-                .when(!self.channel.is_empty(), |d| d.child(self.composer_bar(cx)))
+                .when(!self.channel.is_empty(), |d| {
+                    d.child(self.composer_bar(compact, cx))
+                })
             })
     }
 }

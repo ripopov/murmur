@@ -98,8 +98,24 @@ try:
     click(450, 727)
     xdo('key', 'Return')
     time.sleep(1)
+    # A submitted draft must stay consumed after an immediate restart.
+    client.terminate()
+    client.wait(timeout=5)
+    client, window = launch()
+    time.sleep(.8)
+    click(450, 727)
+    xdo('key', 'Return')
+    time.sleep(.5)
+    xdo('type', 'Formatted')
+    xdo('key', 'ctrl+a', 'ctrl+b', 'ctrl+Up', 'ctrl+shift+p')
+    time.sleep(.4)
+    xdo('key', 'End', 'shift+Return')
+    xdo('type', 'Raw Markdown')
+    xdo('key', 'Return')
+    time.sleep(1)
     data = reader.get(url+f'channels/{channel}/posts', timeout=10).json()
-    for message, parent in [('Parent draft', ''), ("Separate reply draft\nSecond line", root)]:
+    for message, parent in [('Parent draft', ''), ("Separate reply draft\nSecond line", root),
+                            ("**Formatted**\nRaw Markdown", "")]:
         roots = [p['root_id'] for p in data['posts'].values() if p['message'] == message]
         assert roots == [parent], f'Lost, duplicated or misdirected {message}'
 finally:

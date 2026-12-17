@@ -42,7 +42,7 @@ pub enum Directory {
 }
 impl Session {
     pub(super) fn counter(&self, v: &Value, key: &str) -> u64 {
-        if self.collapsed
+        if self.config.collapsed
             && let Some(n) = v[format!("{key}_root")].as_u64()
         {
             return n;
@@ -50,7 +50,7 @@ impl Session {
         v[key].as_u64().unwrap_or_default()
     }
     pub(super) fn last_post(&self, v: &Value) -> i64 {
-        if self.collapsed
+        if self.config.collapsed
             && let Some(at) = v["last_root_post_at"].as_i64()
         {
             return at;
@@ -173,7 +173,7 @@ impl Session {
             Directory::Read(ids) => {
                 let req = if ids.len() == 1 {
                     self.request(Method::POST, "channels/members/me/view").json(
-                        &json!({"channel_id":ids[0],"collapsed_threads_supported":self.collapsed}),
+                        &json!({"channel_id":ids[0],"collapsed_threads_supported":self.config.collapsed}),
                     )
                 } else {
                     self.request(Method::POST, "channels/members/me/mark_read")

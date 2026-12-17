@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod capabilities;
+pub use capabilities::{Capabilities, Feature};
 mod searches;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
@@ -28,7 +30,7 @@ use reqwest::{
 };
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
-pub use storage::Workspace;
+pub use storage::{ComposerOptions, Workspace};
 
 use uuid::Uuid;
 
@@ -180,7 +182,12 @@ pub enum Event {
     Member(String, bool, Option<i64>),
     Activity(String),
     SignedOut,
-    SignedIn(String, Box<Workspace>, Option<Sender<Workspace>>, bool),
+    SignedIn(
+        String,
+        Box<Workspace>,
+        Option<Sender<Workspace>>,
+        Capabilities,
+    ),
     Teams(Vec<Item>),
     Collection(Collection, Vec<Post>),
     Threads(String, Threads),
@@ -219,7 +226,7 @@ struct Session {
     base: String,
     token: String,
     http: Client,
-    collapsed: bool,
+    config: Capabilities,
 }
 fn response(request: RequestBuilder) -> Result<Value> {
     decode_response(request.send().map_err(|_| "Cannot reach server")?)
@@ -358,14 +365,14 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         token,
         http,
         me: String::new(),
-        collapsed: false,
+        config: crate::Capabilities::default(),
     };
     let me = response(session.get("users/me"))?;
     session.me = field(&me, "id");
     if session.me.is_empty() {
         return Err("Missing profile identifier");
     }
-    session.collapsed = session.collapsed_threads();
+    session.config = session.configure();
     Ok((session, field(&me, "id")))
 }
 
@@ -419,7 +426,7 @@ pub fn connect_with_notifications(
                 id.clone(),
                 Box::new(state),
                 saver,
-                session.collapsed,
+                session.config.clone(),
             ))
             .is_err()
         {

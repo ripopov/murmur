@@ -344,7 +344,7 @@ leadingDestinationOrderIsStableAndComplete | tests/FollowingPresentationTest.cpp
 snippetRemainsCompact | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 attachmentsAndEarlyMultilineGrowthDoNotOverlapToolbar | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
 pinnedPanelReservesSpaceUntilExplicitlyHidden | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
-previewExpandsUpwardAndTracksGrowingEditor | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
+previewExpandsUpwardAndTracksGrowingEditor | tests/FormattingToolbarOverlayTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 focusTransitionsDoNotResizeChatViewport | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
 copyLinkStillUsesTeamIndependentRedirect | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
 copiedPostLinksStayOnTheirOwnBackend | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
@@ -491,7 +491,7 @@ longQuoteCanExpandInPlaceAndKeepsWheelInTimeline | tests/MessageContentWidgetTes
 quoteParagraphsSeparatedByBlankLinesShareOneBar | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 shortQuoteHasNoExpandAction | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 inlineCodeRequestsInstalledFixedPitchFont | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-emojiShortcodesRemainLiteralInMarkdownCode | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
+emojiShortcodesRemainLiteralInMarkdownCode | tests/MessageContentWidgetTest.cpp | D+A | base | partial | src/markdown.rs tests and [preview](docs/checks/compose.png)
 inlineCodeBackgroundFollowsPalette | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 longPlainTokenWrapsAnywhere | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 oneLineHeightIsStableAfterOwnerLayoutSettles | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
@@ -538,7 +538,7 @@ inlineCodeUrlIsNotLinkified | tests/MessageFormatterTest.cpp | D+A | base | open
 markdownLinkIsClickable | tests/MessageFormatterTest.cpp | D+A | base | open | —
 classicSmileyRecognition | tests/MessageFormatterTest.cpp | D+A | base | open | —
 classicSmileysArePresentationOnly | tests/MessageFormatterTest.cpp | D+A | base | open | —
-unicodeEmojiAliasIsExpanded | tests/MessageFormatterTest.cpp | D+A | base | open | —
+unicodeEmojiAliasIsExpanded | tests/MessageFormatterTest.cpp | D+A | base | partial | src/markdown.rs tests and [preview](docs/checks/compose.png)
 customEmojiStaysInline | tests/MessageFormatterTest.cpp | D+A | base | open | —
 externalPreviewRasterIsBounded | tests/MessageFormatterTest.cpp | D+A | base | open | —
 largeMarkdownImageGetsOwnParagraph | tests/MessageFormatterTest.cpp | D+A | base | open | —
@@ -549,25 +549,25 @@ prunedCustomEmojiMetadataBecomesLazyMiss | tests/MessageFormatterTest.cpp | D+A 
 runtimeCustomEmojiMetadataCacheIsBounded | tests/MessageFormatterTest.cpp | D+A | base | open | —
 manyCustomEmojiDoNotRemapSkinVariadicEmoji | tests/MessageFormatterTest.cpp | D+A | base | open | —
 typedClassicSmileysAreReversibleAndSerializeAsShortcodes | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-linkDialogHasWideFieldsAndUsesSelectedText | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-linkDialogEditsTextAndAddress | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-linkDialogFallsBackToUrlAndCancelsWithoutEditing | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-markdownInlineHelpersWrapSelection | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-emphasisLeavesBoundaryWhitespaceOutsideMarkers | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-inlineCodeShortcutWrapsSelection | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-formattingKeyboardShortcuts_data | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-formattingKeyboardShortcuts | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-editorReservesFormattingShortcutButNotOrdinaryCopy | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-prefixOnFirstBlankLineDoesNotSkipIt | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-markdownBlockHelpersPrefixSelectedLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-fencedCodeHelperWrapsRawMarkdown | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-postLimitCountsUnicodeCodePoints | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-pastedUrlWrapsSelectedLabel | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-multilinePasteContinuesMarkdownQuote | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-growsAndShrinksWithExplicitLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
+linkDialogHasWideFieldsAndUsesSelectedText | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+linkDialogEditsTextAndAddress | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+linkDialogFallsBackToUrlAndCancelsWithoutEditing | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+markdownInlineHelpersWrapSelection | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+emphasisLeavesBoundaryWhitespaceOutsideMarkers | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+inlineCodeShortcutWrapsSelection | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+formattingKeyboardShortcuts_data | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+formattingKeyboardShortcuts | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+editorReservesFormattingShortcutButNotOrdinaryCopy | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+prefixOnFirstBlankLineDoesNotSkipIt | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+markdownBlockHelpersPrefixSelectedLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+fencedCodeHelperWrapsRawMarkdown | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+postLimitCountsUnicodeCodePoints | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/capabilities.rs tests
+pastedUrlWrapsSelectedLabel | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+multilinePasteContinuesMarkdownQuote | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | src/markup.rs tests and [Linux composer](docs/checks/composer.md)
+growsAndShrinksWithExplicitLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 capsGrowthAtMaximumComposerHeight | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-submitShortcutFollowsLiveOption | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
-formattingShortcutsChangeVisibilityWithoutChangingPin | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
+submitShortcutFollowsLiveOption | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
+formattingShortcutsChangeVisibilityWithoutChangingPin | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 completesAtMentionWithoutReplacingSurroundingMessage | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
 completionStaysHiddenWhileBackspaceRepeats | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
 completionQueryChangesAreDeduplicatedAndCancelled | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
@@ -641,7 +641,7 @@ removeFirstByRemap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 uploadStateTextIncludesMeasuredProgress | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 startupRecoveryWaitsForDraftKeyWithoutLosingNewPendingPosts | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 sharedComposerDraftIdentityAndTransientQuote | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-sharedComposerSubmissionConsumesOnlyAcceptedDraft | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+sharedComposerSubmissionConsumesOnlyAcceptedDraft | tests/OutboxPostSourceTest.cpp | D+A | base | partial | scripts/check-thread and core/src/storage.rs submission test
 sharedEditSnapshotRetainsQuoteAndOriginalFiles | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 priorityMetadataIsCanonical | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 messageSubmissionSnapshotsQuoteAndMetadata | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
@@ -1223,10 +1223,10 @@ Setting config/imagePreviews | sources/Settings.h | D+A | base | open | —
 Setting config/directExternalImagePreviews | sources/Settings.h | D+A | base | open | —
 Setting config/imageMaxWidth | sources/Settings.h | D+A | base | open | —
 Setting config/imageMaxHeight | sources/Settings.h | D+A | base | open | —
-Setting composer/sendWithCtrlEnter | sources/Settings.h | D+A | base | open | —
+Setting composer/sendWithCtrlEnter | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 Setting chat/forwardWithPermalink | sources/Settings.h | D+A | base | open | —
-Setting composer/formattingToolbarVisible | sources/Settings.h | D+A | base | open | —
-Setting composer/formattingToolbarPinned | sources/Settings.h | D+A | base | open | —
+Setting composer/formattingToolbarVisible | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
+Setting composer/formattingToolbarPinned | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 Setting composer/spellCheckEnabled | sources/Settings.h | D+A | base | open | —
 Setting composer/spellLanguages | sources/Settings.h | D+A | base | open | —
 Setting composer/spellCustomWords | sources/Settings.h | D+A | base | open | —

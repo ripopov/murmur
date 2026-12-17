@@ -6,7 +6,6 @@ use gpui_kit::{
         button::{Button, ButtonVariants},
         h_flex,
         input::{Input, InputState},
-        text::TextView,
         v_flex,
     },
     div,
@@ -34,13 +33,7 @@ impl Murmur {
     }
     pub fn body(p: &Post) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
-        TextView::markdown(id, p.body.clone())
-            .selectable(true)
-            .on_link_click(|url, _, _, cx| {
-                if url.starts_with("https://") || url.starts_with("http://") {
-                    cx.open_url(url);
-                }
-            })
+        crate::markdown::view(id, &p.body)
     }
     fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
@@ -111,9 +104,9 @@ impl Murmur {
                             .map(|line| format!("> {line}"))
                             .collect::<Vec<_>>()
                             .join("\n");
-                        let draft = this.composer.read(cx).value();
                         this.composer.update(cx, |v, cx| {
-                            v.set_value(format!("{quote}\n\n{draft}"), w, cx);
+                            v.replace(format!("{quote}\n\n"), w, cx);
+                            gpui_kit::Focusable::focus_handle(v, cx).focus(w, cx);
                         });
                         this.tools.menu.clear();
                         cx.notify();

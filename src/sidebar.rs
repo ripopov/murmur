@@ -734,6 +734,12 @@ impl Murmur {
         if self.me.is_empty() {
             return;
         }
+        if self.composer_shortcut(e, w, cx) {
+            cx.stop_propagation();
+            w.prevent_default();
+            cx.notify();
+            return;
+        }
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {

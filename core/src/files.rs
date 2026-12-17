@@ -109,6 +109,12 @@ impl Session {
         Ok(())
     }
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
+        if !self.config.fits(&p.body) {
+            return Err("Message exceeds the server limit");
+        }
+        if p.files.len() > 10 {
+            return Err("A message can have up to 10 attachments");
+        }
         if p.files.iter().any(|f| f.local.is_some()) {
             let config = response(self.get("config/client?format=old"))?;
             for path in p.files.iter().filter_map(|f| f.local.as_ref()) {

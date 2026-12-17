@@ -101,19 +101,6 @@ pub fn collapsed(config: &str, preference: &str) -> bool {
     }
 }
 impl Session {
-    pub(super) fn collapsed_threads(&self) -> bool {
-        let config = response(self.get("config/client?format=old")).unwrap_or_default();
-        let kind = field(&config, "CollapsedThreads");
-        let value = if matches!(kind.as_str(), "default_on" | "default_off") {
-            let pref =
-                response(self.get("users/me/preferences/display_settings/collapsed_reply_threads"))
-                    .unwrap_or_default();
-            field(&pref, "value")
-        } else {
-            String::new()
-        };
-        collapsed(&kind, &value)
-    }
     pub(super) fn threads(&self, team: String, action: ThreadAction) -> Result<Event> {
         let path = route(&team);
         match action {
