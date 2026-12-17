@@ -88,6 +88,7 @@ struct Murmur {
     commands: Option<async_channel::Sender<Command>>,
     worker: Option<Task<()>>,
     me: String,
+    account_key: String,
     host: String,
     pending_link: Option<murmur_core::links::Destination>,
     notice: &'static str,
@@ -210,6 +211,7 @@ impl Murmur {
             commands: None,
             worker: None,
             me: String::new(),
+            account_key: String::new(),
             notice: "",
             host: String::new(),
             pending_link: None,
@@ -362,7 +364,7 @@ impl Murmur {
         self.formatting = composer::Formatting::default();
         self.notice = "";
         self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
-        if !cfg!(target_os = "android") {
+        if !cfg!(target_os = "android") && self.foreground.get() {
             gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
         }
         let draft = self.state.drafts.get(&slot).cloned().unwrap_or_default();
@@ -501,6 +503,11 @@ impl Murmur {
         }
         self.saver = saver;
         self.me = me;
+        if let Ok(base) = murmur_core::auth::address(&self.host) {
+            self.host = base;
+        }
+        self.account_key = murmur_core::Account::verified_id(&self.host, &self.me);
+        cx.emit(AccountEvent::Ready);
         self.load_profiles([self.me.clone()], false);
         cx.emit(AccountEvent::Label);
         self.notice = "";

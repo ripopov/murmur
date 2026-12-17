@@ -297,11 +297,8 @@ impl History {
     }
 }
 impl Murmur {
-    pub fn reading_visible(&self, w: &Window) -> bool {
-        w.is_visible()
-            && w.is_window_active()
-            && self.foreground.get()
-            && (!self.navigation || w.viewport_size().width >= px(680.))
+    pub fn chat_visible(&self, w: &Window) -> bool {
+        (!self.navigation || w.viewport_size().width >= px(680.))
             && !self.inbox.open
             && self.notifications.is_none()
             && !self.gallery.open()
@@ -312,6 +309,12 @@ impl Murmur {
             && self.tools.feed.query.is_none()
             && self.tools.forward.is_none()
             && self.schedule.form.is_none()
+    }
+    pub fn reading_visible(&self, w: &Window) -> bool {
+        w.is_visible()
+            && w.is_window_active()
+            && self.foreground.get()
+            && self.chat_visible(w)
             && self.scroll.ready
             && !self.timeline.loading()
             && self.scroll.restore.is_none()

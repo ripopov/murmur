@@ -431,15 +431,31 @@ impl Murmur {
                     })),
             )
             .child(
-                Button::new("add")
-                    .ghost()
-                    .icon(I::UserPlus)
-                    .label("Add account")
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.browser.popup = Popup::None;
-                        cx.emit(AccountEvent::Add);
-                        cx.notify();
-                    })),
+                h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new("add")
+                            .flex_1()
+                            .ghost()
+                            .icon(I::UserPlus)
+                            .label("Add account")
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.browser.popup = Popup::None;
+                                cx.emit(AccountEvent::Add);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        icon(
+                            "workspaces",
+                            I::PanelsTopLeft,
+                            "Manage workspaces (Ctrl+Shift+L)",
+                        )
+                        .on_click(cx.listener(|v, _, _, cx| {
+                            v.browser.popup = Popup::None;
+                            cx.emit(AccountEvent::Workspaces);
+                        })),
+                    ),
             )
             .child(
                 h_flex()

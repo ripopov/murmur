@@ -69,6 +69,7 @@ impl Row {
 type Batch = Vec<(Entity<Murmur>, Vec<Target>)>;
 
 pub(super) struct Panel {
+    accounts: Vec<Entity<Murmur>>,
     input: Entity<InputState>,
     sources: Sources,
     read_threads: bool,
@@ -90,10 +91,10 @@ impl Panel {
                 || row.summary.to_lowercase().contains(query)
                 || label.to_lowercase().contains(query))
     }
-    fn rows(&self, tabs: &[Entity<Murmur>], cx: &App) -> Vec<Row> {
+    fn rows(&self, cx: &App) -> Vec<Row> {
         let query = self.input.read(cx).value().trim().to_lowercase();
         let mut rows = vec![];
-        for tab in tabs {
+        for tab in &self.accounts {
             let v = tab.read(cx);
             let name = v.contacts.people.username(&v.me);
             for row in v.overview.snapshot.rows.values() {
@@ -159,7 +160,9 @@ impl Accounts {
             }
         })
         .detach();
+        let visible = self.visible(cx);
         self.activity = Some(Panel {
+            accounts: visible.iter().map(|&i| self.tabs[i].clone()).collect(),
             input,
             sources,
             mentions: false,
@@ -168,8 +171,8 @@ impl Accounts {
             scroll: UniformListScrollHandle::new(),
             confirmation: None,
         });
-        for tab in &self.tabs {
-            tab.update(cx, |v, cx| {
+        for i in visible {
+            self.tabs[i].update(cx, |v, cx| {
                 v.foreground.set(false);
                 v.cancel_recording();
                 v.stop_playback();
@@ -198,7 +201,7 @@ impl Accounts {
         cx.notify();
     }
     fn reload_activity(&self, more: bool, cx: &mut Context<Self>) {
-        for tab in &self.tabs {
+        for tab in self.activity.iter().flat_map(|p| &p.accounts) {
             tab.update(cx, |v, _| v.reload_overview(more));
         }
         cx.notify();
@@ -213,9 +216,7 @@ impl Accounts {
         let Some(i) = self.tabs.iter().position(|t| t == tab) else {
             return;
         };
-        self.active = i;
-        self.close_activity(w, cx);
-        crate::theme::apply(tab.read(cx).state.light, cx);
+        self.select(i, w, cx);
         tab.update(cx, |v, cx| v.visit_activity(target, w, cx));
     }
     fn ask_read(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -223,11 +224,7 @@ impl Accounts {
             return;
         };
         let mut batch = Batch::new();
-        for row in p
-            .rows(&self.tabs, cx)
-            .into_iter()
-            .filter(|r| r.data.unread())
-        {
+        for row in p.rows(cx).into_iter().filter(|r| r.data.unread()) {
             if let Some((_, targets)) = batch.iter_mut().find(|(t, _)| *t == row.tab) {
                 targets.push(row.data.target);
             } else {
@@ -271,11 +268,11 @@ impl Accounts {
             "f5" => self.reload_activity(false, cx),
             "f" if m.control => p.input.read(cx).focus_handle(cx).focus(w, cx),
             "up" | "down" => {
-                let rows = p.rows(&self.tabs, cx);
+                let rows = p.rows(cx);
                 p.select(&rows, key == "up");
             }
             "enter" | "return" => {
-                let rows = p.rows(&self.tabs, cx);
+                let rows = p.rows(cx);
                 let picked = p
                     .cursor
                     .as_ref()
@@ -533,17 +530,17 @@ impl Accounts {
             .child(Self::activity_filters(p, cx))
     }
 
-    pub(super) fn activity_view(&self, p: &Panel, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn activity_view(p: &Panel, cx: &Context<Self>) -> impl IntoElement + use<> {
         if let Some(batch) = &p.confirmation {
             return Self::activity_confirm(batch, cx).into_any_element();
         }
-        let busy = self.tabs.iter().any(|t| t.read(cx).overview.busy());
-        let more = self.tabs.iter().any(|t| t.read(cx).overview.snapshot.more);
-        let rows = p.rows(&self.tabs, cx);
+        let busy = p.accounts.iter().any(|t| t.read(cx).overview.busy());
+        let more = p.accounts.iter().any(|t| t.read(cx).overview.snapshot.more);
+        let rows = p.rows(cx);
         let count = rows.iter().filter(|r| r.data.unread()).count();
         let cursor = p.cursor.clone();
-        let accounts = self
-            .tabs
+        let accounts = p
+            .accounts
             .iter()
             .filter(|t| !t.read(cx).me.is_empty())
             .count();
@@ -559,7 +556,7 @@ impl Accounts {
         v_flex()
             .size_full()
             .child(Self::activity_header(p, count, busy, cx))
-            .children(self.tabs.iter().filter_map(|tab| {
+            .children(p.accounts.iter().filter_map(|tab| {
                 let v = tab.read(cx);
                 let message = v.overview.issue.unwrap_or(&v.overview.message);
                 (!message.is_empty()).then(|| {

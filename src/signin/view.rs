@@ -537,6 +537,9 @@ impl Murmur {
                         })
                         .child(self.auth_footer(cx))
                         .when(self.commands.is_some() || form.bound.is_some(), |d|d.child(self.session_options(cx))))))
+            .when(form.mode!=Mode::Additional,|d|d.child(div().absolute().top_4().right_4().child(
+                Button::new("auth-workspaces").ghost().icon(I::PanelsTopLeft).tooltip("Manage workspaces (Ctrl+Shift+L)")
+                .on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Workspaces))))))
             .when(form.mode==Mode::Additional && !form.busy,|d|d.child(div().absolute().top_4().right_4().child(
                 Button::new("close-login").ghost().icon(I::X).label("Close").on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Remove))))))
     }

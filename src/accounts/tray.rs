@@ -115,7 +115,10 @@ impl Accounts {
                 .host
                 .trim_start_matches("https://")
                 .trim_start_matches("http://");
-            let mut label = format!("@{name} · {host}");
+            let mut label = self
+                .spaces
+                .alias(v.account_key())
+                .map_or_else(|| format!("@{name} · {host}"), str::to_owned);
             label.retain(|c| !c.is_control());
             if badge.attention > 0 {
                 label.push_str("  ·  ");

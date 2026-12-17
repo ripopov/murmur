@@ -11,13 +11,13 @@ statusesUpdateRolesWithoutRecreatingRows | tests/AccountListModelTest.cpp | D+A 
 reorderAndRemoveDoNotResetModels | tests/AccountListModelTest.cpp | D+A | base | open | —
 preservesBackgroundAttentionAndAggregatesAcrossAccounts | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 saturatesInsteadOfOverflowingAndDropsOnlyRemovedAccount | tests/AccountTrayBadgeModelTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
-accountAliasesAndViewOrderUpdateIncrementally | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
+accountAliasesAndViewOrderUpdateIncrementally | tests/AccountWorkspaceEditTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 removingServerFromViewDiscardsOnlyItsNavigation | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 verifiedRemoteAccountIdentityCannotBeEditedFromLayout | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 invalidViewMembershipDoesNotChangeCatalog | tests/AccountWorkspaceEditTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
-layoutEditorShowsAllAccountsAndEditsMembershipInOneDialog | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
+layoutEditorShowsAllAccountsAndEditsMembershipInOneDialog | tests/AccountWorkspaceEditTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 inlineServerActionsHandleClicksWithoutOpeningServer | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
-serversPageUsesSharedTreeAndProvidesLayoutControls | tests/AccountWorkspaceEditTest.cpp | D+A | base | open | —
+serversPageUsesSharedTreeAndProvidesLayoutControls | tests/AccountWorkspaceEditTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 initializeAndStreamMultipleTurns | tests/AcpClientTest.cpp | D+A | base | open | —
 permissionsAreExplicitAndStructured | tests/AcpClientTest.cpp | D+A | base | open | —
 cancelAndDenyUndeclaredClientMethods | tests/AcpClientTest.cpp | D+A | base | open | —
@@ -821,9 +821,9 @@ followedThreadNotifications | tests/RootNotificationPolicyTest.cpp | D+A | base 
 onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | src/accounts/alerts/policy.rs, scripts/check-notifications
 verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
-noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
+noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 connectionProgressAppearsInsideServersTreeWithoutReset | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
-addingServerSubmitsCredentialsWithoutOwningBackend | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
+addingServerSubmitsCredentialsWithoutOwningBackend | tests/ServersWorkspacePageTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 packagedKeyringRoundTrip | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
 rootSlashDoesNotChangeStoredKey | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
 differentAccountOrInstallationPathRemainsDistinct | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
@@ -1122,9 +1122,9 @@ doesNotDowngradeNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base 
 doesNotDowngradeNewerCiBuildToOlderNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 allowsFirstNightlyFromStable | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 respectsNumericVersionForStableAndDowngrades | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
-storesTwoAccountsWithStableIds | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
-newServerDoesNotImplicitlyJoinSelectedCombinedProfile | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
-reauthenticationDoesNotDuplicateAccountOrDiscardViews | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
+storesTwoAccountsWithStableIds | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
+newServerDoesNotImplicitlyJoinSelectedCombinedProfile | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and scripts/check-workspaces
+reauthenticationDoesNotDuplicateAccountOrDiscardViews | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 preservesLastGoodLayoutOnInvalidImport | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 resolvesLegacyAccountWithoutChangingItsNavigationIdentity | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 rejectsMalformedIdentityWithoutChangingLayout | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
@@ -1134,7 +1134,7 @@ serverBookmarkSnapshotsAndPendingWrites | tests/WorkspaceLayoutTest.cpp | D+A | 
 localOnlyBookmarksAreNotMigrated | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 uniqueServerAccountAndActiveProfile | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 viewSwitchKeepsAllProfileAccountsConnected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
-exclusiveProfileSwitchPlansDisconnectBeforeConnect | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+exclusiveProfileSwitchPlansDisconnectBeforeConnect | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and scripts/check-workspaces
 overlappingViewsShareConnections | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 overlappingProfilesReuseSharedAccount | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 mergedDmSortingBelongsToTheViewNotIndividualAccounts | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
@@ -1144,11 +1144,11 @@ rejectsPartialDuplicateAndInvalidRemoteAccounts | tests/WorkspaceLayoutTest.cpp 
 badMembershipIsRejectedWithoutPartialActivation | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 invalidIdsAndUnknownViewsAreRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 malformedOrFutureJsonIsRejected | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
-hierarchyUsesStableViewOccurrences | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
+hierarchyUsesStableViewOccurrences | tests/WorkspaceTreeModelTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 oldSingletonSimultaneousIsDisplayedAsRootServer | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
 explicitGroupingAddsProfileHierarchyIncrementally | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
 oneServerStateUpdatesEveryOccurrenceWithoutReset | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
-switchingViewUpdatesOnlySelectedViewRoles | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
+switchingViewUpdatesOnlySelectedViewRoles | tests/WorkspaceTreeModelTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
 topologyRefreshChangesOnlyAffectedNodes | tests/WorkspaceTreeModelTest.cpp | D+A | base | open | —
 representsUnloadedRangesAsGaps | tests/deprecated/PostTimelineTest.cpp | D+A | base | open | —
 mapsPixelsAcrossLoadedAndEstimatedRows | tests/deprecated/PostTimelineTest.cpp | D+A | base | open | —
@@ -1355,7 +1355,7 @@ encrypted cache | README.md | D+A | base | partial | cache_bounds_and_delete, Li
 encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 profile migration | README.md | D+A | base | open | —
 rollback | README.md | D+A | base | open | —
-Concurrent account tabs | docs/multi-server-workspaces.md | D+A | base | partial | scripts/smoke two-account restart and send isolation on Linux
+Concurrent account tabs | docs/multi-server-workspaces.md | D+A | base | partial | scripts/smoke two-account restart and send isolation on Linux, [Workspace editor](docs/checks/workspaces.md)
 Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage recovery and pending_isolation_and_late_error
 Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | partial | prepend_and_append_preserve_reader, page_during_live_traffic
 Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch

@@ -1,5 +1,5 @@
 """Loopback-only test double for optional APIs. Never alters Preview's configuration."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -28,7 +28,8 @@ class Service(BaseHTTPRequestHandler):
             return self.send(404, b'{}')
         resource = self.path[len('/api/v4/'):]
         if resource.split('?')[0] == 'websocket':
-            return self.stream()
+            with self.server.websocket():
+                return self.stream()
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
         headers = {k:self.headers[k] for k in ('Authorization','Content-Type') if self.headers.get(k)}
         fake = self.server.fixture(self.command, resource, body, headers)
@@ -59,12 +60,13 @@ class Service(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def feature_server(url, fixture):
+def feature_server(url, fixture, *, websocket=nullcontext):
     assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
     assert urlsplit(url).hostname == '127.0.0.1'
     with ThreadingHTTPServer(('127.0.0.1',0), Service) as server:
         server.preview = urlsplit(url).port
         server.fixture = fixture
+        server.websocket = websocket
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             yield f'http://127.0.0.1:{server.server_port}/api/v4/'

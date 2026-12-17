@@ -159,6 +159,11 @@ fn switching_reordering_and_removal_keep_stable_view_ids() -> Test {
     assert_eq!(l.current().id, a);
     l.register("d");
     l.register("d");
+    assert_eq!(l.views_for("d"), [ALL.to_owned()]);
+    assert_eq!(l.current().id, a);
+    assert!(!l.reveal("d"));
+    l.toggle_account(&one, "d");
+    l.toggle_account(&a, "d");
     let other = l.add_view(&one, "Gamma").ok_or(MISSING)?;
     assert_eq!(
         l.views_for("d"),
@@ -247,5 +252,31 @@ fn rejects_future_versions_extra_identity_fields_and_invalid_or_duplicate_views(
     let mut extra = value;
     extra["profiles"][0]["server"] = json!("https://unrelated.invalid");
     assert!(read(extra).is_err());
+    Ok(())
+}
+
+#[test]
+fn exclusive_profiles_preserve_the_other_profiles_view_and_explicit_membership() -> Test {
+    let mut device = catalog();
+    let review = device.add_view(ALL, "Design review").ok_or(MISSING)?;
+    device.toggle_account(&review, "b");
+    device.toggle_account(&review, "c");
+    device.select(&review)?;
+    let handoff = device.add_profile("Handoff");
+    device.toggle_account(&handoff, "a");
+    device.toggle_account(&handoff, "c");
+    device.select(&handoff)?;
+    device.register("d");
+    assert_eq!(device.current().accounts, list("b"));
+    assert_eq!(device.views_for("d"), [ALL.to_owned()]);
+    let plan = device.plan(&list("a c d"));
+    assert_eq!(plan.disconnect, list("a c d"));
+    assert_eq!(plan.connect, list("b"));
+    assert_eq!(plan.keep, Vec::<String>::new());
+    device.forget("b");
+    assert_eq!(device.current().id, review);
+    assert_eq!(device.current().accounts, list("a"));
+    assert_eq!(device.plan(&[]).connect, list("a c d"));
+    device.validate(&list("a c d"))?;
     Ok(())
 }

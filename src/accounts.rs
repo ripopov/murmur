@@ -1,15 +1,12 @@
 mod activity;
 mod alerts;
 mod links;
+mod spaces;
 pub mod tray;
 use super::Murmur;
 use gpui_kit::{
     Entity, EventEmitter, Window,
-    component::{
-        ActiveTheme,
-        button::{Button, ButtonVariants},
-        h_flex, v_flex,
-    },
+    component::{ActiveTheme, v_flex},
     div,
     prelude::*,
 };
@@ -19,6 +16,8 @@ pub enum AccountEvent {
     Alerts(alerts::Change),
     Link(String),
     Expired(Account),
+    Ready,
+    Workspaces,
     Add,
     Activity,
     Remove,
@@ -31,6 +30,7 @@ impl EventEmitter<AccountEvent> for Murmur {}
 pub struct Accounts {
     alerts: alerts::Center,
     tray: tray::Tray,
+    spaces: spaces::Spaces,
     tabs: Vec<Entity<Murmur>>,
     _shortcuts: gpui_kit::Subscription,
     input: crate::signals::InputClock,
@@ -67,6 +67,9 @@ impl Accounts {
                 return;
             }
             if let Some(owner) = accounts.upgrade() {
+                if owner.update(cx, |v, cx| v.workspace_shortcut(e, w, cx)) {
+                    return;
+                }
                 let group = owner.read(cx);
                 if group.activity.is_some() {
                     owner.update(cx, |v, cx| v.activity_shortcut(e, w, cx));
@@ -95,28 +98,14 @@ impl Accounts {
                 }
             }
         });
-        let load = cx.background_spawn(async { murmur_core::Accounts::load() });
+        let load = cx.background_spawn(async {
+            let vault = murmur_core::Accounts::load();
+            let device = murmur_core::workspaces::Device::open(&vault);
+            (vault, device)
+        });
         cx.spawn_in(w, async move |this, cx| {
-            let murmur_core::Accounts { entries, issue } = load.await;
-            let _ = this.update_in(cx, |this, w, cx| {
-                if entries.is_empty() {
-                    this.add(None, w, cx);
-                } else {
-                    for login in entries {
-                        this.add(Some(login), w, cx);
-                    }
-                    this.active = 0;
-                }
-                if let Some(issue) = issue
-                    && let Some(view) = this.tabs.first()
-                {
-                    view.update(cx, |v, cx| {
-                        v.auth.issue = Some(issue);
-                        cx.notify();
-                    });
-                }
-                cx.notify();
-            });
+            let (vault, device) = load.await;
+            let _ = this.update_in(cx, |v, w, cx| v.restore_accounts(vault, device, w, cx));
             if let Some(inbox) = links {
                 while let Ok(link) = inbox.recv().await {
                     if this
@@ -132,6 +121,7 @@ impl Accounts {
         Self {
             alerts: alerts::Center::new(w, cx),
             tray: tray::Tray::new(w, cx),
+            spaces: spaces::Spaces::default(),
             tabs: vec![],
             _shortcuts: shortcuts,
             _idle: idle,
@@ -163,23 +153,17 @@ impl Accounts {
         });
         tab.update(cx, |v, cx| v.watch_indicator(self.tray.online, cx));
         cx.subscribe_in(&tab, window, |this, source, event, window, cx| {
+            if !this.tabs.contains(source) {
+                return;
+            }
             match event {
                 AccountEvent::Alerts(change) => {
                     this.alerts.receive(source.entity_id(), change, cx);
                     return;
                 }
-                AccountEvent::Add => {
-                    if let Some(i) = this
-                        .tabs
-                        .iter()
-                        .position(|v| v.read(cx).me.is_empty() && v.read(cx).auth.bound.is_none())
-                    {
-                        this.select(i, window, cx);
-                    } else {
-                        this.add(None, window, cx);
-                        this.select(this.active, window, cx);
-                    }
-                }
+                AccountEvent::Ready => this.registered(source, window, cx),
+                AccountEvent::Workspaces => this.open_editor(window, cx),
+                AccountEvent::Add => this.add_account(window, cx),
                 AccountEvent::Expired(account) => {
                     this.alerts.clear(source.entity_id(), cx);
                     let Some(i) = this.tabs.iter().position(|v| v == source) else {
@@ -208,15 +192,7 @@ impl Accounts {
                     }
                 }
                 AccountEvent::Activity => this.open_activity(window, cx),
-                AccountEvent::Remove => {
-                    this.alerts.clear(source.entity_id(), cx);
-                    this.close_activity(window, cx);
-                    this.tabs.retain(|v| v != source);
-                    if this.tabs.is_empty() {
-                        this.add(None, window, cx);
-                    }
-                    this.active = this.active.min(this.tabs.len() - 1);
-                }
+                AccountEvent::Remove => this.account_removed(source, window, cx),
                 AccountEvent::Link(url) => this.open_link(url, window, cx),
                 AccountEvent::Label => {}
             }
@@ -235,13 +211,15 @@ impl Accounts {
     }
 }
 impl Render for Accounts {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.update_tray(cx);
         for (i, account) in self.tabs.iter().enumerate() {
-            account
-                .read(cx)
-                .foreground
-                .set(i == self.active && self.activity.is_none() && !self.tray.hidden());
+            account.read(cx).foreground.set(
+                i == self.active
+                    && self.activity.is_none()
+                    && !self.tray.hidden()
+                    && !self.spaces.editing(),
+            );
         }
         let mut font = gpui_kit::font(cx.theme().font_family.clone());
         // Emoji-only fonts lack Latin metrics and can only be fallback faces.
@@ -262,6 +240,9 @@ impl Render for Accounts {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground);
+        if let Some(editor) = self.editor_view(w.viewport_size().width < gpui_kit::px(830.), cx) {
+            return root.child(editor);
+        }
         let Some(tab) = self.tabs.get(self.active) else {
             return root
                 .justify_center()
@@ -269,46 +250,12 @@ impl Render for Accounts {
                 .child("Restoring sessions…");
         };
         if let Some(panel) = self.activity.as_ref() {
-            return root.child(self.activity_view(panel, cx));
+            return root.child(Self::activity_view(panel, cx));
         }
-        root.when(self.tabs.len() > 1, |d| {
-            d.child(
-                h_flex()
-                    .id("accounts")
-                    .overflow_x_scroll()
-                    .gap_1()
-                    .p_1()
-                    .when(cfg!(target_os = "android"), Styled::pt_8)
-                    .children(self.tabs.iter().enumerate().map(|(i, v)| {
-                        let view = v.read(cx);
-                        let title = if view.me.is_empty() {
-                            view.auth.bound.as_ref().map_or_else(
-                                || "Sign in".to_owned(),
-                                |user| format!("Sign in · {}", user.username),
-                            )
-                        } else {
-                            format!(
-                                "@{}  ·  {}",
-                                view.contacts.people.username(&view.me),
-                                view.host
-                            )
-                        };
-                        let count = view.badge_count();
-                        let title = if count == 0 {
-                            title
-                        } else {
-                            format!("{title}  ·  {count}")
-                        };
-                        Button::new(("account", i))
-                            .label(title)
-                            .when(i == self.active, ButtonVariants::primary)
-                            .on_click(cx.listener(move |this, _, w, cx| {
-                                this.select(i, w, cx);
-                                cx.notify();
-                            }))
-                    })),
-            )
-        })
+        root.when_some(
+            self.account_strip(w.viewport_size().width, cx),
+            ParentElement::child,
+        )
         .child(div().min_h_0().flex_1().child(tab.clone()))
     }
 }

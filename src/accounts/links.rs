@@ -2,7 +2,7 @@
 //! The pending destination stays with that session through startup or a team
 //! switch. A link never joins a team, channel or DM without user action.
 use super::{Accounts, Murmur};
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, Focusable, Window};
 use murmur_core::{
     Directory, Item,
     links::{Destination, Target},
@@ -35,11 +35,23 @@ impl Accounts {
     }
 
     pub(super) fn select(&mut self, i: usize, w: &mut Window, cx: &mut Context<Self>) {
+        self.reveal_account(i, w, cx);
         self.active = i;
         self.close_activity(w, cx);
+        let editing = self.spaces.editing();
+        if !editing {
+            w.blur(cx);
+        }
         for (index, tab) in self.tabs.iter().enumerate() {
-            tab.update(cx, |v, _| {
-                v.foreground.set(index == i);
+            tab.update(cx, |v, cx| {
+                v.foreground.set(index == i && !editing);
+                if index == i && !editing {
+                    if v.me.is_empty() {
+                        v.auth.server.read(cx).focus_handle(cx).focus(w, cx);
+                    } else if v.chat_visible(w) && v.tools.edit.is_none() && !v.channel.is_empty() {
+                        v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                    }
+                }
                 if index != i {
                     v.cancel_recording();
                     v.stop_playback();
@@ -47,6 +59,7 @@ impl Accounts {
             });
         }
         crate::theme::apply(self.tabs[i].read(cx).state.light, cx);
+        cx.notify();
     }
 
     fn route(&self, link: &str, cx: &Context<Self>) -> Option<(usize, Destination)> {

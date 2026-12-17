@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Compare socket lifetime, focus and destinations with two accounts on the same host."""
+from contextlib import contextmanager
+import time
+
+import gui
+from feature_server import feature_server
+from gui import click_in, data, launch, reader, sign_in, url, wait_for, wait_for_editor, xdo
+
+connected = set()
+opens = []
+logouts = []
+design, engineering = data['channels'][:2]
+
+
+@contextmanager
+def socket():
+    marker = object()
+    connected.add(marker)
+    opens.append(marker)
+    try:
+        yield
+    finally:
+        connected.remove(marker)
+
+
+def observe(method, path, body, headers):
+    if path == 'users/logout':
+        logouts.append(True)
+    return None
+
+
+@contextmanager
+def app():
+    client, win = launch()
+    try:
+        yield win
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+        wait_for(lambda:not connected,'Connections outlived the desktop process')
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.45)
+
+
+def write(value):
+    xdo('type',value)
+    time.sleep(.23)
+
+
+def choose(y):
+    key('ctrl+shift+l')
+    click(180,y)
+    key('ctrl+Return')
+
+
+def send(channel, body, who):
+    wait_for_editor(body)
+    key('Return')
+
+    def posted():
+        rows = reader.get(url+f'channels/{channel}/posts',timeout=6).json()['posts'].values()
+        return [r['user_id'] for r in rows if r['message']==body] == [who]
+
+    wait_for(posted,'Wrong account or channel for '+body)
+
+
+me = reader.get(url+'users/me',timeout=6).json()['id']
+author = gui.writer.get(url+'users/me',timeout=6).json()['id']
+with feature_server(url,observe,websocket=socket) as gui.url:
+    with app() as window:
+        sign_in(window)
+        click(448,726)
+        write('Primary draft')
+        click(242,726)
+        click(114,618)
+        sign_in(window,data['author'],second=True)
+        click(448,726)
+        write('Secondary draft')
+        wait_for(lambda:len(connected)==2,'Missing concurrent connection')
+        original = connected.copy()
+        key('ctrl+1')
+        wait_for_editor('Primary draft')
+        key('ctrl+alt+Page_Down')
+        wait_for_editor('Secondary draft')
+
+        # Cancel a profile with no accounts. Both live sessions must be intact.
+        key('ctrl+shift+l')
+        click(862,88)
+        write('Discard this')
+        click(365,330)
+        click(365,330)
+        key('ctrl+Return')
+        assert connected==original and not logouts
+        key('Escape')
+        wait_for_editor('Secondary draft')
+
+        key('ctrl+shift+l')
+        click(820,307)
+        write('Studio')
+        click(940,87)
+        write('Design review')
+        click(365,398)
+        key('ctrl+Return')
+        wait_for_editor('Primary draft')
+        key('ctrl+2')
+        wait_for_editor('Primary draft')
+        click(90,318)
+        click(450,726)
+        write('Engineering in review')
+        assert connected == original and len(opens)==2
+
+        # The profile excludes the reader. The author was hidden but connected.
+        key('ctrl+shift+l')
+        click(865,87)
+        write('Launch planning')
+        click(365,330)
+        key('ctrl+Return')
+        wait_for(lambda:len(connected)==1,'An excluded profile member stayed connected')
+        assert connected < original and len(opens)==2 and not logouts
+        wait_for_editor('Secondary draft')
+
+    with app() as window:
+        assert len(connected)==1 and len(opens)==3
+        click(448,726)
+        wait_for_editor('Secondary draft')
+        choose(194)
+        wait_for(lambda:len(connected)==2,'Did not resume the missing session')
+        wait_for_editor('Engineering in review')
+        # Switching the view restores the original channel and leaves sockets alone.
+        choose(151)
+        send(design,'Primary draft',me)
+        key('ctrl+2')
+        send(design,'Secondary draft',author)
+        choose(194)
+        send(engineering,'Engineering in review',me)
+        assert len(opens)==4 and not logouts
+        choose(236)
+        wait_for(lambda:len(connected)==1,'Profile choice was not restored')
+        click(243,725)
+        click(117,657)
+        wait_for(lambda:logouts,'No logout')
+        wait_for(lambda:len(opens)==5,'No fallback when the exclusive profile became empty')
+        click(450,726)
+        write('Remaining account')
+        # The fallback profile remembers its most recent view (Design review).
+        send(engineering,'Remaining account',me)
+print('Two accounts, staged edits, filtered views, exclusive profiles and encrypted restart passed')

@@ -206,14 +206,6 @@ impl Layout {
             return;
         }
         self.profiles[0].group.accounts.push(key.into());
-        if let Some(profile) = self.profiles.iter_mut().find(|p| p.group.id == self.active) {
-            if profile.group.id != ALL {
-                profile.group.accounts.push(key.into());
-            }
-            if let Some(view) = profile.views.iter_mut().find(|v| v.id == profile.view) {
-                view.accounts.push(key.into());
-            }
-        }
     }
     pub fn forget(&mut self, key: &str) {
         let keys = self
