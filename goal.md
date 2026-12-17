@@ -12,6 +12,14 @@ At each milestone, report progress and continue directly to the next unmet requi
 
 Calls and plugins are deferred at the user’s request. This includes call presentation, media and screen sharing, the plugin SDK and host, bundled plugins, plugin management, signing and migration, and features that require a plugin. Preserve their reference cases as deferred for a future scope change. Exclude them from the active plan and completion checks. Voice messages, file playback, ordinary notifications and standard Mattermost integration APIs remain in scope.
 
+Also defer the following work at the user’s request.
+
+- System Console, enterprise administration, server configuration, provisioning, compliance reporting, policy editors and billing.
+- Integration management, including creating or administering bots, OAuth applications, webhooks and custom commands.
+- Specialized enterprise workflows for managing attributes, classified channels, retention and translation settings.
+
+Keep normal channel and team controls, sign-in including SSO, use of existing bots and commands, interactive messages, and safe display of protected content. Continue enforcing server restrictions, including access changes and policies on protected messages. An administrative test setup alone does not exclude the resulting user-facing behavior.
+
 Prioritize feature completeness. The accepted performance budget is up to 40% above MatterLeast for comparable resource use and timings on matched workloads.
 
 ## Scope and evidence

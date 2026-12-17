@@ -179,24 +179,24 @@ MM-T6310_1 · - update chip attribute value changes	detox/e2e/test/products/chan
 MM-T6312_1 · - render each value multi-valued header attribute as	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:484	A	base	open	—
 MM-T6313_1 · - overflow single attribute s excess values list	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:528	A	base	open	—
 MM-T6314_1 · - render each value multi-valued attribute as its	detox/e2e/test/products/channels/channel_attributes/channel_attributes.e2e.ts:580	A	base	open	—
-MM-T6330_1 · - list required creator-settable attribute above Purpose gate	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:160	A	base	open	—
-MM-T6330_4 · - not offer any attribute feature disabled	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:212	A	base	open	—
-MM-T6330_2 · - not offer optional attribute at creation	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:241	A	base	open	—
-MM-T6330_3 · - drop required attribute creator cannot set still	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:259	A	base	open	—
-MM-T6320_1 · - set value Set attribute sheet persist server	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:205	A	base	open	—
-MM-T6320_2 · - show new value channel header chip as	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:226	A	base	open	—
-MM-T6320_3 · - keep value across restart having written database	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:245	A	base	open	—
-MM-T6320_4 · - clear value under any policy	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:270	A	base	open	—
-MM-T6320_5 · - not offer clearing for required attribute	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:289	A	base	open	—
-MM-T6321_1 · - offer only higher options no clear under	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:306	A	base	open	—
-MM-T6321_2 · - render read-only reason once raise_only policy exhausted	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:328	A	base	open	—
-MM-T6321_3 · - lock set value under never policy but	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:343	A	base	open	—
-MM-T6322_1 · - not offer editing for field whose permission	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:362	A	base	open	—
-MM-T6322_2 · - never offer editing for none-tier field	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:374	A	base	open	—
-MM-T6323_1 · - reflect value changed server while app screen	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:386	A	base	open	—
-MM-T6325_1 · - show valued attribute Channel Info even has	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:401	A	base	open	—
-MM-T6326_1 · - show valued attribute regular member but without	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:518	A	base	open	—
-MM-T6326_2 · - hide admin-tier required-unset attribute regular member	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:555	A	base	open	—
+MM-T6330_1 · - list required creator-settable attribute above Purpose gate	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:160	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6330_4 · - not offer any attribute feature disabled	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:212	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6330_2 · - not offer optional attribute at creation	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:241	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6330_3 · - drop required attribute creator cannot set still	detox/e2e/test/products/channels/channel_attributes/channel_attributes_creation.e2e.ts:259	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6320_1 · - set value Set attribute sheet persist server	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:205	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6320_2 · - show new value channel header chip as	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:226	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6320_3 · - keep value across restart having written database	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:245	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6320_4 · - clear value under any policy	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:270	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6320_5 · - not offer clearing for required attribute	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:289	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6321_1 · - offer only higher options no clear under	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:306	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6321_2 · - render read-only reason once raise_only policy exhausted	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:328	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6321_3 · - lock set value under never policy but	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:343	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6322_1 · - not offer editing for field whose permission	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:362	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6322_2 · - never offer editing for none-tier field	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:374	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6323_1 · - reflect value changed server while app screen	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:386	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6325_1 · - show valued attribute Channel Info even has	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:401	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6326_1 · - show valued attribute regular member but without	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:518	A	base	deferred	Enterprise configuration, 2026-12-17
+MM-T6326_2 · - hide admin-tier required-unset attribute regular member	detox/e2e/test/products/channels/channel_attributes/channel_attributes_editing.e2e.ts:555	A	base	deferred	Enterprise configuration, 2026-12-17
 MM-T6306_1 · - show Not set for required attribute no	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:105	A	base	open	—
 MM-T6300_1 · - not render attribute chips header ChannelAttributes flag	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:163	A	base	open	—
 MM-T6309_1 · - not show channel attribute banner flag off	detox/e2e/test/products/channels/channel_attributes/channel_attributes_flag_off.e2e.ts:192	A	base	open	—
