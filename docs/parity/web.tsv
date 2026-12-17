@@ -891,7 +891,7 @@ MM-T3825_2 · - M4A	e2e-tests/cypress/tests/integration/channels/files_and_attac
 MM-T3825_3 · - AAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:54	D+A	files enabled	open	—
 MM-T3825_4 · - FLAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:64	D+A	files enabled	open	—
 MM-T3825_5 · - OGG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:73	D+A	files enabled	open	—
-MM-T3825_6 · - WAV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:83	D+A	files enabled	open	—
+MM-T3825_6 · - WAV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:83	D+A	files enabled	partial	scripts/check-playback
 MM-T3825_7 · - WMA	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:93	D+A	files enabled	open	—
 MM-T3824_1 · - PDF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:35	D+A	files enabled	open	—
 MM-T3824_2 · - Excel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:45	D+A	files enabled	open	—

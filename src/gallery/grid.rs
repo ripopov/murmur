@@ -115,6 +115,7 @@ impl Murmur {
     pub fn attachment_rows(
         &self,
         files: &[Attachment],
+        post: &str,
         cx: &Context<Self>,
     ) -> Vec<gpui_kit::AnyElement> {
         let mut out = vec![];
@@ -123,7 +124,7 @@ impl Murmur {
                 out.extend(
                     group
                         .iter()
-                        .map(|f| self.attachment(f, cx).into_any_element()),
+                        .map(|f| self.attachment(f, post, cx).into_any_element()),
                 );
                 continue;
             }

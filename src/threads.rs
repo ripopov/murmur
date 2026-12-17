@@ -308,7 +308,7 @@ impl Murmur {
                                             d.child(Self::quote_card(q, p.key(), false, cx))
                                         })
                                         .child(self.body(&p, cx))
-                                        .children(p.files.iter().map(|a| self.attachment(a, cx))),
+                                        .children(self.attachment_rows(&p.files, &p.id, cx)),
                                 ),
                         )
                         .child(

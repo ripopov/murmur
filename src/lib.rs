@@ -22,6 +22,7 @@ mod message;
 mod notifications;
 mod overview;
 mod picker;
+mod playback;
 mod profiles;
 mod quote;
 mod results;
@@ -53,6 +54,7 @@ use profiles::Contacts;
 
 struct Murmur {
     transfers: transfers::Transfers,
+    player: Option<playback::Player>,
     gallery: gallery::Gallery,
     importing: std::collections::HashMap<String, usize>,
     preview_id: String,
@@ -168,6 +170,7 @@ impl Murmur {
         .detach();
         let mut view = Self {
             transfers: transfers::Transfers::default(),
+            player: None,
             gallery: gallery::Gallery::default(),
             importing: std::collections::HashMap::new(),
             preview_id: String::new(),
@@ -264,6 +267,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.stop_playback();
         self.gallery.clear();
         self.completion.disarm();
         self.leave_typing();
@@ -321,6 +325,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         self.save(cx);
+        self.stop_playback();
         self.gallery.close();
         self.completion.disarm();
         self.leave_typing();
@@ -437,8 +442,16 @@ impl Murmur {
         let before = self.badge_count();
         self.observe_overview(&event);
         self.observe_alerts(&event, w, cx);
+        self.observe_playback(&event, cx);
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
+            Event::Image(job, result) => self.received_image(job, result),
+            Event::Preview(id, view) if id == self.preview_id => {
+                self.preview = Some(view.into());
+                self.tools.result_list.invalidate();
+                self.scroll.invalidate();
+            }
+            Event::Playback(id, file) => self.media_ready(id, file, w, cx),
             Event::Transfer(update) => self.transferred(update),
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
@@ -482,20 +495,16 @@ impl Murmur {
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
-            Event::Image(job, result) => self.received_image(job, result),
-            Event::Preview(id, view) if id == self.preview_id => {
-                self.preview = Some(view.into());
-                self.tools.result_list.invalidate();
-                self.scroll.invalidate();
-            }
             Event::Expired(account) => {
                 self.save(cx);
                 self.commands = None;
                 self.saver = None;
+                self.stop_playback();
                 self.gallery.clear();
                 cx.emit(AccountEvent::Expired(account));
             }
             Event::SignedOut => {
+                self.stop_playback();
                 self.gallery.clear();
                 cx.emit(AccountEvent::Remove);
             }

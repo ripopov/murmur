@@ -610,7 +610,12 @@ impl Murmur {
                     .on_click(cx.listener(move |v, _, _, cx| v.locate(&id, cx))),
             )
             .child(self.markdown(text, &body, cx))
-            .children(embed.files.iter().map(|file| self.attachment(file, cx)))
+            .children(
+                embed
+                    .files
+                    .iter()
+                    .map(|file| self.attachment(file, &embed.id, cx)),
+            )
     }
     pub fn attribution(&self, post: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let Some(original) = &post.original else {

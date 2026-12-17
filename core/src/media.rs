@@ -1,9 +1,11 @@
 //! Fetch images through the account connection. The renderer never receives
 //! an authenticated URL. Validate dimensions before allocating any pixel buffers.
+mod playback;
 use crate::{Attachment, Result, Session, quote::safe_id};
 use image::{
     AnimationDecoder, DynamicImage, ImageDecoder, ImageFormat, ImageReader, metadata::Orientation,
 };
+pub use playback::{Kind, elapsed};
 use std::io::{Cursor, Read};
 
 const MAX: u64 = 16 * 1024 * 1024;

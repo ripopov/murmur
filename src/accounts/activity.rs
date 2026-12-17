@@ -171,6 +171,7 @@ impl Accounts {
         for tab in &self.tabs {
             tab.update(cx, |v, cx| {
                 v.foreground.set(false);
+                v.stop_playback();
                 if !v.me.is_empty() {
                     v.save(cx);
                     v.start_overview();

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Exercise real audio, recovery and replay without a physical sound device."""
+from threading import Event
+import time
+import gui
+from av import recording, region, share
+from feature_server import feature_server
+from gui import click_in, logged_in, url, wait_for, writer, xdo
+
+item=share('Sound study.wav','audio/wav',recording(12),'A first pass at the notification sound')
+file_id=item['file_ids'][0]
+loads=[]
+release=Event()
+
+
+def observe(method,path,_body,headers):
+    if method=='GET' and path=='files/'+file_id:
+        assert headers.get('Authorization','').startswith('Bearer ')
+        loads.append(path)
+        if len(loads)==1:
+            assert release.wait(10)
+        if len(loads)==2:
+            return 403, {'message':'Access removed'}
+    return None
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def seek_bar():
+    return region(window,465,652,300,20).tobytes()
+
+
+def has_controls():
+    # The accented replay button appears only after Rodio has decoded the file.
+    return sum(count for count,(r,g,b) in region(window,348,643,32,32).convert('RGB').getcolors(1024)
+               if r<150 and g>185 and b>170)>150
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    time.sleep(.8)
+    assert not loads
+    click(843,662)
+    wait_for(lambda:len(loads)==1,'Play did not request the audio')
+    click(840,631)
+    release.set()
+    time.sleep(.7)
+    assert not has_controls(), 'Cancelled download reopened the player'
+    click(843,662)
+    wait_for(lambda:len(loads)==2,'Play did not retry the audio')
+    time.sleep(.4)
+    assert not has_controls(),'Access denial started the decoder'
+    click(840,631)
+    click(843,662)
+    wait_for(has_controls,'The downloaded file did not reach the audio device')
+    time.sleep(.7) # The null ALSA device consumes samples without real-time delays.
+    before=seek_bar()
+    click(600,662)
+    xdo('mousemove',60,60)
+    wait_for(lambda:before!=seek_bar(),'Seek did not move the playback position')
+    click(818,662) # speed
+    click(909,662) # level
+    click(361,662) # resume
+    time.sleep(.9)
+    click(361,662) # replay
+    time.sleep(.6)
+    assert len(loads)==3, 'Replay repeated the signed request'
+    writer.delete(url+'posts/'+item['id'],timeout=8).raise_for_status()
+    wait_for(lambda:not has_controls(),'Deleted media remained open')
+print('Lazy authenticated audio, late cancellation, denial, seek, replay and deletion passed')

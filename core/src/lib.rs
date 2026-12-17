@@ -221,6 +221,7 @@ pub enum Command {
     WriteSearch(SearchWrite),
     PrepareAttachments(String, Selection),
     Download(String, std::path::PathBuf, transfer::Control),
+    Playback(String, transfer::Control),
     Preview(String),
     Image(media::Job),
     Unread(String),
@@ -272,6 +273,7 @@ pub enum Event {
     PreferencesChanged,
     SearchWritten(SearchWrite),
     Prepared(String, usize, Result<Vec<Attachment>>),
+    Playback(transfer::Id, Result<std::fs::File>),
     Preview(String, Preview),
     Image(media::Job, Result<media::Raster>),
     Counts(String, u64, u64),
@@ -443,6 +445,9 @@ impl Session {
                 control.id(),
                 self.download(&id, &path, &control),
             )),
+            Command::Playback(id, control) => {
+                Event::Playback(control.id(), self.playback(&id, &control))
+            }
             Command::Preview(id) => return self.preview(id),
             Command::Image(job) => {
                 let picture = self.image(&job);
@@ -678,7 +683,7 @@ fn command_worker(
                 control.observe(tx);
                 Some(&sending)
             }
-            Command::Download(_, _, control) => {
+            Command::Playback(_, control) | Command::Download(_, _, control) => {
                 control.observe(tx);
                 Some(&downloads)
             }

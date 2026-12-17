@@ -30,7 +30,7 @@ fn fraction(sent: u64, total: u64) -> u16 {
     let clamped = u128::from(sent.min(total)) * 100 / u128::from(total.max(1));
     u16::try_from(clamped).unwrap_or_default()
 }
-fn label(progress: Progress) -> String {
+pub fn label(progress: Progress) -> String {
     match progress {
         Progress::Queued => "Queued".to_owned(),
         Progress::Finishing => "Confirming…".to_owned(),

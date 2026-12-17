@@ -236,7 +236,7 @@ impl Murmur {
                     }),
             )
     }
-    fn save_file(file: &Attachment, cx: &Context<Self>) -> Button {
+    pub fn save_file(file: &Attachment, cx: &Context<Self>) -> Button {
         let remote = file.clone();
         Button::new(SharedString::from(format!("download-{}", file.id)))
             .small()
@@ -270,7 +270,15 @@ impl Murmur {
         })
         .detach();
     }
-    pub fn attachment(&self, file: &Attachment, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn attachment(
+        &self,
+        file: &Attachment,
+        post: &str,
+        cx: &Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        if let Some(kind @ murmur_core::media::Kind::Audio) = file.playable() {
+            return self.media_card(file, post, kind, cx).into_any_element();
+        }
         let id = file.id.clone();
         let active = self.preview_id == id;
         let selected = file.clone();
@@ -291,6 +299,7 @@ impl Murmur {
                                         this.open_image(&selected, w, cx);
                                         return;
                                     }
+                                    this.stop_playback();
                                     this.preview = None;
                                     if this.preview_id == id {
                                         this.preview_id.clear();
@@ -324,5 +333,6 @@ impl Murmur {
                 ),
                 None => d,
             })
+            .into_any_element()
     }
 }

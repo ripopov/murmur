@@ -94,7 +94,7 @@ impl Murmur {
                     .when(hit.archived, |b| b.child("Archived"))
                     .child(timestamp(hit.time)),
             )
-            .child(self.attachment(&hit.file, cx))
+            .child(self.attachment(&hit.file, &hit.post, cx))
             .when(!post.is_empty(), |d| {
                 d.child(
                     h_flex().child(

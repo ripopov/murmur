@@ -7,6 +7,7 @@ use murmur_core::{
     Command, Post, Workspace,
     transfer::{Control, Id, Progress, Update},
 };
+pub use render::label;
 use std::{collections::HashMap, path::PathBuf};
 
 struct Download {

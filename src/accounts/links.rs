@@ -40,7 +40,12 @@ impl Accounts {
         self.active = i;
         self.close_activity(w, cx);
         for (index, tab) in self.tabs.iter().enumerate() {
-            tab.read(cx).foreground.set(index == i);
+            tab.update(cx, |v, _| {
+                v.foreground.set(index == i);
+                if index != i {
+                    v.stop_playback();
+                }
+            });
         }
         crate::theme::apply(self.tabs[i].read(cx).state.light, cx);
     }
