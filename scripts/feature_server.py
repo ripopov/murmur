@@ -1,0 +1,72 @@
+"""Loopback-only test double for optional APIs. Never alters Preview's configuration."""
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+import select
+import socket
+import threading
+from urllib.parse import urlsplit
+import requests
+
+
+class Service(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def send(self, code, data, kind='application/json', token=None):
+        self.send_response(code)
+        if token:
+            self.send_header('Token', token)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def serve(self):
+        if not self.path.startswith('/api/v4/'):
+            return self.send(404, b'{}')
+        resource = self.path[len('/api/v4/'):]
+        if resource.split('?')[0] == 'websocket':
+            return self.stream()
+        body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        headers = {k:self.headers[k] for k in ('Authorization','Content-Type') if self.headers.get(k)}
+        fake = self.server.fixture(self.command, resource, body, headers)
+        if fake is not None:
+            code, data = fake
+            return self.send(code, json.dumps(data).encode())
+        upstream = f'http://127.0.0.1:{self.server.preview}{self.path}'
+        response = requests.request(self.command, upstream, data=body, headers=headers,
+                                    allow_redirects=False, timeout=15)
+        self.send(response.status_code, response.content, response.headers.get('Content-Type', 'application/json'),
+                  response.headers.get('Token'))
+
+    do_GET = do_POST = do_DELETE = do_PUT = do_PATCH = serve
+
+    def stream(self):
+        # Forward authenticated real-time updates from the disposable server.
+        try:
+            with socket.create_connection(('127.0.0.1',self.server.preview),timeout=10) as upstream:
+                upstream.sendall(self.raw_requestline + self.headers.as_bytes().replace(b'\n',b'\r\n'))
+                while True:
+                    for side in select.select([self.connection,upstream],[],[],1)[0]:
+                        data = side.recv(65536)
+                        if not data:
+                            return
+                        (upstream if side is self.connection else self.connection).sendall(data)
+        except OSError:
+            return
+
+
+@contextmanager
+def feature_server(url, fixture):
+    assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
+    assert urlsplit(url).hostname == '127.0.0.1'
+    with ThreadingHTTPServer(('127.0.0.1',0), Service) as server:
+        server.preview = urlsplit(url).port
+        server.fixture = fixture
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/api/v4/'
+        finally:
+            server.shutdown()

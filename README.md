@@ -116,3 +116,9 @@ Click the bell on a message, choose a preset or enter a future local time as `YY
 Choose Drafts above the channel list or press Ctrl+Shift+D. The list includes replies and drafts for conversations in this workspace, with the most recent edits first. Click the text to resume writing in its channel or thread. The send and discard icons each ask for confirmation. Escape returns to the conversation.
 
 When your server permits synced drafts, Murmur follows your Mattermost account preference. Use the cloud button in Drafts to change it. With sync on, the message, quotation, priority and existing remote file references can appear on other devices. Commands and drafts with local files stay on this device. Turning sync off leaves existing copies on the server. If another device edits the same draft, review the versions and choose which one to keep. See [the conflict example](docs/checks/drafts.png).
+
+## Scheduling messages
+
+On a licensed server with scheduled posts enabled, use the calendar beside Send or Ctrl+Shift+Enter with a draft. Choose a preset or enter a future local date and time. If supported, turn on weekly delivery to repeat at the same local time in the displayed time zone. Ctrl+Enter confirms and Escape returns to the original draft. Scheduling requires a server connection.
+
+Open Drafts → Scheduled or press Ctrl+Shift+Enter with an empty composer to review queued messages for the team and direct conversations. Edit the text or date, cancel delivery, or confirm Send now. Sending immediately creates a post and then removes the schedule in a separate request. If removal fails, check the list before trying again. An outstanding schedule can still deliver a duplicate. See [verification and limitations](docs/checks/composer.md).

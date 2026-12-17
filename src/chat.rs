@@ -168,6 +168,9 @@ impl Murmur {
                 )
             })
             .child(self.channel_title(cx))
+            .when_some(Some(self.schedule_count()).filter(|n| *n > 0), |d, n| {
+                d.child(Self::scheduled_button(n, cx))
+            })
             .when_some(member, |d, m| {
                 let favorite = m.favorite;
                 let direct = m.direct();

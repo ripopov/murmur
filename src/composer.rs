@@ -318,6 +318,9 @@ impl Murmur {
                     .on_click(cx.listener(|v, _, w, cx| v.open_picker(None, w, cx))),
                 )
             })
+            .when(self.config.enabled(Feature::Scheduled), |d| {
+                d.child(self.schedule_button(cx))
+            })
             .child(
                 icon(
                     "send",

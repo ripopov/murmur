@@ -164,6 +164,7 @@ impl Murmur {
             self.sync_preferences();
             self.refresh_people();
             self.refresh_threads();
+            self.refresh_scheduled();
             self.inspect_thread();
             if !self.team.is_empty() {
                 self.request(Command::Channels(self.team.clone()));
@@ -323,6 +324,7 @@ impl Murmur {
             && !self.contacts.open()
             && self.tools.query.is_none()
             && self.tools.forward.is_none()
+            && self.schedule.form.is_none()
             && self.scroll.ready
             && !self.timeline.loading()
             && self.scroll.restore.is_none()

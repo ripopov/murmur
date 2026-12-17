@@ -97,7 +97,7 @@ impl Murmur {
         self.persist();
         self.delay_drafts(cx);
     }
-    fn restore_draft_text(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn restore_draft_text(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let text = self
             .state
             .drafts
@@ -203,6 +203,7 @@ impl Murmur {
         self.tools.menu.clear();
         self.navigation = false;
         self.drafts.open = true;
+        self.schedule.open = false;
         self.drafts.confirmation = None;
         self.sync_drafts();
         cx.notify();
@@ -318,6 +319,9 @@ impl Murmur {
                     .child("Drafts"),
             )
             .child(div().flex_1())
+            .when(self.config.enabled(Feature::Scheduled), |d| {
+                d.child(self.scheduled_link(cx))
+            })
             .when_some(self.drafts.enabled, |d, on| {
                 d.child(
                     Button::new("draft-pref")
@@ -407,7 +411,7 @@ impl Murmur {
                         )
                     })
                     .when(conflict.is_none(), |d| {
-                        d.child(Self::draft_actions(&id, confirm, draft, cx))
+                        d.child(self.draft_actions(&id, confirm, draft, cx))
                     }),
             )
             .child(
@@ -464,6 +468,7 @@ impl Murmur {
             })
     }
     fn draft_actions(
+        &self,
         slot: &str,
         confirm: Option<Action>,
         row: Option<&Draft>,
@@ -472,6 +477,7 @@ impl Murmur {
         let sending = confirm == Some(Action::Send);
         let removing = confirm == Some(Action::Discard);
         let send = slot.to_owned();
+        let schedule = slot.to_owned();
         let normal = row.is_some_and(|d| {
             (!d.body.trim().is_empty() || !d.files.is_empty())
                 && !d.body.starts_with('/')
@@ -493,6 +499,20 @@ impl Murmur {
                         })),
                 )
             })
+            .when(
+                confirm.is_none() && normal && self.config.enabled(Feature::Scheduled),
+                |d| {
+                    d.child(
+                        icon(
+                            SharedString::from(format!("schedule-{schedule}")),
+                            I::Clock,
+                            "Schedule draft",
+                        )
+                        .small()
+                        .on_click(cx.listener(move |v, _, w, cx| v.schedule_new(&schedule, w, cx))),
+                    )
+                },
+            )
             .when(!removing && normal, |d| {
                 d.child(
                     icon(

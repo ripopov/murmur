@@ -740,6 +740,10 @@ impl Murmur {
         if self.me.is_empty() {
             return;
         }
+        if self.schedule.form.is_some() {
+            self.schedule_key(e, w, cx);
+            return;
+        }
         if self.tools.forward.is_some() {
             self.forward_key(e, w, cx);
             return;
@@ -753,6 +757,15 @@ impl Murmur {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {
+            "f5" if self.drafts.open && self.schedule.open => self.refresh_scheduled(),
+            "enter" | "return"
+                if m.control
+                    && m.shift
+                    && self.config.enabled(murmur_core::Feature::Scheduled)
+                    && self.composer.read(cx).focus_handle(cx).is_focused(w) =>
+            {
+                self.schedule_new(&self.slot(), w, cx);
+            }
             "f5" if self.drafts.open => self.sync_drafts(),
             "d" if m.control && m.shift => self.show_drafts(w, cx),
             "f5" => self.reload_conversation(),

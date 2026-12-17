@@ -18,6 +18,7 @@ mod message;
 mod picker;
 mod profiles;
 mod quote;
+mod schedule;
 mod search;
 mod sidebar;
 mod status;
@@ -81,6 +82,7 @@ struct Murmur {
     reply: String,
     inbox: threads::Inbox,
     drafts: drafts::Panel,
+    schedule: schedule::Panel,
     navigation: bool,
     notify: fn(),
 }
@@ -199,6 +201,7 @@ impl Murmur {
             reply: String::new(),
             inbox: threads::Inbox::default(),
             drafts: drafts::Panel::default(),
+            schedule: schedule::Panel::default(),
             navigation: true,
             notify,
         };
@@ -267,6 +270,8 @@ impl Murmur {
         self.channel.clear();
         self.reply.clear();
         self.inbox.reset();
+        self.schedule = schedule::Panel::default();
+        self.refresh_scheduled();
         self.refresh_threads();
         self.timeline = Timeline::default();
         self.request(Command::Channels(self.team.clone()));
@@ -432,6 +437,10 @@ impl Murmur {
             e @ (Event::Drafts(_) | Event::DraftsChanged | Event::DraftPreference(_)) => {
                 self.draft_event(e, w, cx);
             }
+            Event::Schedule(team, ticket, reply) => {
+                self.schedule_reply(&team, ticket, reply, w, cx);
+            }
+            Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
@@ -691,6 +700,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(cx))
+        } else if let Some(form) = &self.schedule.form {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.tools.forward {
             root.child(form.render(self, compact, cx))
         } else {
@@ -700,6 +711,8 @@ impl Render for Murmur {
             .when(!compact || !self.navigation, |d| {
                 if self.contacts.open() {
                     d.child(self.profile(cx))
+                } else if self.drafts.open && self.schedule.open {
+                    d.child(self.scheduled_view(compact, cx))
                 } else if self.drafts.open {
                     d.child(self.drafts_view(compact, cx))
                 } else if self.inbox.open {

@@ -59,3 +59,9 @@ On Linux under Xvfb, run `scripts/check-drafts`. It loads a reply created throug
 The shared core compares the latest list with the last acknowledged content before writing. Simultaneous changes after that fetch can still race because the API lacks a conditional write. Drafts with unsupported plugin properties stay on the server. A local file attachment keeps its draft local until the file is removed or posted. Sync is scoped to the current team's conversations and direct messages. Switching back or reconnecting fetches the latest list.
 
 The API 35 emulator test disables server draft sync before sign-in. It sends a draft recovered after process death from the Android Keystore protected workspace. This rules out restoring the text from another session on that test.
+
+## Scheduled posts
+
+The Linux test `scripts/check-scheduled` uses real login, WebSocket, draft and post APIs on a disposable Mattermost Preview server. A loopback service supplies just the licensed settings and an in-memory scheduled-post API. No installation settings are changed. The test rejects an elapsed time, creates a [weekly schedule](schedule-form.png) in Europe/Paris, opens the [team list](scheduled.png), changes the content, time and repeat option, and checks delivery and cancellation separately. Core tests include stale edits, ambiguous or partial send failures, duplicate requests and local clock transitions.
+
+A licensed server, delivery by its scheduler, and recurrence across an actual time change remain unverified. The editor supports text and compatible properties. Existing entries containing unsupported metadata stay on the server and have restricted controls. Free servers keep the ordinary composer.
