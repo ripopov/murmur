@@ -20,6 +20,10 @@ pub struct ComposerOptions {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
     #[serde(default)]
+    pub sources: crate::activity::Sources,
+    #[serde(default)]
+    pub rewound: std::collections::BTreeSet<String>,
+    #[serde(default)]
     pub(crate) book: crate::drafts::Book,
     #[serde(default)]
     pub reactions: crate::Ranking,

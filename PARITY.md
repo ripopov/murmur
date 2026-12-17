@@ -329,10 +329,10 @@ tooltipUsesOnlyFirstMessageLine | tests/FollowingPresentationTest.cpp | D+A | ba
 unreadConversationNavigationNeverTargetsCrtReplies | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 activationFlashesOnlyUnreadAttentionPosts | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 activationRespectsThreadAndSyntheticMentionIdentity | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewPreservesFollowingRows | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewChannelsExcludeDirectMessagesAndReadChannels | tests/FollowingPresentationTest.cpp | D+A | base | open | —
+unreadViewPreservesFollowingRows | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
+unreadViewChannelsExcludeDirectMessagesAndReadChannels | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
 unreadViewMutedIsOnlyAnInclusionModifier | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewSortsFollowingBeforeChannelsAndReadThreadsLast | tests/FollowingPresentationTest.cpp | D+A | base | open | —
+unreadViewSortsFollowingBeforeChannelsAndReadThreadsLast | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
 unreadViewSortTiesAreStableAndSourceDriven | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 unreadViewUnknownActivitySortsLastWithinItsGroup | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 mutedAttentionKeepsExplicitlyFollowedThreads | tests/FollowingPresentationTest.cpp | D+A | base | open | —
@@ -1328,7 +1328,7 @@ group DM | README.md | D+A | base | open | —
 search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 saved queries | README.md | D+A | base | partial | searches::tests::exercise on Preview 12.2.0
 mentions | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
-Activity | README.md | D+A | base | open | —
+Activity | README.md | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
 Personal | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts
 Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs

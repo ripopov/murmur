@@ -60,6 +60,9 @@ impl Session {
     pub(super) fn memberships(&self, team: &str, data: &Value) -> Result<Memberships> {
         let path = format!("users/me/teams/{team}/channels");
         let members = response(self.get(&format!("{path}/members")))?;
+        self.membership_index(data, members.as_array().ok_or("Malformed memberships")?)
+    }
+    pub(super) fn membership_index(&self, data: &Value, members: &[Value]) -> Result<Memberships> {
         let mut map = HashMap::new();
         for v in data.as_array().ok_or("Malformed channel list")? {
             map.insert(
@@ -84,7 +87,7 @@ impl Session {
                 },
             );
         }
-        for member in members.as_array().ok_or("Malformed memberships")? {
+        for member in members {
             if let Some(row) = map.get_mut(&field(member, "channel_id")) {
                 row.unread = row.unread.saturating_sub(self.counter(member, "msg_count"));
                 row.last_viewed = member["last_viewed_at"].as_i64().unwrap_or_default();

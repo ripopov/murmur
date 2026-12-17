@@ -295,6 +295,19 @@ pub mod tests {
         );
         let threads = queue()?;
         let entry = threads.find(&p.id).ok_or("missing followed thread")?;
+        let Event::Overview(1, crate::activity::Response::Listed(Ok(activity))) =
+            s.execute(Command::Overview(
+                1,
+                crate::activity::Request::Load {
+                    teams: vec![team.into()],
+                    pages: 1,
+                },
+            ))?
+        else {
+            return Err("Missing overview");
+        };
+        assert!(activity.rows.values().any(|r| r.target.key.root == p.id));
+        assert_eq!(activity.failed_teams, 0);
         assert_eq!(entry.replies, 4);
         assert_eq!(entry.root.channel, p.channel);
         assert!(

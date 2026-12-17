@@ -1,4 +1,5 @@
 //! Account-local Mattermost transport and conversation state.
+pub mod activity;
 mod attention;
 pub mod drafts;
 mod reactions;
@@ -189,6 +190,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Overview(u64, activity::Request),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
@@ -226,6 +228,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Overview(u64, activity::Response),
     Schedule(String, u64, Result<scheduled::Reply>),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
@@ -318,6 +321,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
             Command::Schedule(team, id, request) => self.schedule(team, id, request),
             Command::Drafts(q) => self.drafts(&q),
             Command::DraftPreference(enabled) => {
@@ -580,7 +584,10 @@ fn command_worker(
             }
             continue;
         }
-        if matches!(cmd, Command::Profiles(_) | Command::Picture(_)) {
+        if matches!(
+            cmd,
+            Command::Profiles(_) | Command::Picture(_) | Command::Overview(..)
+        ) {
             if background.send_blocking(cmd).is_err() {
                 break;
             }
