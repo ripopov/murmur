@@ -1282,7 +1282,7 @@ Setting cache/posts/memory/sweepSeconds | sources/Settings.h | D+A | base | open
 `Ctrl+W` → Close the active central navigation tab | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 `Ctrl+PgUp` → Activate the previous navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 `Ctrl+PgDn` → Activate the next navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
-`Ctrl+Shift+Q` → Quit the application | docs/navigation-shortcuts.md | D | base | open | —
+`Ctrl+Shift+Q` → Quit the application | docs/navigation-shortcuts.md | D | base | partial | scripts/check-exit on Linux, [Quit and recover](docs/checks/navigation.md#quit-and-recover)
 GPUI window | README.md | D | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Kit themes | README.md | D | base | open | —
 classic layout | README.md | D | base | open | —

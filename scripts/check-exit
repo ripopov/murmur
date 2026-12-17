@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Check all normal exits with a local-only draft and no pre-exit sleep."""
+import signal
+import gui
+from feature_server import feature_server
+from gui import click_in, launch, reader, sign_in, url, wait_for_editor, xdo
+
+config=reader.get(url+'config/client?format=old',timeout=6).json()
+config['AllowSyncedDrafts']='false'
+synced=[]
+
+
+def observe(method,path,body,headers):
+    if path=='config/client?format=old':
+        return 200,config
+    if path.split('?')[0].endswith('drafts'):
+        synced.append(path)
+    return None
+
+
+with feature_server(url,observe) as gui.url:
+    expected=''
+    for i, method in enumerate(['shortcut',signal.SIGTERM,signal.SIGINT,'button']):
+        child,win=launch()
+        try:
+            if not expected:
+                sign_in(win)
+            click_in(win,450,727)
+            if expected:
+                wait_for_editor(expected)
+            if method!='button':
+                xdo('key','ctrl+a')
+                expected='Only on this device '+str(i)+' '+('quick edits '*6)+'done'
+                xdo('type','--delay',3,expected)
+            if method=='shortcut':
+                xdo('key','ctrl+shift+q')
+            elif method=='button':
+                click_in(win,241,725)
+                click_in(win,233,658)
+            else:
+                child.send_signal(method)
+            assert child.wait(timeout=6)==0,method
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                child.wait(timeout=6)
+    assert not synced,synced
+print('Three local-only draft restorations across shortcut, SIGTERM and SIGINT, then menu quit passed')

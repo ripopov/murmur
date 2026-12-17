@@ -64,7 +64,7 @@ use reqwest::{
 };
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
-pub use storage::{ComposerOptions, Workspace};
+pub use storage::{ComposerOptions, Workspace, Writer};
 
 use uuid::Uuid;
 
@@ -286,12 +286,7 @@ pub enum Event {
     Member(String, bool, Option<i64>, alerts::Override),
     Activity(Box<alerts::Incoming>),
     SignedOut,
-    SignedIn(
-        String,
-        Box<Workspace>,
-        Option<Sender<Workspace>>,
-        Capabilities,
-    ),
+    SignedIn(String, Box<Workspace>, Option<Writer>, Capabilities),
     Access(manage::Change),
     Enrolled(u64, Result<teams::Reply>),
     Teams(u64, Vec<Item>),
@@ -589,18 +584,12 @@ pub fn connect_with_notifications(
         let mut warning = None;
         let (mut state, saver) = match storage {
             Ok((mut store, state)) => {
-                let (save, changes) = async_channel::unbounded();
                 let notices = tx.clone();
-                let writer = claim.clone();
-                thread::spawn(move || {
-                    let _claim = writer;
-                    while let Ok(mut next) = changes.recv_blocking() {
-                        while let Ok(latest) = changes.try_recv() {
-                            next = latest;
-                        }
-                        if let Err(e) = store.save(&next) {
-                            let _ = notices.send_blocking(Event::Notice(e));
-                        }
+                let owner = claim.clone();
+                let save = Writer::new(move |next| {
+                    let _claim = &owner;
+                    if let Err(e) = store.save(next) {
+                        let _ = notices.send_blocking(Event::Notice(e));
                     }
                 });
                 (state, Some(save))
@@ -915,7 +904,8 @@ mod tests {
         };
         assert_eq!(me, id);
         state.edit(channel, "recovered".into());
-        save.send_blocking(*state)?;
+        save.submit(*state);
+        futures_lite::future::block_on(save.drain().finish());
         drop(save);
         let mut people = People::default();
         cmd.send_blocking(people.queue([id], false).pop().ok_or("missing request")?)?;
@@ -956,12 +946,7 @@ mod tests {
         drop(cmd);
         drop(events);
         let mut store = storage::Store::open(&session.base, id)?;
-        for _ in 0..100 {
-            if store.load()?.drafts.contains_key(channel) {
-                break;
-            }
-            thread::sleep(Duration::from_millis(20));
-        }
+        assert_eq!(store.load()?.drafts[channel], "recovered");
         assert!(
             saved_sessions()
                 .iter()

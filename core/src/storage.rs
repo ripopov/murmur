@@ -1,4 +1,5 @@
 //! Store per-account drafts under independent keys in the OS credential vault.
+mod writer;
 use crate::{Post, Result};
 use chacha20poly1305::{
     AeadCore, KeyInit, XChaCha20Poly1305, XNonce,
@@ -8,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, fs, io::Write, path::PathBuf};
 use tempfile::NamedTempFile;
+pub use writer::Writer;
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]

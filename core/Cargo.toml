@@ -21,5 +21,8 @@ dirs="6"
 tempfile="3"
 serde={version="1",features=["derive","rc"]}
 
+[dev-dependencies]
+futures-lite="2"
+
 [lints]
 workspace=true

@@ -100,7 +100,7 @@ struct Murmur {
     scroll: History,
     foreground: std::rc::Rc<std::cell::Cell<bool>>,
     state: Workspace,
-    saver: Option<async_channel::Sender<Workspace>>,
+    saver: Option<murmur_core::Writer>,
     reply: String,
     inbox: threads::Inbox,
     drafts: drafts::Panel,
@@ -321,7 +321,7 @@ impl Murmur {
     }
     fn persist(&self) {
         if let Some(tx) = &self.saver {
-            let _ = tx.try_send(self.state.clone());
+            tx.submit(self.state.clone());
         }
     }
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
@@ -479,23 +479,38 @@ impl Murmur {
             cx.emit(AccountEvent::Label);
         }
     }
+    fn authenticated(
+        &mut self,
+        me: String,
+        state: Workspace,
+        saver: Option<murmur_core::Writer>,
+        config: murmur_core::Capabilities,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.auth.accepted(w, cx);
+        self.inbox.collapsed = config.collapsed;
+        self.config = config;
+        self.composer.update(cx, |v, cx| {
+            v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
+        });
+        self.state = state;
+        if let Some(writer) = &saver {
+            let drain = writer.drain();
+            gpui_kit::App::on_app_quit(cx, move |_| drain.clone().finish()).detach();
+        }
+        self.saver = saver;
+        self.me = me;
+        self.load_profiles([self.me.clone()], false);
+        cx.emit(AccountEvent::Label);
+        self.notice = "";
+        self.request(Command::Teams(self.access_revision));
+        self.sync_preferences();
+    }
     fn apply_account(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::SignedIn(me, state, saver, config) => {
-                self.auth.accepted(w, cx);
-                self.inbox.collapsed = config.collapsed;
-                self.config = config;
-                self.composer.update(cx, |v, cx| {
-                    v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
-                });
-                self.state = *state;
-                self.saver = saver;
-                self.me = me;
-                self.load_profiles([self.me.clone()], false);
-                cx.emit(AccountEvent::Label);
-                self.notice = "";
-                self.request(Command::Teams(self.access_revision));
-                self.sync_preferences();
+                self.authenticated(me, *state, saver, config, w, cx);
             }
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
                 self.preference_event(e);
@@ -808,6 +823,31 @@ impl Render for Murmur {
         }
     }
 }
+fn install_quit(cx: &mut gpui_kit::App) {
+    cx.intercept_keystrokes(|event, w, cx| {
+        let modifiers = event.keystroke.modifiers;
+        if modifiers.control && modifiers.shift && !modifiers.alt && event.keystroke.key == "q" {
+            cx.stop_propagation();
+            w.prevent_default();
+            cx.quit();
+        }
+    })
+    .detach();
+    #[cfg(target_os = "linux")]
+    {
+        use async_signal::{Signal, Signals};
+        use futures_lite::StreamExt;
+        if let Ok(mut signals) = Signals::new([Signal::Term, Signal::Int]) {
+            cx.spawn(async move |cx| {
+                if signals.next().await.is_some() {
+                    cx.update(|app| app.quit());
+                }
+            })
+            .detach();
+        }
+    }
+}
+
 /// Start Murmur on the supplied GPUI platform.
 pub fn run(application: gpui_kit::Application, notify: fn()) {
     run_with_links(application, notify, None);
@@ -838,6 +878,7 @@ pub fn run_with_links(
             }
             cx.set_app_identity("io.github.ripopov.Murmur", "Murmur");
             gpui_kit::init(cx);
+            install_quit(cx);
             theme::apply(false, cx);
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {

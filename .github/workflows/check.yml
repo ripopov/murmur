@@ -86,3 +86,4 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-voice
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-tray
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-window
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-exit

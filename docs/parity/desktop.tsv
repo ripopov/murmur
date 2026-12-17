@@ -88,7 +88,7 @@ MM-T822 · History Back Menu Bar navigates previous page	e2e/specs/menu_bar/hist
 MM-T823 · History Forward Menu Bar navigates next page	e2e/specs/menu_bar/history_menu.test.ts:69	D	base	partial	scripts/check-tabs on Linux, keyboard and header buttons
 MM-T4404 · open 3 dot menu Alt	e2e/specs/menu_bar/menu.test.ts:8	D	base	open	—
 MM-T4803 · Open Servers Menu Window menu	e2e/specs/menu_bar/menu.test.ts:31	D	base	open	—
-MM-T1668 · Quit app menu bar	e2e/specs/menu_bar/quit_menu.test.ts:58	D	base	open	—
+MM-T1668 · Quit app menu bar	e2e/specs/menu_bar/quit_menu.test.ts:58	D	base	partial	scripts/check-exit on Linux, account menu and keyboard shortcut
 MM-T813 · Control+F focus search bar Mattermost	e2e/specs/menu_bar/view_menu.test.ts:169	D	base	open	—
 MM-T817 · Actual Size Zoom menu bar	e2e/specs/menu_bar/view_menu.test.ts:178	D	base	open	—
 MM-T818_1 · Zoom CmdOrCtrl+Plus pressed	e2e/specs/menu_bar/view_menu.test.ts:191	D	base	open	—

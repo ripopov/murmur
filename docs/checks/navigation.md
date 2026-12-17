@@ -23,3 +23,11 @@ Run `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-
 The Linux manual check also exercised the mouse drag and context menu, a channel draft alongside an independent reply draft and a keyboard cycle through four tabs. `scripts/check-thread` covers followed-thread isolation and reply drafts across relaunch. `scripts/check-access` exercises removal during an in-flight channel refresh. Rust tests in `core/src/navigation/tests.rs` check invalid indices, active identity after reordering, bounded history, distinct channels and thread roots, collection updates, pinning, reopening and removal of revoked destinations across serialization.
 
 The reference contracts are in MatterLeast a6ca36e7 under `docs/navigation-tabs.md`, `docs/navigation-shortcuts.md` and `tests/NavigationTabsModelTest.cpp`. Windows input behavior and the placement of post-relative bookmarks on long histories still need comparison.
+
+## Quit and recover
+
+Ctrl+Shift+Q and the power button next to Sign out exit the application, including when Keep running on close is enabled. On Linux, SIGINT and SIGTERM use the same GPUI quit path through async-signal. A normal window close can still hide to the tray.
+
+The account writer permits one in-flight encrypted snapshot and one pending replacement. A newer edit supersedes any queued copy. The application asks each writer to drain on exit, including those whose windows have already closed. GPUI 0.3.0 allows 200 ms for quit observers. Slow disks, process crashes and forced termination can still prevent the latest edits from reaching storage.
+
+`scripts/check-exit` disables the server draft feature, types a different message before each exit and checks exact recovery through the real composer on the next launch. It finishes with a menu quit. The core writer test blocks a simulated slow disk during 200 edits and verifies that the final snapshot is the only pending write.

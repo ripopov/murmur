@@ -442,16 +442,25 @@ impl Murmur {
                     })),
             )
             .child(
-                Button::new("logout")
-                    .ghost()
-                    .icon(I::LogOut)
-                    .label("Sign out")
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.save(cx);
-                        v.request(Command::Logout);
-                        v.notice = "Signing out…";
-                        cx.notify();
-                    })),
+                h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new("logout")
+                            .flex_1()
+                            .ghost()
+                            .icon(I::LogOut)
+                            .label("Sign out")
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.save(cx);
+                                v.request(Command::Logout);
+                                v.notice = "Signing out…";
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        icon("quit", I::Power, "Quit Murmur (Ctrl+Shift+Q)")
+                            .on_click(|_, _, cx| cx.quit()),
+                    ),
             )
     }
     fn navigation_rows(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
