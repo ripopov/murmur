@@ -28,6 +28,13 @@ impl Page {
     }
 }
 
+#[derive(PartialEq, Eq)]
+enum Mode {
+    Main,
+    Additional,
+    ConfirmRemoval,
+}
+
 pub struct Form {
     pub server: Entity<InputState>,
     user: Entity<InputState>,
@@ -41,13 +48,23 @@ pub struct Form {
     page: Page,
     site: Option<Site>,
     lookup: Option<Task<()>>,
-    issue: Option<&'static str>,
+    pub issue: Option<&'static str>,
     busy: bool,
     restored: Option<Login>,
+    pub bound: Option<murmur_core::Account>,
+    mode: Mode,
     browser: Option<Browser>,
 }
 
 impl Form {
+    pub const fn additional(&mut self) {
+        self.mode = Mode::Additional;
+    }
+    const fn cancel_forget(&mut self) {
+        if matches!(self.mode, Mode::ConfirmRemoval) {
+            self.mode = Mode::Main;
+        }
+    }
     pub fn new(w: &mut Window, cx: &mut Context<Murmur>) -> Self {
         let server = input("chat.example.com", w, cx);
         let user = input("Username or email", w, cx);
@@ -88,6 +105,8 @@ impl Form {
             issue: None,
             busy: false,
             restored: None,
+            bound: None,
+            mode: Mode::Main,
             browser: None,
         }
     }
@@ -105,6 +124,8 @@ impl Form {
     pub fn accepted(&mut self, w: &mut Window, cx: &mut Context<Murmur>) {
         self.clear_secrets(w, cx);
         self.restored = None;
+        self.bound = None;
+        self.cancel_forget();
         self.browser = None;
         self.lookup = None;
         self.site = None;
@@ -120,21 +141,66 @@ impl Murmur {
         self.auth
             .server
             .update(cx, |field, cx| field.set_value(login.server.clone(), w, cx));
-        self.auth.restored = Some(login);
-        self.retry_session(w, cx);
+        self.auth.bound.clone_from(&login.expected);
+        if let Some(record) = &self.auth.bound {
+            self.host.clone_from(&record.server);
+            let name = record.username.clone();
+            self.auth
+                .user
+                .update(cx, |field, cx| field.set_value(name, w, cx));
+        }
+        if login.secret.is_empty() {
+            self.login_rejected(auth::EXPIRED, w, cx);
+        } else {
+            self.auth.restored = Some(login);
+            self.retry_session(w, cx);
+        }
+    }
+    fn cancel_login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.commands = None;
+        self.worker = None;
+        self.auth.challenge = false;
+        self.auth.clear_secrets(w, cx);
+        self.notice = "Sign-in canceled.";
+        if self.auth.bound.is_some() {
+            self.auth.password.read(cx).focus_handle(cx).focus(w, cx);
+        } else {
+            self.auth.server.read(cx).focus_handle(cx).focus(w, cx);
+        }
+        cx.notify();
+    }
+    fn forget_login(&mut self, w: &Window, cx: &mut Context<Self>) {
+        let Some(account) = self.auth.bound.clone() else {
+            return;
+        };
+        if self.auth.mode != Mode::ConfirmRemoval {
+            self.auth.mode = Mode::ConfirmRemoval;
+            cx.notify();
+            return;
+        }
+        self.auth.busy = true;
+        self.auth.cancel_forget();
+        let result = cx.background_spawn(async move { account.forget() });
+        cx.spawn_in(w, async move |this, cx| {
+            let outcome = result.await;
+            let _ = this.update(cx, |v, cx| {
+                v.auth.busy = false;
+                match outcome {
+                    Ok(()) => cx.emit(crate::AccountEvent::Remove),
+                    Err(message) => v.notice = message,
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
     }
     fn retry_session(&mut self, w: &Window, cx: &mut Context<Self>) {
         if let Some(saved) = &self.auth.restored
             && !self.signing_in()
         {
             self.notice = "Restoring session…";
-            let login = Login {
-                server: saved.server.clone(),
-                secret: saved.secret.clone(),
-                user: String::new(),
-                code: String::new(),
-            };
-            self.start(Some(login), w, cx);
+            self.start(Some(saved.clone()), w, cx);
             cx.notify();
         }
     }
@@ -142,6 +208,14 @@ impl Murmur {
         self.commands = None;
         if reason != auth::INTERRUPTED {
             self.auth.restored = None;
+        }
+        if reason == auth::WRONG_USER
+            && let Some(record) = &self.auth.bound
+        {
+            let original = record.username.clone();
+            self.auth
+                .user
+                .update(cx, |field, cx| field.set_value(original, w, cx));
         }
         self.auth.challenge = reason == auth::MFA;
         if !self.auth.challenge {
@@ -164,6 +238,9 @@ impl Murmur {
         self.probe(w, cx);
     }
     fn server_changed(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.auth.bound.is_some() {
+            return;
+        }
         self.pending_link = None;
         self.host.clear();
         self.auth.site = None;
@@ -246,7 +323,7 @@ impl Murmur {
         self.auth.clear_secrets(w, cx);
         self.auth.challenge = false;
         self.auth.consent = false;
-        self.auth.restored = None;
+        self.auth.cancel_forget();
         self.auth.browser = None;
         self.auth.page = page;
         self.notice = "";
@@ -280,7 +357,16 @@ impl Murmur {
         cx.notify();
     }
     pub fn auth_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
-        if !self.signing_in()
+        if e.keystroke.key == "escape" && self.commands.is_some() {
+            self.cancel_login(w, cx);
+            w.prevent_default();
+            cx.stop_propagation();
+        } else if e.keystroke.key == "escape" && self.auth.mode == Mode::ConfirmRemoval {
+            self.auth.cancel_forget();
+            cx.notify();
+            w.prevent_default();
+            cx.stop_propagation();
+        } else if !self.signing_in()
             && e.keystroke.key == "escape"
             && (self.auth.page != Page::Password || self.auth.challenge)
         {

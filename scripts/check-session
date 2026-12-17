@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Verify revalidation, expiry and recovery with a disposable live session."""
+from contextlib import contextmanager
+import json
+import re
+import subprocess as sp
+import time
+import gui
+import requests
+from feature_server import feature_server
+from gui import click_in, data, history, launch, password, sign_in, url, wait_for, xdo
+
+active = []
+attempts = []
+logout = []
+gateway = []
+root = re.search(r'Window id: (0x\w+)',sp.check_output(['xwininfo','-root'],text=True))[1]
+
+
+def observe(method,path,body,headers):
+    if path == 'users/me':
+        if gateway:
+            gateway.append(True)
+            return 401, {}
+        active.append(headers['Authorization'])
+    if path == 'users/logout':
+        logout.append(True)
+    if path == 'users/login':
+        attempts.append(json.loads(body)['login_id'])
+    return None
+
+
+@contextmanager
+def app():
+    client, win = launch()
+    try:
+        yield win
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+
+
+def focus():
+    xdo('windowfocus',root)
+    time.sleep(.45)
+    xdo('windowfocus',window)
+    time.sleep(1.05)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def enter(value):
+    xdo('type',value)
+    xdo('key','Return')
+    time.sleep(.95)
+
+
+def revoke():
+    result = requests.post(url+'users/logout',headers={'Authorization':active[-1]},timeout=6)
+    result.raise_for_status()
+    assert requests.get(url+'users/me',headers={'Authorization':active[-1]},timeout=6).status_code==401
+    focus()
+    time.sleep(.75)
+
+
+with feature_server(url,observe) as gui.url:
+    with app() as window:
+        sign_in(window)
+        assert len(attempts)==1
+        gateway.append(True)
+        focus()
+        assert len(gateway)>1
+        gateway.clear()
+        click(448,726)
+        enter('Still here after a gateway interruption')
+        wait_for(lambda:history()[0]['message']=='Still here after a gateway interruption','Premature logout')
+        click(448,726)
+        xdo('type','Only for this account')
+        time.sleep(1.1)
+        revoke()
+        click(738,360)
+        xdo('key','ctrl+a')
+        xdo('type',data['author'])
+        xdo('key','Tab')
+        enter(password)
+        assert attempts[-1]==data['author'] and logout
+        click(738,360)
+        xdo('key','ctrl+a')
+        xdo('type',data['user'])
+        xdo('key','Tab')
+        enter(password)
+        time.sleep(1.7)
+        assert attempts[-1]==data['user']
+        click(448,726)
+        xdo('key','Return')
+        wait_for(lambda:history()[0]['message']=='Only for this account','Original draft not restored')
+    with app() as window:
+        time.sleep(.75)
+        click(242,726)
+        click(122,657)
+        time.sleep(.8)
+        assert len(logout)==2
+        assert requests.get(url+'users/me',headers={'Authorization':active[-1]},timeout=6).status_code==401
+    before=len(active)
+    with app() as window:
+        assert len(active)==before and len(attempts)==3

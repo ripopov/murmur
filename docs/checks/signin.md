@@ -48,3 +48,15 @@ Murmur prefers the configured server address over a server-provided alias. For a
 ![Following a permalink from a different account](cross-server.png)
 
 `scripts/check-links` starts two accounts under different server addresses on Linux. It verifies channel, DM and thread posts, returning to a draft through a permalink, switching accounts from a link inside a message, and routing during restart. It checks user ID, channel ID, thread root and unread counts on Mattermost. The inactive address goes offline before restart. The previously selected channel retains its unread message. Windows checks for these interactions remain open.
+
+## Expired sessions and recovery
+
+Murmur checks the current identity on window activation, on WebSocket disconnection, and periodically. A failed network request or an unrecognized gateway response keeps the saved login available. An expired session or changed identity closes the workspace and asks you to sign in again on the saved server. Murmur checks the immutable user ID before opening your data. You can also add a separate account. Cancel a stalled login with Escape and select **Retry saved session** when the server is available again.
+
+![Recovery after confirmed session expiry](reauthenticate.png)
+
+**Forget account** removes the saved login after confirmation. The encrypted draft store stays on this device. **Sign out** removes the saved session and requests server logout for sessions created by Murmur. Personal tokens and credentials of uncertain origin from earlier builds are removed locally. Revoke them on the server if you need to invalidate them elsewhere. A failed server logout can leave a session active on the server.
+
+- `scripts/check-session` injects a gateway error, revokes a real test session, tries a different user, checks draft recovery and verifies remote logout after restart.
+- `scripts/check-restore` delays a successful response past cancellation, retries, restores a draft and checks that a second login for the same account leaves the first workspace intact.
+- Core tests check vault generations, malformed credentials, temporary failures, separate tokens, wrong users and server changes. A single worker owns the encrypted writer through the final snapshot. Earlier credential entries migrate on a successful login.

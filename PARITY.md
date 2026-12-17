@@ -93,7 +93,7 @@ reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLog
 userPageCompletionIsIndependentAcrossTwoServers | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 avatarsUseAccountDiskCacheWithoutCrossSessionReuse | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 twoUsersOnSameServerHaveSeparateBackendIdentities | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-accountFacadeClassifiesTemporaryLoginFailure | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+accountFacadeClassifiesTemporaryLoginFailure | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 accountFacadeRegistersBeforeLogin | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 candidateAccountsOwnBackendsThroughQObjectParentage | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 perViewNavigationStateSurvivesProfileSelection | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -104,7 +104,7 @@ profileSwitchWaitsForAnAlreadyRequestedLogout_data | tests/BackendMultiServerLog
 profileSwitchWaitsForAnAlreadyRequestedLogout | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 activeProfileRestoresHiddenAccountsButNotOtherProfiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
 unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -384,11 +384,11 @@ rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | bas
 corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | open | —
 additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-reauthenticationEditorIsBoundToSavedAccount | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+reauthenticationEditorIsBoundToSavedAccount | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 accountLoginValidatesAndRetries | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-accountLoginCancelsBeforeRetry | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-canCancelInFlightSavedSessionAndConnectToAnotherServer | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-doesNotEnterMainWindowWithEmptyProfileAndRecoversOnRetry | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+accountLoginCancelsBeforeRetry | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
+canCancelInFlightSavedSessionAndConnectToAnotherServer | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
+doesNotEnterMainWindowWithEmptyProfileAndRecoversOnRetry | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 emptyAndHugeExtent | tests/LongListCoreTest.cpp | D+A | base | open | —
 structuralMutationsMatchDenseOracle | tests/LongListCoreTest.cpp | D+A | base | open | —
 viewportRangesAndSeek | tests/LongListCoreTest.cpp | D+A | base | open | —

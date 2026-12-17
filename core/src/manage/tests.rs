@@ -115,6 +115,7 @@ fn user(s: &Session) -> Result<(Session, String)> {
         user: name.clone(),
         secret: password,
         code: String::new(),
+        ..Login::default()
     }))?;
     Ok((peer, name))
 }

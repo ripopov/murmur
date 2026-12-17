@@ -157,7 +157,7 @@ fn distinguish_vpn_outage_and_expired_session() -> fixture::Test {
             assert_eq!(request().err(), Some(INTERRUPTED));
             assert_eq!(request().err(), Some(INTERRUPTED));
             assert!(request().is_err());
-            assert_eq!(request()?, "me");
+            assert_eq!(request()?.0, "me");
             Ok(())
         },
     )

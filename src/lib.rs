@@ -136,8 +136,13 @@ impl Murmur {
         notify: fn(),
         login: Option<Login>,
     ) -> Self {
-        cx.observe_window_activation(window, |_, _, cx| cx.notify())
-            .detach();
+        cx.observe_window_activation(window, |v, w, cx| {
+            if w.is_window_active() && !v.me.is_empty() {
+                v.request(Command::CheckSession);
+            }
+            cx.notify();
+        })
+        .detach();
         let composer = Self::make_composer(window, cx);
         let filter = input("Jump to a conversation", window, cx);
         cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
@@ -226,6 +231,10 @@ impl Murmur {
                 .trim_end_matches('/')
                 .clone_into(&mut self.host);
         }
+        let login = login.map(|mut credentials| {
+            credentials.expected.clone_from(&self.auth.bound);
+            credentials
+        });
         let (commands, events) = connect_with_notifications(login, self.notify);
         self.commands = Some(commands);
         self.worker = Some(cx.spawn_in(window, async move |this, cx| {
@@ -471,7 +480,17 @@ impl Murmur {
                 self.tools.result_list.invalidate();
                 self.scroll.invalidate();
             }
-            Event::SignedOut => cx.emit(AccountEvent::Remove),
+            Event::Expired(account) => {
+                self.save(cx);
+                self.commands = None;
+                self.saver = None;
+                self.gallery.clear();
+                cx.emit(AccountEvent::Expired(account));
+            }
+            Event::SignedOut => {
+                self.gallery.clear();
+                cx.emit(AccountEvent::Remove);
+            }
             Event::Rejected(e) => self.login_rejected(e, w, cx),
             Event::Notice(e) => self.notice = e,
             Event::Connected => self.connected(false),

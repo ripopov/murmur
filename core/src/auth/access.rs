@@ -175,6 +175,8 @@ impl Action {
                 secret,
                 user: String::new(),
                 code: String::new(),
+                managed: true,
+                ..Login::default()
             }));
         }
         let data = read(reply)?;

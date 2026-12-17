@@ -52,6 +52,7 @@ impl Murmur {
                     user,
                     secret,
                     code,
+                    ..Login::default()
                 }),
                 w,
                 cx,

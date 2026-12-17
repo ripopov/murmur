@@ -11,10 +11,11 @@ use gpui_kit::{
     div,
     prelude::*,
 };
-use murmur_core::{Login, saved_sessions};
+use murmur_core::{Account, Login};
 
 pub enum AccountEvent {
     Link(String),
+    Expired(Account),
     Add,
     Activity,
     Remove,
@@ -29,6 +30,7 @@ pub struct Accounts {
     _shortcuts: gpui_kit::Subscription,
     input: crate::signals::InputClock,
     _idle: gpui_kit::Task<()>,
+    _expiry: gpui_kit::Task<()>,
     active: usize,
     activity: Option<activity::Panel>,
     notify: fn(),
@@ -68,9 +70,29 @@ impl Accounts {
                 }
             }
         });
-        let load = cx.background_spawn(async { saved_sessions() });
+        let expiry = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(120))
+                    .await;
+                if this
+                    .update(cx, |v, cx| {
+                        for account in &v.tabs {
+                            let session = account.read(cx);
+                            if !session.me.is_empty() {
+                                session.request(murmur_core::Command::CheckSession);
+                            }
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let load = cx.background_spawn(async { murmur_core::Accounts::load() });
         cx.spawn_in(w, async move |this, cx| {
-            let entries = load.await;
+            let murmur_core::Accounts { entries, issue } = load.await;
             let _ = this.update_in(cx, |this, w, cx| {
                 if entries.is_empty() {
                     this.add(None, w, cx);
@@ -79,6 +101,14 @@ impl Accounts {
                         this.add(Some(login), w, cx);
                     }
                     this.active = 0;
+                }
+                if let Some(issue) = issue
+                    && let Some(view) = this.tabs.first()
+                {
+                    view.update(cx, |v, cx| {
+                        v.auth.issue = Some(issue);
+                        cx.notify();
+                    });
                 }
                 cx.notify();
             });
@@ -98,6 +128,7 @@ impl Accounts {
             tabs: vec![],
             _shortcuts: shortcuts,
             _idle: idle,
+            _expiry: expiry,
             input,
             active: 0,
             activity: None,
@@ -115,14 +146,51 @@ impl Accounts {
         }
     }
     fn add(&mut self, login: Option<Login>, window: &mut Window, cx: &mut Context<Self>) {
-        let tab = cx.new(|cx| Murmur::new(window, cx, self.notify, login));
+        let extra = login.is_none() && !self.tabs.is_empty();
+        let tab = cx.new(|cx| {
+            let mut view = Murmur::new(window, cx, self.notify, login);
+            if extra {
+                view.auth.additional();
+            }
+            view
+        });
         cx.subscribe_in(&tab, window, |this, source, event, window, cx| {
             match event {
                 AccountEvent::Add => {
-                    if let Some(i) = this.tabs.iter().position(|v| v.read(cx).me.is_empty()) {
+                    if let Some(i) = this
+                        .tabs
+                        .iter()
+                        .position(|v| v.read(cx).me.is_empty() && v.read(cx).auth.bound.is_none())
+                    {
                         this.active = i;
                     } else {
                         this.add(None, window, cx);
+                    }
+                }
+                AccountEvent::Expired(account) => {
+                    let Some(i) = this.tabs.iter().position(|v| v == source) else {
+                        return;
+                    };
+                    this.close_activity(window, cx);
+                    let active = this.active;
+                    this.add(
+                        Some(Login {
+                            server: account.server.clone(),
+                            expected: Some(account.clone()),
+                            ..Login::default()
+                        }),
+                        window,
+                        cx,
+                    );
+                    if let Some(replacement) = this.tabs.pop() {
+                        this.tabs[i] = replacement;
+                    }
+                    this.active = active;
+                    if active == i {
+                        this.tabs[i].update(cx, |v, cx| {
+                            v.foreground.set(true);
+                            v.login_rejected(murmur_core::auth::EXPIRED, window, cx);
+                        });
                     }
                 }
                 AccountEvent::Activity => this.open_activity(window, cx),
@@ -197,7 +265,10 @@ impl Render for Accounts {
                     .children(self.tabs.iter().enumerate().map(|(i, v)| {
                         let view = v.read(cx);
                         let title = if view.me.is_empty() {
-                            "Sign in".to_owned()
+                            view.auth.bound.as_ref().map_or_else(
+                                || "Sign in".to_owned(),
+                                |user| format!("Sign in · {}", user.username),
+                            )
                         } else {
                             format!(
                                 "@{}  ·  {}",

@@ -1680,8 +1680,8 @@ channel switcher not cloud · Cmd Ctrl+Shift+M closes Channel Switch modal sets 
 MM-T266 · Using CTRL CMD+K show Channel Switcher	e2e-tests/cypress/tests/integration/channels/settings/sidebar/channel_switcher_spec.js:40	D+A	base	open	—
 MM-T183 · Filtering by first name Korean characters	e2e-tests/cypress/tests/integration/channels/settings/sidebar/fullname_spec.js:49	D+A	base	open	—
 MM-T406 · Sign Forgot password - Email address not server	e2e-tests/cypress/tests/integration/channels/signin_authentication/authentication_spec.js:45	D+A	base	open	—
-MM-T409 · Logging out clears currently logged user store	e2e-tests/cypress/tests/integration/channels/signin_authentication/authentication_spec.js:77	D+A	base	open	—
-MM-T419 · Desktop session expires focus tab	e2e-tests/cypress/tests/integration/channels/signin_authentication/desktop_session_expire_spec.js:29	D+A	base	open	—
+MM-T409 · Logging out clears currently logged user store	e2e-tests/cypress/tests/integration/channels/signin_authentication/authentication_spec.js:77	D+A	base	partial	scripts/check-session, docs/checks/signin.md
+MM-T419 · Desktop session expires focus tab	e2e-tests/cypress/tests/integration/channels/signin_authentication/desktop_session_expire_spec.js:29	D+A	base	partial	scripts/check-session, docs/checks/signin.md
 MM-T407 · - Sign Forgot password - Email address has	e2e-tests/cypress/tests/integration/channels/signin_authentication/forgot_password_spec.js:37	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 login close server · MM-47222 verify signup link not visible	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_close_server_spec.js:39	D+A	base	open	—
 MM-T3080 · Sign email pwd account	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_logout_smoke_spec.js:29	D+A	base	partial	scripts/check-login, docs/checks/signin.md
@@ -1692,7 +1692,7 @@ MM-T3306_4 · keep enable Log button empty email username field	e2e-tests/cypres
 MM-T3306_5 · keep enable Log button empty password field	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:122	D+A	base	open	—
 MM-T3306_6 · show error invalid email username password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:133	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T3306_7 · show error invalid password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:156	D+A	base	partial	scripts/check-login, docs/checks/signin.md
-MM-T3306_8 · login valid email password logout	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:178	D+A	base	open	—
+MM-T3306_8 · login valid email password logout	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:178	D+A	base	partial	scripts/check-session, docs/checks/signin.md
 login open server · MM-42489 login valid email password using enter key	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:201	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T404 · Set up Multi-factor Authentication Email login - Enabled	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:46	D+A	MFA	partial	scripts/check-login, docs/checks/signin.md
 MM-T405 · MFA - Remove	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:87	D+A	MFA	open	—

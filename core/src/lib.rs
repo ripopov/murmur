@@ -29,7 +29,7 @@ pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
-pub use accounts::saved_sessions;
+pub use accounts::{Account, Accounts, saved_sessions};
 mod people;
 mod permalink;
 mod posts;
@@ -198,6 +198,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    CheckSession,
     Manage(u64, manage::Scope, manage::Request),
     MemberCount(String),
     Overview(u64, activity::Request),
@@ -241,6 +242,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Expired(Account),
     Transfer(transfer::Update),
     Managed(u64, manage::Scope, Result<manage::Reply>),
     Socket(Option<signals::Output>),
@@ -316,6 +318,8 @@ pub enum Event {
 }
 
 struct Session {
+    username: String,
+    managed: bool,
     immediate: std::sync::Mutex<std::collections::HashSet<String>>,
     me: String,
     base: String,
@@ -439,12 +443,17 @@ impl Session {
                 p.failed = result.is_err();
                 Event::Transfer(transfer::Update::Sent(control.id(), Box::new(p), result))
             }
-            Command::Logout => return Err("Signed out"),
+            Command::Logout | Command::CheckSession => return Err("Unexpected account command"),
         })
     }
 }
 
+#[derive(Clone, Default)]
 pub struct Login {
+    pub expected: Option<Account>,
+    /// Token issued for this client by browser / guest authentication.
+    /// User-entered personal tokens are never revoked on logout.
+    pub managed: bool,
     pub server: String,
     pub user: String,
     pub secret: String,
@@ -470,6 +479,13 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         saved_sessions().into_iter().next().ok_or("")?
     };
     let base = auth::address(&login.server)?;
+    if login
+        .expected
+        .as_ref()
+        .is_some_and(|expected| expected.server != base)
+    {
+        return Err(accounts::WRONG_USER);
+    }
     let http = auth::client()?;
     let token = if login.user.is_empty() {
         if login.secret.trim().is_empty() {
@@ -480,6 +496,8 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         auth::sign_in(&http, &base, &login)?
     };
     let mut session = Session {
+        username: String::new(),
+        managed: login.managed || !login.user.is_empty(),
         immediate: std::sync::Mutex::default(),
         base,
         token,
@@ -487,12 +505,22 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         me: String::new(),
         config: crate::Capabilities::default(),
     };
-    session.me = auth::who(
+    (session.me, session.username) = auth::who(
         session
             .get("users/me")
             .send()
             .map_err(|_| auth::INTERRUPTED)?,
     )?;
+    if login
+        .expected
+        .as_ref()
+        .is_some_and(|expected| !expected.matches(&session.base, &session.me))
+    {
+        if !login.user.is_empty() {
+            session.end_login();
+        }
+        return Err(accounts::WRONG_USER);
+    }
     session.config = session.configure();
     let id = session.me.clone();
     Ok((session, id))
@@ -512,9 +540,26 @@ pub fn connect_with_notifications(
     let (commands, rx) = async_channel::unbounded();
     let (tx, events) = async_channel::unbounded();
     thread::spawn(move || {
+        let fresh = login.as_ref().is_some_and(|l| !l.user.is_empty());
         let (session, id) = match authenticate(login) {
             Ok(pair) => pair,
             Err(e) => {
+                let _ = tx.send_blocking(Event::Rejected(e));
+                return;
+            }
+        };
+        if rx.is_closed() {
+            if fresh {
+                session.end_login();
+            }
+            return;
+        }
+        let claim = match session.claim() {
+            Ok(claim) => claim,
+            Err(e) => {
+                if fresh {
+                    session.end_login();
+                }
                 let _ = tx.send_blocking(Event::Rejected(e));
                 return;
             }
@@ -526,7 +571,9 @@ pub fn connect_with_notifications(
             Ok((mut store, state)) => {
                 let (save, changes) = async_channel::unbounded();
                 let notices = tx.clone();
+                let writer = claim.clone();
                 thread::spawn(move || {
+                    let _claim = writer;
                     while let Ok(mut next) = changes.recv_blocking() {
                         while let Ok(latest) = changes.try_recv() {
                             next = latest;
@@ -569,25 +616,35 @@ pub fn connect_with_notifications(
             ));
         }
         let session = std::sync::Arc::new(session);
-        let ws = session.clone();
-        let updates = tx.clone();
-        thread::spawn(move || {
-            let mut stream = live::Stream::default();
-            while !updates.is_closed() {
-                let _ = stream.listen(&ws, &updates, &id, notify);
-                let _ = updates.send_blocking(Event::Socket(None));
-                if updates
-                    .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
-                    .is_err()
-                {
-                    break;
-                }
-                thread::sleep(Duration::from_secs(3));
-            }
-        });
+        socket_worker(session.clone(), tx.clone(), id, notify);
         command_worker(&session, &tx, &rx, persisted);
+        drop(claim);
     });
     (commands, events)
+}
+
+fn socket_worker(ws: std::sync::Arc<Session>, updates: Sender<Event>, id: String, notify: fn()) {
+    thread::spawn(move || {
+        let mut stream = live::Stream::default();
+        while !updates.is_closed() {
+            let _ = stream.listen(&ws, &updates, &id, notify);
+            if updates.is_closed() {
+                break;
+            }
+            let _ = updates.send_blocking(Event::Socket(None));
+            if ws.invalidated() {
+                let _ = updates.send_blocking(Event::Expired(ws.identity()));
+                break;
+            }
+            if updates
+                .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
+                .is_err()
+            {
+                break;
+            }
+            thread::sleep(Duration::from_secs(3));
+        }
+    });
 }
 
 fn command_worker(
@@ -632,12 +689,21 @@ fn command_worker(
             }
             continue;
         }
+        if matches!(cmd, Command::CheckSession) {
+            if session.invalidated() {
+                let _ = tx.send_blocking(Event::Expired(session.identity()));
+                break;
+            }
+            continue;
+        }
         if matches!(cmd, Command::Logout) {
             if persisted && session.forget().is_err() {
                 let _ = tx.send_blocking(Event::Notice("Unable to clear saved credentials"));
                 continue;
             }
             let _ = tx.send_blocking(Event::SignedOut);
+            tx.close();
+            session.end_login();
             break;
         }
         if tx
@@ -706,6 +772,7 @@ mod tests {
             user: "name".into(),
             secret: "password".into(),
             code: " 012345 ".into(),
+            ..Login::default()
         };
         assert_eq!(login.password_request()["token"], "012345");
         login.code.clear();
@@ -726,7 +793,8 @@ mod tests {
                 server: "http://chat.invalid".into(),
                 user: String::new(),
                 code: String::new(),
-                secret: "private".into()
+                secret: "private".into(),
+                ..Login::default()
             }))
             .is_err()
         );
@@ -819,6 +887,7 @@ mod tests {
             user: String::new(),
             code: String::new(),
             secret: session.token.clone(),
+            ..Login::default()
         }));
         let Event::SignedIn(me, mut state, Some(save), _) = events.recv_blocking()? else {
             return Err("secure login failed".into());
@@ -906,7 +975,8 @@ mod tests {
                 server: base.into(),
                 user: String::new(),
                 code: String::new(),
-                secret: "invalid".into()
+                secret: "invalid".into(),
+                ..Login::default()
             }))
             .is_err()
         );
@@ -915,6 +985,7 @@ mod tests {
             user: String::new(),
             code: String::new(),
             secret: s.token.clone(),
+            ..Login::default()
         }))?;
         assert_eq!(restored, id);
         Ok(())
@@ -943,6 +1014,7 @@ mod tests {
             user: name.to_owned(),
             code: String::new(),
             secret: "invalid".into(),
+            ..Login::default()
         }));
         assert_eq!(
             rejected.err(),
@@ -953,6 +1025,7 @@ mod tests {
             user: name.to_owned(),
             code: String::new(),
             secret: password,
+            ..Login::default()
         }))?;
         token_login(base, &s, &id)?;
         Ok((s, id))

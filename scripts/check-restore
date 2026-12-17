@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Cancel a stalled automatic login, discard late success and retry in place."""
+from contextlib import contextmanager
+from threading import Event
+import time
+import gui
+from feature_server import feature_server
+from gui import click_in, history, launch, sign_in, url, wait_for, xdo
+
+hold, stalled, retry, release = Event(), Event(), Event(), Event()
+attempts = []
+ready = []
+
+
+def observe(method,path,body,headers):
+    if path == 'users/me':
+        attempts.append(True)
+        if hold.is_set() and not stalled.is_set():
+            stalled.set()
+            assert release.wait(12)
+        elif hold.is_set():
+            retry.set()
+    if path == 'users/me/teams':
+        ready.append(True)
+    return None
+
+
+@contextmanager
+def app():
+    client, win = launch()
+    try:
+        yield win
+        assert client.poll() is None
+    finally:
+        release.set()
+        client.terminate()
+        client.wait(timeout=5)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+with feature_server(url,observe) as gui.url:
+    with app() as window:
+        sign_in(window)
+        assert ready
+        click(448,726)
+        xdo('type','Recovered after cancellation')
+        time.sleep(1.05)
+    release.clear()
+    ready.clear()
+    hold.set()
+    with app() as window:
+        assert stalled.wait(4)
+        xdo('key','Escape')
+        time.sleep(.65)
+        release.set()
+        time.sleep(1.1)
+        assert not ready
+        click(723,525)
+        assert retry.wait(4)
+        wait_for(lambda:ready, 'Retry did not start a workspace')
+        time.sleep(2)
+        click(448,726)
+        xdo('key','Return')
+        wait_for(lambda: history()[0]['message']=='Recovered after cancellation','Wrong recovered draft')
+        click(242,726)
+        click(120,621)
+        ready.clear()
+        sign_in(window,second=True)
+        assert not ready
+        click(1046,72)
+        click(448,726)
+        xdo('type','Original account is still connected')
+        xdo('key','Return')
+        wait_for(lambda: history()[0]['message']=='Original account is still connected','Duplicate displaced the original')

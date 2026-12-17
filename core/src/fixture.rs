@@ -106,6 +106,8 @@ pub fn run(script: Vec<Exchange>, test: impl FnOnce(&mut Session) -> Test) -> Te
     listener.set_nonblocking(true)?;
     let mut session = Session {
         immediate: std::sync::Mutex::default(),
+        username: "reader".into(),
+        managed: false,
         me: "reader".into(),
         http: reqwest::blocking::Client::builder()
             .no_proxy()

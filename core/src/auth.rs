@@ -5,6 +5,7 @@ mod browser;
 #[cfg(test)]
 mod tests;
 
+pub use crate::accounts::WRONG_USER;
 use crate::{Login, Result, field, origin};
 pub use access::{Action, Outcome, Topic};
 pub use browser::{Browser, Provider};
@@ -276,7 +277,7 @@ pub(super) fn sign_in(http: &Client, server: &str, input: &Login) -> Result<Stri
         .map_err(|e| network(&e))?;
     session_token(res)
 }
-pub(super) fn who(reply: Response) -> Result<String> {
+pub(super) fn who(reply: Response) -> Result<(String, String)> {
     let status = reply.status();
     let data = read(reply).map_err(|_| INTERRUPTED)?;
     if status.as_u16() == 401
@@ -292,7 +293,8 @@ pub(super) fn who(reply: Response) -> Result<String> {
     }
     let id = field(&data, "id");
     if !crate::quote::safe_id(&id) {
-        return Err("Missing profile identifier");
+        return Err(INTERRUPTED);
     }
-    Ok(id)
+    let username = label(&data, "username", "");
+    Ok((id, username))
 }

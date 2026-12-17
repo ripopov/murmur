@@ -1,4 +1,4 @@
-use super::Page;
+use super::{Mode, Page};
 use crate::Murmur;
 use gpui_kit::{
     Entity, FontWeight, Window,
@@ -219,12 +219,13 @@ impl Murmur {
                     ),
                 )
             })
-            .child(
-                div()
-                    .text_3xl()
-                    .font_weight(FontWeight::BOLD)
-                    .child(form.page.title()),
-            )
+            .child(div().text_3xl().font_weight(FontWeight::BOLD).child(
+                if form.bound.is_some() && form.page.main() {
+                    "Sign in again"
+                } else {
+                    form.page.title()
+                },
+            ))
             .map(|d| {
                 if form.page.main() {
                     d.child(
@@ -254,6 +255,7 @@ impl Murmur {
                             )
                             .child(
                                 self.auth_input(&form.server)
+                                    .disabled(self.signing_in() || form.bound.is_some())
                                     .aria_label("Server address")
                                     .prefix(Icon::new(I::Globe).small())
                                     .tab_index(1),
@@ -466,7 +468,7 @@ impl Murmur {
                         .flex_wrap()
                         .justify_between()
                         .gap_1()
-                        .when(register != Signup::Disabled, |b| {
+                        .when(register != Signup::Disabled && form.bound.is_none(), |b| {
                             b.child(self.page_link(
                                 if register == Signup::Open {
                                     "Create account"
@@ -496,10 +498,29 @@ impl Murmur {
                     .child(issue),
             )
     }
+    fn session_options(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        let cancel = self.commands.is_some();
+        let retry = form.bound.is_some() && form.page.main() && !self.signing_in();
+        v_flex().gap_2()
+            .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label("Cancel sign-in").on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
+            .when(retry, |d| {
+                if form.mode==Mode::ConfirmRemoval{
+                    d.child(help("Forget this account on this device? Your drafts will stay encrypted for the next sign-in.",cx))
+                    .child(h_flex().gap_2()
+                        .child(Button::new("keep-login").label("Keep account").on_click(cx.listener(|v,_,_,cx|{v.auth.cancel_forget();cx.notify();})))
+                        .child(Button::new("confirm-forget").danger().label("Forget account").on_click(cx.listener(|v,_,w,cx|v.forget_login(w,cx)))))
+                }else {
+                    d.child(h_flex().justify_between()
+                        .child(Button::new("new-account").ghost().icon(I::UserPlus).label("Add account").on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Add))))
+                        .child(Button::new("forget-login").ghost().label("Forget account").on_click(cx.listener(|v,_,w,cx|v.forget_login(w,cx)))))
+                }
+            })
+    }
     pub fn sign_in(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let narrow = w.viewport_size().width < px(860.);
         let form = &self.auth;
-        h_flex().size_full()
+        h_flex().size_full().relative()
             .when(!narrow,|d|d.child(cover()))
             .child(v_flex().id("auth-form").h_full().flex_1().min_w_0().overflow_y_scroll()
                 .child(v_flex().w_full().min_h_full().items_center().justify_center().p_6().flex_shrink_0()
@@ -514,6 +535,9 @@ impl Murmur {
                             Page::Create=>d.child(self.account_creation(cx)),
                             _=>d.child(self.recovery(cx)),
                         })
-                        .child(self.auth_footer(cx)))))
+                        .child(self.auth_footer(cx))
+                        .when(self.commands.is_some() || form.bound.is_some(), |d|d.child(self.session_options(cx))))))
+            .when(form.mode==Mode::Additional && !form.busy,|d|d.child(div().absolute().top_4().right_4().child(
+                Button::new("close-login").ghost().icon(I::X).label("Close").on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Remove))))))
     }
 }
