@@ -32,8 +32,23 @@ def click(x,y):
 
 
 def popup():
-    windows=xdo('search','--onlyvisible','--pid',pid).splitlines()
-    return next((w for w in windows if w!=window and 'Media' in xdo('getwindowname',w)),None)
+    def visible():
+        windows=xdo('search','--onlyvisible','--pid',pid).splitlines()
+        assert window in windows, 'The main window closed with the player'
+        return windows
+
+    for other in visible():
+        if other==window:
+            continue
+        try:
+            if 'Media' in xdo('getwindowname',other):
+                return other
+        except sp.CalledProcessError:
+            # Deletion can close the window between search and getwindowname.
+            # Only tolerate a verified disappearance, never a lookup failure.
+            if other in visible():
+                raise
+    return None
 
 
 def frame():
