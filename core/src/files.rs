@@ -343,7 +343,15 @@ impl Session {
             .get(&format!("{path}/preview"))
             .send()
             .and_then(reqwest::blocking::Response::error_for_status)
-            .or_else(|_| {
+            .or_else(|e| {
+                // A missing derivative may be read from the original. Never
+                // retry a permission failure through a different route.
+                if !e
+                    .status()
+                    .is_some_and(|s| matches!(s.as_u16(), 400 | 404 | 415 | 501))
+                {
+                    return Err(e);
+                }
                 self.get(&path)
                     .send()
                     .and_then(reqwest::blocking::Response::error_for_status)
@@ -391,6 +399,25 @@ pub fn decode_preview(id: String, bytes: Vec<u8>) -> Result<Event> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    #[test]
+    fn only_a_missing_preview_can_fall_back_to_the_original() -> crate::fixture::Test {
+        use crate::fixture::Exchange;
+        crate::fixture::run(
+            vec![
+                Exchange::new("GET", "files/img/preview", json!(null)).status(403),
+                Exchange::new("GET", "files/text/preview", json!(null)).status(404),
+                Exchange::new("GET", "files/text", json!("hello")),
+            ],
+            |s| {
+                assert!(s.preview("img".into()).is_err());
+                assert!(
+                    matches!(s.preview("text".into())?,Event::Preview(_,Preview::Text(t)) if t.contains("hello"))
+                );
+                Ok(())
+            },
+        )
+    }
+
     #[test]
     fn preview_limits() -> Result<()> {
         for bytes in [vec![0; 1_048_577], vec![0], vec![255, 216, 255]] {

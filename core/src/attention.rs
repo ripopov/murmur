@@ -241,6 +241,9 @@ pub struct Ephemeral {
 }
 impl Ephemeral {
     pub(super) fn parse(raw: &Value) -> Option<Self> {
+        if crate::burn::protected(raw) {
+            return None;
+        }
         let id = field(raw, "id");
         let channel = field(raw, "channel_id");
         let message = field(raw, "message");
@@ -269,6 +272,14 @@ pub mod tests {
     use super::*;
     use crate::{Command, Workspace, outgoing};
 
+    #[test]
+    fn protected_ephemeral_posts_never_become_plain_alerts() {
+        let mut v = json!({"id":"p","channel_id":"c","message":"text","restricted":true});
+        assert!(Ephemeral::parse(&v).is_none());
+        v["restricted"] = json!(false);
+        v["type"] = json!("burn_on_read");
+        assert!(Ephemeral::parse(&v).is_none());
+    }
     #[test]
     fn priority_metadata_is_canonical() {
         assert_eq!(Priority::default().json(), Value::Null);

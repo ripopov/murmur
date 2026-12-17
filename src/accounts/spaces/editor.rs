@@ -110,6 +110,7 @@ impl Accounts {
         self.close_activity(w, cx);
         for tab in &self.tabs {
             tab.update(cx, |v, cx| {
+                v.burn.cover();
                 v.cancel_recording();
                 v.stop_playback();
                 v.save(cx);

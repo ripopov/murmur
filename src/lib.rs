@@ -2,6 +2,7 @@ mod accounts;
 mod art;
 mod attention;
 mod bookmarks;
+mod burn;
 use accounts::AccountEvent;
 mod chat;
 mod complete;
@@ -61,6 +62,7 @@ use profiles::Contacts;
 struct Murmur {
     panes: panes::Panes,
     bookmarks: bookmarks::Bar,
+    burn: burn::State,
     transfers: transfers::Transfers,
     voice: Option<voice::Recorder>,
     player: Option<playback::Player>,
@@ -192,6 +194,7 @@ impl Murmur {
         let mut view = Self {
             panes: panes::Panes::default(),
             bookmarks: bookmarks::Bar::default(),
+            burn: burn::State::default(),
             transfers: transfers::Transfers::default(),
             voice: None,
             player: None,
@@ -321,6 +324,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.burn = burn::State::default();
         self.tab_view.restoring = None;
         self.cancel_recording();
         self.stop_playback();
@@ -390,6 +394,7 @@ impl Murmur {
         self.completion.disarm();
         self.leave_typing();
         self.panes.focused = None;
+        self.burn = burn::State::default();
         if self.recover_thread(&id, &root, w, cx) {
             return;
         }
@@ -514,6 +519,20 @@ impl Murmur {
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         let before = self.badge_count();
+        let refresh = matches!(
+            event,
+            Event::History(..)
+                | Event::Posts(..)
+                | Event::LiveEdit(_)
+                | Event::Deleted(_)
+                | Event::Burn(..)
+                | Event::BurnChanged(_)
+        );
+        match &event {
+            Event::SignedOut | Event::Expired(_) => self.burn = burn::State::default(),
+            Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
+            _ => {}
+        }
         self.observe_overview(&event);
         self.observe_indicator(&event, cx);
         self.observe_alerts(&event, w, cx);
@@ -523,6 +542,9 @@ impl Murmur {
         } else {
             self.broadcast_panes(&event);
             self.route_event(event, w, cx);
+        }
+        if refresh {
+            self.refresh_burn(cx);
         }
         if before != self.badge_count() {
             cx.emit(AccountEvent::Label);
@@ -539,6 +561,8 @@ impl Murmur {
             }
             Event::Voice(id, result) => self.ready_recording(id, result, w, cx),
             Event::Playback(id, file) => self.media_ready(id, file, w, cx),
+            Event::Burn(ticket, reply) => self.burn_result(ticket, reply, w, cx),
+            Event::BurnChanged(change) => self.burn_changed(change),
             Event::Bookmarks(channel, id, result) => {
                 self.received_bookmarks(&channel, id, result, w, cx);
             }
@@ -546,6 +570,9 @@ impl Murmur {
                 self.load_bookmarks();
             }
             Event::Transfer(update) => {
+                if let Some(form) = self.burn.form.as_mut() {
+                    form.progress(&update);
+                }
                 self.bookmarks.progress(&update);
                 self.transferred(update);
             }
@@ -869,6 +896,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(window, cx))
+        } else if let Some(form) = &self.burn.form {
+            root.child(form.render(self, cx))
         } else if let Some(form) = &self.notifications {
             root.child(form.render(compact, cx))
         } else if self.gallery.open() {

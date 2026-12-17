@@ -421,14 +421,7 @@ impl Murmur {
                         .min_w_0()
                         .gap_1()
                         .child(self.user_line(p, i, cx))
-                        .child(
-                            h_flex()
-                                .gap_2()
-                                .text_sm()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(Icon::new(I::LockKeyhole).small())
-                                .child(p.body.clone()),
-                        ),
+                        .child(self.protected_card(p, i, cx)),
                 )
                 .into_any_element();
         }

@@ -52,7 +52,29 @@ impl Opened {
     }
 }
 
+/// Only an opened message can issue this request. Do not route it through
+/// the gallery or transfer manager, which outlive the disappearing post.
+pub struct AttachmentRead {
+    file: Attachment,
+    deadline: Option<i64>,
+}
+
+pub enum View {
+    Image(crate::media::Raster),
+    Text(Zeroizing<String>),
+}
+impl Opened {
+    #[must_use]
+    pub fn preview(&self, index: usize) -> Option<Request> {
+        Some(Request::Preview(AttachmentRead {
+            file: self.content(now())?.1.get(index)?.clone(),
+            deadline: self.post.burn.as_deref()?.deadline(),
+        }))
+    }
+}
+
 pub enum Request {
+    Preview(AttachmentRead),
     Open(Box<Post>),
     Erase(Box<Post>),
     Send(Letter),
@@ -60,7 +82,8 @@ pub enum Request {
 pub enum Reply {
     Open(Opened),
     Erased(String),
-    Sent(Box<Post>),
+    Sent(Opened),
+    Preview(View),
 }
 
 fn now() -> i64 {
@@ -178,12 +201,45 @@ impl Session {
         {
             return Err(UNCONFIRMED);
         }
-        Ok(Reply::Sent(Box::new(p)))
+        let files = Attachment::parse(&raw);
+        Ok(Reply::Sent(Opened {
+            post: Box::new(p),
+            message: letter.message,
+            files,
+        }))
+    }
+
+    fn private_file(&self, read: AttachmentRead) -> Result<Reply> {
+        let expired = || read.deadline.is_some_and(|deadline| deadline <= now());
+        if expired() {
+            return Err(LOST);
+        }
+        let error = "This attachment can’t be previewed";
+        let view = if read.file.image() {
+            let job = crate::media::Job {
+                id: read.file.id,
+                thumbnail: false,
+                ticket: 0,
+            };
+            View::Image(self.image(&job).map_err(|_| error)?)
+        } else {
+            match self.preview(read.file.id) {
+                Ok(crate::Event::Preview(_, crate::Preview::Text(text))) => {
+                    View::Text(Zeroizing::new(text))
+                }
+                _ => return Err(error),
+            }
+        };
+        if expired() {
+            return Err(LOST);
+        }
+        Ok(Reply::Preview(view))
     }
 
     pub(crate) fn burn(&self, request: Request, control: &Control) -> Result<Reply> {
         control.check()?;
         match request {
+            Request::Preview(file) => self.private_file(file),
             Request::Open(original) => {
                 control.commit()?;
                 self.open_disappearing(&original)
@@ -243,6 +299,7 @@ mod tests {
         fixture::run(
             vec![
                 Exchange::new("GET", "posts/p/reveal", revealed.clone()),
+                Exchange::new("GET", "files/f/preview", json!("private text")),
                 Exchange::new("GET", "posts/p", revealed),
                 delete(),
                 Exchange::new("GET", "posts/p", mine.clone()),
@@ -256,6 +313,15 @@ mod tests {
                 let (body, files) = first.content(FUTURE - 2).ok_or("lost early")?;
                 assert_eq!(body, "token");
                 assert_eq!(files[0].id, "f");
+                assert!(first.preview(1).is_none());
+                assert!(
+                    matches!(job(s,first.preview(0).ok_or("no preview")?)?,Reply::Preview(View::Text(t)) if t.contains("private text"))
+                );
+                let stale = AttachmentRead {
+                    file: files[0].clone(),
+                    deadline: Some(1),
+                };
+                assert!(job(s, Request::Preview(stale)).is_err());
                 assert!(first.content(FUTURE - 1).is_none());
                 assert!(!serde_json::to_string(&first.post)?.contains("token"));
                 let Reply::Open(again) = job(s, Request::Open(first.post))? else {
@@ -275,6 +341,27 @@ mod tests {
         )
     }
 
+    #[test]
+    fn revoked_readers_cannot_load_private_images_or_text() -> fixture::Test {
+        let v = json!({"file_ids":["a","b"],"metadata":{"files":[
+            {"id":"a","name":"pic.png"},{"id":"b","name":"text.txt"}]}});
+        fixture::run(
+            vec![
+                Exchange::new("GET", "files/a", json!({"message":"token"})).status(403),
+                Exchange::new("GET", "files/b/preview", json!({"message":"token"})).status(403),
+            ],
+            |s| {
+                for file in Attachment::parse(&v) {
+                    let read = AttachmentRead {
+                        file,
+                        deadline: Some(FUTURE),
+                    };
+                    assert!(job(s, Request::Preview(read)).is_err_and(|e| !e.contains("token")));
+                }
+                Ok(())
+            },
+        )
+    }
     #[test]
     fn missing_deadline_bad_scope_and_revoked_access_fail_closed() -> fixture::Test {
         let replies = [
@@ -383,7 +470,7 @@ mod tests {
             assert_eq!(s.config.burn_seconds, 60);
             assert!(job(s, Request::Send(note())).is_err_and(|e| e == DISABLED));
             assert!(
-                matches!(job(s,Request::Send(letter))?,Reply::Sent(p) if p.protected() && p.body!="token")
+                matches!(job(s,Request::Send(letter))?,Reply::Sent(p) if p.post.protected() && p.post.body!="token" && p.content(0).is_some_and(|(body,_)|body=="token"))
             );
             assert!(job(s, Request::Send(note())).is_err_and(|e| e == UNCONFIRMED));
             Ok(())

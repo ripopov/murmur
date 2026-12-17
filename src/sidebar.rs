@@ -1118,6 +1118,9 @@ impl Murmur {
             self.auth_key(e, w, cx);
             return true;
         }
+        if self.burn_key(e, w, cx) {
+            return true;
+        }
         if self.notifications.is_some() {
             self.notification_key(e, w, cx);
             return true;
@@ -1173,6 +1176,9 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match key {
             "," | "comma" if m.control => self.notification_form(false, w, cx),
+            "r" if m.control && m.alt && self.can_burn() && self.chat_visible(w) => {
+                self.compose_burn(w, cx);
+            }
             "b" if m.control && m.alt && self.bookmarks_available() => {
                 self.show_bookmarks(0, w, cx);
             }

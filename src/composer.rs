@@ -343,6 +343,12 @@ impl Murmur {
                         cx.notify();
                     })),
             )
+            .when(self.can_burn(), |d| {
+                d.child(
+                    icon("disappearing", I::Flame, "Burn on read (Ctrl+Alt+R)")
+                        .on_click(cx.listener(|v, _, w, cx| v.compose_burn(w, cx))),
+                )
+            })
             .when(
                 self.reply.is_empty()
                     && (self.config.enabled(Feature::Priority) || self.priority().active()),

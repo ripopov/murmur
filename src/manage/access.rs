@@ -124,6 +124,7 @@ impl Murmur {
             self.picker = None;
             self.reply.clear();
             self.channel.clear();
+            self.burn = crate::burn::State::default();
             self.bookmarks = crate::bookmarks::Bar::default();
             self.composer
                 .update(cx, |field, cx| field.set_value("", w, cx));

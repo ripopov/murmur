@@ -32,7 +32,7 @@ struct Picture {
     shown: Arc<Image>,
     preview: bool,
 }
-fn native(data: Raster) -> Arc<Image> {
+pub fn native(data: Raster) -> Arc<Image> {
     let kind = match data.format {
         Format::Jpeg => ImageFormat::Jpeg,
         Format::Png => ImageFormat::Png,

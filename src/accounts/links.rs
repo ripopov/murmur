@@ -53,6 +53,7 @@ impl Accounts {
                     }
                 }
                 if index != i {
+                    v.burn.cover();
                     v.cancel_recording();
                     v.stop_playback();
                 }

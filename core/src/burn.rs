@@ -2,7 +2,7 @@
 //! history, search, desktop notifications, quoted replies and the disk cache.
 mod requests;
 use crate::{Post, field, quote::safe_id};
-pub use requests::{Letter, Opened, Reply, Request};
+pub use requests::{AttachmentRead, Letter, Opened, Reply, Request, View};
 use serde_json::{Value, json};
 
 const DISAPPEARING: &str = "burn_on_read";

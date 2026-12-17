@@ -4625,6 +4625,7 @@ dependencies = [
  "which",
  "winsafe",
  "x11rb",
+ "zeroize",
 ]
 
 [[package]]
