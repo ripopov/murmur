@@ -10,7 +10,6 @@ rust-embed={version="8",features=["debug-embed"]}
 jiff="0.2"
 murmur-core={path="core"}
 async-channel="2"
-emojis="0.9"
 
 [profile.dev]
 debug=0

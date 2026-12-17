@@ -528,7 +528,7 @@ MM-T2186 · Emoji picker - default custom emoji reaction case-insensitive	e2e-te
 MM-T2187 · Custom emoji reaction	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:129	D+A	base	open	—
 MM-T2188 · Custom emoji - delete emoji after using post	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:170	D+A	base	open	—
 MM-T4437 · Custom emoji - delete emoji after reacting post	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:234	D+A	base	open	—
-MM-T155 · Recently used emoji reactions are shown first	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:41	D+A	base	open	—
+MM-T155 · Recently used emoji reactions are shown first	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:41	D+A	base	partial	core/src/reactions.rs and scripts/check-compose
 MM-T4463 · Recently used custom emoji deleted removed recent emoji	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:83	D+A	base	open	—
 MM-T4438 · Changing skin emojis apply same skin emojis recent	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_2_spec.ts:30	D+A	base	open	—
 MM-T157 · Filtered emojis are sorted by recency then begins	e2e-tests/cypress/tests/integration/channels/emoji/sorted_emojis_spec.ts:23	D+A	base	open	—

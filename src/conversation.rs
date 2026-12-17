@@ -27,6 +27,7 @@ pub struct Tools {
 impl Murmur {
     pub fn collect(&mut self, query: Collection) {
         self.inbox.open = false;
+        self.picker = None;
         self.tools.results.clear();
         self.tools.query = Some(query.clone());
         self.request(Command::Collection(query));
@@ -59,6 +60,36 @@ impl Murmur {
                 v.scroll.invalidate();
                 cx.notify();
             }))
+    }
+    fn quick(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let mut buttons = h_flex().gap_1();
+        for (i, key) in self.state.reactions.top().take(3).enumerate() {
+            let item = p.clone();
+            let name = key.to_owned();
+            let selected = p.reactions.iter().any(|(s, u)| *u == self.me && s == key);
+            buttons = buttons.child(
+                Button::new(("quick-emoji", i))
+                    .small()
+                    .child(crate::picker::glyph(key))
+                    .tooltip(format!(":{name}:"))
+                    .when(selected, ButtonVariants::primary)
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        v.react(&item, &name);
+                        cx.notify();
+                    })),
+            );
+        }
+        let target = p.id.clone();
+        buttons = buttons.child(
+            crate::theme::icon(
+                "more-emoji",
+                gpui_kit::assets::IconName::FaceGrinning,
+                "More reactions",
+            )
+            .small()
+            .on_click(cx.listener(move |v, _, w, cx| v.open_picker(Some(target.clone()), w, cx))),
+        );
+        buttons
     }
     pub fn options(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let post = p.clone();
@@ -112,19 +143,7 @@ impl Murmur {
                         cx.notify();
                     })),
             );
-        for (emoji, label, undo) in [
-            ("+1", "👍", "− 👍"),
-            ("heart", "❤️", "− ❤️"),
-            ("smile", "😄", "− 😄"),
-        ] {
-            let add = !p.reactions.iter().any(|(e, u)| e == emoji && u == &self.me);
-            buttons = buttons.child(Self::act(
-                p,
-                if add { label } else { undo },
-                Action::React(emoji.into(), add),
-                cx,
-            ));
-        }
+        buttons = buttons.child(self.quick(p, cx));
         if p.author == self.me {
             let post = p.clone();
             let id = p.id.clone();

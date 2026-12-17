@@ -414,7 +414,7 @@ MM-T167_1 · - render invalid emoji syntax as plain text	detox/e2e/test/products
 MM-T151_1 · - show limited post options long pressing system	detox/e2e/test/products/channels/messaging/emoji_display.e2e.ts:210	A	base	open	—
 MM-T4862_1 · - view recent reactions add new reaction via	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:64	A	base	open	—
 MM-T4862_2 · - long press reaction view list users who	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:113	A	base	open	—
-MM-T4862_3 · - include emojis message find them emoji bar	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:152	A	base	open	—
+MM-T4862_3 · - include emojis message find them emoji bar	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:152	A	base	partial	scripts/android-smoke, docs/checks/emoji-android.png
 MM-T4862_4 · - display empty search state for emoji picker	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:194	A	base	open	—
 MM-T146 · - tap another user s emoji reaction add	detox/e2e/test/products/channels/messaging/emojis_and_reactions.e2e.ts:221	A	base	open	—
 MM-T3462 · - render image preview for image file types	detox/e2e/test/products/channels/messaging/file_preview_gallery.e2e.ts:85	A	files enabled	open	—

@@ -10,6 +10,7 @@ mod history;
 mod markdown;
 mod markup;
 mod message;
+mod picker;
 mod profiles;
 mod search;
 mod sidebar;
@@ -52,6 +53,7 @@ struct Murmur {
     config: murmur_core::Capabilities,
     formatting: composer::Formatting,
     completion: complete::Completion,
+    picker: Option<picker::Picker>,
     filter: Entity<InputState>,
     category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
@@ -167,6 +169,7 @@ impl Murmur {
             config: murmur_core::Capabilities::default(),
             formatting: composer::Formatting::default(),
             completion: complete::Completion::default(),
+            picker: None,
             filter,
             category,
             commands: None,
@@ -293,6 +296,7 @@ impl Murmur {
         self.inbox.open = false;
         self.shelf = chat::Shelf::None;
         self.completion.clear();
+        self.picker = None;
         self.formatting = composer::Formatting::default();
         self.notice = "";
         self.inbox.active = self.inbox.queue.find(&self.reply).cloned();
@@ -538,7 +542,9 @@ impl Murmur {
             body,
             self.reply.clone(),
         );
+        self.completion.clear_failure(&self.slot());
         self.completion.clear();
+        self.picker = None;
         self.formatting = composer::Formatting::default();
         if !self.state.compose.pinned {
             self.state.compose.toolbar = false;

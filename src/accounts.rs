@@ -109,7 +109,16 @@ impl Render for Accounts {
         for (i, account) in self.tabs.iter().enumerate() {
             account.read(cx).foreground.set(i == self.active);
         }
+        let mut font = gpui_kit::font(cx.theme().font_family.clone());
+        // Emoji-only fonts lack Latin metrics and can only be fallback faces.
+        let emoji = if cfg!(target_os = "windows") {
+            "Segoe UI Emoji"
+        } else {
+            "Noto Color Emoji"
+        };
+        font.fallbacks = Some(gpui_kit::FontFallbacks::from_fonts(vec![emoji.into()]));
         let root = v_flex()
+            .font(font)
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground);

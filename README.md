@@ -78,3 +78,9 @@ The composer checks the server's maximum message length in Unicode code points b
 ## Suggestions and commands
 
 Type @ for a person, ~ for a channel or a colon and at least two letters for emoji. Start a message with / to list matching server commands. Use the arrow keys to select, Tab or Enter to accept, or Escape to close. Click or tap a suggestion to insert it. A complete slash command runs on Enter with the usual send shortcut. Remove pending files first. A failed command keeps its text. Private responses are shown above the composer. Links returned by commands require a click.
+
+## Emoji and reactions
+
+Click the face by Send or press Ctrl+Shift+E. Search for words in order, browse categories, or use Page Up and Page Down. Alt+Left and Alt+Right move horizontally during search. Enter chooses the highlight. Escape returns to the composer. Change skin tone with the wave and gender with the person button. Hold a supported emoji to override its tone once. Defaults and reaction history are stored per account.
+
+Hover over a post and click the grinning face to add or remove a reaction. Message actions also include three quick choices, initially thumbs up, fire and heart. Repeated choices stay near the top longer. Click a reaction chip to toggle your own.

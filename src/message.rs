@@ -12,7 +12,7 @@ use gpui_kit::{
     px, relative,
 };
 use jiff::{Timestamp, Zoned, civil::Date, tz::TimeZone};
-use murmur_core::{Action, Command, Post, Profile, Role};
+use murmur_core::{Post, Profile, Role};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn local(ms: i64) -> Option<Zoned> {
@@ -154,7 +154,15 @@ impl Murmur {
                 )
             })
             .when(!id.is_empty(), |d| {
-                d.when(self.reply.is_empty(), |d| {
+                let target = id.clone();
+                d.child(
+                    icon(("react", i), I::FaceGrinning, "Add reaction")
+                        .small()
+                        .on_click(cx.listener(move |v, _, w, cx| {
+                            v.open_picker(Some(target.clone()), w, cx);
+                        })),
+                )
+                .when(self.reply.is_empty(), |d| {
                     d.child(
                         icon(("reply", i), I::MessageCircle, "Reply in thread")
                             .small()
@@ -196,13 +204,16 @@ impl Murmur {
                     })
                     .collect::<Vec<_>>()
                     .join(", ");
-                let label = format!("{}  {}", emoji(name), users.len());
+                let label = h_flex()
+                    .gap_1()
+                    .child(crate::picker::glyph(name))
+                    .child(users.len().to_string());
                 let id = SharedString::from(format!("reaction-{}-{name}", p.id));
-                let action = Action::React(name.into(), !reacted);
+                let name = name.to_owned();
                 let post = p.clone();
                 Button::new(id)
                     .small()
-                    .label(label)
+                    .child(label)
                     .tooltip(format!("{people}  ·  :{name}:"))
                     .accessibility_label(format!(
                         "{} :{name}:",
@@ -214,7 +225,7 @@ impl Murmur {
                     ))
                     .when(reacted, ButtonVariants::primary)
                     .on_click(cx.listener(move |v, _, _, _| {
-                        v.request(Command::Action(post.clone(), action.clone()));
+                        v.react(&post, &name);
                     }))
             }))
     }

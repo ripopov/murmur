@@ -87,7 +87,7 @@ impl Murmur {
         if self.inbox.open || self.contacts.open() || self.tools.query.is_some() {
             return false;
         }
-        if self.completion_key(e, w, cx) {
+        if self.picker_key(e, w, cx) || self.completion_key(e, w, cx) {
             return true;
         }
         let key = e.keystroke.key.as_str();
@@ -298,6 +298,16 @@ impl Murmur {
                         }),
                 ),
             )
+            .when(self.config.enabled(Feature::EmojiPicker), |d| {
+                d.child(
+                    icon(
+                        "insert-emoji",
+                        I::FaceSlightlySmiling,
+                        "Emoji (Ctrl+Shift+E)",
+                    )
+                    .on_click(cx.listener(|v, _, w, cx| v.open_picker(None, w, cx))),
+                )
+            })
             .child(
                 icon(
                     "send",

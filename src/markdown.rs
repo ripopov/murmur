@@ -123,7 +123,7 @@ fn alias(after: &str) -> Option<(&'static str, usize)> {
     if end == 0 || after.as_bytes()[end] != b':' {
         return None;
     }
-    Some((emojis::get_by_shortcode(&after[..end])?.as_str(), end + 1))
+    Some((murmur_core::emoji::lookup(&after[..end])?.glyph, end + 1))
 }
 #[cfg(test)]
 mod tests {

@@ -35,7 +35,7 @@ pub fn emoji(name: &str) -> String {
     if name.is_empty() {
         return String::new();
     }
-    emojis::get_by_shortcode(name).map_or_else(|| format!(":{name}:"), |e| e.as_str().into())
+    murmur_core::emoji::lookup(name).map_or_else(|| format!(":{name}:"), |e| e.glyph.into())
 }
 pub fn status_label(status: &Status) -> String {
     format!("{}  {}", emoji(&status.emoji), status.text)
@@ -186,8 +186,8 @@ impl StatusEditor {
                 "heart",
             ]
         } else {
-            emojis::iter()
-                .flat_map(emojis::Emoji::shortcodes)
+            murmur_core::emoji::all()
+                .map(|s| s.name)
                 .filter(|s| s.contains(term))
                 .take(12)
                 .collect()

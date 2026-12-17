@@ -1,5 +1,8 @@
 //! Account-local Mattermost transport and conversation state.
+mod reactions;
+pub use reactions::Ranking;
 mod completion;
+pub mod emoji;
 pub use completion::{CommandReply, Invocation, Kind, Query, Suggestion, Token};
 mod capabilities;
 pub use capabilities::{Capabilities, Feature};

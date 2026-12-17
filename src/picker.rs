@@ -1,0 +1,598 @@
+//! A bounded keyboard and touch grid shared by post and reaction pickers.
+use crate::{Murmur, input, markup::Edit, status::emoji, theme::icon};
+use gpui_kit::{
+    Entity, Focusable, KeystrokeEvent, MouseButton, Task, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Sizable,
+        button::{Button, ButtonVariants},
+        h_flex,
+        input::{Input, InputEvent, InputState},
+        v_flex,
+    },
+    div,
+    prelude::*,
+    px,
+};
+use murmur_core::{
+    Action, Command, Feature, Post, Workspace,
+    emoji::{self as wire, Gender, Preference, Tone},
+};
+
+const GROUPS: [(&str, &str, &str); 10] = [
+    ("", "🕘", "Frequent"),
+    ("smileys-emotion", "😀", "Smileys & emotion"),
+    ("people-body", "👋", "People"),
+    ("animals-nature", "🐻", "Animals & nature"),
+    ("food-drink", "🍋", "Food & drink"),
+    ("travel-places", "🚗", "Travel & places"),
+    ("activities", "⚽", "Activities"),
+    ("objects", "💡", "Objects"),
+    ("symbols", "❤️", "Symbols"),
+    ("flags", "🏁", "Flags"),
+];
+pub struct Picker {
+    input: Entity<InputState>,
+    post: Option<String>,
+    group: usize,
+    items: Vec<String>,
+    selected: usize,
+    holding: Option<(usize, Task<()>)>,
+    variants: Option<String>,
+    tones: bool,
+}
+
+fn symbol(text: impl Into<gpui_kit::SharedString>) -> gpui_kit::Div {
+    div().child(text.into())
+}
+pub fn glyph(key: &str) -> gpui_kit::Div {
+    wire::lookup(key).map_or_else(|| div().truncate().child(emoji(key)), |s| symbol(s.glyph))
+}
+fn matches(state: &Workspace, query: &str, group: usize) -> Vec<String> {
+    let q = wire::normalize(query);
+    let mut list = Vec::new();
+    if q.is_empty() && group == 0 {
+        list.extend(state.reactions.top().map(str::to_owned));
+        for n in [
+            "tada",
+            "eyes",
+            "joy",
+            "rocket",
+            "grinning",
+            "raised_hands",
+            "pray",
+            "ok_hand",
+            "clap",
+            "smile",
+            "thinking_face",
+            "wave",
+            "100",
+            "white_check_mark",
+            "blush",
+            "heart_eyes",
+            "laughing",
+            "wink",
+            "sob",
+            "sweat_smile",
+            "confused",
+            "face_palm",
+            "shrug",
+            "slightly_smiling_face",
+            "-1",
+            "sparkles",
+            "coffee",
+            "star",
+            "warning",
+            "x",
+            "handshake",
+            "bulb",
+            "boom",
+            "muscle",
+            "partying_face",
+        ] {
+            if let Some(s) = wire::lookup(n) {
+                let item = s.preferred(state.emoji);
+                if !list.iter().any(|name| name == item.name) {
+                    list.push(item.name.into());
+                }
+            }
+        }
+        return list;
+    }
+    for s in wire::all() {
+        if q.is_empty() {
+            if s.group != GROUPS[group].0 || !s.is_base() {
+                continue;
+            }
+        } else if (!s.is_base() && !s.names().any(|k| k == q) && s.glyph != q) || !s.matches(&q) {
+            continue;
+        }
+        let name = s.preferred(state.emoji).name;
+        list.push(name.into());
+    }
+    if !q.is_empty() {
+        let exact = wire::lookup(&q).map(|s| s.preferred(state.emoji).name);
+        list.sort_by_cached_key(|s| (Some(s.as_str()) != exact, !s.starts_with(&q), s.len()));
+        list.dedup();
+    }
+    list
+}
+const fn size(compact: bool) -> (usize, usize) {
+    if compact { (8, 3) } else { (9, 5) }
+}
+impl Picker {
+    fn refresh(&mut self, state: &Workspace, cx: &Context<Murmur>) {
+        self.items = matches(state, &self.input.read(cx).value(), self.group);
+        self.selected = 0;
+        self.variants = None;
+        self.tones = false;
+        self.holding = None;
+    }
+    const fn skip(&mut self, n: usize, back: bool) {
+        let count = self.items.len();
+        if count > 0 {
+            self.selected = (self.selected + if back { count - n % count } else { n }) % count;
+        }
+    }
+    fn page(&mut self, cap: usize, back: bool) {
+        let pages = self.items.len().div_ceil(cap).max(1);
+        let page = self.selected / cap;
+        self.selected = (page + if back { pages - 1 } else { 1 }) % pages * cap;
+    }
+}
+impl Murmur {
+    pub fn open_picker(&mut self, target: Option<String>, w: &mut Window, cx: &mut Context<Self>) {
+        self.tools.menu.clear();
+        self.completion.clear();
+        let field = input(
+            if target.is_none() {
+                "Find an emoji"
+            } else {
+                "React with…"
+            },
+            w,
+            cx,
+        );
+        field.read(cx).focus_handle(cx).focus(w, cx);
+        cx.subscribe(&field, |v, s, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change)
+                && let Some(p) = &mut v.picker
+                && p.input == s
+            {
+                p.refresh(&v.state, cx);
+                cx.notify();
+            }
+        })
+        .detach();
+        self.picker = Some(Picker {
+            input: field,
+            post: target,
+            group: 0,
+            items: matches(&self.state, "", 0),
+            selected: 0,
+            holding: None,
+            variants: None,
+            tones: false,
+        });
+        cx.notify();
+    }
+    pub fn react(&mut self, p: &Post, name: &str) {
+        let add = !p
+            .reactions
+            .iter()
+            .any(|(s, user)| s == name && *user == self.me);
+        if add {
+            self.state.reactions.record(name);
+            self.persist();
+        }
+        self.tools.menu.clear();
+        self.request(Command::Action(p.clone(), Action::React(name.into(), add)));
+    }
+    fn pick(&mut self, name: &str, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(picker) = self.picker.take() else {
+            return;
+        };
+        if let Some(id) = picker.post {
+            if let Some(post) = self.timeline.rows.iter().find(|p| p.id == id).cloned() {
+                self.react(&post, name);
+            } else {
+                self.notice = "This message is no longer visible";
+            }
+        } else {
+            let range = self.composer.read(cx).selected_range();
+            self.apply_edit(Edit::replace(range, format!(":{name}:")), w, cx);
+        }
+        self.composer.read(cx).focus_handle(cx).focus(w, cx);
+        cx.notify();
+    }
+    pub fn picker_key(
+        &mut self,
+        e: &KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let m = e.keystroke.modifiers;
+        let key = e.keystroke.key.as_str();
+        if m.control
+            && m.shift
+            && key == "e"
+            && self.config.enabled(Feature::EmojiPicker)
+            && !self.channel.is_empty()
+        {
+            self.open_picker(None, w, cx);
+            return true;
+        }
+        let Some(p) = &mut self.picker else {
+            return false;
+        };
+        let (cols, rows) = size(w.viewport_size().width < px(680.));
+        match key {
+            "escape" => {
+                self.picker = None;
+                self.composer.read(cx).focus_handle(cx).focus(w, cx);
+            }
+            "enter" => {
+                if let Some(name) = p.items.get(p.selected).cloned() {
+                    self.pick(&name, w, cx);
+                }
+            }
+            "down" | "up" => p.skip(cols, key == "up"),
+            "right" | "left" if m.alt || p.input.read(cx).value().is_empty() => {
+                p.skip(1, key == "left");
+            }
+            "pageup" | "pagedown" => p.page(cols * rows, key == "pageup"),
+            _ => return false,
+        }
+        true
+    }
+}
+impl Picker {
+    fn tabs(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex()
+            .justify_between()
+            .children(GROUPS.iter().enumerate().map(|(i, &(_, icon, name))| {
+                Button::new(("group", i))
+                    .small()
+                    .ghost()
+                    .child(symbol(icon))
+                    .tooltip(name)
+                    .accessibility_label(name)
+                    .when(
+                        i == self.group && self.input.read(cx).value().is_empty(),
+                        ButtonVariants::primary,
+                    )
+                    .on_click(cx.listener(move |v, _, w, cx| {
+                        if let Some(p) = &mut v.picker {
+                            p.group = i;
+                            p.input.update(cx, |field, cx| field.set_value("", w, cx));
+                            p.input.read(cx).focus_handle(cx).focus(w, cx);
+                            p.refresh(&v.state, cx);
+                            cx.notify();
+                        }
+                    }))
+            }))
+    }
+    fn touch_tones(name: String, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let this = cx.weak_entity();
+        gpui_kit::canvas(
+            |_, _, _| (),
+            move |bounds, (), w, _| {
+                w.on_mouse_event(move |event: &gpui_kit::LongPressEvent, phase, w, cx| {
+                    if phase.capture()
+                        && event.phase == gpui_kit::TouchPhase::Started
+                        && bounds.contains(&event.start_position)
+                    {
+                        let _ = this.update(cx, |v, cx| {
+                            if let Some(p) = &mut v.picker {
+                                p.variants = Some(name.clone());
+                                p.tones = true;
+                                p.holding = None;
+                                cx.notify();
+                            }
+                        });
+                        w.prevent_default();
+                        cx.stop_propagation();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .inset_0()
+    }
+    fn cell(&self, i: usize, name: &str, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let text = glyph(name);
+        let selected = self.selected == i;
+        let choice = name.to_owned();
+        let hold = choice.clone();
+        let can_tone = wire::lookup(name).is_some_and(|s| {
+            s.group == "tone" || wire::lookup(&format!("{name}_medium_skin_tone")).is_some()
+        });
+        div()
+            .id(("emoji-cell", i))
+            .w(px(40.))
+            .h(px(39.))
+            .flex_shrink_0()
+            .flex()
+            .justify_center()
+            .items_center()
+            .rounded_md()
+            .when(selected, |d| d.bg(cx.theme().sidebar_accent))
+            .hover(|d| d.bg(cx.theme().accent))
+            .cursor_pointer()
+            .when(can_tone, |d| {
+                d.relative()
+                    .child(Self::touch_tones(hold.clone(), cx))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |v, _, _, cx| {
+                            if let Some(p) = &mut v.picker {
+                                let name = hold.clone();
+                                p.holding = Some((
+                                    i,
+                                    cx.spawn(async move |this, cx| {
+                                        cx.background_executor()
+                                            .timer(std::time::Duration::from_millis(480))
+                                            .await;
+                                        let _ = this.update(cx, |v, cx| {
+                                            if let Some(p) = &mut v.picker {
+                                                p.variants = Some(name);
+                                                p.tones = true;
+                                                cx.notify();
+                                            }
+                                        });
+                                    }),
+                                ));
+                            }
+                        }),
+                    )
+                    .on_mouse_up_out(
+                        MouseButton::Left,
+                        cx.listener(move |v, _, _, _| {
+                            if let Some(p) = &mut v.picker
+                                && p.holding.as_ref().is_some_and(|(key, _)| *key == i)
+                            {
+                                p.holding = None;
+                            }
+                        }),
+                    )
+            })
+            .child(
+                Button::new(("pick", i))
+                    .ghost()
+                    .tooltip(format!(":{name}:"))
+                    .accessibility_label(format!(":{name}:"))
+                    .child(text.text_xl())
+                    .on_click(cx.listener(move |v, _, w, cx| {
+                        if let Some(p) = &mut v.picker {
+                            p.holding = None;
+                            if p.variants.is_some() {
+                                return;
+                            }
+                        }
+                        v.pick(&choice, w, cx);
+                    })),
+            )
+    }
+}
+fn base(name: &str) -> &str {
+    for suffix in [
+        "_medium_light_skin_tone",
+        "_medium_dark_skin_tone",
+        "_light_skin_tone",
+        "_medium_skin_tone",
+        "_dark_skin_tone",
+    ] {
+        if let Some(b) = name.strip_suffix(suffix) {
+            return b;
+        }
+    }
+    name
+}
+impl Picker {
+    fn modifiers(&self, pref: Preference, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let variant = self.variants.as_deref().map(base);
+        let sample = variant.unwrap_or("wave");
+        h_flex()
+            .justify_between()
+            .children(Tone::ALL.into_iter().enumerate().filter_map(|(i, tone)| {
+                let s = wire::lookup(sample)?.preferred(Preference { tone, ..pref });
+                let single = variant.is_some();
+                Some(
+                    Button::new(("tone", i))
+                        .ghost()
+                        .child(symbol(s.glyph))
+                        .tooltip(tone.name())
+                        .accessibility_label(tone.name())
+                        .when(tone == pref.tone, ButtonVariants::primary)
+                        .on_click(cx.listener(move |v, _, w, cx| {
+                            if single {
+                                v.pick(s.name, w, cx);
+                            } else if let Some(p) = &mut v.picker {
+                                v.state.emoji.tone = tone;
+                                p.refresh(&v.state, cx);
+                                v.persist();
+                                cx.notify();
+                            }
+                        })),
+                )
+            }))
+            .child(
+                icon("close-tones", I::X, "Back to emoji")
+                    .small()
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(p) = &mut v.picker {
+                            p.tones = false;
+                            p.variants = None;
+                            cx.notify();
+                        }
+                    })),
+            )
+    }
+    fn controls(&self, cap: usize, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let pages = self.items.len().div_ceil(cap).max(1);
+        let page = self.selected / cap + 1;
+        let label = self.items.get(self.selected).map_or_else(
+            || "No matching emoji".to_owned(),
+            |name| format!(":{name}:"),
+        );
+        h_flex()
+            .gap_1()
+            .text_sm()
+            .text_color(cx.theme().muted_foreground)
+            .child(div().truncate().flex_1().min_w_0().child(label))
+            .when(pages > 1, |d| {
+                d.child(
+                    icon("back-emoji", I::ChevronLeft, "Previous emoji (Page Up)")
+                        .small()
+                        .on_click(cx.listener(move |v, _, _, cx| {
+                            if let Some(p) = &mut v.picker {
+                                p.page(cap, true);
+                                cx.notify();
+                            }
+                        })),
+                )
+                .child(format!("{page} / {pages}"))
+                .child(
+                    icon("next-emoji", I::ChevronRight, "Next emoji (Page Down)")
+                        .small()
+                        .on_click(cx.listener(move |v, _, _, cx| {
+                            if let Some(p) = &mut v.picker {
+                                p.page(cap, false);
+                                cx.notify();
+                            }
+                        })),
+                )
+            })
+    }
+    fn search(&self, pref: Preference, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let gender = match pref.gender {
+            Gender::Default => "🧑",
+            Gender::Man => "👨",
+            Gender::Woman => "👩",
+        };
+        let tone = wire::lookup("wave").map_or("👋", |s| s.preferred(pref).glyph);
+        h_flex()
+            .gap_1()
+            .child(div().flex_1().min_w_0().child(Input::new(&self.input)))
+            .child(
+                Button::new("pick-gender")
+                    .ghost()
+                    .child(symbol(gender))
+                    .tooltip("Change default gender")
+                    .accessibility_label("Change default gender")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(p) = &mut v.picker {
+                            v.state.emoji.gender = match v.state.emoji.gender {
+                                Gender::Default => Gender::Man,
+                                Gender::Man => Gender::Woman,
+                                Gender::Woman => Gender::Default,
+                            };
+                            p.refresh(&v.state, cx);
+                            v.persist();
+                            cx.notify();
+                        }
+                    })),
+            )
+            .child(
+                Button::new("pick-tone")
+                    .ghost()
+                    .child(symbol(tone))
+                    .tooltip("Default skin tone")
+                    .accessibility_label("Choose default skin tone")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(p) = &mut v.picker {
+                            p.tones = !p.tones;
+                            p.variants = None;
+                            cx.notify();
+                        }
+                    })),
+            )
+            .child(
+                icon("close-picker", I::X, "Close (Escape)")
+                    .small()
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        v.picker = None;
+                        v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                        cx.notify();
+                    })),
+            )
+    }
+    pub fn render(
+        &self,
+        compact: bool,
+        pref: Preference,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
+        let (cols, rows) = size(compact);
+        let cap = cols * rows;
+        let start = self.selected / cap * cap;
+        v_flex()
+            .id("emoji-picker")
+            .absolute()
+            .right(px(8.))
+            .bottom(px(70.))
+            .w_full()
+            .max_w(px(if compact { 350. } else { 390. }))
+            .p_3()
+            .gap_2()
+            .rounded_xl()
+            .border_1()
+            .border_color(cx.theme().border)
+            .bg(cx.theme().background)
+            .shadow_lg()
+            .occlude()
+            .on_mouse_down_out(cx.listener(|v, _, _, cx| {
+                v.picker = None;
+                cx.notify();
+            }))
+            .child(self.search(pref, cx))
+            .map(|d| {
+                if self.tones {
+                    d.child(self.modifiers(pref, cx))
+                } else {
+                    d.child(self.tabs(cx))
+                }
+            })
+            .child(
+                v_flex()
+                    .h(px(if compact { 117. } else { 195. }))
+                    .children((0..rows).map(|row| {
+                        let offset = start + row * cols;
+                        h_flex().children(
+                            self.items
+                                .iter()
+                                .enumerate()
+                                .skip(offset)
+                                .take(cols)
+                                .map(|(i, name)| self.cell(i, name, cx)),
+                        )
+                    })),
+            )
+            .child(self.controls(cap, cx))
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exact_alias_first_and_no_spurious_gender_variations() {
+        let mut state = Workspace::default();
+        assert_eq!(matches(&state, "", 0)[..3], ["+1", "fire", "heart"]);
+        assert_eq!(matches(&state, ":thumbsup:", 0)[0], "+1");
+        assert_eq!(
+            matches(&state, "rolling floor", 0)[0],
+            "rolling_on_the_floor_laughing"
+        );
+        assert_eq!(matches(&state, "woman-shrugging", 2)[0], "woman-shrugging");
+        state.emoji.gender = Gender::Woman;
+        state.emoji.tone = Tone::MediumDark;
+        let people = matches(&state, "", 2);
+        assert!(
+            people
+                .iter()
+                .any(|s| s == "woman-shrugging_medium_dark_skin_tone")
+        );
+        assert!(!people.iter().any(|s| s == "man-shrugging"));
+        assert_eq!(base(&people[0]), "wave");
+    }
+}

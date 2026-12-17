@@ -50,6 +50,13 @@ tap 310 2030
 sleep 1
 tap 1004 1205
 sleep 1
+# Hold a thumb to override the tone for just one emoji.
+tap 911 1204
+adb shell input swipe 223 740 223 740 1000
+sleep .5
+tap 617 625
+tap 1004 1205
+sleep 1
 adb shell input keyevent 3
 sleep 1
 python3 - "$user" <<'PY'
@@ -66,6 +73,7 @@ team=s.get(url+'users/me/teams',timeout=10).json()[0]['id']
 channels=s.get(url+'users/me/teams/'+team+'/channels',timeout=10).json()
 messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
 assert messages.count('Testing')==1, 'Expected one message from Android'
+assert messages.count(':+1_medium_skin_tone:')==1, 'Tone override was not applied'
 user='user'+uuid.uuid4().hex[:12]
 s=requests.Session()
 s.post(url+'users',json=dict(username=user,email=user+'@example.invalid',password=password),timeout=10).raise_for_status()

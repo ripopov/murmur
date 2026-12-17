@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise capture order, active selection, server commands and rejection recovery."""
 import time
-from gui import click_in, data, history, logged_in, wait_for, xdo
+from gui import channel, click_in, data, history, logged_in, post, reader, url, wait_for, writer, xdo
 
 
 def messages():
@@ -47,3 +47,23 @@ with logged_in() as window:
     wait_for(lambda: '[Documentation](https://example.com/doc)' in messages(), 'Link insertion failed')
     assert all(not p.startswith('/') for p in messages()), 'An invocation leaked as message text'
     assert messages().count(completed) == 1
+    xdo('type', 'Hi world')
+    xdo('key', 'ctrl+shift+Left', 'ctrl+shift+e')
+    time.sleep(.3)
+    xdo('type', 'rolling floor')
+    time.sleep(.3)
+    xdo('key', 'Return')
+    time.sleep(.4)
+    xdo('key', 'Return')
+    wait_for(lambda: 'Hi :rolling_on_the_floor_laughing:' in messages(), 'Picker replaced wrong text')
+    target = post(writer, 'posts', dict(channel_id=channel, message='Choose a reaction'))
+    time.sleep(1.2)
+    xdo("mousemove", "--window", window, 1014, 642)
+    time.sleep(.5)  # let the hover action strip paint
+    click_in(window, 1014, 642)
+    xdo('type', 'rocket')
+    time.sleep(.4)
+    xdo('key', 'Return')
+    reactions = url + 'posts/' + target['id'] + '/reactions'
+    wait_for(lambda: [r['emoji_name'] for r in reader.get(reactions, timeout=5).json() or []] == ['rocket'],
+             'Reaction did not reach the intended post')

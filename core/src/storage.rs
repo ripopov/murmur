@@ -20,6 +20,10 @@ pub struct ComposerOptions {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
     #[serde(default)]
+    pub reactions: crate::Ranking,
+    #[serde(default)]
+    pub emoji: crate::emoji::Preference,
+    #[serde(default)]
     pub compose: ComposerOptions,
     #[serde(default)]
     pub light: bool,

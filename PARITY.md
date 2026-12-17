@@ -282,24 +282,24 @@ roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | 
 roundTripsMultipleRecoveredDraftsForOneConversation | tests/DraftStoreTest.cpp | D+A | base | open | —
 preservesDeletionTombstone | tests/DraftStoreTest.cpp | D+A | base | open | —
 rejectsCorruptFile | tests/DraftStoreTest.cpp | D+A | base | open | —
-normalizesMattermostStyleQueries | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-preservesCustomEmojiPunctuationForServerSearch | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-matchesCanonicalEmojiNames | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
+normalizesMattermostStyleQueries | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/emoji.rs tests
+preservesCustomEmojiPunctuationForServerSearch | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/emoji.rs tests
+matchesCanonicalEmojiNames | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/emoji.rs tests
 choosesPlatformLegacyEmojiFonts | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
 preservesFoundryQualifiedFamilyName | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-reheatsSelectedReactionToTheTop | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-establishedReactionCoolsMoreSlowly | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-effectiveUsageCountsAgeInsteadOfGrowingForever | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-persistedLargeUsageCountsAreAgedOnRestore | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-popularityMapKeepsOnlyTenHottestEntries | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-reactionUsageStateRoundTrips | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
-seedsOnlyAnEmptyReactionRanking | tests/EmojiDialogSupportTest.cpp | D+A | base | open | —
+reheatsSelectedReactionToTheTop | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+establishedReactionCoolsMoreSlowly | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+effectiveUsageCountsAgeInsteadOfGrowingForever | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+persistedLargeUsageCountsAreAgedOnRestore | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+popularityMapKeepsOnlyTenHottestEntries | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+reactionUsageStateRoundTrips | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+seedsOnlyAnEmptyReactionRanking | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/reactions.rs tests
 dialogRequestsRetainTheirOwnAccountAndRequester | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
 retainedCatalogSurvivesTransportReplacement | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
-reactionRankingIsIndependentPerServer | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
-skinToneModelIsStrict | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
-genderPreferenceUsesRealWireVariants | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
-appliesDefaultToneAndOffersLongPressOverride | tests/EmojiPickerWidgetTest.cpp | D+A | base | open | —
+reactionRankingIsIndependentPerServer | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | core/src/reactions.rs tests
+skinToneModelIsStrict | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | core/src/emoji.rs tests
+genderPreferenceUsesRealWireVariants | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | core/src/emoji.rs tests
+appliesDefaultToneAndOffersLongPressOverride | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | scripts/android-smoke and [device](docs/checks/emoji-android.png)
 downsamplesCustomEmojiWithAntialiasing | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
 forcePngNormalizesSmallMislabeledImages | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
 animationRequiresRealMultipleFrames | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —

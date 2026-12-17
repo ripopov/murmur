@@ -1,4 +1,4 @@
-use crate::{Murmur, markup::Edit, status::emoji, theme::icon};
+use crate::{Murmur, markup::Edit, theme::icon};
 use gpui_kit::{
     Focusable, KeystrokeEvent, Task, Window,
     assets::IconName as I,
@@ -19,6 +19,7 @@ pub struct Completion {
     selected: usize,
     running: HashSet<String>,
     replies: HashMap<String, CommandReply>,
+    rejected: HashSet<String>,
 }
 impl Completion {
     pub fn clear(&mut self) {
@@ -27,6 +28,11 @@ impl Completion {
         self.timer = None;
         self.selected = 0;
         self.token = None;
+    }
+    pub fn clear_failure(&mut self, slot: &str) {
+        if self.rejected.remove(slot) {
+            self.replies.remove(slot);
+        }
     }
     fn accept(&mut self, generation: u64, rows: Vec<Suggestion>) {
         if generation != self.generation || self.token.is_none() {
@@ -60,11 +66,13 @@ fn local(token: &Token) -> Vec<Suggestion> {
             }
         }
         Kind::Emoji => {
-            for glyph in emojis::iter() {
-                if let Some(name) = glyph.shortcodes().find(|code| code.starts_with(&term)) {
+            for glyph in
+                murmur_core::emoji::all().filter(|s| s.group != "tone" || term.contains("_skin"))
+            {
+                if glyph.names().any(|code| code.starts_with(&term)) {
                     list.push(Suggestion {
-                        value: name.into(),
-                        detail: glyph.name().into(),
+                        value: glyph.name.into(),
+                        detail: glyph.name.replace(['_', '-'], " "),
                         id: String::new(),
                     });
                 }
@@ -217,7 +225,12 @@ impl Murmur {
             .hover(|d| d.bg(cx.theme().accent))
             .map(|d| match kind {
                 Kind::User if !row.id.is_empty() => d.child(self.avatar(&row.id, 26., cx)),
-                Kind::Emoji => d.child(div().w(px(25.)).truncate().child(emoji(&row.value))),
+                Kind::Emoji => d.child(
+                    div()
+                        .w(px(25.))
+                        .truncate()
+                        .child(crate::picker::glyph(&row.value)),
+                ),
                 _ => d.child(
                     Icon::new(match kind {
                         Kind::Channel => I::Hash,
@@ -273,6 +286,7 @@ impl Murmur {
         {
             self.notice = "Remove attachments before running a command";
         } else if self.completion.running.insert(slot.clone()) {
+            self.completion.clear_failure(&slot);
             self.completion.replies.remove(&slot);
             self.completion.clear();
             self.save(cx);
@@ -311,6 +325,7 @@ impl Murmur {
                 }
             }
             Err(reason) => {
+                self.completion.rejected.insert(slot.clone());
                 self.completion.replies.insert(
                     slot,
                     CommandReply {
@@ -365,6 +380,7 @@ impl Murmur {
                             icon("close-response", I::X, "Dismiss response")
                                 .small()
                                 .on_click(cx.listener(move |v, _, _, cx| {
+                                    v.completion.clear_failure(&slot);
                                     v.completion.replies.remove(&slot);
                                     cx.notify();
                                 })),

@@ -338,6 +338,7 @@ impl Murmur {
     }
     pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
+            .relative()
             .flex_1()
             .min_w_0()
             .h_full()
@@ -372,6 +373,9 @@ impl Murmur {
                 )
                 .when(!self.channel.is_empty(), |d| {
                     d.child(self.composer_bar(compact, cx))
+                })
+                .when_some(self.picker.as_ref(), |d, p| {
+                    d.child(p.render(compact, self.state.emoji, cx))
                 })
             })
     }
