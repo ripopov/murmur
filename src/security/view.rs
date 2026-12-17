@@ -12,15 +12,15 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-mod rows;
+pub(super) mod rows;
 
-fn hint<S: Into<String>>(s: S, cx: &Context<Murmur>) -> impl IntoElement + use<S> {
+pub(super) fn hint<S: Into<String>>(s: S, cx: &Context<Murmur>) -> impl IntoElement + use<S> {
     div()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
         .child(s.into())
 }
-fn label<S: Into<String>>(s: S) -> impl IntoElement + use<S> {
+pub(super) fn label<S: Into<String>>(s: S) -> impl IntoElement + use<S> {
     div().font_weight(FontWeight::SEMIBOLD).child(s.into())
 }
 impl Panel {
@@ -28,7 +28,7 @@ impl Panel {
         let user = app.contacts.people.username(&app.me);
         let tab = self.tab;
         let (page, _) = self.page();
-        let confirmed = self.confirm.is_some();
+        let confirmed = self.confirm.is_some() || self.edit.is_some();
         let tabs = [
             (
                 Tab::Devices,
@@ -47,6 +47,12 @@ impl Panel {
                 I::AppWindow,
                 "Connected apps",
                 "Connected applications (Alt+3)",
+            ),
+            (
+                Tab::SignIn,
+                I::KeyRound,
+                "Sign-in details",
+                "Sign-in details (Alt+4)",
             ),
         ];
         v_flex()
@@ -245,6 +251,11 @@ impl Panel {
                     .map(|outer| {
                         if let Some(action) = &self.confirm {
                             return outer.child(Self::confirmation(action, cx));
+                        }
+                        if self.tab == Tab::SignIn {
+                            return outer
+                                .child(self.signin_view(cx))
+                                .child(self.footer(compact, cx));
                         }
                         outer
                             .child(self.access_rows(compact, cx))

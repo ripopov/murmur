@@ -2,6 +2,7 @@
 //! the server invalidates both discovery results and one-time challenges.
 mod actions;
 mod view;
+pub use view::field;
 
 use crate::{Murmur, input};
 use gpui_kit::{

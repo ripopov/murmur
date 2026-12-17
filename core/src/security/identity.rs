@@ -197,6 +197,9 @@ pub(super) fn submit(request: RequestBuilder) -> Result<Value> {
         | "api.user.update_password.incorrect.app_error" => PASSWORD,
         "api.user.patch_user.login_provider_attribute_set.app_error"
         | "api.user.patch_user.profile_field_locked.app_error" => LOCKED,
+        id if id.contains("email_exists") || id.contains("email_taken") => {
+            "That email address is already in use."
+        }
         _ if status.as_u16() == 429 => "Too many attempts. Try again later.",
         _ => auth::rejected(&data),
     })

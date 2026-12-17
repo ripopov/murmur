@@ -1,7 +1,7 @@
 use super::*;
 use murmur_core::security::{Application, Audit, Device};
 
-fn date(ms: i64) -> String {
+pub(in crate::security) fn date(ms: i64) -> String {
     if ms <= 0 {
         return "—".into();
     }
@@ -162,6 +162,7 @@ impl Panel {
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
         let title = match self.tab {
+            Tab::SignIn => "Sign-in details",
             Tab::Devices => "Active sessions",
             Tab::History => "Access history",
             Tab::Apps => "Applications with access to this account",
@@ -214,6 +215,7 @@ impl Panel {
                     d.child(hint(
                         match self.tab {
                             Tab::History => "No more access records.",
+                            Tab::SignIn => "Sign-in details unavailable.",
                             Tab::Devices => "No active device sessions.",
                             Tab::Apps if self.page().0 == 0 => {
                                 "No applications have access to this account."

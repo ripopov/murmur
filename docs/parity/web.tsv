@@ -42,10 +42,10 @@ MM-T2074 · New email not visible other users until has	e2e-tests/cypress/tests/
 MM-T285 · Status Menu stays open	e2e-tests/cypress/tests/integration/channels/account_settings/main_menu_stays_open_spec.ts:36	D+A	base	open	—
 MM-T2063 · Position	e2e-tests/cypress/tests/integration/channels/account_settings/profile/account_settings_position_spec.ts:25	D+A	base	partial	docs/checks/profiles.md
 MM-T2064 · Position 128 characters	e2e-tests/cypress/tests/integration/channels/account_settings/profile/account_settings_position_spec.ts:51	D+A	base	open	—
-MM-T2065 · Email change existing email address save	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:63	D+A	mail	open	—
-MM-T2066 · email address required	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:79	D+A	mail	open	—
-MM-T2067 · email address already taken error	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:90	D+A	mail	open	—
-MM-T2068 · email address confirmation don t match	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:106	D+A	mail	open	—
+MM-T2065 · Email change existing email address save	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:63	D+A	mail	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2066 · email address required	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:79	D+A	mail	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2067 · email address already taken error	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:90	D+A	mail	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2068 · email address confirmation don t match	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:106	D+A	mail	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
 MM-T2069 · Email update email address verify through email notification	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:122	D+A	mail	open	—
 MM-T2073 · - Verify email verification message after logout	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:177	D+A	mail	open	—
 MM-T2043 · Enter first name	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_edit_spec.ts:24	D+A	base	partial	docs/checks/profiles.md
@@ -64,19 +64,19 @@ MM-T2075_1 · Profile Picture Cancel out adding profile picture	e2e-tests/cypres
 MM-T2075_2 · Profile Picture Cancel out changing profile picture	e2e-tests/cypress/tests/integration/channels/account_settings/profile/profile_picture_change_spec.ts:42	D+A	base	open	—
 MM-T2080 · remove profile pic	e2e-tests/cypress/tests/integration/channels/account_settings/profile/profile_picture_spec.ts:25	D+A	base	open	—
 MM-T2077 · Profile picture non image file shows error	e2e-tests/cypress/tests/integration/channels/account_settings/profile/profile_picture_spec.ts:76	D+A	base	open	—
-MM-T2050 · Username cannot blank	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:47	D+A	base	open	—
-MM-T2051 · Username min 3 characters	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:59	D+A	base	open	—
-MM-T2052 · Username already taken	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:73	D+A	base	open	—
-MM-T2053 · Username w dot dash underscore still searches	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:88	D+A	base	open	—
-MM-T2054 · Username cannot start dot dash or underscore	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:140	D+A	base	open	—
-MM-T2055 · Usernames are reserved	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:162	D+A	base	open	—
-MM-T2056 · Username changes viewed by other user	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:185	D+A	base	open	—
+MM-T2050 · Username cannot blank	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:47	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2051 · Username min 3 characters	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:59	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2052 · Username already taken	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:73	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2053 · Username w dot dash underscore still searches	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:88	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2054 · Username cannot start dot dash or underscore	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:140	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2055 · Usernames are reserved	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:162	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2056 · Username changes viewed by other user	e2e-tests/cypress/tests/integration/channels/account_settings/profile/username_spec.ts:185	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
 MM-T2087 · View Access History	e2e-tests/cypress/tests/integration/channels/account_settings/security/access_history_spec.ts:32	D+A	base	partial	docs/checks/security.md, scripts/check-security
 MM-T2088 · View Logout Active Sessions Se	e2e-tests/cypress/tests/integration/channels/account_settings/security/active_sessions_spec.ts:47	D+A	base	partial	docs/checks/security.md, scripts/check-security
-MM-T2085 · Password Valid values password change fields allow form	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:54	D+A	base	open	—
-MM-T2082 · Password New password confirmation mismatch produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:72	D+A	base	open	—
-MM-T2083 · Password Too few characters new password produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:80	D+A	base	open	—
-MM-T2084 · Password Cancel out password changes causes no changes	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:88	D+A	base	open	—
+MM-T2085 · Password Valid values password change fields allow form	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:54	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2082 · Password New password confirmation mismatch produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:72	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2083 · Password Too few characters new password produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:80	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
+MM-T2084 · Password Cancel out password changes causes no changes	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:88	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
 MM-T2086 · Password Timestamp email	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:116	D+A	base	open	—
 MM-T1720 · Cannot add reactions existing reactions	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_add_reaction_spec.ts:23	D+A	base	open	—
 MM-T1717 · Archived channel details cannot edited	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_header_spec.ts:38	D+A	base	open	—

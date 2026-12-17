@@ -664,7 +664,7 @@ impl Murmur {
             Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
-            Event::Security(id, reply) => self.access_result(id, reply, cx),
+            Event::Security(id, reply) => self.access_result(id, reply, w, cx),
             Event::GroupsChanged => self.group_refresh(cx),
             Event::Groups(id, reply) => self.group_response(id, reply, w, cx),
             Event::SearchHints(id, rows) => self.found_hints(id, rows, cx),

@@ -134,7 +134,7 @@ fn cover() -> impl IntoElement {
         )
 }
 
-fn field(text: impl Into<String>, input: Input) -> impl IntoElement {
+pub fn field(text: impl Into<String>, input: Input) -> impl IntoElement {
     let label = text.into();
     v_flex()
         .gap_1()

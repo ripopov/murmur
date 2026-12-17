@@ -1,16 +1,18 @@
 //! Account-scoped access controls. Every navigation replaces the read ticket.
 //! Freeze destructive actions until their own exact request has returned.
+mod credentials;
 mod view;
 use crate::Murmur;
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, ScrollHandle, Window};
 use murmur_core::{
     Command,
-    security::{Reply, Request, Target},
+    security::{Field, Reply, Request, Target},
     transfer::Id,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
+    SignIn,
     Devices,
     History,
     Apps,
@@ -18,6 +20,7 @@ enum Tab {
 impl Tab {
     const fn read(self, index: u32) -> Request {
         match self {
+            Self::SignIn => Request::Identity,
             Self::Devices => Request::Sessions,
             Self::History => Request::History(index),
             Self::Apps => Request::Apps(index),
@@ -48,6 +51,7 @@ pub struct Panel {
     rows: Option<Reply>,
     pending: Option<Pending>,
     confirm: Option<Confirm>,
+    edit: Option<credentials::Editor>,
     selected: Option<usize>,
     expanded: Option<usize>,
     issue: Option<&'static str>,
@@ -126,6 +130,7 @@ impl Murmur {
             rows: None,
             pending: None,
             confirm: None,
+            edit: None,
             selected: None,
             expanded: None,
             issue: None,
@@ -137,7 +142,10 @@ impl Murmur {
         let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
             return;
         };
-        if f.confirm.take().is_none() {
+        if f.edit.take().is_some() {
+            f.issue = None;
+            f.focus.focus(w, cx);
+        } else if f.confirm.take().is_none() {
             self.security = None;
             w.blur(cx);
             if !self.channel.is_empty() {
@@ -150,7 +158,7 @@ impl Murmur {
         let Some(f) = self
             .security
             .as_mut()
-            .filter(|p| !p.writing() && p.confirm.is_none())
+            .filter(|p| !p.writing() && p.confirm.is_none() && p.edit.is_none())
         else {
             return;
         };
@@ -185,6 +193,7 @@ impl Murmur {
         &mut self,
         id: Id,
         reply: Result<Box<Reply>, &'static str>,
+        w: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let Some(f) = self
@@ -197,6 +206,14 @@ impl Murmur {
         let writing = f.writing();
         f.pending = None;
         match reply.map(|r| *r) {
+            Ok(Reply::Changed(_, notice)) => {
+                f.note = Some(notice);
+                f.rows = None;
+                f.edit = None;
+                f.focus.focus(w, cx);
+                self.load_profiles([self.me.clone()], true);
+                self.access_run(Request::Identity, cx);
+            }
             Ok(updated @ (Reply::Revoked | Reply::Disconnected)) => {
                 f.note = Some(if matches!(updated, Reply::Revoked) {
                     "Session signed out"
@@ -214,6 +231,9 @@ impl Murmur {
                 f.scroll.scroll_to_top_of_item(0);
             }
             Err(issue) => {
+                if let Some(editor) = &f.edit {
+                    editor.focus(w, cx);
+                }
                 f.issue = Some(issue);
             }
         }
@@ -236,6 +256,12 @@ impl Murmur {
             "escape" => self.access_back(w, cx),
             "enter" | "return" if f.confirm.is_some() => self.access_confirm(cx),
             _ if f.confirm.is_some() => return,
+            "s" if m.control && f.edit.is_some() => self.save_signin(w, cx),
+            _ if f.edit.is_some() => return,
+            "4" if m.alt => self.access_load(Tab::SignIn, 0, cx),
+            "u" if m.control && tab == Tab::SignIn => self.edit_signin(Field::Username, w, cx),
+            "e" if m.control && tab == Tab::SignIn => self.edit_signin(Field::Email, w, cx),
+            "p" if m.control && tab == Tab::SignIn => self.edit_signin(Field::Password, w, cx),
             "1" if m.alt => self.access_load(Tab::Devices, 0, cx),
             "2" if m.alt => self.access_load(Tab::History, 0, cx),
             "3" if m.alt => self.access_load(Tab::Apps, 0, cx),
