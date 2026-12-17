@@ -1,6 +1,6 @@
 //! One application icon per process. Native menus carry only stable entity
 //! IDs. Look up the live signed-in session again when an item is activated.
-mod icon;
+pub mod icon;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "windows")]

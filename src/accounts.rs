@@ -1,7 +1,7 @@
 mod activity;
 mod alerts;
 mod links;
-mod tray;
+pub mod tray;
 use super::Murmur;
 use gpui_kit::{
     Entity, EventEmitter, Window,

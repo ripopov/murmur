@@ -4611,6 +4611,7 @@ dependencies = [
  "rodio",
  "rtrb",
  "rust-embed",
+ "serde",
  "serde_json",
  "tempfile",
  "tray-icon",

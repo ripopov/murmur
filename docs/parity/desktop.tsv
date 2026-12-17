@@ -259,12 +259,12 @@ MM-T4978 · move through slides clicking pagination indicator	e2e/specs/startup/
 MM-T4979 · auto-advance slides every 5 seconds	e2e/specs/startup/welcome_screen_modal.test.ts:141	D	base	open	—
 MM-T4981 · wrap last slide first slide	e2e/specs/startup/welcome_screen_modal.test.ts:170	D	base	open	—
 MM-T4982 · wrap first slide last slide	e2e/specs/startup/welcome_screen_modal.test.ts:203	D	base	open	—
-MM-T4403_1 · restore window bounds restart	e2e/specs/startup/window.test.ts:81	D	base	open	—
-MM-T4403_2 · NOT restore window bounds if x outside view	e2e/specs/startup/window.test.ts:120	D	base	open	—
-MM-T4403_3 · NOT restore window bounds if y outside view	e2e/specs/startup/window.test.ts:178	D	base	open	—
+MM-T4403_1 · restore window bounds restart	e2e/specs/startup/window.test.ts:81	D	base	partial	scripts/check-window under Xvfb, src/placement.rs tests, docs/checks/tray.md
+MM-T4403_2 · NOT restore window bounds if x outside view	e2e/specs/startup/window.test.ts:120	D	base	partial	scripts/check-window under Xvfb, src/placement.rs tests, docs/checks/tray.md
+MM-T4403_3 · NOT restore window bounds if y outside view	e2e/specs/startup/window.test.ts:178	D	base	partial	scripts/check-window under Xvfb, src/placement.rs tests, docs/checks/tray.md
 MM-T4049 · Use app tiled full screen position	e2e/specs/startup/window_position.test.ts:261	D	base	open	—
 MM-T4049 · tiled full screen chrome without live server	e2e/specs/startup/window_position.test.ts:304	D	base	open	—
-MM-T2636 · Reposition Desktop app	e2e/specs/startup/window_reposition.test.ts:23	D	base	open	—
+MM-T2636 · Reposition Desktop app	e2e/specs/startup/window_reposition.test.ts:23	D	base	partial	scripts/check-window under Xvfb, src/placement.rs tests, docs/checks/tray.md
 tray menu · TRAY-01 tray icon click restores hidden window minimizeToTray	e2e/specs/system/tray_menu.test.ts:20	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
 tray menu · TRAY-02 tray server menu click switches server raises	e2e/specs/system/tray_menu.test.ts:45	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md
 tray restore · main window hidden tray restored	e2e/specs/system/tray_restore.test.ts:14	D	base	partial	Linux X11, scripts/check-tray, docs/checks/tray.md

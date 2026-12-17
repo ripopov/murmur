@@ -1,0 +1,329 @@
+//! Window placement is device-local and has no account identifiers. The
+//! application owns the writer so closing a window cannot drop its final move.
+use gpui_kit::{
+    App, AppContext, Bounds, Context, Global, Pixels, Size, Window, WindowBounds, WindowOptions,
+    px, size,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    cell::Cell,
+    fs,
+    io::{self, Read},
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
+use tempfile::NamedTempFile;
+
+type Rect = Bounds<Pixels>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct Placement {
+    rect: Rect,
+    maximized: bool,
+    #[serde(default)]
+    x11_inset: f32,
+}
+
+impl Placement {
+    fn valid(self) -> bool {
+        let rect = self.rect;
+        let width = rect.size.width;
+        let height = rect.size.height;
+        (px(300.)..=px(32768.)).contains(&width)
+            && (px(200.)..=px(32768.)).contains(&height)
+            && [rect.origin.x, rect.origin.y]
+                .into_iter()
+                .all(|n| f32::from(n).is_finite())
+    }
+
+    fn fit(self, screen: Rect) -> Rect {
+        // Keep the entire title bar reachable after a resolution or DPI change.
+        let mut rect = self.rect;
+        rect.size = rect.size.min(&screen.size);
+        let limit = screen.bottom_right();
+        rect.origin.x = rect.origin.x.clamp(
+            screen.origin.x,
+            (limit.x - rect.size.width).max(screen.origin.x),
+        );
+        rect.origin.y = rect.origin.y.clamp(
+            screen.origin.y,
+            (limit.y - rect.size.height).max(screen.origin.y),
+        );
+        rect
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Surface {
+    Main,
+    Media,
+}
+
+#[derive(Default, Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Layout {
+    main: Option<Placement>,
+    media: Option<Placement>,
+}
+
+impl Layout {
+    fn path() -> Option<PathBuf> {
+        Some(
+            dirs::data_local_dir()?
+                .join("murmur")
+                .join("windows-v1.json"),
+        )
+    }
+    fn read(path: &Path) -> Option<Self> {
+        let mut bytes = Vec::new();
+        fs::File::open(path)
+            .ok()?
+            .take(4097)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        if bytes.len() > 4096 {
+            return None;
+        }
+        serde_json::from_slice(&bytes).ok()
+    }
+    fn save(self, path: &Path) -> io::Result<()> {
+        let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+        fs::create_dir_all(parent)?;
+        let file = NamedTempFile::new_in(parent)?;
+        serde_json::to_writer(file.as_file(), &self)?;
+        file.as_file().sync_all()?;
+        file.persist(path)?;
+        Ok(())
+    }
+    pub fn load() -> Self {
+        Self::path()
+            .and_then(|path| Self::read(&path))
+            .unwrap_or_default()
+    }
+
+    const fn get(self, surface: Surface) -> Option<Placement> {
+        match surface {
+            Surface::Main => self.main,
+            Surface::Media => self.media,
+        }
+    }
+
+    fn record(&mut self, surface: Surface, bounds: WindowBounds, inset: f32) -> bool {
+        let prior = self.get(surface);
+        let next = match bounds {
+            WindowBounds::Windowed(rect) => Placement {
+                rect,
+                maximized: false,
+                x11_inset: inset,
+            },
+            // X11 may report the entire screen instead of the restore area.
+            WindowBounds::Maximized(rect) => Placement {
+                rect: prior.map_or(rect, |p| p.rect),
+                maximized: true,
+                x11_inset: inset,
+            },
+            WindowBounds::Fullscreen(_) => return false,
+        };
+        if !next.valid() || prior == Some(next) {
+            return false;
+        }
+        match surface {
+            Surface::Main => self.main = Some(next),
+            Surface::Media => self.media = Some(next),
+        }
+        true
+    }
+}
+
+struct State {
+    layout: Cell<Layout>,
+    updates: async_channel::Sender<Layout>,
+}
+impl Global for State {}
+
+pub fn init(layout: Layout, cx: &mut App) {
+    // At most one replacement waits for the current write. The quit observer
+    // closes the channel and awaits its drain within GPUI's shutdown window.
+    let (updates, rx) = async_channel::bounded::<Layout>(1);
+    let (done, finish) = async_channel::bounded::<()>(1);
+    let executor = cx.background_executor().clone();
+    cx.background_spawn(async move {
+        if let Some(path) = Layout::path() {
+            while let Ok(mut next) = rx.recv().await {
+                if !rx.is_closed() {
+                    executor.timer(Duration::from_millis(90)).await;
+                }
+                if let Ok(latest) = rx.try_recv() {
+                    next = latest;
+                }
+                if next.save(&path).is_err() {
+                    eprintln!("Could not save Murmur window positions.");
+                }
+            }
+        }
+        done.close();
+    })
+    .detach();
+    let tx = updates.clone();
+    cx.on_app_quit(move |_| {
+        tx.close();
+        let receiver = finish.clone();
+        async move {
+            let _ = receiver.recv().await;
+        }
+    })
+    .detach();
+    cx.set_global(State {
+        layout: Cell::new(layout),
+        updates,
+    });
+}
+
+impl Surface {
+    const fn initial_size(self) -> Size<Pixels> {
+        match self {
+            Self::Main => size(px(1100.), px(760.)),
+            Self::Media => size(px(920.), px(606.)),
+        }
+    }
+
+    pub fn options(self, cx: &App) -> WindowOptions {
+        let prior = cx
+            .global::<State>()
+            .layout
+            .get()
+            .get(self)
+            .filter(|p| p.valid());
+        let display = prior.and_then(|p| {
+            cx.displays()
+                .into_iter()
+                .find(|display| display.visible_bounds().contains(&p.rect.center()))
+        });
+        let mut rect = if let (Some(p), Some(display)) = (prior, &display) {
+            let mut rect = p.fit(display.visible_bounds());
+            // GPUI 0.3.0 adds two device pixels when creating an X11 window.
+            if cx.compositor_name() == "X11" {
+                rect.origin.x -= px(p.x11_inset.clamp(0., 8.));
+            }
+            rect
+        } else {
+            Bounds::centered(
+                None,
+                prior.map_or_else(|| self.initial_size(), |p| p.rect.size),
+                cx,
+            )
+        };
+        let minimum = size(px(360.), px(300.));
+        rect.size = rect.size.max(&minimum);
+        let bounds = if prior.is_some_and(|p| p.maximized) {
+            WindowBounds::Maximized(rect)
+        } else {
+            WindowBounds::Windowed(rect)
+        };
+        WindowOptions {
+            app_id: Some("io.github.ripopov.Murmur".into()),
+            icon: crate::accounts::tray::icon::pixels(murmur_core::activity::Badge::default(), 64)
+                .and_then(|rgba| image::RgbaImage::from_raw(64, 64, rgba))
+                .map(Arc::new),
+            window_bounds: Some(bounds),
+            display_id: display.map(|d| d.id()),
+            window_min_size: Some(minimum),
+            ..Default::default()
+        }
+    }
+    pub fn track<T: 'static>(self, w: &mut Window, cx: &Context<T>) {
+        cx.observe_window_bounds(w, move |_, w, cx| {
+            if w.is_fullscreen() {
+                return;
+            }
+            let state = cx.global::<State>();
+            let mut layout = state.layout.get();
+            let inset = if cx.compositor_name() == "X11" {
+                2. / w.scale_factor()
+            } else {
+                0.
+            };
+            if layout.record(self, w.window_bounds(), inset) {
+                state.layout.set(layout);
+                let _ = state.updates.force_send(layout);
+            }
+        })
+        .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::point;
+
+    fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
+        Rect::new(point(px(x), px(y)), size(px(width), px(height)))
+    }
+
+    #[test]
+    fn use_work_area_including_negative_secondary_monitor_coordinates() {
+        let left = rect(-1120., 30., 1120., 720.);
+        let window = Placement {
+            rect: rect(-1010., 100., 810., 620.),
+            maximized: false,
+            x11_inset: 0.,
+        };
+        assert_eq!(window.fit(left), window.rect);
+        assert_eq!(
+            Placement {
+                rect: rect(-1360., 0., 1800., 1090.),
+                ..window
+            }
+            .fit(left),
+            left
+        );
+        assert_eq!(
+            Placement {
+                rect: rect(-420., 290., 800., 600.),
+                ..window
+            }
+            .fit(left),
+            rect(-800., 150., 800., 600.)
+        );
+        assert!(
+            !Placement {
+                rect: rect(0., 0., 32., 32.),
+                ..window
+            }
+            .valid()
+        );
+        assert!(
+            !Placement {
+                rect: rect(f32::NAN, 0., 810., 620.),
+                ..window
+            }
+            .valid()
+        );
+    }
+
+    #[test]
+    fn media_fullscreen_and_maximize_keep_independent_normal_bounds() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("layout");
+        let mut layout = Layout::default();
+        let normal = rect(200., 120., 800., 600.);
+        let maximized = rect(0., 0., 1280., 900.);
+        let media = rect(92., 120., 710., 495.);
+        assert!(layout.record(Surface::Main, WindowBounds::Windowed(normal), 0.));
+        assert!(!layout.record(Surface::Main, WindowBounds::Windowed(normal), 0.));
+        layout.save(&path)?;
+        assert!(layout.record(Surface::Media, WindowBounds::Windowed(media), 0.));
+        assert!(!layout.record(Surface::Media, WindowBounds::Fullscreen(maximized), 0.));
+        assert!(layout.record(Surface::Main, WindowBounds::Maximized(maximized), 0.));
+        layout.save(&path)?;
+        let saved = Layout::read(&path).ok_or(io::ErrorKind::InvalidData)?;
+        assert_eq!(saved, layout);
+        assert!(saved.main.is_some_and(|p| p.maximized && p.rect == normal));
+        assert!(saved.media.is_some_and(|p| !p.maximized && p.rect == media));
+        fs::write(&path, " ".repeat(4096) + "{}")?;
+        assert!(Layout::read(&path).is_none());
+        Ok(())
+    }
+}

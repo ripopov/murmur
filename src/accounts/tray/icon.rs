@@ -83,7 +83,7 @@ fn raster(mark: &str, badge: Badge, size: u16) -> Option<Vec<u8>> {
     )
 }
 
-pub(super) fn pixels(badge: Badge, size: u16) -> Option<Vec<u8>> {
+pub fn pixels(badge: Badge, size: u16) -> Option<Vec<u8>> {
     raster(MARK, badge, size)
 }
 

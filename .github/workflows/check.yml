@@ -35,22 +35,7 @@ jobs:
               & $scriptPath -Unregister
           }
           if (Test-Path 'HKCU:\Software\Classes\Murmur.URL') { throw "Link handler left behind" }
-          $errors = Join-Path $env:RUNNER_TEMP 'murmur-errors.txt'
-          $client = Start-Process target/debug/murmur.exe -PassThru -RedirectStandardError $errors
-          try {
-            for ($i=0; $i -lt 60; $i++) {
-              Start-Sleep -Seconds 1
-              $client.Refresh()
-              if ($client.HasExited) { throw "Murmur exited before opening a window, exit code $($client.ExitCode)" }
-              if (($i % 5) -eq 0) {
-                  $client | Select-Object Id, CPU, WorkingSet64, MainWindowHandle, MainWindowTitle | Format-List
-              }
-              if ($client.MainWindowTitle -eq "Murmur") { break }
-            }
-            if ($client.MainWindowTitle -ne "Murmur") { throw "No Murmur window" }
-          } finally {
-            if (!$client.HasExited) { Stop-Process -Id $client.Id }
-          }
+          & ./scripts/check-window.ps1 -Executable $binaryPath
       - if: runner.os == 'Linux'
         run: |
           xvfb-run -a cargo test -p murmur --lib x11_query_reports -- --ignored
@@ -99,3 +84,4 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-video
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-voice
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-tray
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-window

@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Check bounds across genuine closes and restarts without a window manager."""
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+from Xlib import X, display, protocol
+
+assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
+os.environ.pop('WAYLAND_DISPLAY', None)
+path=Path(os.environ['XDG_DATA_HOME'])/'murmur'/'windows-v1.json'
+assert not path.exists()
+screen=display.Display()
+
+
+def geometry(w):
+    rect=w.get_geometry()
+    return rect.x, rect.y, rect.width, rect.height
+
+
+@contextmanager
+def opened():
+    app=sp.Popen(['target/debug/murmur'])
+    try:
+        wid=sp.check_output(['xdotool','search','--onlyvisible','--sync','--pid',str(app.pid)],
+                            text=True,timeout=12).splitlines()[0]
+        window=screen.create_resource_object('window',int(wid))
+        time.sleep(.65)
+        print('Window',geometry(window),flush=True)
+        yield window
+        close=screen.intern_atom('WM_DELETE_WINDOW')
+        window.send_event(protocol.event.ClientMessage(window=window,
+            client_type=screen.intern_atom('WM_PROTOCOLS'),data=(32,[close,X.CurrentTime,0,0,0])))
+        screen.sync()
+        assert app.wait(timeout=6)==0
+    finally:
+        if app.poll() is None:
+            app.terminate()
+            app.wait(timeout=5)
+
+
+with opened() as w:
+    assert geometry(w)[2:]==(1100,760)
+    assert w.get_full_property(screen.intern_atom('_NET_WM_ICON'),X.AnyPropertyType).value[:2].tolist()==[64,64]
+    w.configure(x=207,y=124)
+    screen.sync()
+    for i in range(10):
+        w.configure(width=791+i,height=591+i)
+    screen.sync()
+    time.sleep(.07)
+    expected=geometry(w)
+    assert expected==(207,124,800,600)
+original=json.loads(path.read_text())
+assert original['media'] is None
+for i in range(2):
+    with opened() as w:
+        assert geometry(w)==expected,(geometry(w),original)
+for axis in ('x','y'):
+    altered=json.loads(json.dumps(original))
+    altered['main']['rect']['origin'][axis]=-9999
+    path.write_text(json.dumps(altered))
+    with opened() as w:
+        x,y,width,height=geometry(w)
+        assert (width,height)==(800,600)
+        assert 0<=x<=1280-width and 0<=y<=900-height
+path.write_text('{')
+with opened() as w:
+    assert geometry(w)[2:]==(1100,760)
+screen.close()
+print('Window icon, final resize, two restarts, inaccessible monitors and malformed state passed')

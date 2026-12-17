@@ -3,8 +3,7 @@
 use super::{Action, Deck, Murmur};
 use crate::theme::icon;
 use gpui_kit::{
-    AnyWindowHandle, Bounds, EventEmitter, Subscription, WeakEntity, Window, WindowBounds,
-    WindowOptions,
+    AnyWindowHandle, EventEmitter, Subscription, WeakEntity, Window,
     assets::IconName as I,
     component::{
         Sizable, h_flex,
@@ -12,7 +11,7 @@ use gpui_kit::{
     },
     div,
     prelude::*,
-    px, size,
+    px,
 };
 use murmur_core::Attachment;
 use std::time::Duration;
@@ -93,7 +92,8 @@ impl Deck {
         cx.stop_propagation();
         cx.notify();
     }
-    fn placed(&mut self, w: &Window, cx: &mut Context<Self>) {
+    fn placed(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        crate::placement::Surface::Media.track(w, cx);
         let handle = w.window_handle();
         self.stage.opening = false;
         self.stage.window = Some(handle);
@@ -119,15 +119,7 @@ impl Deck {
         }
         self.stage.opening = true;
         let view = cx.entity();
-        let options = WindowOptions {
-            app_id: Some("io.github.ripopov.Murmur".into()),
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(920.), px(606.)),
-                cx,
-            ))),
-            ..Default::default()
-        };
+        let options = crate::placement::Surface::Media.options(cx);
         let open = gpui_kit::open_window(options, cx, move |w, cx| {
             w.set_window_title("Murmur · Media");
             view.update(cx, |v, cx| v.placed(w, cx));

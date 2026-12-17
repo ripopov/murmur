@@ -22,6 +22,7 @@ mod message;
 mod notifications;
 mod overview;
 mod picker;
+mod placement;
 mod playback;
 mod profiles;
 mod quote;
@@ -39,13 +40,13 @@ mod threads;
 mod transfers;
 mod voice;
 use gpui_kit::{
-    AppContext, Bounds, Entity, Task, TaskExt, Window, WindowBounds, WindowOptions,
+    AppContext, Entity, Task, TaskExt, Window,
     component::{
         ActiveTheme, h_flex,
         input::{InputEvent, InputState, TextareaState},
     },
     prelude::*,
-    px, size,
+    px,
 };
 use history::History;
 use murmur_core::{
@@ -807,6 +808,9 @@ pub fn run_with_links(
     notify: fn(),
     links: Option<async_channel::Receiver<String>>,
 ) {
+    let startup = application
+        .background_executor()
+        .spawn(async { placement::Layout::load() });
     application
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
@@ -831,23 +835,25 @@ pub fn run_with_links(
                 }
             })
             .detach();
-            gpui_kit::open_window(
-                WindowOptions {
-                    app_id: Some("io.github.ripopov.Murmur".into()),
-                    window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                        None,
-                        size(px(1100.), px(760.)),
+            cx.spawn(async move |cx| {
+                let layout = startup.await;
+                cx.update(move |cx| {
+                    placement::init(layout, cx);
+                    gpui_kit::open_window(
+                        placement::Surface::Main.options(cx),
                         cx,
-                    ))),
-                    ..Default::default()
-                },
-                cx,
-                move |w, cx| {
-                    w.set_window_title("Murmur");
-                    cx.new(|cx| accounts::Accounts::new(w, cx, notify, links))
-                },
-            )
-            .detach_and_log_err(cx);
+                        move |w, cx| {
+                            w.set_window_title("Murmur");
+                            cx.new(|cx| {
+                                placement::Surface::Main.track(w, cx);
+                                accounts::Accounts::new(w, cx, notify, links)
+                            })
+                        },
+                    )
+                    .detach_and_log_err(cx);
+                });
+            })
+            .detach();
         });
 }
 
