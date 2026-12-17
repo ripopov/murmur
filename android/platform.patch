@@ -1,0 +1,226 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 29d68a2..4df05d7 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,7 @@ microphone = []
+ media_session = []
+ # Render GPUI windows into images (`gpui_mobile::offscreen`). Needs the vendored
+ # `gpui-pre-wgpu` (see `[patch.crates-io]`), which exposes its headless renderer.
+-offscreen = ["gpui_wgpu/offscreen", "dep:image"]
++offscreen = ["dep:image"]
+ 
+ [lib]
+ name = "gpui_mobile"
+@@ -68,7 +68,7 @@ raw-window-handle = "0.6"
+ image        = { version = "0.25", default-features = false, optional = true }
+ 
+ # ── GPUI core crate (provides Platform trait, event types, geometry, etc.) ───
+-gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false }
++gpui = { package = "gpui", version = "=0.3.0", default-features = false }
+ 
+ # ── iOS ──────────────────────────────────────────────────────────────────────
+ 
+@@ -91,7 +91,7 @@ block2              = "0.6"
+ libc = "=0.2.189"
+ 
+ # wgpu renderer (Metal backend on iOS/Android)
+-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10", features = ["font-kit"] }
++gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0", features = ["font-kit"] }
+ wgpu = "30.0.1"
+ 
+ # Text / font stack
+@@ -122,7 +122,7 @@ android_logger = "0.15"
+ 
+ # wgpu renderer (Vulkan backend on Android)
+ # Android uses Cosmic Text and system fonts; font-kit pulls in desktop Fontconfig.
+-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10" }
++gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0" }
+ 
+ # TalkBack: exposes GPUI's AccessKit tree (accesskit 0.24, as gpui-pre).
+ accesskit_android = "0.7.5"
+@@ -134,7 +134,7 @@ uuid       = { version = "1", features = ["v5"] }
+ # ── dev ──────────────────────────────────────────────────────────────────────
+ 
+ [dev-dependencies]
+-gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false, features = ["test-support"] }
++gpui = { package = "gpui", version = "=0.3.0", default-features = false, features = ["test-support"] }
+ 
+ # ── profiles ─────────────────────────────────────────────────────────────────
+ 
+@@ -153,5 +153,3 @@ debug     = true
+ # instance (iOS needs Metal), and methods that release its render target and
+ # clear its sprite atlas between captures. Applications that enable `offscreen`
+ # must patch it the same way.
+-[patch.crates-io]
+-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
+diff --git a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java b/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
+index ac45129..44270b9 100644
+--- a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
++++ b/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
+@@ -30,6 +30,18 @@ public class GpuiInputActivity extends NativeActivity {
+             throw new IllegalStateException(error);
+         }
+         super.onCreate(state);
++        if (android.os.Build.VERSION.SDK_INT >= 30) {
++            android.view.View content = findViewById(android.R.id.content);
++            content.setOnApplyWindowInsetsListener((view, insets) -> {
++                int bottom = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom;
++                view.setPadding(0, 0, 0, bottom);
++                return insets;
++            });
++        }
++        if (android.os.Build.VERSION.SDK_INT >= 33 &&
++                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
++            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
++        }
+     }
+ 
+     public void gpuiShowKeyboard(int keyboardType, long session) {
+@@ -50,7 +62,7 @@ public class GpuiInputActivity extends NativeActivity {
+                 case 5: type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL; break;
+             }
+             input.setInputType(type);
+-            input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
++            input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+             input.requestFocus();
+             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+             imm.restartInput(input);
+diff --git a/src/android/platform.rs b/src/android/platform.rs
+index 7c93b06..e47d94c 100644
+--- a/src/android/platform.rs
++++ b/src/android/platform.rs
+@@ -1053,7 +1053,8 @@ impl AndroidPlatform {
+     /// Should be called from the native-activity main loop on every iteration
+     /// to process delayed background tasks.
+     pub fn tick(&self) {
+-        self.state.lock().dispatcher.tick();
++        let dispatcher = self.state.lock().dispatcher.clone();
++        dispatcher.tick();
+     }
+ 
+     /// When the next delayed background task is due; the main loop sleeps
+@@ -1066,7 +1067,9 @@ impl AndroidPlatform {
+     ///
+     /// Useful in headless tests where there is no real ALooper.
+     pub fn flush_main_thread_tasks(&self) {
+-        self.state.lock().dispatcher.flush_main_thread_tasks();
++        // GPUI 0.3 opens windows asynchronously. Its callbacks re-enter platform state.
++        let dispatcher = self.state.lock().dispatcher.clone();
++        dispatcher.flush_main_thread_tasks();
+     }
+ }
+ 
+diff --git a/src/android/text_input.rs b/src/android/text_input.rs
+index 9fb7639..a6bb7e7 100644
+--- a/src/android/text_input.rs
++++ b/src/android/text_input.rs
+@@ -30,6 +30,16 @@ pub(super) fn new_session() -> u64 {
+     session
+ }
+ 
++pub(super) fn commit_key(c: char) {
++    enqueue(ImeEvent {
++        session: SESSION.load(Ordering::Acquire),
++        kind: 1,
++        text: c.to_string(),
++        start: 0,
++        end: 0,
++    });
++}
++
+ pub(super) fn enqueue(event: ImeEvent) {
+     if event.session == SESSION.load(Ordering::Acquire) {
+         EVENTS.lock().push_back(event);
+diff --git a/src/android/window.rs b/src/android/window.rs
+index b602f37..412b4d0 100644
+--- a/src/android/window.rs
++++ b/src/android/window.rs
+@@ -1119,7 +1119,21 @@ impl AndroidWindow {
+             insets.left,
+             insets.right,
+         );
++        let changed = state.safe_area_insets.bottom != insets.bottom;
+         state.safe_area_insets = insets;
++        // An IME changes the content rect without resizing the Vulkan surface.
++        if changed && content_bottom > 0 {
++            if let Some(mut resize) = state.resize_callback.take() {
++                let size = Size {
++                    width: DevicePixels(state.width),
++                    height: DevicePixels(content_bottom),
++                };
++                let scale = state.scale_factor;
++                drop(state);
++                resize(size, scale);
++                self.state.lock().resize_callback.get_or_insert(resize);
++            }
++        }
+     }
+ 
+     // ── state queries ─────────────────────────────────────────────────────────
+@@ -1337,7 +1351,7 @@ impl AndroidWindow {
+         config: WgpuSurfaceConfig,
+         backends: wgpu::Backends,
+     ) -> std::result::Result<WgpuRenderer, FreshRendererError> {
+-        let context = Self::create_context(raw, backends).map_err(|error| FreshRendererError {
++        let context = Self::create_context(raw, backends, &config).map_err(|error| FreshRendererError {
+             backend: wgpu::Backend::Noop,
+             error,
+         })?;
+@@ -1383,6 +1397,7 @@ impl AndroidWindow {
+     fn create_context(
+         raw: &RawAndroidWindow,
+         backends: wgpu::Backends,
++        config: &WgpuSurfaceConfig,
+     ) -> Result<gpui_wgpu::WgpuContext> {
+         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+             backends,
+@@ -1402,7 +1417,7 @@ impl AndroidWindow {
+         // releases the window before the renderer creates its own surface.
+         let surface = unsafe { instance.create_surface_unsafe(target) }
+             .context("failed to create a probe surface")?;
+-        gpui_wgpu::WgpuContext::new(instance, &surface, None)
++        gpui_wgpu::WgpuContext::new(instance, &surface, config, None)
+     }
+ }
+ 
+@@ -1527,7 +1542,12 @@ impl PlatformWindow for AndroidPlatformWindow {
+     }
+ 
+     fn content_size(&self) -> gpui::Size<gpui::Pixels> {
+-        self.bounds().size
++        let mut size = self.bounds().size;
++        let bottom = gpui::px(self.window.safe_area_insets_logical().bottom);
++        if bottom < size.height {
++            size.height -= bottom;
++        }
++        size
+     }
+ 
+     fn resize(&mut self, _size: gpui::Size<gpui::Pixels>) {
+@@ -1809,8 +1829,11 @@ impl PlatformWindow for AndroidPlatformWindow {
+                         _ => {
+                             if key_event.unicode_char != 0 {
+                                 if let Some(c) = char::from_u32(key_event.unicode_char) {
+-                                    let s = c.to_string();
+-                                    crate::dispatch_text_input(&s);
++                                    // Route printable hardware keys to the same GPUI
++                                    // input handler as IME commits. Leave shortcuts alone.
++                                    if !c.is_control() && key_event.meta_state & 0x11002 == 0 {
++                                        super::text_input::commit_key(c);
++                                    }
+                                 }
+                             }
+                             false
+@@ -2122,6 +2145,12 @@ impl FallbackAtlas {
+ }
+ 
+ impl PlatformAtlas for FallbackAtlas {
++    fn remove_where(&self, predicate: &mut dyn FnMut(&AtlasKey) -> bool) {
++        self.state.lock().tiles.retain(|key, _| !predicate(key));
++    }
++    // The fallback stores tile metadata only. It never allocates GPU textures.
++    fn texture_bytes(&self, _: gpui::AtlasTextureId) -> usize { 0 }
++    fn take_glyphs_invalidated(&self) -> bool { false }
+     fn get_or_insert_with<'a>(
+         &self,
+         key: AtlasKey,

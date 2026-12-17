@@ -5,8 +5,8 @@ edition="2024"
 
 [dependencies]
 serde_json="1"
-reqwest={version="0.12",features=["blocking","json"]}
-tungstenite={version="0.28",features=["native-tls"]}
+reqwest={version="0.12",default-features=false,features=["blocking","json","rustls-tls"]}
+tungstenite={version="0.28",features=["rustls-tls-webpki-roots"]}
 uuid={version="1",features=["v4"]}
 async-channel="2"
 keyring={version="3",features=["sync-secret-service","windows-native"]}

@@ -1,0 +1,594 @@
+use gpui_kit::{
+    AppContext, Bounds, Entity, FontWeight, ScrollHandle, SharedString, Task, TaskExt, Window,
+    WindowBounds, WindowOptions,
+    component::{
+        ActiveTheme, Theme, ThemeMode,
+        button::{Button, ButtonVariants},
+        h_flex,
+        input::{Input, InputEvent, InputState},
+        v_flex,
+    },
+    div,
+    prelude::*,
+    px, relative, size,
+};
+use murmur_core::{
+    Command, Event, Item, Login, Post, Timeline, Workspace, connect_with_notifications, outgoing,
+};
+use std::collections::HashMap;
+
+struct Murmur {
+    server: Entity<InputState>,
+    user: Entity<InputState>,
+    password: Entity<InputState>,
+    composer: Entity<InputState>,
+    filter: Entity<InputState>,
+    commands: Option<async_channel::Sender<Command>>,
+    worker: Option<Task<()>>,
+    me: String,
+    notice: &'static str,
+    teams: Vec<Item>,
+    channels: Vec<Item>,
+    team: String,
+    channel: String,
+    names: HashMap<String, String>,
+    timeline: Timeline,
+    scroll: ScrollHandle,
+    state: Workspace,
+    saver: Option<async_channel::Sender<Workspace>>,
+    reply: String,
+    navigation: bool,
+    notify: fn(),
+}
+fn input(
+    placeholder: &'static str,
+    window: &mut Window,
+    cx: &mut Context<Murmur>,
+) -> Entity<InputState> {
+    cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
+}
+impl Murmur {
+    fn new(window: &mut Window, cx: &mut Context<Self>, notify: fn()) -> Self {
+        let composer = input("Write a message…", window, cx);
+        cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
+            if matches!(ev, InputEvent::Change) {
+                this.save(cx);
+            } else if matches!(ev, InputEvent::PressEnter { .. }) {
+                this.submit(w, cx);
+            }
+        })
+        .detach();
+        let filter = input("Find a channel", window, cx);
+        cx.subscribe(&filter, |_, _, _: &InputEvent, cx| cx.notify())
+            .detach();
+        let password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("Password or access token")
+                .masked(true)
+        });
+        cx.subscribe_in(&password, window, |this, _, ev: &InputEvent, w, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. }) {
+                this.login(w, cx);
+            }
+        })
+        .detach();
+        let mut view = Self {
+            server: input("https://chat.example.org", window, cx),
+            user: input("Email or username", window, cx),
+            password,
+            composer,
+            filter,
+            commands: None,
+            worker: None,
+            me: String::new(),
+            notice: "Restoring session…",
+            teams: vec![],
+            channels: vec![],
+            team: String::new(),
+            channel: String::new(),
+            names: HashMap::new(),
+            timeline: Timeline::default(),
+            scroll: ScrollHandle::new(),
+            state: Workspace::default(),
+            saver: None,
+            reply: String::new(),
+            navigation: true,
+            notify,
+        };
+        view.start(None, window, cx);
+        view
+    }
+    fn start(&mut self, login: Option<Login>, window: &Window, cx: &Context<Self>) {
+        let (commands, events) = connect_with_notifications(login, self.notify);
+        self.commands = Some(commands);
+        self.worker = Some(cx.spawn_in(window, async move |this, cx| {
+            while let Ok(event) = events.recv().await {
+                if this
+                    .update_in(cx, |v, w, cx| {
+                        v.apply(event, w, cx);
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }));
+    }
+    fn login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.commands.is_some() {
+            return;
+        }
+        self.notice = "Signing in…";
+        self.start(
+            Some(Login {
+                server: self.server.read(cx).value().to_string(),
+                user: self.user.read(cx).value().to_string(),
+                secret: self.password.read(cx).value().to_string(),
+            }),
+            w,
+            cx,
+        );
+        self.password.update(cx, |p, cx| p.set_value("", w, cx));
+        cx.notify();
+    }
+    fn request(&self, cmd: Command) {
+        if let Some(tx) = &self.commands {
+            let _ = tx.try_send(cmd);
+        }
+    }
+    fn team(&mut self, id: String) {
+        self.team = id;
+        self.channels.clear();
+        self.channel.clear();
+        self.timeline = Timeline::default();
+        self.request(Command::Channels(self.team.clone()));
+    }
+    fn save(&mut self, cx: &Context<Self>) {
+        if self.channel.is_empty() {
+            return;
+        }
+        self.state.team.clone_from(&self.team);
+        self.state.channel.clone_from(&self.channel);
+        self.state
+            .edit(&self.channel, self.composer.read(cx).value().to_string());
+        if let Some(tx) = &self.saver {
+            let _ = tx.try_send(self.state.clone());
+        }
+    }
+    fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
+        let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
+        self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        self.channel = id;
+        self.save(cx);
+        self.timeline = Timeline::default();
+        self.scroll = ScrollHandle::new();
+        self.reply.clear();
+        self.request(Command::History(self.channel.clone()));
+    }
+    fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            Event::SignedIn(me, state, saver) => {
+                self.state = state;
+                self.saver = saver;
+                self.me = me;
+                self.notice = "";
+                self.request(Command::Teams);
+            }
+            Event::Rejected(e) => {
+                self.commands = None;
+                self.notice = e;
+            }
+            Event::Notice(e) => self.notice = e,
+            Event::Connected => {
+                if self.notice.starts_with("Disconnected") {
+                    self.notice = "";
+                }
+                if !self.channel.is_empty() {
+                    self.request(Command::History(self.channel.clone()));
+                }
+            }
+            Event::Teams(rows) => {
+                if let Some(row) = rows
+                    .iter()
+                    .find(|r| r.id == self.state.team)
+                    .or_else(|| rows.first())
+                {
+                    self.team(row.id.clone());
+                } else {
+                    self.notice = "No teams available";
+                }
+                self.teams = rows;
+            }
+            Event::Channels(team, rows) if team == self.team => {
+                if let Some(row) = rows
+                    .iter()
+                    .find(|r| r.id == self.state.channel)
+                    .or_else(|| rows.first())
+                {
+                    self.channel(row.id.clone(), w, cx);
+                }
+                self.channels = rows;
+            }
+            Event::Posts(channel, posts) if channel == self.channel => {
+                let bottom = self.scroll.max_offset().y + self.scroll.offset().y < px(30.);
+                for p in posts {
+                    if !self.names.contains_key(&p.author) {
+                        self.names.insert(p.author.clone(), "…".into());
+                        self.request(Command::Author(p.author.clone()));
+                    }
+                    self.timeline.merge(p);
+                }
+                if bottom {
+                    self.scroll.scroll_to_bottom();
+                }
+            }
+            Event::Author(row) => {
+                self.names.insert(row.id, row.name);
+            }
+            Event::Deleted(p) if p.channel == self.channel => self.timeline.delete(&p),
+            _ => {}
+        }
+    }
+    fn submit(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let body = self.composer.read(cx).value().to_string();
+        if self.channel.is_empty() || body.trim().is_empty() {
+            return;
+        }
+        let p = outgoing(
+            self.channel.clone(),
+            self.me.clone(),
+            body,
+            std::mem::take(&mut self.reply),
+        );
+        self.send(p);
+        self.composer.update(cx, |p, cx| p.set_value("", w, cx));
+        cx.notify();
+    }
+    fn send(&mut self, mut p: Post) {
+        p.failed = false;
+        self.timeline.merge(p.clone());
+        self.request(Command::Send(p));
+        self.scroll.scroll_to_bottom();
+    }
+    fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
+        self.save(cx);
+        self.reply.clear();
+        if team {
+            self.composer.update(cx, |p, cx| p.set_value("", w, cx));
+        }
+        if team {
+            self.team(row.id.clone());
+        } else {
+            self.channel(row.id.clone(), w, cx);
+            self.navigation = false;
+        }
+        cx.notify();
+    }
+    fn sign_in(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex().size_full().justify_center().items_center().child(
+            v_flex()
+                .w(px(400.))
+                .max_w_full()
+                .p_8()
+                .gap_3()
+                .rounded_xl()
+                .bg(cx.theme().muted)
+                .child(
+                    div()
+                        .text_3xl()
+                        .font_weight(FontWeight::BOLD)
+                        .child("Murmur"),
+                )
+                .child(
+                    div()
+                        .mb_3()
+                        .text_color(cx.theme().muted_foreground)
+                        .child("Sign in to your Mattermost server"),
+                )
+                .child("Server address")
+                .child(Input::new(&self.server))
+                .child("Account")
+                .child(Input::new(&self.user))
+                .child(Input::new(&self.password))
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child("For token sign-in, leave the username blank."),
+                )
+                .child(
+                    Button::new("sign-in")
+                        .primary()
+                        .label("Sign in")
+                        .on_click(cx.listener(|this, _, w, cx| this.login(w, cx))),
+                )
+                .child(self.notice),
+        )
+    }
+    fn choices(&self, teams: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let query = self.filter.read(cx).value().to_lowercase();
+        let (items, selected) = if teams {
+            (&self.teams, &self.team)
+        } else {
+            (&self.channels, &self.channel)
+        };
+        v_flex().gap_1().children(
+            items
+                .iter()
+                .filter(|r| teams || r.name.to_lowercase().contains(&query))
+                .map(|r| {
+                    let row = r.clone();
+                    div()
+                        .id(SharedString::from(r.id.clone()))
+                        .cursor_pointer()
+                        .rounded_md()
+                        .px_3()
+                        .py_2()
+                        .truncate()
+                        .when(r.id == *selected, |d| {
+                            d.bg(cx.theme().primary)
+                                .text_color(cx.theme().primary_foreground)
+                        })
+                        .hover(|d| {
+                            d.bg(cx.theme().accent)
+                                .text_color(cx.theme().accent_foreground)
+                        })
+                        .child(if teams {
+                            r.name.clone()
+                        } else {
+                            format!("#   {}", r.name)
+                        })
+                        .on_click(
+                            cx.listener(move |this, _, w, cx| this.navigate(&row, teams, w, cx)),
+                        )
+                }),
+        )
+    }
+    fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .w(px(244.))
+            .when(compact, Styled::w_full)
+            .flex_shrink_0()
+            .h_full()
+            .bg(cx.theme().muted)
+            .p_3()
+            .gap_3()
+            .child(
+                div()
+                    .text_xl()
+                    .font_weight(FontWeight::BOLD)
+                    .child("Murmur"),
+            )
+            .child(Input::new(&self.filter))
+            .child(
+                v_flex()
+                    .id("navigation")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .gap_2()
+                    .child("Teams")
+                    .child(self.choices(true, cx))
+                    .child("Channels")
+                    .child(self.choices(false, cx)),
+            )
+            .child(
+                Button::new("logout")
+                    .label("Sign out")
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        this.request(Command::Logout);
+                        this.worker = None;
+                        this.commands = None;
+                        this.navigation = true;
+                        this.me.clear();
+                        this.teams.clear();
+                        this.channels.clear();
+                        this.timeline = Timeline::default();
+                        this.names.clear();
+                        this.state = Workspace::default();
+                        this.saver = None;
+                        this.reply.clear();
+                        this.channel.clear();
+                        this.team.clear();
+                        this.notice = "";
+                        for input in [&this.composer, &this.filter, &this.user] {
+                            input.update(cx, |p, cx| p.set_value("", w, cx));
+                        }
+                        cx.notify();
+                    })),
+            )
+    }
+    fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let mine = p.author == self.me;
+        let name = if mine {
+            "You".into()
+        } else {
+            self.names.get(&p.author).cloned().unwrap_or_default()
+        };
+        let root = if p.root.is_empty() {
+            p.id.clone()
+        } else {
+            p.root.clone()
+        };
+        let label = if p.sending() {
+            "Sending…"
+        } else if p.failed {
+            "Retry"
+        } else {
+            "Reply"
+        };
+        let failed = p.failed.then(|| p.clone());
+        h_flex().w_full().when(mine, Styled::justify_end).child(
+            v_flex()
+                .max_w(relative(0.82))
+                .rounded_lg()
+                .px_4()
+                .py_2()
+                .bg(if mine {
+                    cx.theme().accent
+                } else {
+                    cx.theme().muted
+                })
+                .child(
+                    h_flex()
+                        .gap_3()
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(name))
+                        .child(Button::new(("action", i)).ghost().label(label).on_click(
+                            cx.listener(move |this, _, _, cx| {
+                                if let Some(p) = &failed {
+                                    this.send(p.clone());
+                                } else if !root.is_empty() {
+                                    this.reply.clone_from(&root);
+                                }
+                                cx.notify();
+                            }),
+                        )),
+                )
+                .when(!p.root.is_empty(), |d| {
+                    d.child(div().text_xs().child("Thread reply"))
+                })
+                .child(p.body.clone()),
+        )
+    }
+    fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let title = self
+            .channels
+            .iter()
+            .find(|r| r.id == self.channel)
+            .map_or_else(|| "Select a channel".into(), |r| format!("#  {}", r.name));
+        v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .gap_2()
+            .p_4()
+            .child(
+                h_flex()
+                    .justify_between()
+                    .when(compact, |d| {
+                        d.child(Button::new("back").label("Channels").on_click(cx.listener(
+                            |this, _, _, cx| {
+                                this.navigation = true;
+                                cx.notify();
+                            },
+                        )))
+                    })
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_xl()
+                            .font_weight(FontWeight::BOLD)
+                            .child(title),
+                    )
+                    .child(
+                        Button::new("refresh")
+                            .label("Refresh")
+                            .on_click(cx.listener(|this, _, _, _| {
+                                if this.channel.is_empty() {
+                                    this.request(Command::Teams);
+                                } else {
+                                    this.request(Command::History(this.channel.clone()));
+                                }
+                            })),
+                    ),
+            )
+            .when(!self.notice.is_empty(), |d| d.child(self.notice))
+            .child(
+                v_flex()
+                    .id("history")
+                    .track_scroll(&self.scroll)
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .gap_2()
+                    .children(
+                        self.timeline
+                            .rows
+                            .iter()
+                            .enumerate()
+                            .map(|(i, p)| self.post(p, i, cx)),
+                    ),
+            )
+            .when(!self.reply.is_empty(), |d| {
+                d.child(
+                    Button::new("cancel")
+                        .label("Replying in thread   ×")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.reply.clear();
+                            cx.notify();
+                        })),
+                )
+            })
+            .child(
+                h_flex().gap_2().child(Input::new(&self.composer)).child(
+                    Button::new("send")
+                        .primary()
+                        .label("Send")
+                        .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
+                ),
+            )
+    }
+}
+impl Render for Murmur {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let compact = window.viewport_size().width < px(680.);
+        let root = h_flex()
+            .size_full()
+            .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
+            .bg(cx.theme().background)
+            .text_color(cx.theme().foreground);
+        if self.me.is_empty() {
+            root.child(self.sign_in(cx))
+        } else {
+            root.when(!compact || self.navigation, |d| {
+                d.child(self.sidebar(compact, cx))
+            })
+            .when(!compact || !self.navigation, |d| {
+                d.child(self.chat(compact, cx))
+            })
+        }
+    }
+}
+/// Start Murmur on the supplied GPUI platform.
+pub fn run(application: gpui_kit::Application, notify: fn()) {
+    application
+        .with_assets(gpui_kit::assets::Assets)
+        .run(move |cx| {
+            // Some Android images only ship Roboto, outside the GPUI fallback stack.
+            #[cfg(target_os = "android")]
+            if cx
+                .text_system()
+                .add_fonts(vec![std::borrow::Cow::Borrowed(include_bytes!(
+                    "../android/fonts/DejaVuSans.ttf"
+                ))])
+                .is_err()
+            {
+                cx.quit();
+                return;
+            }
+            gpui_kit::init(cx);
+            Theme::change(ThemeMode::Dark, None, cx);
+            cx.on_window_closed(|cx, _| {
+                if cx.windows().is_empty() {
+                    cx.quit();
+                }
+            })
+            .detach();
+            gpui_kit::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                        None,
+                        size(px(1100.), px(760.)),
+                        cx,
+                    ))),
+                    ..Default::default()
+                },
+                cx,
+                move |w, cx| {
+                    w.set_window_title("Murmur");
+                    cx.new(|cx| Murmur::new(w, cx, notify))
+                },
+            )
+            .detach_and_log_err(cx);
+        });
+}

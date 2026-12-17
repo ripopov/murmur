@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Disposable API 35 emulator, 1080x2200, 420 dpi, English Gboard, local preview server.
+set -euo pipefail
+[[ "${ANDROID_SERIAL:?Select the test emulator}" == emulator-* ]]
+package=io.github.ripopov.murmur
+component="$package/dev.gpui.mobile.GpuiInputActivity"
+adb install -r -g target/apk-arm64-v8a/murmur.apk
+adb reverse tcp:18065 tcp:18065
+trap 'adb reverse --remove tcp:18065' EXIT
+adb shell am force-stop "$package"
+adb shell am start -n "$component"
+user=$(python3 - <<'PY'
+import requests,uuid
+url='http://127.0.0.1:18065/api/v4/'
+user='user'+uuid.uuid4().hex[:12]
+password='Test47Example!'
+r=requests.post(url+'users',json=dict(username=user,email=user+'@example.invalid',password=password),timeout=10)
+r.raise_for_status()
+token=requests.post(url+'users/login',json=dict(login_id=user,password=password),timeout=10).headers['Token']
+requests.post(url+'teams',json=dict(name=user,display_name='Design team',type='O'),headers={'Authorization':'Bearer '+token},timeout=10).raise_for_status()
+print(user)
+PY
+)
+tap(){
+    adb shell input tap "$1" "$2"
+    sleep .6
+}
+sleep 4
+tap 350 976
+adb shell input text http://127.0.0.1:18065
+tap 350 780
+adb shell input text "$user"
+tap 320 890
+adb shell input text 'Test47Example!'
+tap 540 1098
+sleep 2
+tap 350 700
+tap 310 2030
+sleep .5
+adb shell input text Testing
+tap 960 1210
+sleep 1
+adb shell input keyevent 3
+sleep 1
+python3 - "$user" <<'PY'
+import requests,sys,uuid
+url='http://127.0.0.1:18065/api/v4/'
+s=requests.Session()
+password='Test47Example!'
+def login(user):
+    r=s.post(url+'users/login',json=dict(login_id=user,password=password),timeout=10)
+    s.headers.update(Authorization='Bearer '+r.headers['Token'])
+    return r.json()['id']
+receiver=login(sys.argv[1])
+team=s.get(url+'users/me/teams',timeout=10).json()[0]['id']
+channels=s.get(url+'users/me/teams/'+team+'/channels',timeout=10).json()
+messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
+assert messages.count('Testing')==1, 'Expected one message from Android'
+user='user'+uuid.uuid4().hex[:12]
+s=requests.Session()
+s.post(url+'users',json=dict(username=user,email=user+'@example.invalid',password=password),timeout=10).raise_for_status()
+sender=login(user)
+channel=s.post(url+'channels/direct',json=[sender,receiver],timeout=10).json()['id']
+s.post(url+'posts',json=dict(channel_id=channel,message='Incoming'),timeout=10).raise_for_status()
+PY
+sleep 2
+adb shell dumpsys notification | grep 'NotificationRecord(' | grep "pkg=$package "
+adb shell am start -n "$component"
+sleep 2
+adb shell pidof "$package"

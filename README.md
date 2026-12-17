@@ -25,4 +25,12 @@ Coverage measures all core source files including inline tests. The GUI is a sep
 
 Intel Core Ultra 7 265K, 91 GiB RAM, Xvfb, empty profile, XCB, extracted MatterLeast v3.2 Linux AppImage. One run measured 156 ms to the first large X window (25 ms polling) and 64,372 KiB RSS after five seconds. This is provisional. The exact reference checkout needs Qt6WebSockets. Repeat on matched release builds with seeded channels before setting performance conclusions. Proposed limits are 110% of reference median startup and idle RSS over ten runs, 16.7 ms p95 scroll frames, and recovery within ten seconds of network restoration. Scrolling and reconnect benchmarks are outstanding.
 
-Android ARM64 requires a custom GPUI backend. Kit excludes its desktop launcher there. Device input, lifecycle and notification checks remain outstanding. Windows and Android have no local runtime evidence yet.
+## Android prototype
+
+On Linux install Java 21, zip, Android platform 35, build tools 35.0.0, NDK r28c, then set ANDROID_HOME and ANDROID_NDK_HOME. Install the Rust target with `rustup target add aarch64-linux-android` and run `scripts/android`. The output is `target/apk-arm64-v8a/murmur.apk` signed with a local debug key. Do not distribute as a release.
+
+The script fetches Longbridge's GPUI mobile backend at 7548ebc4b24f00494af9976af8852c7163ded9ce under Apache-2.0 and applies android/platform.patch. Murmur adapts surface setup, atlas operations, main thread dispatch, hardware key commits and keyboard insets to GPUI 0.3.0. JNI and NativeActivity bindings live in the platform dependency. The sole local exported native entry point is in android/src/lib.rs. Bundled DejaVu Sans covers GPUI fallback families absent from Android. See android/fonts/NOTICE.
+
+With the disposable server above and a dedicated API 35 emulator (1080×2200, 420 dpi, English Gboard, lavapipe, ARM64 translation), set ANDROID_SERIAL and run `scripts/android-smoke`. It grants notification permission, launches the ARM64 APK, types through the keyboard bridge, taps Send, checks the server, backgrounds the client, sends a DM, verifies a notification and resumes. Tested on Linux with the translated ARM64 build. SwiftShader crashed in the emulator Vulkan driver. Physical ARM64 and Windows remain unverified.
+
+Mobile limitations include temporary sessions and drafts, generic background notifications only while the process and WebSocket survive, no per-channel notification rules or notification deep links, and incomplete IME and accessibility support. Use synthetic data for testing.

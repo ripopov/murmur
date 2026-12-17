@@ -27,3 +27,13 @@ jobs:
           curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
           scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 91.21 -- --include-ignored
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal -c clippy,rustfmt --target aarch64-linux-android
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+      - run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          scripts/android
+          cargo fmt --manifest-path android/Cargo.toml -- --check

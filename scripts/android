@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Build the NativeActivity prototype using a local development signing key.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export CARGO_TARGET_DIR="$PWD/target"
+platform="$CARGO_TARGET_DIR/android-platform"
+rev=7548ebc4b24f00494af9976af8852c7163ded9ce
+if [[ ! -d "$platform" ]]; then
+    git init -q "$platform"
+    git -C "$platform" fetch --depth 1 https://github.com/longbridge/gpui-mobile.git "$rev"
+    git -C "$platform" checkout --detach "$rev"
+    git -C "$platform" apply "$PWD/android/platform.patch"
+fi
+test "$(git -C "$platform" rev-parse HEAD)" = "$rev"
+git -C "$platform" apply --reverse --check "$PWD/android/platform.patch"
+abi=${1:-arm64-v8a}
+case "$abi" in
+    arm64-v8a) cpu=aarch64 ;;
+    x86_64) cpu=x86_64 ;;
+    *) exit 2 ;;
+esac
+target="$cpu-linux-android"
+export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:${BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}:$PATH"
+export "CC_${cpu}_linux_android=${target}26-clang" "CXX_${cpu}_linux_android=${target}26-clang++" "AR_${cpu}_linux_android=llvm-ar"
+export "CARGO_TARGET_${cpu^^}_LINUX_ANDROID_LINKER=${target}26-clang"
+jar=${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}
+cargo build --locked --manifest-path android/Cargo.toml --target "$target"
+out="$CARGO_TARGET_DIR/apk-$abi"
+mkdir -p "$out/lib/$abi" "$out/classes"
+llvm-strip -o "$out/lib/$abi/libmurmur_android.so" "$CARGO_TARGET_DIR/$target/debug/libmurmur_android.so"
+javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" android/GpuiNotifications.java
+d8 --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dev/gpui/mobile/*.class
+aapt2 link -I "$jar" --manifest android/AndroidManifest.xml -o "$out/base.apk"
+cd "$out"
+zip -q base.apk classes.dex "lib/$abi/libmurmur_android.so"
+zipalign -f 4 base.apk aligned.apk
+key="$CARGO_TARGET_DIR/debug.jks"
+if [[ ! -e "$key" ]]; then
+    keytool -genkeypair -keystore "$key" -storepass android -alias debug -keyalg RSA -validity 365 -dname CN=Debug
+fi
+apksigner sign --ks "$key" --ks-pass pass:android --out murmur.apk aligned.apk
+apksigner verify murmur.apk

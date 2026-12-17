@@ -216,7 +216,7 @@ impl Session {
             Command::Logout => return Err("Signed out"),
         })
     }
-    fn listen(&self, tx: &Sender<Event>) -> Result<()> {
+    fn listen(&self, tx: &Sender<Event>, me: &str, notify: fn()) -> Result<()> {
         let url = format!("{}/api/v4/websocket", self.base.replacen("http", "ws", 1));
         let (mut socket, _) = tungstenite::connect(url.as_str()).map_err(|_| "Offline")?;
         socket
@@ -237,6 +237,9 @@ impl Session {
                         &serde_json::from_str(&field(&v["data"], "post"))
                             .map_err(|_| "Bad event")?,
                     );
+                    if v["event"] == "posted" && p.author != me && !tx.is_closed() {
+                        notify();
+                    }
                     if v["event"] == "post_deleted" {
                         Event::Deleted(p)
                     } else {
@@ -301,6 +304,14 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
 /// A fresh channel pair isolates each session, including late responses.
 #[must_use]
 pub fn connect(login: Option<Login>) -> (Sender<Command>, async_channel::Receiver<Event>) {
+    connect_with_notifications(login, || {})
+}
+/// Run the notification hook on the socket worker, even when rendering is paused.
+#[must_use]
+pub fn connect_with_notifications(
+    login: Option<Login>,
+    notify: fn(),
+) -> (Sender<Command>, async_channel::Receiver<Event>) {
     let (commands, rx) = async_channel::unbounded();
     let (tx, events) = async_channel::unbounded();
     thread::spawn(move || {
@@ -335,7 +346,10 @@ pub fn connect(login: Option<Login>) -> (Sender<Command>, async_channel::Receive
                 (Workspace::default(), None)
             }
         };
-        if tx.send_blocking(Event::SignedIn(id, state, saver)).is_err() {
+        if tx
+            .send_blocking(Event::SignedIn(id.clone(), state, saver))
+            .is_err()
+        {
             return;
         }
         if let Some(e) = warning {
@@ -354,7 +368,7 @@ pub fn connect(login: Option<Login>) -> (Sender<Command>, async_channel::Receive
         let updates = tx.clone();
         thread::spawn(move || {
             while !updates.is_closed() {
-                let _ = ws.listen(&updates);
+                let _ = ws.listen(&updates, &id, notify);
                 if updates
                     .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
                     .is_err()
@@ -568,7 +582,7 @@ mod tests {
         let live = std::sync::Arc::new(s);
         let socket = live.clone();
         thread::spawn(move || {
-            let _ = socket.listen(&tx);
+            let _ = socket.listen(&tx, "other", || {});
         });
         let next = || {
             for _ in 0..200 {

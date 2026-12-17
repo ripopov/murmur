@@ -1293,11 +1293,11 @@ Installer | docs/windows-auto-update.md | Windows | base | open | —
 portable ZIP | docs/windows-auto-update.md | Windows | base | open | —
 stable updates | docs/windows-auto-update.md | Windows | base | open | —
 nightly updates | docs/windows-auto-update.md | Windows | base | open | —
-Touch | docs/android-architecture-plan.md | A | base | open | —
-keyboard | docs/android-architecture-plan.md | A | base | open | —
-lifecycle | docs/android-architecture-plan.md | A | base | open | —
-notifications | docs/android-architecture-plan.md | A | base | open | —
-background | docs/android-architecture-plan.md | A | base | open | —
+Touch | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
+keyboard | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
+lifecycle | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
+notifications | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
+background | docs/android-architecture-plan.md | A | base | partial | scripts/android-smoke, API 35 translated ARM64
 custom CA | docs/android-architecture-plan.md | A | base | open | —
 signed APK | docs/android-architecture-plan.md | A | base | open | —
 Load plugins | plugins/api | D | SDK | open | —
