@@ -12,7 +12,7 @@ use gpui_kit::{
     prelude::*,
     px, relative, size,
 };
-use murmur_core::{Command, Event, Item, Login, Post, Timeline, connect, outgoing};
+use murmur_core::{Command, Event, Item, Login, Post, Timeline, Workspace, connect, outgoing};
 use std::collections::HashMap;
 
 struct Murmur {
@@ -32,7 +32,8 @@ struct Murmur {
     names: HashMap<String, String>,
     timeline: Timeline,
     scroll: ScrollHandle,
-    drafts: HashMap<String, String>,
+    state: Workspace,
+    saver: Option<async_channel::Sender<Workspace>>,
     reply: String,
 }
 fn input(
@@ -46,7 +47,9 @@ impl Murmur {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let composer = input("Write a message…", window, cx);
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
+            if matches!(ev, InputEvent::Change) {
+                this.save(cx);
+            } else if matches!(ev, InputEvent::PressEnter { .. }) {
                 this.submit(w, cx);
             }
         })
@@ -82,20 +85,21 @@ impl Murmur {
             names: HashMap::new(),
             timeline: Timeline::default(),
             scroll: ScrollHandle::new(),
-            drafts: HashMap::new(),
+            state: Workspace::default(),
+            saver: None,
             reply: String::new(),
         };
-        view.start(None, cx);
+        view.start(None, window, cx);
         view
     }
-    fn start(&mut self, login: Option<Login>, cx: &Context<Self>) {
+    fn start(&mut self, login: Option<Login>, window: &Window, cx: &Context<Self>) {
         let (commands, events) = connect(login);
         self.commands = Some(commands);
-        self.worker = Some(cx.spawn(async move |this, cx| {
+        self.worker = Some(cx.spawn_in(window, async move |this, cx| {
             while let Ok(event) = events.recv().await {
                 if this
-                    .update(cx, |v, cx| {
-                        v.apply(event);
+                    .update_in(cx, |v, w, cx| {
+                        v.apply(event, w, cx);
                         cx.notify();
                     })
                     .is_err()
@@ -116,6 +120,7 @@ impl Murmur {
                 user: self.user.read(cx).value().to_string(),
                 secret: self.password.read(cx).value().to_string(),
             }),
+            w,
             cx,
         );
         self.password.update(cx, |p, cx| p.set_value("", w, cx));
@@ -133,16 +138,33 @@ impl Murmur {
         self.timeline = Timeline::default();
         self.request(Command::Channels(self.team.clone()));
     }
-    fn channel(&mut self, id: String) {
+    fn save(&mut self, cx: &Context<Self>) {
+        if self.channel.is_empty() {
+            return;
+        }
+        self.state.team.clone_from(&self.team);
+        self.state.channel.clone_from(&self.channel);
+        self.state
+            .edit(&self.channel, self.composer.read(cx).value().to_string());
+        if let Some(tx) = &self.saver {
+            let _ = tx.try_send(self.state.clone());
+        }
+    }
+    fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
+        let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
+        self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
         self.channel = id;
+        self.save(cx);
         self.timeline = Timeline::default();
         self.scroll = ScrollHandle::new();
         self.reply.clear();
         self.request(Command::History(self.channel.clone()));
     }
-    fn apply(&mut self, event: Event) {
+    fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
-            Event::SignedIn(me) => {
+            Event::SignedIn(me, state, saver) => {
+                self.state = state;
+                self.saver = saver;
                 self.me = me;
                 self.notice = "";
                 self.request(Command::Teams);
@@ -161,7 +183,11 @@ impl Murmur {
                 }
             }
             Event::Teams(rows) => {
-                if let Some(row) = rows.first() {
+                if let Some(row) = rows
+                    .iter()
+                    .find(|r| r.id == self.state.team)
+                    .or_else(|| rows.first())
+                {
                     self.team(row.id.clone());
                 } else {
                     self.notice = "No teams available";
@@ -169,8 +195,12 @@ impl Murmur {
                 self.teams = rows;
             }
             Event::Channels(team, rows) if team == self.team => {
-                if let Some(row) = rows.first() {
-                    self.channel(row.id.clone());
+                if let Some(row) = rows
+                    .iter()
+                    .find(|r| r.id == self.state.channel)
+                    .or_else(|| rows.first())
+                {
+                    self.channel(row.id.clone(), w, cx);
                 }
                 self.channels = rows;
             }
@@ -216,17 +246,15 @@ impl Murmur {
         self.scroll.scroll_to_bottom();
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
-        self.drafts.insert(
-            self.channel.clone(),
-            self.composer.read(cx).value().to_string(),
-        );
+        self.save(cx);
         self.reply.clear();
-        let draft = self.drafts.remove(&row.id).unwrap_or_default();
-        self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        if team {
+            self.composer.update(cx, |p, cx| p.set_value("", w, cx));
+        }
         if team {
             self.team(row.id.clone());
         } else {
-            self.channel(row.id.clone());
+            self.channel(row.id.clone(), w, cx);
         }
         cx.notify();
     }
@@ -348,7 +376,8 @@ impl Murmur {
                         this.channels.clear();
                         this.timeline = Timeline::default();
                         this.names.clear();
-                        this.drafts.clear();
+                        this.state = Workspace::default();
+                        this.saver = None;
                         this.reply.clear();
                         this.channel.clear();
                         this.team.clear();

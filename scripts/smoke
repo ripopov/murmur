@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Run inside Xvfb and scripts/isolated-test against the disposable server.
+set -euo pipefail
+test "${MURMUR_TEST_KEYRING:-}" = isolated
+unset WAYLAND_DISPLAY
+user=$(python3 - <<'PY'
+import requests,uuid
+s=requests.Session()
+url='http://127.0.0.1:18065/api/v4/'
+user='user'+uuid.uuid4().hex[:12]
+def post(path,**kw):
+    r=s.post(url+path,json=kw,timeout=10)
+    r.raise_for_status()
+    return r
+post('users',username=user,email=user+'@example.invalid',password='Test47Example!')
+s.headers.update(Authorization='Bearer '+post('users/login',login_id=user,password='Test47Example!').headers['Token'])
+team=post('teams',name=user,display_name='Design team',type='O').json()
+print(user)
+PY
+)
+launch(){
+ target/debug/murmur &
+ pid=$!
+ window=$(timeout 30 xdotool search --sync --onlyvisible --name '^Murmur$' | head -1)
+ xdotool windowfocus "$window"
+ sleep 2
+}
+click(){
+ xdotool mousemove --window "$window" "$1" "$2" click 1
+}
+finish(){
+ kill "$pid" 2>/dev/null || true
+ wait "$pid" || true
+}
+trap finish EXIT
+launch
+click 470 332
+xdotool type http://127.0.0.1:18065
+click 470 415
+xdotool type "$user"
+click 470 457
+xdotool type 'Test47Example!'
+xdotool key Return
+sleep 2
+click 450 727
+xdotool type 'Draft after restart'
+sleep 1
+finish
+launch
+click 450 727
+xdotool key Return
+sleep 1
+python3 - "$user" <<'PY'
+import requests,sys
+url='http://127.0.0.1:18065/api/v4/'
+s=requests.Session()
+s.headers.update(Authorization='Bearer '+s.post(url+'users/login',json=dict(login_id=sys.argv[1],password='Test47Example!'),timeout=10).headers['Token'])
+r=s.get(url+'users/me/teams',timeout=10).json()
+channels=s.get(url+'users/me/teams/'+r[0]['id']+'/channels',timeout=10).json()
+messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
+assert messages.count('Draft after restart')==1
+PY

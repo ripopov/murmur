@@ -1,0 +1,125 @@
+//! Store per-account drafts under independent keys in the OS credential vault.
+use crate::Result;
+use chacha20poly1305::{
+    AeadCore, KeyInit, XChaCha20Poly1305, XNonce,
+    aead::{Aead, OsRng},
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{collections::HashMap, fs, io::Write, path::PathBuf};
+use tempfile::NamedTempFile;
+
+#[derive(Default, Serialize, Deserialize, Clone)]
+pub struct Workspace {
+    pub team: String,
+    pub channel: String,
+    pub drafts: HashMap<String, String>,
+}
+
+impl Workspace {
+    pub fn edit(&mut self, channel: &str, body: String) {
+        if channel.is_empty() {
+            return;
+        }
+        if body.is_empty() {
+            self.drafts.remove(channel);
+        } else {
+            self.drafts.insert(channel.to_owned(), body);
+        }
+    }
+}
+
+pub struct Store {
+    path: PathBuf,
+    cipher: XChaCha20Poly1305,
+}
+const UNAVAILABLE: &str = "Secure storage unavailable. Drafts are temporary.";
+const CORRUPT: &str = "Cannot open saved drafts. Original file preserved.";
+fn account(server: &str, user: &str) -> String {
+    format!("{:x}", Sha256::digest(format!("{server}\n{user}")))
+}
+impl Store {
+    pub fn open(server: &str, user: &str) -> Result<Self> {
+        let id = account(server, user);
+        let parent = dirs::data_local_dir().ok_or(UNAVAILABLE)?.join("murmur");
+        fs::create_dir_all(&parent).map_err(|_| UNAVAILABLE)?;
+        let path = parent.join(&id);
+        let entry = keyring::Entry::new("murmur-drafts", &id).map_err(|_| UNAVAILABLE)?;
+        let cipher = match entry.get_secret() {
+            Ok(key) => XChaCha20Poly1305::new_from_slice(&key).map_err(|_| CORRUPT)?,
+            Err(keyring::Error::NoEntry) if !path.exists() => {
+                let key = XChaCha20Poly1305::generate_key(&mut OsRng);
+                entry.set_secret(&key).map_err(|_| UNAVAILABLE)?;
+                XChaCha20Poly1305::new(&key)
+            }
+            _ => return Err(UNAVAILABLE),
+        };
+        Ok(Self { path, cipher })
+    }
+    pub fn load(&self) -> Result<Workspace> {
+        let bytes = match fs::read(&self.path) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Workspace::default()),
+            Err(_) => return Err(CORRUPT),
+        };
+        let (nonce, data) = bytes.split_at_checked(24).ok_or(CORRUPT)?;
+        let plain = self
+            .cipher
+            .decrypt(XNonce::from_slice(nonce), data)
+            .map_err(|_| CORRUPT)?;
+        serde_json::from_slice(&plain).map_err(|_| CORRUPT)
+    }
+    pub fn save(&self, state: &Workspace) -> Result<()> {
+        let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
+        let plain = serde_json::to_vec(state).map_err(|_| UNAVAILABLE)?;
+        let encrypted = self
+            .cipher
+            .encrypt(&nonce, plain.as_ref())
+            .map_err(|_| UNAVAILABLE)?;
+        let mut file = NamedTempFile::new_in(self.path.parent().ok_or(UNAVAILABLE)?)
+            .map_err(|_| UNAVAILABLE)?;
+        file.write_all(&nonce)
+            .and_then(|()| file.write_all(&encrypted))
+            .and_then(|()| file.as_file().sync_all())
+            .map_err(|_| UNAVAILABLE)?;
+        file.persist(&self.path).map_err(|_| UNAVAILABLE)?;
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn recover_drafts_and_reject_tampering() -> Result<()> {
+        let dir = tempfile::tempdir().map_err(|_| UNAVAILABLE)?;
+        let path = dir.path().join("data");
+        let new_store = || Store {
+            path: path.clone(),
+            cipher: XChaCha20Poly1305::new(&XChaCha20Poly1305::generate_key(&mut OsRng)),
+        };
+        let store = new_store();
+        let mut state = store.load()?;
+        state.edit("one", "unique private draft".into());
+        state.edit("two", "different".into());
+        store.save(&state)?;
+        state.edit("two", String::new());
+        store.save(&state)?;
+        let loaded = store.load()?;
+        assert_eq!(loaded.drafts.len(), 1);
+        assert_eq!(loaded.drafts["one"], "unique private draft");
+        assert!(new_store().load().is_err());
+        let mut bytes = fs::read(&path).map_err(|_| CORRUPT)?;
+        assert!(!String::from_utf8_lossy(&bytes).contains("unique private draft"));
+        bytes[25] ^= 1;
+        fs::write(&path, bytes).map_err(|_| CORRUPT)?;
+        assert!(store.load().is_err());
+        fs::write(&path, [0]).map_err(|_| CORRUPT)?;
+        assert!(store.load().is_err());
+        Ok(())
+    }
+    #[test]
+    fn scopes_accounts() {
+        assert_ne!(account("a", "u"), account("b", "u"));
+        assert_ne!(account("a", "u"), account("a", "v"));
+    }
+}

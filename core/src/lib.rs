@@ -1,4 +1,5 @@
 //! Account-local Mattermost transport and conversation state.
+mod storage;
 use async_channel::Sender;
 use reqwest::{
     Url,
@@ -6,6 +7,7 @@ use reqwest::{
 };
 use serde_json::{Value, json};
 use std::{collections::HashMap, thread, time::Duration};
+pub use storage::Workspace;
 use tungstenite::Message;
 use uuid::Uuid;
 
@@ -94,7 +96,13 @@ pub struct Timeline {
 }
 impl Timeline {
     pub fn merge(&mut self, post: Post) {
-        if self.deleted.contains_key(&post.id) {
+        if self.deleted.contains_key(&post.id)
+            || (post.id.is_empty()
+                && self
+                    .rows
+                    .iter()
+                    .any(|p| !p.id.is_empty() && p.pending == post.pending))
+        {
             return;
         }
         if !post.id.is_empty() && !post.pending.is_empty() {
@@ -137,7 +145,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
-    SignedIn(String),
+    SignedIn(String, Workspace, Option<Sender<Workspace>>),
     Teams(Vec<Item>),
     Channels(String, Vec<Item>),
     Posts(String, Vec<Post>),
@@ -303,8 +311,35 @@ pub fn connect(login: Option<Login>) -> (Sender<Command>, async_channel::Receive
                 return;
             }
         };
-        if tx.send_blocking(Event::SignedIn(id)).is_err() {
+        let storage = storage::Store::open(&session.base, &id)
+            .and_then(|store| store.load().map(|state| (store, state)));
+        let mut warning = None;
+        let (state, saver) = match storage {
+            Ok((store, state)) => {
+                let (save, changes) = async_channel::unbounded();
+                let notices = tx.clone();
+                thread::spawn(move || {
+                    while let Ok(mut next) = changes.recv_blocking() {
+                        while let Ok(latest) = changes.try_recv() {
+                            next = latest;
+                        }
+                        if let Err(e) = store.save(&next) {
+                            let _ = notices.send_blocking(Event::Notice(e));
+                        }
+                    }
+                });
+                (state, Some(save))
+            }
+            Err(e) => {
+                warning = Some(e);
+                (Workspace::default(), None)
+            }
+        };
+        if tx.send_blocking(Event::SignedIn(id, state, saver)).is_err() {
             return;
+        }
+        if let Some(e) = warning {
+            let _ = tx.send_blocking(Event::Notice(e));
         }
         if vault()
             .and_then(|e| e.set_password(&format!("{}\n{}", session.base, session.token)))
@@ -366,6 +401,14 @@ mod tests {
     use super::*;
     #[test]
     fn rejects_cleartext_and_embedded_secrets() {
+        assert!(
+            authenticate(Some(Login {
+                server: "http://chat.invalid".into(),
+                user: String::new(),
+                secret: "private".into()
+            }))
+            .is_err()
+        );
         for url in [
             "http://chat.invalid",
             "https://u:secret@chat.invalid",
@@ -383,6 +426,8 @@ mod tests {
         let mut t = Timeline::default();
         let mut p = outgoing("a".into(), "b".into(), "first".into(), String::new());
         t.merge(p.clone());
+        let mut failure = p.clone();
+        failure.failed = true;
         p.id = "c".into();
         p.time = 1;
         let old = p.clone();
@@ -390,6 +435,7 @@ mod tests {
         p.body = "edited".into();
         t.merge(p.clone());
         t.merge(old.clone());
+        t.merge(failure);
         assert_eq!(t.rows.len(), 1);
         assert_eq!(t.rows[0].body, "edited");
         t.delete(&p);
@@ -412,6 +458,61 @@ mod tests {
         assert!(t.rows.last().is_some_and(Post::sending));
     }
 
+    fn restart(
+        session: &Session,
+        id: &str,
+        channel: &str,
+    ) -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let (cmd, events) = connect(Some(Login {
+            server: session.base.clone(),
+            user: String::new(),
+            secret: session.token.clone(),
+        }));
+        let Event::SignedIn(me, mut state, Some(save)) = events.recv_blocking()? else {
+            return Err("secure login failed".into());
+        };
+        assert_eq!(me, id);
+        state.edit(channel, "recovered".into());
+        save.send_blocking(state)?;
+        drop(save);
+        cmd.send_blocking(Command::Author(id.to_owned()))?;
+        loop {
+            match events.recv_blocking()? {
+                Event::Author(author) => {
+                    assert_eq!(author.id, id);
+                    break;
+                }
+                Event::Notice(e) => return Err(e.into()),
+                _ => {}
+            }
+        }
+        drop(cmd);
+        drop(events);
+        let store = storage::Store::open(&session.base, id)?;
+        for _ in 0..100 {
+            if store.load()?.drafts.contains_key(channel) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        let (cmd, events) = connect(None);
+        let Event::SignedIn(me, state, Some(_)) = events.recv_blocking()? else {
+            return Err("restore failed".into());
+        };
+        assert_eq!(me, id);
+        assert_eq!(state.drafts[channel], "recovered");
+        cmd.send_blocking(Command::Logout)?;
+        for _ in 0..100 {
+            if matches!(vault()?.get_password(), Err(keyring::Error::NoEntry)) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        let (_, events) = connect(None);
+        assert!(matches!(events.recv_blocking()?, Event::Rejected(_)));
+        Ok(())
+    }
+
     #[test]
     #[ignore = "Creates synthetic user and team on disposable local server"]
     fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -422,11 +523,25 @@ mod tests {
         response(http.post(format!("{base}/api/v4/users")).json(
             &json!({"username":name,"email":format!("{name}@example.invalid"),"password":password}),
         ))?;
+        let rejected = authenticate(Some(Login {
+            server: base.into(),
+            user: name.clone(),
+            secret: "invalid".into(),
+        }));
+        assert_eq!(rejected.err(), Some("Sign in failed. Check credentials."));
         let (s, id) = authenticate(Some(Login {
             server: base.into(),
             user: name.clone(),
             secret: password,
         }))?;
+        assert!(
+            authenticate(Some(Login {
+                server: base.into(),
+                user: String::new(),
+                secret: "invalid".into()
+            }))
+            .is_err()
+        );
         let (_, restored) = authenticate(Some(Login {
             server: base.into(),
             user: String::new(),
@@ -446,6 +561,9 @@ mod tests {
             return Err("channels".into());
         };
         let channel = channels.first().ok_or("empty team")?.id.clone();
+        if std::env::var("MURMUR_TEST_KEYRING").as_deref() == Ok("isolated") {
+            restart(&s, &id, &channel)?;
+        }
         let (tx, rx) = async_channel::unbounded();
         let live = std::sync::Arc::new(s);
         let socket = live.clone();

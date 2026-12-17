@@ -1280,7 +1280,7 @@ Setting cache/posts/memory/sweepSeconds | sources/Settings.h | D+A | base | open
 `Ctrl+PgUp` → Activate the previous navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | open | —
 `Ctrl+PgDn` → Activate the next navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | open | —
 `Ctrl+Shift+Q` → Quit the application | docs/navigation-shortcuts.md | D | base | open | —
-GPUI window | README.md | D | base | open | —
+GPUI window | README.md | D | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Kit themes | README.md | D | base | open | —
 classic layout | README.md | D | base | open | —
 bubbles | README.md | D | base | open | —
@@ -1311,14 +1311,14 @@ call presentation | sources/mobile | A | Calls | open | —
 Snow | plugins/seasonal-snow | D | plugin | open | —
 Delivery indicators | README.md | D+A | extensions | open | —
 read receipts | README.md | D+A | extensions | open | —
-Password | sources/login | D+A | base | open | —
-token | sources/login | D+A | base | open | —
+Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 MFA | sources/login | D+A | base | open | —
 SSO | sources/login | D+A | base | open | —
 expired session | sources/login | D+A | base | open | —
-session restore | sources/login | D+A | base | open | —
-Teams | README.md | D+A | base | open | —
-public channels | README.md | D+A | base | open | —
+session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+Teams | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 private channels | README.md | D+A | base | open | —
 DM | README.md | D+A | base | open | —
 group DM | README.md | D+A | base | open | —
@@ -1329,10 +1329,10 @@ Activity | README.md | D+A | base | open | —
 Personal | README.md | D+A | base | open | —
 Drafts | README.md | D+A | base | open | —
 Saved | README.md | D+A | base | open | —
-history | README.md | D+A | base | open | —
+history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 pagination | README.md | D+A | base | open | —
-live posts | README.md | D+A | base | open | —
-send | README.md | D+A | base | open | —
+live posts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+send | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 retry | README.md | D+A | base | open | —
 edit | README.md | D+A | base | open | —
 delete | README.md | D+A | base | open | —
@@ -1349,6 +1349,6 @@ download | README.md | D+A | base | open | —
 gallery | README.md | D+A | base | open | —
 playback | README.md | D+A | base | open | —
 encrypted cache | README.md | D+A | base | open | —
-encrypted drafts | README.md | D+A | base | open | —
+encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 profile migration | README.md | D+A | base | open | —
 rollback | README.md | D+A | base | open | —
