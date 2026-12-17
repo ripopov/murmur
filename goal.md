@@ -1,0 +1,47 @@
+# Murmur
+
+Build Murmur, a complete native Rust rewrite of [MatterLeast](https://github.com/Ri0n/matterleast/tree/a6ca36e7) for Mattermost. Preserve its low resource use, fast navigation and platform-specific workflows. A user should be able to switch to Murmur for their daily work without losing drafts, account separation or functionality.
+
+## Scope and evidence
+
+The target is a feature-complete clone of MatterLeast. Use the sibling checkout at `../matterleast` (baseline `a6ca36e7`) as the read-only reference for feature scope and workflows. Inspect its README, docs, screenshots, source, tests, plugins and release workflows. Run the existing client to resolve ambiguities. Track later upstream changes separately.
+
+Use the official [Mattermost Desktop](https://github.com/mattermost/desktop) client at `../desktop` as a secondary reference for features. When investigating a suspected functional bug in shared behavior, give the official client’s behavior more weight than MatterLeast’s. Preserve intentional MatterLeast-specific workflows.
+
+Before implementation, create a parity checklist with one row per behavior, reference path, applicable platforms, server or plugin prerequisites, status and verification evidence. Include settings, shortcuts, error states and optional builds. Distinguish implemented features from roadmap items. Record discrepancies and obtain agreement before removing scope.
+
+## Technology
+
+- Use stable Rust and Cargo. Build the desktop UI with the latest mutually compatible [GPUI](https://gpui.rs/) and [GPUI Kit](https://gpui-kit.com/). Verify upstream installation instructions at project creation, prefer stable releases, pin any required Git revisions and commit Cargo.lock. Confirm both libraries use the same GPUI source and version.
+- Use Kit controls, themes and layout primitives where possible. Use custom GPUI elements for specialized chat rendering. Replace Qt, QML and C++ application code. Isolate native OS and media bindings behind Rust interfaces.
+- Keep account state, Mattermost REST and WebSocket handling, synchronization, storage and messaging logic independent of the UI. Scope identifiers, credentials, caches and pending work by account. Keep blocking work off the UI thread.
+- Target Linux and Windows desktops and Android ARM64. Validate Android rendering, touch, keyboard input, lifecycle and notifications in an early device prototype. If GPUI or Kit cannot support Android, document the gaps and seek agreement on a mobile frontend using the same Rust core. Android remains required for completion.
+
+## Development discipline
+
+- Use a local Mattermost server for development and integration testing.
+
+- Make intermediate Git commits in the Murmur repository throughout development. Commit each coherent, verified change with a descriptive message. Split large milestones into independently reviewable commits and keep each commit buildable.
+- Enforce the strictest practical linting across the workspace. Deny Rust warnings and enable Clippy's all, pedantic, nursery and restriction groups' applicable lints. Select restriction lints individually to avoid conflicting rules. Forbid unsafe code outside audited native bindings. Keep exceptions narrowly scoped and document the reason for each.
+- Before committing, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace --all-features`. Run incompatible feature sets separately. Enforce the same checks in CI across supported platforms.
+- Add tests alongside each behavior change and a regression test for every bug fix. Measure line coverage with `cargo llvm-cov` in CI. Require at least 90% line coverage for the shared Rust core and prevent coverage regressions. Document any exclusions. Exercise UI and platform workflows with integration and smoke tests, including failure and recovery paths.
+
+## Delivery sequence
+
+Each milestone should produce a runnable build with tests. Expand these milestones using the parity checklist.
+
+1. **Prove the stack.** Build a GPUI and Kit window on both desktops. Prototype Android. Measure MatterLeast startup, idle memory, scrolling and reconnect behavior on reproducible workloads. Record hardware, datasets and acceptance thresholds.
+2. **Complete one conversation.** Sign in to a test server, select a team and channel, load history, send a message and receive live updates. Restore the session after restart. Reconcile optimistic sends, retries and replayed events without duplicate posts.
+3. **Make navigation reliable.** Support all authentication modes, multiple accounts and workspaces, public and private channels, direct and group messages, discovery, categories, favorites, sorting, filtering, mute, profiles, presence, custom status and groups. Restore tabs, panes, windows and reading positions lazily.
+4. **Preserve history and attention.** Implement sparse virtualized timelines, stable scroll anchors, gap recovery, threads, follow state, independent read markers, unread mode, mentions, Activity, bulk read actions, Personal, Saved and Drafts. Add search and saved queries. Load users, memberships and avatars incrementally.
+5. **Complete messaging.** Cover Markdown, highlighted code, spell checking, autocomplete, emoji, reactions, editing, deletion, quoting, forwarding, pins, saved posts, drafts, scheduling, reminders, priority and extension-dependent receipts. Support uploads, downloads, previews, galleries, playback and voice messages.
+6. **Finish platform integration.** Reproduce classic and bubble layouts, themes, backgrounds, fonts, translations, keyboard navigation, tray, sounds and notifications. Cover Android background behavior, call presentation and custom CA builds. Port Android and optional Linux Calls, the desktop plugin SDK, bundled integrations and signed-plugin enforcement. Document and test plugin migration.
+7. **Ship and migrate.** Use platform credential storage and encrypted local caches and drafts. Test migration on copies of existing profiles, including interrupted imports and rollback. Preserve original data and explain any required reauthentication. Deliver Windows installer, portable ZIP and updates, Linux DEB, RPM and AppImage, and signed Android APKs. Cover stable and nightly distribution.
+
+## Definition of done
+
+- Every applicable checklist row has passing evidence or an explicitly approved exception. A desktop preview alone is an intermediate milestone.
+- CI checks formatting, Clippy, unit and integration tests, platform builds and UI smoke tests. Exercise real Mattermost servers with optional capabilities enabled and absent.
+- Regression tests cover account isolation, stale responses after switching accounts, reconnect gaps, duplicate events, thread unread counts, pagination during live traffic, draft recovery and credential redaction.
+- Repeat baseline measurements under identical conditions. Verify bounded history memory and stable scrolling as history grows. Investigate and resolve material regressions.
+- Verify clean install, upgrade, migration, rollback and uninstall on each target. Publish build instructions, user documentation, license notices, compatibility notes and the completed parity checklist. Murmur builds and runs independently of the MatterLeast checkout.
