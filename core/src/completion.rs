@@ -1,5 +1,5 @@
 //! Only send the active prefix for completion. Executing a slash command is
-//! a separate operation and must never fall back to sending its literal text.
+//! a separate operation and never posts command text automatically.
 use crate::{Command, Feature, Result, Session, Workspace, field, response};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -234,6 +234,8 @@ pub struct Invocation {
     pub text: String,
 }
 impl Invocation {
+    pub const UNKNOWN: &'static str = "Unknown slash command.";
+
     #[must_use]
     pub fn slot(&self) -> String {
         Workspace::slot(&self.channel, &self.root)
@@ -307,9 +309,24 @@ impl Session {
         if !self.config.enabled(Feature::Commands) {
             return Err("Commands are disabled on this server");
         }
-        let result = response(self.request(Method::POST, "commands/execute").json(&json!({
+        let request = self.request(Method::POST, "commands/execute").json(&json!({
             "team_id":job.team,"channel_id":job.channel,"root_id":job.root,"command":job.text,
-        })))?;
+        }));
+        let reply = request.send().map_err(|_| "Cannot reach server")?;
+        if reply.status() == reqwest::StatusCode::NOT_FOUND {
+            // Other 404s (hidden channels, missing API routes) must never
+            // offer to disclose the content as a public post.
+            return Err(
+                if reply.json::<Value>().is_ok_and(|error| {
+                    error["id"] == "api.command.execute_command.not_found.app_error"
+                }) {
+                    Invocation::UNKNOWN
+                } else {
+                    "Server rejected the request"
+                },
+            );
+        }
+        let result = crate::decode_response(reply)?;
         let redirect = field(&result, "goto_location");
         Ok(CommandReply {
             message: if result["response_type"] == "in_channel" {
@@ -450,7 +467,7 @@ pub mod tests {
         job.text = "/murmur_unknown_command".into();
         assert!(matches!(
             s.execute(Command::Invoke(job))?,
-            Event::Executed(_, Err(_))
+            Event::Executed(_, Err(Invocation::UNKNOWN))
         ));
         Ok(())
     }

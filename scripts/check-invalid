@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Check explicit plain-text confirmation for unknown commands in a channel and a thread."""
+import json
+import time
+import gui
+from feature_server import feature_server
+from gui import click_in, data, history, logged_in, reader, url, wait_for, xdo
+
+attempts = []
+root = data['root']
+reader.put(url+f'users/me/teams/{data["team"]}/threads/{root}/following', timeout=10).raise_for_status()
+
+
+def observe(method, path, body, _headers):
+    if method == 'POST' and path == 'commands/execute':
+        payload = json.loads(body)
+        attempts.append((payload['command'], payload['root_id']))
+        if payload['command'] == '/private':
+            return 403, {'id': 'api.command.execute_command.not_found.app_error'}
+        if payload['command'] == '/missing':
+            return 404, {'id': 'channel.missing.app_error'}
+    return None
+
+
+def attempt(command, parent):
+    before = len(attempts)
+    xdo('key', 'Return')
+    wait_for(lambda: len(attempts)>before, 'Command not attempted')
+    assert attempts[-1]==(command,parent), attempts
+    time.sleep(.65)
+    assert not any(p['message']==command for p in history()), 'Command leaked before confirmation'
+
+
+def verify(command, parent):
+    def sent():
+        return [p['root_id'] for p in history() if p['message']==command] == [parent]
+    wait_for(sent, 'Literal post lost, duplicated or sent to wrong conversation')
+
+
+def exercise(label, parent):
+    first = '/unknown-' + label + '-one'
+    second = '/unknown-' + label + '-two'
+    xdo('type', first)
+    attempt(first, parent)
+    xdo('key', 'BackSpace')
+    xdo('type', first[-1])
+    attempt(first, parent)
+    xdo('key', 'Return')
+    verify(first, parent)
+    xdo('type', second)
+    attempt(second, parent)
+    click_in(window, 980, 665)
+    verify(second, parent)
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window:
+    click_in(window, 442, 727)
+    for denied in ('/private', '/missing'):
+        xdo('type', denied)
+        attempt(denied, '')
+        attempt(denied, '')
+        xdo('key', 'ctrl+a', 'BackSpace')
+    exercise('channel', '')
+    xdo('key', 'ctrl+shift+t')
+    time.sleep(1)
+    click_in(window, 520, 158)
+    time.sleep(.8)
+    click_in(window, 442, 727)
+    exercise('reply', root)
+print('Verified explicit text confirmation in both composers and private failure recovery')

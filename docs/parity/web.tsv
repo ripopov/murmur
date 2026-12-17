@@ -948,8 +948,8 @@ MM-T686 · logout	e2e-tests/cypress/tests/integration/channels/integrations/buil
 MM-T664 · groupmsg initial tests	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/groupmsg_command_spec.js:36	D+A	integrations	open	—
 MM-T665 · groupmsg users only without message	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/groupmsg_command_spec.js:94	D+A	integrations	open	—
 MM-T666 · groupmsg error if messaging more than 7 users	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/groupmsg_command_spec.js:108	D+A	integrations	open	—
-MM-T667 · - Start message slash non-command	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invalid_commands_spec.js:27	D+A	integrations	open	—
-MM-T668 · Start reply slash non-command	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invalid_commands_spec.js:66	D+A	integrations	open	—
+MM-T667 · - Start message slash non-command	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invalid_commands_spec.js:27	D+A	integrations	partial	Linux scripts/check-invalid, docs/checks/composer.md
+MM-T668 · Start reply slash non-command	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invalid_commands_spec.js:66	D+A	integrations	partial	Linux scripts/check-invalid, docs/checks/composer.md
 MM-T658 · invite - current channel	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invite_command_spec.js:49	D+A	integrations	open	—
 MM-T661 · invite extra white space before @ DM or	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invite_command_spec.js:81	D+A	integrations	open	—
 MM-T659 · invite - other channel	e2e-tests/cypress/tests/integration/channels/integrations/builtin_commands/invite_command_spec.js:107	D+A	integrations	open	—

@@ -16,6 +16,8 @@ Run `scripts/check-compose` under the same Xvfb setup. The test types a partial 
 
 Run `scripts/check-command-latency` to delay an accepted invocation, reject a second and reject a third after typing has resumed. Submission clears the editor immediately. A rejection restores the text automatically when the draft is empty. If a newer draft exists, [the older command](command-recovery.png) stays in the encrypted workspace with Restore, Copy and Discard controls. The test sends the newer draft unchanged and restores the older command for review.
 
+`scripts/check-invalid` tests [unknown commands in a reply](unknown-command.png) and the main channel. Only a specific command-not-found response offers “Send as message” or a second send keystroke. Edits and navigation clear that offer. The test retypes the last character, checks that the next send still invokes the command and verifies the parent ID and exact text of every confirmed post. It repeats permission and unrelated routing failures and checks that neither publishes the argument.
+
 ## Emoji
 
 `scripts/index-emoji /path/to/mattermost` reads the [pinned web client](../parity/README.md) and indexes the server's Unicode sequences, categories and identifiers. The 3,300 entries include skin variants and aliases. The index omits artwork and the non-Unicode Mattermost logo. Some Linux installations mix color and monochrome glyphs depending on font fallback.

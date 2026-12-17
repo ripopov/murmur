@@ -20,6 +20,7 @@ pub struct Completion {
     running: HashMap<String, usize>,
     replies: HashMap<String, CommandReply>,
     rejected: HashSet<String>,
+    literal: Option<(String, String)>,
 }
 impl Completion {
     pub fn clear(&mut self) {
@@ -29,7 +30,20 @@ impl Completion {
         self.selected = 0;
         self.token = None;
     }
+    pub fn as_literal(&self, slot: &str, body: &str) -> bool {
+        self.literal
+            .as_ref()
+            .is_some_and(|(key, text)| key == slot && text == body)
+    }
+    pub fn disarm(&mut self) {
+        if let Some((slot, _)) = self.literal.take() {
+            self.clear_failure(&slot);
+        }
+    }
     pub fn clear_failure(&mut self, slot: &str) {
+        if self.literal.as_ref().is_some_and(|(key, _)| key == slot) {
+            self.literal = None;
+        }
         if self.rejected.remove(slot) {
             self.replies.remove(slot);
         }
@@ -342,6 +356,7 @@ impl Murmur {
                     self.state.reactions.record(name);
                 }
                 if !reply.redirect.is_empty() || !reply.message.is_empty() {
+                    self.completion.clear_failure(&slot);
                     self.completion.replies.insert(slot.clone(), reply);
                 }
                 self.delay_drafts(cx);
@@ -351,11 +366,18 @@ impl Murmur {
                 }
             }
             Err(reason) => {
+                self.completion.clear_failure(&slot);
+                let message = if restored && self.slot() == slot && reason == Invocation::UNKNOWN {
+                    self.completion.literal = Some((slot.clone(), job.text.clone()));
+                    "Unknown command. Send again to post this text to the conversation.".into()
+                } else {
+                    format!("Command failed. {reason}")
+                };
                 self.completion.rejected.insert(slot.clone());
                 self.completion.replies.insert(
                     slot,
                     CommandReply {
-                        message: format!("Command failed. {reason}"),
+                        message,
                         redirect: String::new(),
                     },
                 );
@@ -414,7 +436,11 @@ impl Murmur {
             )
     }
     pub fn command_result(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        use gpui_kit::component::button::Button;
         let slot = self.slot();
+        let literal = self
+            .completion
+            .as_literal(&slot, &self.composer.read(cx).value());
         v_flex()
             .when(self.completion.running.contains_key(&slot), |d| {
                 d.text_sm().px_2().child("Running command…")
@@ -458,6 +484,21 @@ impl Murmur {
                                     )
                                 }),
                         )
+                        .when(literal, |d| {
+                            d.child(
+                                Button::new("post-as-text")
+                                    .small()
+                                    .label("Send as message")
+                                    .on_click(cx.listener(|v, _, w, cx| {
+                                        if v.completion
+                                            .as_literal(&v.slot(), &v.composer.read(cx).value())
+                                        {
+                                            v.submit(w, cx);
+                                            v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                                        }
+                                    })),
+                            )
+                        })
                         .child(
                             icon("close-response", I::X, "Dismiss response")
                                 .small()
@@ -474,6 +515,22 @@ impl Murmur {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unknown_command_confirmation_expires_on_edit_or_navigation() {
+        let mut c = Completion {
+            literal: Some(("room".into(), "/murmur".into())),
+            rejected: HashSet::from(["room".into()]),
+            ..Completion::default()
+        };
+        assert!(c.as_literal("room", "/murmur"));
+        assert!(!c.as_literal("other", "/murmur"));
+        assert!(!c.as_literal("room", "/private"));
+        c.clear();
+        assert!(c.as_literal("room", "/murmur"));
+        c.disarm();
+        assert!(!c.as_literal("room", "/murmur"));
+        assert!(c.rejected.is_empty());
+    }
     #[test]
     fn stale_results_cannot_replace_the_active_prefix() {
         let mut c = Completion {

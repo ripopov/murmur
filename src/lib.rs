@@ -287,6 +287,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.completion.disarm();
         self.leave_typing();
         self.contacts.close();
         self.browser = directory::Browser::default();
@@ -313,6 +314,9 @@ impl Murmur {
         self.state.thread.clone_from(&self.reply);
         let slot = self.slot();
         let body = self.composer.read(cx).value();
+        if !self.completion.as_literal(&slot, &body) {
+            self.completion.disarm();
+        }
         if self.state.drafts.get(&slot).map_or("", String::as_str) == body.as_str() {
             self.persist();
         } else {
@@ -339,6 +343,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         self.save(cx);
+        self.completion.disarm();
         self.leave_typing();
         if self.channel != id {
             self.signals.members = None;
@@ -642,7 +647,12 @@ impl Murmur {
             return;
         }
         let quoting = self.state.quotes.contains_key(&self.slot()) || priority.active();
-        if !quoting && body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
+        if !quoting
+            && body.starts_with('/')
+            && !body.starts_with("//")
+            && body.len() > 1
+            && !self.completion.as_literal(&self.slot(), &body)
+        {
             self.invoke(body, None, w, cx);
             return;
         }
