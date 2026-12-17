@@ -8,9 +8,11 @@ use rodio::{
     Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source,
     source::{self, SineWave},
 };
+#[cfg(any(test, target_os = "windows"))]
+use std::path::PathBuf;
 use std::{
     fs::File,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{
         OnceLock,
         mpsc::{self, SyncSender},
@@ -58,17 +60,22 @@ fn file(path: &Path) -> Result<Audio> {
     let audio = Decoder::try_from(input).map_err(|_| INVALID)?;
     Ok(Box::new(audio.take_duration(Duration::from_secs(5))))
 }
+#[cfg(any(test, target_os = "windows"))]
+fn windows_sound(root: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let base = PathBuf::from(root?);
+    base.is_absolute()
+        .then(|| base.join("Media").join("Windows Notify Messaging.wav"))
+}
 #[cfg(target_os = "windows")]
-fn system_path() -> PathBuf {
-    std::env::var_os("WINDIR")
-        .map(PathBuf::from)
-        .unwrap_or_default()
-        .join("Media")
-        .join("Windows Notify Messaging.wav")
+fn system_sound() -> Option<Audio> {
+    file(&windows_sound(std::env::var_os("WINDIR"))?).ok()
 }
 #[cfg(not(target_os = "windows"))]
-fn system_path() -> PathBuf {
-    PathBuf::from("/usr/share/sounds/freedesktop/stereo/message-new-instant.oga")
+fn system_sound() -> Option<Audio> {
+    file(Path::new(
+        "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
+    ))
+    .ok()
 }
 fn decode(cue: &Cue) -> Result<Audio> {
     if cue.volume == 0 {
@@ -77,9 +84,7 @@ fn decode(cue: &Cue) -> Result<Audio> {
     let audio = match &cue.source {
         Origin::Builtin(event, theme) => tone(*event, *theme),
         Origin::File(path) => file(path)?,
-        Origin::System => {
-            file(&system_path()).unwrap_or_else(|_| tone(Sound::Message, Theme::Quiet))
-        }
+        Origin::System => system_sound().unwrap_or_else(|| tone(Sound::Message, Theme::Quiet)),
     };
     Ok(Box::new(
         audio.amplify(f32::from(cue.volume.min(100)) / 100.),
@@ -223,5 +228,15 @@ mod tests {
             .map_err(|_| UNAVAILABLE)??;
         }
         Ok(())
+    }
+    #[test]
+    fn missing_system_folder_never_resolves_against_working_directory() {
+        assert_eq!(windows_sound(None), None);
+        assert_eq!(windows_sound(Some("relative".into())), None);
+        let root = std::env::temp_dir();
+        assert_eq!(
+            windows_sound(Some(root.clone().into_os_string())),
+            Some(root.join("Media/Windows Notify Messaging.wav"))
+        );
     }
 }
