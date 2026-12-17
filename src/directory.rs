@@ -80,6 +80,9 @@ impl Murmur {
                 }
             }
             Event::Counts(id, count, mentions) => {
+                if count == 0 && mentions == 0 && self.state.rewound.remove(&id) {
+                    self.persist();
+                }
                 if let Some(row) = self.browser.members.get_mut(&id) {
                     row.unread = count;
                     row.mentions = mentions;
@@ -112,6 +115,11 @@ impl Murmur {
                         .map(|m| m.peer.clone()),
                     false,
                 );
+                self.state.rewound.retain(|id| {
+                    members
+                        .get(id)
+                        .is_none_or(|m| m.unread > 0 || m.mentions > 0)
+                });
                 self.browser.members = members;
 
                 let target = self

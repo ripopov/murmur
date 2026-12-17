@@ -115,19 +115,26 @@ impl Room {
         item.target.time = row.state.last_post.max(row.root.time);
         item.unread = row.state.unread;
         item.mentions = row.state.mentions;
-        item.summary = row
-            .root
-            .display_body()
-            .lines()
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .chars()
-            .take(120)
-            .collect();
+        item.summary = snippet(row.root.display_body());
         item
     }
 }
+/// Short text for labels, never an HTML renderer. Bound work before parsing.
+#[must_use]
+pub fn snippet(body: &str) -> String {
+    let line: String = body
+        .trim_start()
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .take(512)
+        .collect();
+    let plain = markdown::to_mdast(&line, &markdown::ParseOptions::gfm())
+        .map_or_else(|_| line, |node| node.to_string());
+    plain.trim().chars().take(120).collect()
+}
+
 pub enum Request {
     Load { teams: Vec<String>, pages: usize },
     Read(Vec<Target>),
@@ -343,6 +350,15 @@ mod tests {
     };
     use serde_json::json;
 
+    #[test]
+    fn label_is_bounded_plain_text() {
+        assert_eq!(
+            snippet("  \n **Please [review](https://example.net)** \nmore"),
+            "Please review"
+        );
+        assert_eq!(snippet("![attachment](https://example.net/photo)"), "");
+        assert_eq!(snippet(&"λ".repeat(900)), "λ".repeat(120));
+    }
     fn room() -> Room {
         Room {
             name: "Design".into(),

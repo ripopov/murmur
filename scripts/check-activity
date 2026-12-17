@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Exercise Activity against independent live accounts, hidden updates and CRT."""
+import time
+from gui import channel, click_in, data, logged_in, password, post, reader, url, wait_for, writer, xdo
+
+root = data['root']
+thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
+reader.put(thread+'/following', timeout=10).raise_for_status()
+post(reader, 'channels/members/me/view', dict(channel_id=channel, collapsed_threads_supported=True))
+post(writer, 'posts', dict(channel_id=channel, root_id=root, message='Please check this reply'))
+engineering, launch, research = data['channels'][1:4]
+post(writer, 'posts', dict(channel_id=engineering, message=f"@{data['user']} Ready for review?"))
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.8)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def replies():
+    return reader.get(thread,timeout=10).json()['unread_replies']
+
+
+def unread(room, account=reader):
+    return account.get(url+f'users/me/channels/{room}/unread',timeout=10).json()['msg_count_root']
+
+
+with logged_in() as window:
+    assert unread(engineering)>0 and replies()==1
+    click(448,726)
+    xdo('type','Activity draft')
+    key('ctrl+shift+a')
+    assert unread(engineering)>0 and replies()==1
+    click(909,31)
+    key('Escape')
+    assert unread(engineering)>0 and replies()==1
+    key('ctrl+f')
+    xdo('type','engineering')
+    time.sleep(.5)
+    click(909,31)
+    post(writer, 'posts', dict(channel_id=engineering, message='Changed during confirmation'))
+    time.sleep(.65)
+    click(693,441)
+    time.sleep(1.1)
+    assert unread(engineering)>0 and replies()==1
+    click(909,31)
+    click(693,441)
+    wait_for(lambda:unread(engineering)==0,'Filtered read did not mark Engineering')
+    assert unread(launch)>0 and replies()==1
+    key('Escape')
+    click(240,728)
+    click(120,621)
+    for y, value in [(352,url.removesuffix('/api/v4/')),(435,data['author']),(477,password)]:
+        click(470,y)
+        xdo('type', value)
+    xdo('key','Return')
+    time.sleep(3)
+    post(reader,'posts',dict(channel_id=research,message='For Alex'))
+    post(writer,'posts',dict(channel_id=launch,message='For Jamie'))
+    time.sleep(.8)
+    key('ctrl+shift+a')
+    key('ctrl+f')
+    xdo('type',data['user'])
+    time.sleep(.6)
+    assert unread(research,writer)>0
+    click(909,31)
+    click(690,442)
+    time.sleep(1.3)
+    wait_for(lambda:replies()==0 and unread(launch)==0,'Read within source account failed')
+    assert unread(research,writer)>0
+    post(writer,'posts',dict(channel_id=channel,root_id=root,message='One more reply'))
+    time.sleep(1.6)
+    wait_for(lambda:replies()==1, 'Expected one unread reply before visiting')
+    key('Down')
+    key('Return')
+    wait_for(lambda:replies()==0, 'Keyboard selection opened the wrong thread')
+    key('Escape')
+    click(454,727)
+    key('Return')
+    def draft_sent():
+        rows=reader.get(url+f'channels/{channel}/posts',timeout=10).json()['posts'].values()
+        return any(r['message']=='Activity draft' and not r['root_id'] for r in rows)
+    wait_for(draft_sent,'Switching accounts lost the channel draft')

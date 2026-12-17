@@ -1,3 +1,4 @@
+mod activity;
 use super::Murmur;
 use gpui_kit::{
     Entity, EventEmitter, Window,
@@ -13,6 +14,7 @@ use murmur_core::{Login, saved_sessions};
 
 pub enum AccountEvent {
     Add,
+    Activity,
     Remove,
     Label,
 }
@@ -24,6 +26,7 @@ pub struct Accounts {
     tabs: Vec<Entity<Murmur>>,
     _shortcuts: gpui_kit::Subscription,
     active: usize,
+    activity: Option<activity::Panel>,
     notify: fn(),
 }
 impl Accounts {
@@ -43,7 +46,9 @@ impl Accounts {
             }
             if let Some(owner) = accounts.upgrade() {
                 let group = owner.read(cx);
-                if let Some(active) = group.tabs.get(group.active).cloned() {
+                if group.activity.is_some() {
+                    owner.update(cx, |v, cx| v.activity_shortcut(e, w, cx));
+                } else if let Some(active) = group.tabs.get(group.active).cloned() {
                     active.update(cx, |v, cx| v.shortcut(e, w, cx));
                 }
             }
@@ -68,6 +73,7 @@ impl Accounts {
             tabs: vec![],
             _shortcuts: shortcuts,
             active: 0,
+            activity: None,
             notify,
         }
     }
@@ -82,7 +88,9 @@ impl Accounts {
                         this.add(None, window, cx);
                     }
                 }
+                AccountEvent::Activity => this.open_activity(window, cx),
                 AccountEvent::Remove => {
+                    this.close_activity(window, cx);
                     this.tabs.retain(|v| v != source);
                     if this.tabs.is_empty() {
                         this.add(None, window, cx);
@@ -107,7 +115,10 @@ impl Accounts {
 impl Render for Accounts {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         for (i, account) in self.tabs.iter().enumerate() {
-            account.read(cx).foreground.set(i == self.active);
+            account
+                .read(cx)
+                .foreground
+                .set(i == self.active && self.activity.is_none());
         }
         let mut font = gpui_kit::font(cx.theme().font_family.clone());
         // Emoji-only fonts lack Latin metrics and can only be fallback faces.
@@ -128,6 +139,9 @@ impl Render for Accounts {
                 .items_center()
                 .child("Restoring sessions…");
         };
+        if let Some(panel) = self.activity.as_ref() {
+            return root.child(self.activity_view(panel, cx));
+        }
         root.when(self.tabs.len() > 1, |d| {
             d.child(
                 h_flex()
@@ -146,6 +160,12 @@ impl Render for Accounts {
                                 view.contacts.people.username(&view.me),
                                 view.host
                             )
+                        };
+                        let count = view.badge_count();
+                        let title = if count == 0 {
+                            title
+                        } else {
+                            format!("{title}  ·  {count}")
                         };
                         Button::new(("account", i))
                             .label(title)

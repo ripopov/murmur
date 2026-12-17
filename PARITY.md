@@ -329,13 +329,13 @@ tooltipUsesOnlyFirstMessageLine | tests/FollowingPresentationTest.cpp | D+A | ba
 unreadConversationNavigationNeverTargetsCrtReplies | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 activationFlashesOnlyUnreadAttentionPosts | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 activationRespectsThreadAndSyntheticMentionIdentity | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewPreservesFollowingRows | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
-unreadViewChannelsExcludeDirectMessagesAndReadChannels | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
-unreadViewMutedIsOnlyAnInclusionModifier | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewSortsFollowingBeforeChannelsAndReadThreadsLast | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
-unreadViewSortTiesAreStableAndSourceDriven | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-unreadViewUnknownActivitySortsLastWithinItsGroup | tests/FollowingPresentationTest.cpp | D+A | base | open | —
-mutedAttentionKeepsExplicitlyFollowedThreads | tests/FollowingPresentationTest.cpp | D+A | base | open | —
+unreadViewPreservesFollowingRows | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers, [Activity](docs/checks/activity.md), scripts/check-activity
+unreadViewChannelsExcludeDirectMessagesAndReadChannels | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers, [Activity](docs/checks/activity.md), scripts/check-activity
+unreadViewMutedIsOnlyAnInclusionModifier | tests/FollowingPresentationTest.cpp | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
+unreadViewSortsFollowingBeforeChannelsAndReadThreadsLast | tests/FollowingPresentationTest.cpp | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers, [Activity](docs/checks/activity.md), scripts/check-activity
+unreadViewSortTiesAreStableAndSourceDriven | tests/FollowingPresentationTest.cpp | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
+unreadViewUnknownActivitySortsLastWithinItsGroup | tests/FollowingPresentationTest.cpp | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
+mutedAttentionKeepsExplicitlyFollowedThreads | tests/FollowingPresentationTest.cpp | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
 repeatedOpenConversationActivationPreservesViewport | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 textFilterCanTemporarilySuspendUnreadGate | tests/FollowingPresentationTest.cpp | D+A | base | open | —
 textFilterStillCountsAsAnActiveFilterWhenUnreadGateIsSuspended | tests/FollowingPresentationTest.cpp | D+A | base | open | —
@@ -852,7 +852,7 @@ invisibleMembershipEventDoesNotCreateUnread_data | tests/SidebarHiddenMembership
 invisibleMembershipEventDoesNotCreateUnread | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 membershipEventAboutCurrentUserIsStillVisible | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 readCheckpointFollowedByFullReadPreservesServerOrder | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
-bulkReadReconcilesOnlyAcknowledgedAccountAndPreservesNewerActivity | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
+bulkReadReconcilesOnlyAcknowledgedAccountAndPreservesNewerActivity | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
 postedMentionMetadataIsRecipientSpecific | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 unknownMentionCountDoesNotInventAttentionNavigation | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 mentionedChannelRemainsInUnreadProjectionWhileUnread | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
@@ -1263,9 +1263,9 @@ Setting ai/agent/arguments | sources/Settings.h | D+A | base | open | —
 Setting navigation/threadSidebarFollowsChannel | sources/Settings.h | D+A | base | open | —
 Setting navigation/threadSidebarResizeWindow | sources/Settings.h | D+A | base | open | —
 Setting sidebar/unreadMode/ignoreWhileFiltering | sources/Settings.h | D+A | base | open | —
-Setting sidebar/unreadView/following | sources/Settings.h | D+A | base | open | —
-Setting sidebar/unreadView/channels | sources/Settings.h | D+A | base | open | —
-Setting sidebar/unreadView/muted | sources/Settings.h | D+A | base | open | —
+Setting sidebar/unreadView/following | sources/Settings.h | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
+Setting sidebar/unreadView/channels | sources/Settings.h | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
+Setting sidebar/unreadView/muted | sources/Settings.h | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
 Setting config/cacheSizeMB | sources/Settings.h | D+A | base | open | —
 Setting network/fallback/postSeconds | sources/Settings.h | D+A | base | open | —
 Setting network/fallback/activitySeconds | sources/Settings.h | D+A | base | open | —
@@ -1328,7 +1328,7 @@ group DM | README.md | D+A | base | open | —
 search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 saved queries | README.md | D+A | base | partial | searches::tests::exercise on Preview 12.2.0
 mentions | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
-Activity | README.md | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers
+Activity | README.md | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers, [Activity](docs/checks/activity.md), scripts/check-activity
 Personal | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts
 Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs

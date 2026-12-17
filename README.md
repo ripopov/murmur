@@ -128,3 +128,7 @@ Open Drafts → Scheduled or press Ctrl+Shift+Enter with an empty composer to re
 ## Filtering mentions
 
 Open Mentions → Filters. Choose a team, type part of a channel name to narrow the choices, select one or more destinations and apply. Direct matches @username, Keyword matches your notification words and enabled first name, and Group uses mentionable groups on supporting servers. Click a filter chip to remove it. Select Mentions again to clear all filters. Opening a cross-team result switches the current team.
+
+## Activity
+
+Choose the pulse icon next to the team name or press Ctrl+Shift+A. Activity shows conversations across signed-in accounts without advancing their read markers. Use Ctrl+F to filter, the arrow keys to select and Enter to open. Use the check beside a conversation to mark just that row read. **Mark shown read** asks for confirmation and shows a count per account. Escape cancels the confirmation or returns to the previous view. F5 refreshes the list. See [filters, limitations and verification](docs/checks/activity.md).

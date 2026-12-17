@@ -131,6 +131,11 @@ impl Murmur {
                     })),
             )
             .child(
+                icon("activity", I::Activity, "Activity (Ctrl+Shift+A)")
+                    .small()
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Activity))),
+            )
+            .child(
                 icon(
                     "discover",
                     if self.browser.panel { I::X } else { I::Plus },
@@ -859,6 +864,7 @@ impl Murmur {
                 self.schedule_new(&self.slot(), w, cx);
             }
             "f5" if self.drafts.open => self.sync_drafts(),
+            "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),
             "d" if m.control && m.shift => self.show_drafts(w, cx),
             "y" if m.control && m.shift => self.personal(w, cx),
             "m" if m.control && m.shift => {

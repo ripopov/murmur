@@ -349,6 +349,16 @@ impl Murmur {
         let current = self.scroll.reading.confirm(mark, result, visible);
         match result {
             Ok(at) => {
+                if mark.thread.is_none() {
+                    let changed = if mark.manual {
+                        self.state.rewound.insert(mark.channel.clone())
+                    } else {
+                        mark.next.is_empty() && self.state.rewound.remove(&mark.channel)
+                    };
+                    if changed {
+                        self.persist();
+                    }
+                }
                 let member = match &mark.thread {
                     None => self.browser.members.get_mut(&mark.channel),
                     Some((team, id)) if team == &self.team && id == &self.reply => {

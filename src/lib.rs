@@ -16,6 +16,7 @@ mod markdown;
 mod markup;
 mod mentions;
 mod message;
+mod overview;
 mod picker;
 mod profiles;
 mod quote;
@@ -52,6 +53,7 @@ struct Murmur {
     search: Entity<InputState>,
     panel: search::SearchPanel,
     mentions: mentions::Panel,
+    overview: overview::Overview,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -172,6 +174,7 @@ impl Murmur {
             search,
             panel: search::SearchPanel::new(window, cx),
             mentions: mentions::Panel::default(),
+            overview: overview::Overview::default(),
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -419,6 +422,17 @@ impl Murmur {
         }
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
+        let before = self.badge_count();
+        self.observe_overview(&event);
+        match event {
+            Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
+            other => self.apply_account(other, w, cx),
+        }
+        if before != self.badge_count() {
+            cx.emit(AccountEvent::Label);
+        }
+    }
+    fn apply_account(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::SignedIn(me, state, saver, config) => {
                 self.inbox.collapsed = config.collapsed;

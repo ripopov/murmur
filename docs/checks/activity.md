@@ -1,0 +1,9 @@
+# Activity across accounts
+
+[Two signed-in users](activity.png) share a window. Each account fetches its own joined channels, memberships and followed threads. Opening Activity suspends foreground timeline acknowledgements. Sorting uses unread followed conversations, unread channels and finally read followed threads, most recent first in each group. Stable ties follow account order then channel and thread identifiers.
+
+Following includes direct and group conversations, explicitly rewound channels and followed threads when collapsed replies are enabled. Muted adds muted channels and direct conversations independently. Following still includes explicitly followed threads in muted channels. The active account remembers these source choices. Read threads and Mentions only are temporary filters. Search covers the visible account, host, team, conversation and first-line snippets.
+
+Run `scripts/isolated-test scripts/check-activity` under Xvfb at 1280×900. It passed on Linux with the default and DejaVu Sans font configurations against the local server. The test checks cancellation, passive viewing, a concurrent post during confirmation, filtered bulk reads, two active users, a new followed reply, keyboard navigation back to the source account and delivery of a recovered parent draft. REST observers check channel and reply counts independently.
+
+Bulk requests use the account, channel ID, thread root and last activity timestamp captured at confirmation. Updated channel timestamps are skipped on recheck. Mattermost's channel bulk endpoint cannot make that check atomic with the write. A message racing that final request can still be marked read. Thread reads use the captured timestamp. The account reloads its state after the server responds and reports partial results. Windows interaction testing and native tray counts remain open.

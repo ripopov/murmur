@@ -434,8 +434,8 @@ MM-T4379 · Display Click open threads	e2e-tests/cypress/tests/integration/chann
 MM-T4445 · CRT - Delete root post	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:117	D+A	threads	open	—
 MM-T4446 · CRT - Delete single reply post thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:153	D+A	threads	open	—
 MM-T4447 · CRT - Delete single reply post multi-reply thread	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:202	D+A	threads	open	—
-MM-T4448_1 · CRT - L16 - Use Mark all as	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:272	D+A	threads	open	—
-MM-T4448_2 · CRT - L16 - Cancel Mark all as	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:338	D+A	threads	open	—
+MM-T4448_1 · CRT - L16 - Use Mark all as	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:272	D+A	threads	partial	scripts/check-activity scoped read and cancel for combined channels and threads
+MM-T4448_2 · CRT - L16 - Cancel Mark all as	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:338	D+A	threads	partial	scripts/check-activity scoped read and cancel for combined channels and threads
 global threads · CRT - Threads list keyboard navigation	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/global_threads_spec.ts:422	D+A	threads	open	—
 MM-T4887 · stay threads view switching teams	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/last_viewed_spec.ts:61	D+A	threads	open	—
 MM-T4843_1 · go threads view switching team if was last	e2e-tests/cypress/tests/integration/channels/collapsed_reply_threads/last_viewed_spec.ts:85	D+A	threads	open	—

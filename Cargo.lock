@@ -4306,6 +4306,7 @@ dependencies = [
  "image",
  "jiff 0.2.46",
  "keyring",
+ "markdown",
  "reqwest",
  "serde",
  "serde_json",
