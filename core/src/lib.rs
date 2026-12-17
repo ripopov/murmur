@@ -227,6 +227,7 @@ pub enum Command {
     MemberCount(String),
     Overview(u64, activity::Request),
     Bookmarks(String, bookmarks::Request, transfer::Control),
+    Burn(burn::Request, transfer::Control),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
@@ -284,6 +285,8 @@ pub enum Event {
     Schedule(String, u64, Result<scheduled::Reply>),
     Bookmarks(String, transfer::Id, Result<bookmarks::Reply>),
     BookmarksChanged(String),
+    Burn(transfer::Id, Result<burn::Reply>),
+    BurnChanged(burn::Change),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
     DraftsChanged,
@@ -412,6 +415,9 @@ impl Session {
                 Event::MemberCount(id, count)
             }
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
+            Command::Burn(request, control) => {
+                Event::Burn(control.id(), self.burn(request, &control))
+            }
             Command::Bookmarks(channel, request, control) => {
                 let result = self.bookmarks(&channel, request, &control);
                 Event::Bookmarks(channel, control.id(), result)
@@ -706,7 +712,7 @@ fn command_worker(
     let downloads = side_worker(session.clone(), tx.clone());
     while let Ok(mut cmd) = rx.recv_blocking() {
         let worker = match &mut cmd {
-            Command::Send(_, control) => {
+            Command::Send(_, control) | Command::Burn(burn::Request::Send(_), control) => {
                 control.observe(tx);
                 Some(&sending)
             }
@@ -721,7 +727,8 @@ fn command_worker(
             Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) => Some(&art),
             Command::Complete(_) => Some(&complete),
-            Command::AlertContext(..)
+            Command::Burn(_, _)
+            | Command::AlertContext(..)
             | Command::Profiles(_)
             | Command::Picture(_)
             | Command::Overview(..)

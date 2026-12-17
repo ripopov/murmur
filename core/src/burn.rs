@@ -1,6 +1,8 @@
 //! Never put disappearing content into a regular Post. Posts travel through
 //! history, search, desktop notifications, quoted replies and the disk cache.
-use crate::{Post, field};
+mod requests;
+use crate::{Post, field, quote::safe_id};
+pub use requests::{Letter, Opened, Reply, Request};
 use serde_json::{Value, json};
 
 const DISAPPEARING: &str = "burn_on_read";
@@ -10,11 +12,11 @@ const WITHHELD: &str = "murmur_restricted";
 pub struct Stamp {
     pub expires: Option<i64>,
     pub opened_until: Option<i64>,
-    pub seconds: Option<i64>,
+    pub duration_ms: Option<i64>,
     pub readers: usize,
 }
 
-fn positive(v: &Value) -> Option<i64> {
+pub(super) fn positive(v: &Value) -> Option<i64> {
     v.as_i64()
         .or_else(|| v.as_str()?.parse().ok())
         .filter(|n| *n > 0)
@@ -48,11 +50,109 @@ impl Post {
             post.burn = Some(Box::new(Stamp {
                 expires: positive(&raw["props"]["expire_at"]),
                 opened_until: positive(&raw["metadata"]["expire_at"]),
-                seconds: positive(&raw["props"]["read_duration"]),
+                duration_ms: positive(&raw["props"]["read_duration"]),
                 readers: raw["metadata"]["recipients"].as_array().map_or(0, Vec::len),
             }));
         }
         post
+    }
+}
+
+impl Stamp {
+    #[must_use]
+    pub fn deadline(&self) -> Option<i64> {
+        self.opened_until.or(self.expires)
+    }
+    #[must_use]
+    pub fn expired(&self, now: i64) -> bool {
+        self.deadline().is_some_and(|at| at <= now)
+    }
+    // A replayed reveal, or a stale history response racing it, must never
+    // restart the timer or reduce the sender's count of recipients.
+    pub(crate) fn merge(&mut self, other: &Self) {
+        self.expires = self.expires.or(other.expires);
+        self.duration_ms = self.duration_ms.or(other.duration_ms);
+        self.readers = self.readers.max(other.readers);
+        self.opened_until = self
+            .opened_until
+            .into_iter()
+            .chain(other.opened_until)
+            .min();
+    }
+}
+
+pub enum Change {
+    Removed(String),
+    Countdown {
+        id: String,
+        until: i64,
+        sender: bool,
+    },
+    Readers {
+        id: String,
+        count: usize,
+    },
+}
+
+impl Change {
+    pub(super) fn parse(event: &str, data: &Value, me: &str) -> Option<Self> {
+        let id = field(data, "post_id");
+        match event {
+            "post_burned" if safe_id(&id) => Some(Self::Removed(id)),
+            "burn_on_read_all_revealed" if safe_id(&id) => Some(Self::Countdown {
+                id,
+                until: positive(&data["sender_expire_at"])?,
+                sender: true,
+            }),
+            "post_revealed" => {
+                let serialized;
+                let post = if let Some(text) = data["post"].as_str() {
+                    serialized = serde_json::from_str::<Value>(text).ok()?;
+                    &serialized
+                } else {
+                    &data["post"]
+                };
+                let id = field(post, "id");
+                if !safe_id(&id) {
+                    return None;
+                }
+                if post["user_id"] == me || data["recipients"].is_array() {
+                    Some(Self::Readers {
+                        id,
+                        count: data["recipients"].as_array()?.len(),
+                    })
+                } else {
+                    Some(Self::Countdown {
+                        id,
+                        until: positive(&post["metadata"]["expire_at"])?,
+                        sender: false,
+                    })
+                }
+            }
+            _ => None,
+        }
+    }
+    #[must_use]
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Removed(id) | Self::Countdown { id, .. } | Self::Readers { id, .. } => id,
+        }
+    }
+    pub fn apply(&self, post: &mut Post, me: &str) {
+        if post.id != self.id() {
+            return;
+        }
+        let Some(stamp) = post.burn.as_mut() else {
+            return;
+        };
+        let mine = post.author == me;
+        match self {
+            Self::Readers { count, .. } if mine => stamp.readers = stamp.readers.max(*count),
+            Self::Countdown { until, sender, .. } if mine == *sender => {
+                stamp.opened_until = Some(stamp.opened_until.map_or(*until, |old| old.min(*until)));
+            }
+            _ => {}
+        }
     }
 }
 
@@ -67,7 +167,7 @@ mod tests {
     fn sample() -> Value {
         json!({"channel_id":"c","id":"p","user_id":"u","type":"burn_on_read",
             "message":"HIDDEN body","pending_post_id":"HIDDEN token","file_ids":["file"],
-            "props":{"isForwarded":true, "originalPostId":"HIDDEN source","read_duration":30,"expire_at":"7567"},
+            "props":{"isForwarded":true, "originalPostId":"HIDDEN source","read_duration":30000,"expire_at":"7567"},
             "metadata":{"files":[{"id":"file","name":"HIDDEN.png"}], "expire_at":6555,
             "recipients":["HIDDEN reader"],"reactions":[{"emoji_name":"HIDDEN emoji","user_id":"u"}]}})
     }
@@ -80,10 +180,10 @@ mod tests {
             (
                 stamp.expires,
                 stamp.opened_until,
-                stamp.seconds,
+                stamp.duration_ms,
                 stamp.readers
             ),
-            (Some(7567), Some(6555), Some(30), 1)
+            (Some(7567), Some(6555), Some(30000), 1)
         );
         let mut w = Workspace::default();
         for marker in [
@@ -140,6 +240,26 @@ mod tests {
             Ok(())
         })
     }
+    #[test]
+    fn unrelated_signals_do_not_change_a_visible_row() {
+        let mut p = Post::parse(&sample());
+        Change::Countdown {
+            id: "other".into(),
+            until: 1,
+            sender: true,
+        }
+        .apply(&mut p, "u");
+        assert!(p.burn.is_some_and(|s| s.opened_until == Some(6555)));
+        let mut normal = Post::parse(&json!({"id":"p"}));
+        Change::Readers {
+            id: "p".into(),
+            count: 2,
+        }
+        .apply(&mut normal, "me");
+        assert!(normal.burn.is_none());
+        assert!(Change::parse("post_revealed", &json!({"post":{"id":"../"}}), "me").is_none());
+    }
+
     #[test]
     fn missing_metadata_cannot_bypass_file_redaction() {
         let p = Post::parse(

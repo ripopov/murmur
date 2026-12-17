@@ -20,6 +20,7 @@ pub enum Feature {
     PersistentGuests,
     Scheduled,
     Bookmarks,
+    Burn,
     Recurring,
 }
 #[derive(Clone)]
@@ -31,6 +32,7 @@ pub struct Capabilities {
     pub site_url: String,
     pub recipient_limit: usize,
     pub notify_minutes: usize,
+    pub burn_seconds: i64,
     features: HashSet<Feature>,
 }
 impl Default for Capabilities {
@@ -88,6 +90,8 @@ impl Capabilities {
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
+            burn_seconds: crate::burn::positive(&config["BurnOnReadDurationSeconds"])
+                .unwrap_or(600),
             max_file_size: crate::files::file_limit(config),
             site_url: field(config, "SiteURL"),
             recipient_limit: field(config, "PersistentNotificationMaxRecipients")
@@ -132,6 +136,11 @@ impl Session {
         let license = response(self.get("license/client?format=old")).unwrap_or_default();
         if license["IsLicensed"] == true || license["IsLicensed"] == "true" {
             caps.features.insert(Feature::Bookmarks);
+            if license["SkuShortName"] == "advanced"
+                && (config["EnableBurnOnRead"] == "true" || config["EnableBurnOnRead"] == true)
+            {
+                caps.features.insert(Feature::Burn);
+            }
         } else {
             caps.features.remove(&Feature::Scheduled);
             caps.features.remove(&Feature::Acknowledgements);

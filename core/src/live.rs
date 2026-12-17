@@ -12,6 +12,15 @@ use std::{
 };
 use tungstenite::{Error, Message, WebSocket, client::IntoClientRequest, stream::MaybeTlsStream};
 
+fn profile_change(data: &Value) -> Event {
+    let user = &data["user"];
+    let id = user
+        .as_str()
+        .and_then(|s| serde_json::from_str::<Value>(s).ok())
+        .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
+    Event::ProfileChanged(id)
+}
+
 const OFFLINE: &str = "Disconnected. Reconnecting…";
 const TIMEOUT: Duration = Duration::from_secs(10);
 type Socket = WebSocket<MaybeTlsStream<TcpStream>>;
@@ -120,6 +129,12 @@ impl Stream {
         }
         let data = &v["data"];
         let event = match v["event"].as_str() {
+            Some(name @ ("post_revealed" | "post_burned" | "burn_on_read_all_revealed")) => {
+                let Some(change) = crate::burn::Change::parse(name, data, me) else {
+                    return Ok(());
+                };
+                Event::BurnChanged(change)
+            }
             Some("typing") => {
                 let Some(writer) = crate::signals::Writer::parse(v, me) else {
                     return Ok(());
@@ -162,14 +177,7 @@ impl Stream {
                 | "channel_bookmark_deleted",
             ) => Event::BookmarksChanged(field(&v["broadcast"], "channel_id")),
             Some("status_change") => Event::Presence(field(data, "user_id"), field(data, "status")),
-            Some("user_updated") => {
-                let user = &data["user"];
-                let id = user
-                    .as_str()
-                    .and_then(|s| serde_json::from_str::<Value>(s).ok())
-                    .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
-                Event::ProfileChanged(id)
-            }
+            Some("user_updated") => profile_change(data),
             Some(
                 "scheduled_post_created" | "scheduled_post_updated" | "scheduled_post_deleted",
             ) => Event::ScheduleChanged,
@@ -413,6 +421,66 @@ mod tests {
         fake.join().map_err(|_| "socket task failed")??;
         Ok(())
     }
+    #[test]
+    fn disappearing_post_events_update_only_the_correct_side_and_survive_replay()
+    -> crate::fixture::Test {
+        let mut stream = Stream::default();
+        let (tx, rx) = async_channel::unbounded();
+        stream.dispatch(&hello("a", 0), "me", &tx, || {})?;
+        assert!(matches!(rx.try_recv()?, Event::Connected));
+        let content =
+            json!({"id":"p","user_id":"other","metadata":{"expire_at":444},"message":"secret"});
+        let mut recipient = Post::parse(&json!({"id":"p","user_id":"other","type":"burn_on_read"}));
+        let mut sender = recipient.clone();
+        sender.author = "me".into();
+        let events = [
+            ("post_revealed", json!({"post":content.to_string()})),
+            (
+                "post_revealed",
+                json!({"post":{"id":"p","user_id":"me"},"recipients":["a","b"]}),
+            ),
+            (
+                "burn_on_read_all_revealed",
+                json!({"post_id":"p","sender_expire_at":"555"}),
+            ),
+            ("post_burned", json!({"post_id":"p"})),
+        ];
+        for (index, (name, data)) in events.into_iter().enumerate() {
+            stream.dispatch(
+                &json!({"event":name,"seq":index+1,"data":data}),
+                "me",
+                &tx,
+                || {},
+            )?;
+            let Event::BurnChanged(change) = rx.try_recv()? else {
+                return Err("unexpected body".into());
+            };
+            if index == 3 {
+                assert!(matches!(change,crate::burn::Change::Removed(ref id) if id=="p"));
+            }
+            change.apply(&mut recipient, "me");
+            change.apply(&mut sender, "me");
+        }
+        let stamp = sender.burn.as_deref().ok_or("no sender stamp")?;
+        assert_eq!((stamp.deadline(), stamp.readers), (Some(555), 2));
+        let mut timeline = crate::Timeline::default();
+        timeline.merge(recipient);
+        for at in [0, 555, 444] {
+            timeline.merge(Post::parse(
+                &json!({"id":"p","type":"burn_on_read","metadata":{"expire_at":at}}),
+            ));
+        }
+        let stored = timeline.rows[0].burn.as_deref().ok_or("recipient")?;
+        assert_eq!((stored.deadline(), stored.readers), (Some(444), 0));
+        assert!(
+            crate::burn::Change::parse("post_revealed", &json!({"post":"bad"}), "me").is_none()
+        );
+        assert!(
+            crate::burn::Change::parse("post_burned", &json!({"post_id":"../bad"}), "me").is_none()
+        );
+        Ok(())
+    }
+
     #[test]
     fn typing_follows_channel_and_parent_and_skips_my_own_keys() -> crate::fixture::Test {
         let mut stream = Stream::default();

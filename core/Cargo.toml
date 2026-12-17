@@ -17,6 +17,7 @@ async-channel="2"
 keyring={version="3",features=["sync-secret-service","windows-native"]}
 chacha20poly1305={version="0.10",features=["stream"]}
 sha2="0.10"
+zeroize="1"
 dirs="6"
 tempfile="3"
 serde={version="1",features=["derive","rc"]}

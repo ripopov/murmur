@@ -45,6 +45,8 @@ pub struct Workspace {
     #[serde(default)]
     pub light: bool,
     #[serde(default)]
+    pub skip_reveal_warning: bool,
+    #[serde(default)]
     pub quit_on_close: bool,
     #[serde(default)]
     pub bubbles: Option<bool>,

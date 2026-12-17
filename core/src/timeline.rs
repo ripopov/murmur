@@ -75,7 +75,7 @@ impl Timeline {
         self.provisional.remove(&post.id);
         self.insert(post, false);
     }
-    fn insert(&mut self, post: Post, older: bool) {
+    fn insert(&mut self, mut post: Post, older: bool) {
         if self.deleted.contains_key(&post.id)
             || (post.id.is_empty()
                 && self
@@ -96,6 +96,10 @@ impl Timeline {
                 p.id == post.id
             }
         }) {
+            if let (Some(next), Some(previous)) = (post.burn.as_mut(), old.burn.as_mut()) {
+                next.merge(previous);
+                previous.merge(next);
+            }
             if post.supersedes(old) {
                 *old = post;
             }

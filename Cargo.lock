@@ -4648,6 +4648,7 @@ dependencies = [
  "tempfile",
  "tungstenite",
  "uuid",
+ "zeroize",
 ]
 
 [[package]]
