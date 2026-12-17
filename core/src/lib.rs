@@ -389,7 +389,7 @@ pub enum Event {
 }
 
 struct Session {
-    username: String,
+    username: accounts::Label,
     managed: bool,
     immediate: std::sync::Mutex<std::collections::HashSet<String>>,
     me: String,
@@ -585,7 +585,7 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         auth::sign_in(&http, &base, &login)?
     };
     let mut session = Session {
-        username: String::new(),
+        username: accounts::Label::default(),
         managed: login.managed || !login.user.is_empty(),
         immediate: std::sync::Mutex::default(),
         base,
@@ -594,12 +594,14 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         me: String::new(),
         config: crate::Capabilities::default(),
     };
-    (session.me, session.username) = auth::who(
+    let (user, username) = auth::who(
         session
             .get("users/me")
             .send()
             .map_err(|_| auth::INTERRUPTED)?,
     )?;
+    session.me = user;
+    session.username = username.as_str().into();
     if login
         .expected
         .as_ref()

@@ -1,6 +1,8 @@
 //! Only the signed-in account's own access. Keep server rows out of caches,
 //! and carry the originating account through destructive confirmations.
 mod activity;
+mod identity;
+pub use identity::{Change, Field, Identity};
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +40,8 @@ impl Target {
 }
 
 pub enum Request {
+    Identity,
+    Change(Change),
     Sessions,
     History(u32),
     Apps(u32),
@@ -46,6 +50,8 @@ pub enum Request {
 }
 
 pub enum Reply {
+    Identity(Box<Identity>),
+    Changed(Field, &'static str),
     Sessions(Vec<Device>),
     History(Page<Audit>),
     Apps(Page<Application>),
@@ -61,10 +67,15 @@ fn accepted(request: RequestBuilder) -> Result<()> {
 impl Request {
     #[must_use]
     pub const fn writing(&self) -> bool {
-        matches!(self, Self::Revoke(_) | Self::Disconnect(_))
+        matches!(
+            self,
+            Self::Change(_) | Self::Revoke(_) | Self::Disconnect(_)
+        )
     }
     pub(super) fn execute(&self, s: &Session) -> Result<Reply> {
         match self {
+            Self::Identity => identity::load(s).map(Box::new).map(Reply::Identity),
+            Self::Change(change) => change.execute(s),
             Self::Sessions => activity::sessions(s).map(Reply::Sessions),
             Self::History(page) => activity::history(s, *page).map(Reply::History),
             Self::Apps(page) => activity::apps(s, *page).map(Reply::Apps),

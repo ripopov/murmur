@@ -1,8 +1,10 @@
 //! Public sign-in metadata, one-time actions and session validation.
 //! Never forward credentials through a redirect or display an API error body.
 mod access;
-pub(crate) use access::email;
+pub(crate) use access::{email, rejected};
 mod browser;
+mod password;
+pub(crate) use password::Rules;
 #[cfg(test)]
 mod tests;
 
@@ -63,7 +65,7 @@ fn network(error: &reqwest::Error) -> &'static str {
         OFFLINE
     }
 }
-fn read(reply: Response) -> Result<Value> {
+pub(crate) fn read(reply: Response) -> Result<Value> {
     let mut body = vec![];
     reply
         .take(131_073)
@@ -74,7 +76,7 @@ fn read(reply: Response) -> Result<Value> {
     }
     serde_json::from_slice(&body).map_err(|_| INVALID)
 }
-fn flag(config: &Value, key: &str, default: bool) -> bool {
+pub(crate) fn flag(config: &Value, key: &str, default: bool) -> bool {
     match &config[key] {
         Value::Bool(v) => *v,
         Value::String(s) => s.eq_ignore_ascii_case("true"),
@@ -146,21 +148,6 @@ impl Site {
         } else {
             Signup::Invitation
         };
-        let minimum = config["PasswordMinimumLength"]
-            .as_u64()
-            .or_else(|| config["PasswordMinimumLength"].as_str()?.parse().ok())
-            .unwrap_or(8);
-        let mut rules = vec![format!("At least {minimum} characters")];
-        for (setting, rule) in [
-            ("Lowercase", "lowercase"),
-            ("Uppercase", "uppercase"),
-            ("Number", "a number"),
-            ("Symbol", "a symbol"),
-        ] {
-            if flag(config, &format!("PasswordRequire{setting}"), false) {
-                rules.push(rule.to_owned());
-            }
-        }
         Self {
             server,
             name: label(config, "SiteName", "Mattermost"),
@@ -172,7 +159,7 @@ impl Site {
             reset_url: link(config, "ForgotPasswordLink"),
             magic: flag(config, "EnableGuestAccounts", false)
                 && flag(config, "EnableGuestMagicLink", false),
-            password_hint: rules.join(", "),
+            password_hint: Rules::parse(config).hint(),
             terms: link(config, "TermsOfServiceLink"),
             privacy: link(config, "PrivacyPolicyLink"),
         }

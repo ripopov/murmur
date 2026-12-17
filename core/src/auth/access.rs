@@ -72,7 +72,7 @@ pub fn email(value: &str) -> Result<&str> {
     }
     Ok(value)
 }
-fn rejected(error: &Value) -> &'static str {
+pub fn rejected(error: &Value) -> &'static str {
     let id = error["id"].as_str().unwrap_or_default();
     if id.contains("username_exists") || id.contains("username_taken") {
         "That username is already in use."

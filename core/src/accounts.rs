@@ -35,6 +35,30 @@ struct Stored {
     managed: bool,
 }
 
+// A username can change independently of the stable server and user ID.
+// Track whether this particular session has ever reached the OS vault.
+#[derive(Default)]
+pub struct Label {
+    name: Mutex<String>,
+    saved: std::sync::atomic::AtomicBool,
+}
+impl From<&str> for Label {
+    fn from(name: &str) -> Self {
+        Self {
+            name: Mutex::new(name.to_owned()),
+            ..Self::default()
+        }
+    }
+}
+impl Label {
+    fn current(&self) -> String {
+        self.name
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+}
+
 /// Non-secret account identity. Check the observed vault generation before
 /// forgetting a session so a late logout cannot remove its replacement.
 #[derive(Clone)]
@@ -79,6 +103,17 @@ impl Account {
     }
 }
 fn fingerprint(value: &str) -> [u8; 32] {
+    // A rename must not invalidate an already queued sign-out. A replacement
+    // login with a different token must still survive it.
+    if let Ok(stored) = serde_json::from_str::<Stored>(value) {
+        return Sha256::new()
+            .chain_update(stored.server.as_bytes())
+            .chain_update([0])
+            .chain_update(stored.secret.as_bytes())
+            .chain_update([u8::from(stored.managed)])
+            .finalize()
+            .into();
+    }
     Sha256::digest(value.as_bytes()).into()
 }
 
@@ -202,7 +237,7 @@ impl Session {
     fn encoded(&self) -> Result<String> {
         serde_json::to_string(&Stored {
             server: self.base.clone(),
-            username: self.username.clone(),
+            username: self.username.current(),
             secret: self.token.clone(),
             managed: self.managed,
         })
@@ -213,7 +248,7 @@ impl Session {
         Account {
             key: account(&self.base, &self.me),
             server: self.base.clone(),
-            username: self.username.clone(),
+            username: self.username.current(),
             generation: fingerprint(&self.encoded().unwrap_or_default()),
         }
     }
@@ -239,8 +274,33 @@ impl Session {
         {
             let _ = legacy.delete_credential();
         }
+        self.username
+            .saved
+            .store(true, std::sync::atomic::Ordering::Release);
         Ok(())
     }
+
+    pub(super) fn rename(&self, name: &str) -> Result<()> {
+        let _guard = LOCK.lock().map_err(|_| ERROR)?;
+        name.clone_into(&mut *self.username.name.lock().map_err(|_| ERROR)?);
+        if !self
+            .username
+            .saved
+            .load(std::sync::atomic::Ordering::Acquire)
+        {
+            return Ok(());
+        }
+        let current = self.identity();
+        let item = entry(current.id())?;
+        match item.get_password() {
+            Ok(raw) if fingerprint(&raw) == current.generation => {
+                item.set_password(&self.encoded()?).map_err(|_| ERROR)
+            }
+            Ok(_) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(_) => Err(ERROR),
+        }
+    }
+
     pub(super) fn end_login(&self) {
         if self.managed {
             let _ = self
@@ -348,18 +408,30 @@ pub mod tests {
         let identity = initial.expected.ok_or(ERROR)?;
         assert!(identity.matches(&a.base, &a.me));
         assert_eq!(identity.username, "reader");
+        a.rename("jamie")?;
+        assert_eq!(
+            saved_sessions()[0].expected.as_ref().ok_or(ERROR)?.username,
+            "jamie"
+        );
+        identity.forget()?;
+        a.rename("new-jamie")?;
+        assert!(saved_sessions().is_empty());
+        a.remember()?;
         assert!(matches!(old.get_password(), Err(keyring::Error::NoEntry)));
         b.remember()?;
         let refreshed = make("https://a.invalid", "new");
         refreshed.remember()?;
+        a.rename("stale")?;
         identity.forget()?;
         a.forget()?;
         let saved = saved_sessions();
-        assert!(
-            saved
-                .iter()
-                .any(|l| l.server == a.base && l.secret == "new")
-        );
+        assert!(saved.iter().any(|l| {
+            l.server == a.base
+                && l.secret == "new"
+                && l.expected
+                    .as_ref()
+                    .is_some_and(|id| id.username == "reader")
+        }));
         assert!(
             saved
                 .iter()
