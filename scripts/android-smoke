@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Disposable API 35 emulator, 1080x2200, 420 dpi, English Gboard, local preview server.
 set -euo pipefail
+export MURMUR_TEST_PORT="${MURMUR_TEST_PORT:-18065}"
+[[ $MURMUR_TEST_PORT =~ ^[0-9]{1,5}$ ]] && (( 10#$MURMUR_TEST_PORT >= 1 && 10#$MURMUR_TEST_PORT <= 65535 )) || exit 2
 [[ "${ANDROID_SERIAL:?Select the test emulator}" == emulator-* ]]
 package=io.github.ripopov.murmur.smoke
 component="$package/dev.gpui.mobile.GpuiInputActivity"
@@ -8,13 +10,14 @@ MURMUR_SMOKE_BUILD=1 scripts/android
 adb install -r -g target/apk-arm64-v8a-smoke/murmur.apk
 adb shell pm clear "$package"
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
-adb reverse tcp:18065 tcp:18065
-trap 'adb reverse --remove tcp:18065' EXIT
+adb reverse "tcp:$MURMUR_TEST_PORT" "tcp:$MURMUR_TEST_PORT"
+trap 'adb reverse --remove "tcp:$MURMUR_TEST_PORT"' EXIT
 adb shell am force-stop "$package"
 adb shell am start -n "$component"
 user=$(python3 - <<'PY'
 import requests,uuid
-url='http://127.0.0.1:18065/api/v4/'
+import os
+url="http://127.0.0.1:"+os.environ["MURMUR_TEST_PORT"]+"/api/v4/"
 user='user'+uuid.uuid4().hex[:12]
 password='Test47Example!'
 r=requests.post(url+'users',json=dict(username=user,email=user+'@example.invalid',password=password),timeout=10)
@@ -34,7 +37,7 @@ tap(){
 }
 sleep 4
 tap 350 976
-adb shell input text http://127.0.0.1:18065
+adb shell input text "http://127.0.0.1:$MURMUR_TEST_PORT"
 tap 350 780
 adb shell input text "$user"
 tap 320 890
@@ -65,7 +68,8 @@ adb shell input keyevent 3
 sleep 1
 python3 - "$user" <<'PY'
 import requests,sys,uuid
-url='http://127.0.0.1:18065/api/v4/'
+import os
+url="http://127.0.0.1:"+os.environ["MURMUR_TEST_PORT"]+"/api/v4/"
 s=requests.Session()
 password='Test47Example!'
 def login(user):

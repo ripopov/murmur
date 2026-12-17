@@ -10,7 +10,7 @@ Select + to queue attachments for the current channel. Select a queued filename 
 
 ## Verification
 
-Run the three checks from goal.md. For integration use an empty disposable server bound only to localhost. The tests create accounts and teams. Requires Linux, Docker, Secret Service, Python requests, Xvfb, xdotool and cargo-llvm-cov with llvm-tools-preview.
+Run the three checks from goal.md. For integration use an empty disposable server bound only to localhost. If the Preview server reaches the activated user limit, start a fresh disposable instance. Set `MURMUR_TEST_PORT` to its loopback port for the integration and smoke scripts. The default is 18065. The tests create accounts and teams. Requires Linux, Docker, Secret Service, Python requests, Xvfb, xdotool and cargo-llvm-cov with llvm-tools-preview.
 
 ```sh
 docker run --rm -d --name murmur-local -e MM_SERVICESETTINGS_SITEURL=http://127.0.0.1:18065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050

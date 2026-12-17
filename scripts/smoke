@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Run inside Xvfb and scripts/isolated-test against the disposable server.
 set -euo pipefail
+export MURMUR_TEST_PORT="${MURMUR_TEST_PORT:-18065}"
+[[ $MURMUR_TEST_PORT =~ ^[0-9]{1,5}$ ]] && (( 10#$MURMUR_TEST_PORT >= 1 && 10#$MURMUR_TEST_PORT <= 65535 )) || exit 2
 test "${MURMUR_TEST_KEYRING:-}" = isolated
 unset WAYLAND_DISPLAY
 create_account(){
 python3 - <<'PY'
 import requests,uuid
 s=requests.Session()
-url='http://127.0.0.1:18065/api/v4/'
+import os
+url="http://127.0.0.1:"+os.environ["MURMUR_TEST_PORT"]+"/api/v4/"
 user='user'+uuid.uuid4().hex[:12]
 def post(path,**kw):
     r=s.post(url+path,json=kw,timeout=10)
@@ -38,7 +41,7 @@ finish(){
 trap finish EXIT
 launch
 click 470 332
-xdotool type http://127.0.0.1:18065
+xdotool type "http://127.0.0.1:$MURMUR_TEST_PORT"
 click 470 415
 xdotool type "$user"
 click 470 457
@@ -64,7 +67,7 @@ sleep .3
 click 120 620
 sleep .5
 click 470 352
-xdotool type http://127.0.0.1:18065
+xdotool type "http://127.0.0.1:$MURMUR_TEST_PORT"
 click 470 435
 xdotool type "$other"
 click 470 477
@@ -86,7 +89,8 @@ xdotool key Return
 sleep 1
 python3 - "$user" "$other" <<'PY'
 import requests,sys
-url='http://127.0.0.1:18065/api/v4/'
+import os
+url="http://127.0.0.1:"+os.environ["MURMUR_TEST_PORT"]+"/api/v4/"
 def history(user):
     s=requests.Session()
     s.headers.update(Authorization='Bearer '+s.post(url+'users/login',json=dict(login_id=user,password='Test47Example!'),timeout=10).headers['Token'])
