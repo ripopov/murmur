@@ -13,6 +13,63 @@ use gpui_kit::component::text::{
 };
 use gpui_kit::{App, Image, ObjectFit, Window, img, prelude::*};
 use std::{collections::HashMap, fmt::Write as _, sync::Arc};
+struct ImageMarks {
+    owner: gpui_kit::WeakEntity<Murmur>,
+    refs: std::sync::OnceLock<HashMap<String, String>>,
+    key: String,
+}
+struct Picture {
+    url: Option<String>,
+    key: SharedString,
+}
+impl MarkdownPlugin for ImageMarks {
+    fn name(&self) -> &'static str {
+        "account-image"
+    }
+    fn parse(&self, node: &Node, cx: &MarkdownParseContext<'_>) -> Option<MarkdownNode> {
+        let (url, alt) = match node {
+            Node::Image(raw) => (Some(&raw.url), &raw.alt),
+            Node::ImageReference(raw) => (
+                self.refs
+                    .get_or_init(|| murmur_core::media::inline::definitions(cx.source()))
+                    .get(&raw.identifier),
+                &raw.alt,
+            ),
+            _ => return None,
+        };
+        let url = url
+            .filter(|url| murmur_core::media::inline::candidate(url))
+            .cloned();
+        let offset = cx.offset() + node.position()?.start.offset;
+        let key = format!("{}-image-{offset}", self.key).into();
+        let alt = if alt.is_empty() { "Image" } else { alt };
+        Some(
+            MarkdownNode::new(self.name(), Picture { url, key })
+                .text(alt.to_owned())
+                .markdown(cx.node_source(node).unwrap_or_default().to_owned()),
+        )
+    }
+    fn render_inline(
+        &self,
+        node: &MarkdownNode,
+        _: &InlineRenderContext,
+        _: &mut Window,
+        cx: &mut App,
+    ) -> Option<InlineElement> {
+        let pic = node.data::<Picture>()?;
+        if let Some(source) = &pic.url {
+            return self
+                .owner
+                .update(cx, |v, cx| {
+                    InlineElement::new(v.card_picture(pic.key.clone(), source, false, cx))
+                })
+                .ok();
+        }
+        Some(InlineElement::new(
+            gpui_kit::div().child(node.as_text().to_owned()),
+        ))
+    }
+}
 #[derive(Default)]
 struct EmojiMarks(HashMap<String, Arc<Image>>);
 impl MarkdownPlugin for EmojiMarks {
@@ -158,21 +215,30 @@ impl RenderOnce for Formatted {
             marks,
             words,
         } = self;
+        let pictures = text.contains("![").then(|| ImageMarks {
+            owner: weak.clone(),
+            refs: std::sync::OnceLock::new(),
+            key: format!("{id}"),
+        });
         let view = if let Some(words) = words {
             Highlighted::build(&id, text, words, w, cx)
         } else {
             TextView::markdown(id, text)
         };
-        let view = if marks.0.is_empty() {
-            view
-        } else {
+        let view = if let Some(images) = pictures {
             view.markdown_extensions(
                 MarkdownExtensions::default()
                     .plugin(marks)
-                    .parser_revision(1),
+                    .plugin(images)
+                    .parser_revision(2),
             )
+        } else {
+            view
         };
-        view.selectable(true)
+        // The account-aware renderer above owns all network image requests.
+        // Raw HTML and embedded data must never bypass the decoder limits.
+        view.image_source(|_| gpui_kit::ImageSource::Custom(Arc::new(|_, _| None)))
+            .selectable(true)
             .code_block_actions(|block, _, _| {
                 let text = block.code().to_string();
                 let id = SharedString::from(format!(

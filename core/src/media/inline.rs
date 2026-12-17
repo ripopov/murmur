@@ -78,6 +78,27 @@ impl Session {
     }
 }
 
+/// Only invoked for a document containing a Markdown image reference.
+/// Respect the first definition for each normalized `CommonMark` identifier.
+#[must_use]
+pub fn definitions(source: &str) -> std::collections::HashMap<String, String> {
+    use markdown::mdast::Node;
+    let mut result = std::collections::HashMap::new();
+    if let Ok(doc) = markdown::to_mdast(source, &markdown::ParseOptions::gfm()) {
+        let mut stack = vec![&doc];
+        while let Some(node) = stack.pop() {
+            if let Node::Definition(item) = node {
+                result
+                    .entry(item.identifier.clone())
+                    .or_insert_with(|| item.url.clone());
+            } else if let Some(children) = node.children() {
+                stack.extend(children.iter().rev());
+            }
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,6 +107,14 @@ mod tests {
         fixture::{self, Exchange},
     };
     use serde_json::json;
+    #[test]
+    fn markdown_references_respect_code_and_first_definition() {
+        let map = definitions(
+            "![chart][A]\n\n~~~\n[a]: file:///private\n~~~\n\n[a]: /api/v4/files/abc\n[A]: https://img.test/other",
+        );
+        assert_eq!(map.len(), 1);
+        assert!(map.get("a").is_some_and(|s| s == "/api/v4/files/abc"));
+    }
     #[test]
     fn only_known_media_paths_receive_account_credentials() {
         let base = "https://chat.test/studio";

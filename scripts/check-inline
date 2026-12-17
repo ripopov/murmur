@@ -84,4 +84,15 @@ with feature_server(url,service) as gui.url, logged_in() as window:
     assert region(window,358,576,153,23).tobytes()!=sample
     assert images==[source]
 
-print('Account artwork loaded once for the card, avatar, author and footer')
+    text=f'![Activity]({absolute})\n\n![Reference][chart]\n\n[chart]: {absolute}'
+    post(writer,'posts',dict(channel_id=channel,message=text))
+    time.sleep(1.2)
+    xdo('mousemove','--window',window,750,600,'click','--repeat',8,5)
+    time.sleep(.8)
+    def both_images():
+        pixels=region(window,291,340,745,335).convert('RGB')
+        return sum(n for n,v in pixels.getcolors(750000) if v==color)>17500
+    wait_for(both_images,'Missing Markdown images')
+    assert images==[source],images
+
+print('Account artwork loaded once for the card, avatar, author, footer and Markdown')

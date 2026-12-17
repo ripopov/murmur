@@ -148,7 +148,7 @@ impl Murmur {
         )
     }
 
-    pub(super) fn card_picture(
+    pub(crate) fn card_picture(
         &self,
         key: SharedString,
         source: &str,

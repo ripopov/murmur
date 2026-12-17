@@ -1376,7 +1376,7 @@ MM-T167 · Terms are not valid emojis render as plain	e2e-tests/cypress/tests/in
 MM-T713 · Post time render correct format locale	e2e-tests/cypress/tests/integration/channels/messaging/local_date_time_spec.js:41	D+A	base	open	—
 MM-T211 · Leave long draft main input box	e2e-tests/cypress/tests/integration/channels/messaging/long_draft_spec.js:43	D+A	drafts	open	—
 MM-T105 · Long post multiple attachments	e2e-tests/cypress/tests/integration/channels/messaging/long_post_attachments_spec.js:23	D+A	files enabled	open	—
-MM-T186 · Markdown preview inline image	e2e-tests/cypress/tests/integration/channels/messaging/markdown_preview_inline_image_spec.js:22	D+A	base	open	—
+MM-T186 · Markdown preview inline image	e2e-tests/cypress/tests/integration/channels/messaging/markdown_preview_inline_image_spec.js:22	D+A	base	partial	docs/checks/integration.md, scripts/check-inline (timeline Markdown)
 MM-T189 · Markdown quotation paragraphs	e2e-tests/cypress/tests/integration/channels/messaging/markdown_quotation_paragraphs_spec.js:22	D+A	base	open	—
 MM-T1734 · _ i + 1 Code highlighting - testCase	e2e-tests/cypress/tests/integration/channels/messaging/markdown_spec.js:42	D+A	base	open	—
 MM-T2241 · Markdown basics	e2e-tests/cypress/tests/integration/channels/messaging/markdown_spec.js:51	D+A	base	open	—
