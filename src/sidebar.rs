@@ -778,6 +778,9 @@ impl Murmur {
                 } else if !self.tools.menu.is_empty() {
                     self.tools.menu.clear();
                     self.scroll.invalidate();
+                } else if self.tools.selection.take().is_some() {
+                    gpui_kit::base::TextSelection::clear(w, cx);
+                    self.scroll.invalidate();
                 } else if self.tools.edit.is_some() {
                     self.cancel_edit(w, cx);
                 } else if self.tools.query.is_some() {

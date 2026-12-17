@@ -100,10 +100,10 @@ impl Murmur {
             return;
         }
         let text = e.field.read(cx).value().to_string();
-        let change = Revision::new(&e.post, text.clone(), &e.files);
+        let change = Revision::new(&e.post, &text, &e.files);
         if !change.changed() {
             self.cancel_edit(w, cx);
-        } else if !self.config.fits(&text) {
+        } else if !self.config.fits(&e.post.wire(&text)) {
             e.error = "Edit exceeds the server limit";
         } else if text.trim().is_empty() && e.files.is_empty() && !confirmed {
             e.confirm = true;
@@ -297,7 +297,7 @@ impl Editor {
                         .id("edit-md")
                         .max_h(px(115.))
                         .overflow_y_scroll()
-                        .child(app.markdown("edit-preview", &text)),
+                        .child(app.markdown("edit-preview", &text, cx)),
                 )
             })
             .child(Textarea::new(&self.field).aria_label("Edit message"))
@@ -340,7 +340,8 @@ impl Murmur {
         // Linux reports the shifted symbol itself and drops Shift.
         let react = m.control
             && (matches!(key, "|" | "bar") || m.shift && matches!(key, "\\" | "backslash"));
-        let empty = field.value().is_empty()
+        let empty = !self.state.quotes.contains_key(&self.slot())
+            && field.value().is_empty()
             && self.state.files.get(&self.slot()).is_none_or(Vec::is_empty);
         let arrow = empty && !m.control && !m.alt && key == "up";
         if !react && !arrow {

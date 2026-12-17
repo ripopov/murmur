@@ -50,7 +50,9 @@ impl MarkdownPlugin for EmojiMarks {
 }
 
 impl Murmur {
-    pub fn markdown(&self, id: impl Into<ElementId>, source: &str) -> TextView {
+    pub fn markdown(&self, id: impl Into<ElementId>, source: &str, cx: &Context<Self>) -> TextView {
+        let weak = cx.weak_entity();
+        let host = self.host.clone();
         let mut marks = EmojiMarks::default();
         let text = prepare(source, &mut |name| {
             if let Some(image) = self.picture(name) {
@@ -82,8 +84,10 @@ impl Murmur {
                         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
                     })
             })
-            .on_link_click(|url, _, _, cx| {
-                if url.starts_with("https://") || url.starts_with("http://") {
+            .on_link_click(move |url, _, _, cx| {
+                if let Some(id) = murmur_core::quote::linked_post(&host, url) {
+                    let _ = weak.update(cx, |v, cx| v.locate(id, cx));
+                } else if url.starts_with("https://") || url.starts_with("http://") {
                     cx.open_url(url);
                 }
             })

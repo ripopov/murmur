@@ -375,7 +375,7 @@ impl Murmur {
                                         .text_color(cx.theme().muted_foreground)
                                         .child("Only visible to you"),
                                 )
-                                .child(self.markdown("command-reply", &reply.message))
+                                .child(self.markdown("command-reply", &reply.message, cx))
                                 .when(!url.is_empty(), |d| {
                                     d.child(
                                         div()

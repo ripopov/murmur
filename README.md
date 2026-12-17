@@ -92,3 +92,9 @@ On servers with custom emoji enabled, the palette tab in the picker lists server
 With an empty composer, press Up to edit your latest loaded message. Shift+Up opens the latest thread. Ctrl+Shift+backslash opens reactions for the newest message. Sending `+:eyes:` adds a reaction to that message and `-:eyes:` removes it. Substitute any available emoji name.
 
 Edit from the message menu to work on an older post. The editor supports line breaks, formatting shortcuts, Ctrl+Shift+P for preview and removing attachments. Your normal draft stays separate. Saving an empty edit with no attachments asks you to click Delete. Escape dismisses the confirmation. If the content changed on the server, choose Load latest to replace your text or Keep my text to retain it. Both choices reload the server's attachments. Review the result before saving. Use Copy text or Copy link from the message menu to share a post.
+
+## Quoting
+
+Choose Quote from the message menu. The [excerpt above the draft](docs/checks/quote.png) stays with this channel or thread through a restart. Click its × to cancel. A sent quote includes a link and readable Markdown in other clients. Clicking an excerpt or a link to a post on the active server opens the original in context if you still have access.
+
+To include just a few words, drag across the text and choose Quote selection. The attributed lines are inserted as editable Markdown at the cursor. The surrounding draft stays in place. Escape clears a selection.

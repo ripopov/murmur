@@ -33,3 +33,9 @@ Run `scripts/check-compose` under the same Xvfb setup. The test types a partial 
 Run `scripts/check-actions` under Xvfb. A second session changes the post during a multiline edit. The [conflict controls](edits.png) show the newer content. Keeping the local text leaves the newer server post intact until Save. Sending the separate draft then creates its own post. A fresh GET before the patch compares the text and file IDs. A simultaneous update between the GET and the write can still race.
 
 Another author posts to the channel. The test uses the keyboard picker and typed reaction expressions on that post. Up targets the reader's own message, clearing the editor and repeatedly pressing Enter requires explicit confirmation, Cancel leaves the post in place, and Delete removes it. Shift+Up puts a reply under the other author's message. The core integration test also uploads a file, adds and removes a caption without losing the attachment, then detaches the file and keeps the new text.
+
+## Quote recovery
+
+On Linux, run `scripts/check-quotes` under Xvfb. It quotes the last message from Mila Park, restarts the process and sends the recovered draft. It verifies the redirect, excerpt, body and MatterLeast post property through REST, then edits the answer and checks all four again. Finally, it drags over part of the rendered answer, inserts that selection after an existing draft, adds text and verifies the exact attribution and line boundaries. Clicking the author link of a partial quote reopened and highlighted the [original](quote.png) in the seeded Design channel.
+
+The five shared formatting tests in `core/src/quote.rs` reproduce the five cases in `tests/QuotedReplyFormatTest.cpp` against the platform-independent code. A mismatching property leaves the original message intact. Mobile text selection and accessibility still need device checks.

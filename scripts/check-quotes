@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Check quote drafts through restart, editing and selecting a rendered excerpt."""
+import time
+from gui import click_in, history, launch, sign_in, wait_for, xdo
+
+before = history()[0]
+prop = 'mattermost_qt_reply_to_post_id'
+prefix = f"> [Replying to Mila Park](/_redirect/pl/{before['id']})\n> {before['message']}\n>\n\n"
+client, window = launch()
+try:
+    sign_in(window)
+    xdo('mousemove','--window',window,1067,642)
+    time.sleep(.4)
+    click_in(window, 1067, 642)
+    click_in(window, 645, 662)
+    xdo('type', 'Quote target here.')
+    time.sleep(1)
+    client.terminate()
+    client.wait(timeout=5)
+    client, window = launch()
+    time.sleep(.8)
+    click_in(window, 450, 727)
+    xdo('key', 'Return')
+    wait_for(lambda:history()[0]['message'] == prefix+'Quote target here.', 'Reply lost on restart')
+    sent = history()[0]
+    assert sent['props'][prop] == before['id']
+    time.sleep(.6)
+    xdo('key','Up')
+    time.sleep(.5)
+    xdo('key','ctrl+a')
+    xdo('type','Revised answer about the layout')
+    xdo('key','Return')
+    wait_for(lambda:history()[0]['message'] == prefix+'Revised answer about the layout',
+             'Editing changed the quoted text')
+    assert history()[0]['props'][prop] == before['id']
+    time.sleep(.5)
+    click_in(window, 450, 727)
+    xdo('type','Existing draft')
+    xdo('mousemove','--window',window,343,669,'mousedown',1)
+    time.sleep(.25)
+    xdo('mousemove','--window',window,452,669)
+    time.sleep(.25)
+    xdo('mouseup',1)
+    time.sleep(.5)
+    click_in(window, 394, 666)
+    xdo('type','My answer')
+    xdo('key','Return')
+    wait_for(lambda:history()[0]['id'] != sent['id'], 'Partial quote failed')
+    partial = history()[0]
+    assert prop not in partial['props'], 'Partial quote attached full message'
+    assert partial['message'].startswith(f"Existing draft\n\n> [Jamie Reed](/_redirect/pl/{sent['id']})\n> Revised ")
+    assert partial['message'].endswith('\n\nMy answer')
+    assert 'layout' not in partial['message'] and '\n> \n' not in partial['message']
+finally:
+    client.terminate()
+    client.wait(timeout=5)

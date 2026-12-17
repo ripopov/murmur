@@ -20,7 +20,9 @@ mod accounts;
 pub use accounts::saved_sessions;
 mod people;
 mod posts;
+pub mod quote;
 mod revise;
+pub use quote::Quote;
 pub use revise::{Revision, RevisionResult, reaction_expression};
 mod threads;
 pub use threads::{Thread, ThreadAction, Threads};
@@ -95,6 +97,8 @@ pub struct Post {
     pub id: String,
     pub channel: String,
     pub author: String,
+    #[serde(default)]
+    pub quote: Option<Box<Quote>>,
     pub body: String,
     pub root: String,
     pub time: i64,
@@ -124,11 +128,13 @@ impl Post {
         }
     }
     fn parse(v: &Value) -> Self {
+        let (quote, body) = Quote::split(v);
         Self {
             id: field(v, "id"),
             channel: field(v, "channel_id"),
             author: field(v, "user_id"),
-            body: field(v, "message"),
+            body,
+            quote,
             root: field(v, "root_id"),
             time: v["create_at"].as_i64().unwrap_or_default(),
             replies: v["reply_count"].as_u64().unwrap_or_default(),
@@ -158,6 +164,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Locate(u64, String),
     Revise(u64, Revision),
     Custom(custom::Request),
     Complete(Query),
@@ -187,6 +194,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Located(u64, Result<Box<Post>>),
     Custom(custom::Reply),
     Suggestions(u64, Vec<Suggestion>),
     Executed(Invocation, Result<CommandReply>),
@@ -267,6 +275,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Locate(ticket, id) => Event::Located(ticket, self.locate(&id)),
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
             Command::Complete(q) => {
@@ -560,6 +569,7 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         channel,
         author,
         body,
+        quote: None,
         root,
         pending,
         id: String::new(),
@@ -936,6 +946,7 @@ mod tests {
         act(Action::Save(false))?;
         act(Action::React("+1".into(), true))?;
         act(Action::React("+1".into(), false))?;
+        quote::tests::exercise(session, p)?;
         revise::tests::exercise(session, p)?;
         assert!(matches!(act(Action::Delete)?, Event::Deleted(_)));
         Ok(())

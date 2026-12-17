@@ -640,11 +640,11 @@ appendGap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 removeFirstByRemap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 uploadStateTextIncludesMeasuredProgress | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 startupRecoveryWaitsForDraftKeyWithoutLosingNewPendingPosts | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-sharedComposerDraftIdentityAndTransientQuote | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+sharedComposerDraftIdentityAndTransientQuote | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 sharedComposerSubmissionConsumesOnlyAcceptedDraft | tests/OutboxPostSourceTest.cpp | D+A | base | partial | scripts/check-thread and core/src/storage.rs submission test
-sharedEditSnapshotRetainsQuoteAndOriginalFiles | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+sharedEditSnapshotRetainsQuoteAndOriginalFiles | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 priorityMetadataIsCanonical | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-messageSubmissionSnapshotsQuoteAndMetadata | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
+messageSubmissionSnapshotsQuoteAndMetadata | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 generatedFilesSurviveHandoffAndAreRemovedOnDurableCancellation | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 startupPruningPreservesEveryDurableReferenceAndUnknownFiles | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 authoritativeRowsInsertBeforePendingTail | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
@@ -807,11 +807,11 @@ longQuoteCanExpandAndCollapseWithoutNavigating | tests/QuotedPostPreviewAttachme
 shortQuoteNeedsNoShowMoreAndReflowsWithWidth | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
 permalinkExcerptDoesNotScrollInternally | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
 permalinkBinaryFileUsesPreviewWidth | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
-buildsOfficialClientFallback | tests/QuotedReplyFormatTest.cpp | D+A | base | open | —
-stripsOnlyOurGeneratedFallback | tests/QuotedReplyFormatTest.cpp | D+A | base | open | —
-fallbackRequiresMatchingReplyIdentity | tests/QuotedReplyFormatTest.cpp | D+A | base | open | —
-partialSelectionPreservesLinesAndDraft | tests/QuotedReplyFormatTest.cpp | D+A | base | open | —
-compactsLongQuotedText | tests/QuotedReplyFormatTest.cpp | D+A | base | open | —
+buildsOfficialClientFallback | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
+stripsOnlyOurGeneratedFallback | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
+fallbackRequiresMatchingReplyIdentity | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
+partialSelectionPreservesLinesAndDraft | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
+compactsLongQuotedText | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
 soundEventPrecedenceAndServerEvidence | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 soundOverridesAndInheritance | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 defaultsToMentionsOrFavorites | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
@@ -1074,7 +1074,7 @@ profileStartupDoesNotLoadAvatars | tests/UserProfileRecoveryTest.cpp | D+A | bas
 avatarServiceDestructionFencesAvatarReply | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 rejectedAvatarKeepsOldRevisionAndRetries | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 ownEmojiOnlyCustomStatusAppearsOnPostHeader | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
-sharedComposerQuoteKeepsAccountAndChannelScope | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
+sharedComposerQuoteKeepsAccountAndChannelScope | tests/UserProfileRecoveryTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 sharedProfileModelKeepsAccountAndObservationScope | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 profileDialogRebindsToReplacementSession | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 lateProfileUpdatesAlreadyVisibleAuthor | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
@@ -1339,7 +1339,7 @@ send | README.md | D+A | base | partial | Linux scripts/smoke and core local_con
 retry | README.md | D+A | base | open | —
 edit | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 delete | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
-quote | README.md | D+A | base | open | —
+quote | README.md | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 forward | README.md | D+A | base | open | —
 react | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 pin | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2

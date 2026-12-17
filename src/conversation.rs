@@ -15,6 +15,9 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub struct Tools {
     pub menu: String,
+    pub link: Option<u64>,
+    pub selection: Option<(String, String)>,
+    pub drag: String,
     pub saved: HashSet<String>,
     pub query: Option<Collection>,
     pub results: Vec<Post>,
@@ -31,9 +34,9 @@ impl Murmur {
         self.tools.query = Some(query.clone());
         self.request(Command::Collection(query));
     }
-    pub fn body(&self, p: &Post) -> impl IntoElement + use<> {
+    pub fn body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
-        self.markdown(id, &p.body)
+        self.markdown(id, &p.body, cx)
     }
     fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
@@ -119,7 +122,6 @@ impl Murmur {
         buttons
     }
     pub fn options(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let post = p.clone();
         let root = if p.root.is_empty() {
             p.id.clone()
         } else {
@@ -151,25 +153,7 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .child(
-                Button::new("quote")
-                    .small()
-                    .label("Quote")
-                    .on_click(cx.listener(move |this, _, w, cx| {
-                        let quote = post
-                            .body
-                            .lines()
-                            .map(|line| format!("> {line}"))
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        this.composer.update(cx, |v, cx| {
-                            v.replace(format!("{quote}\n\n"), w, cx);
-                            gpui_kit::Focusable::focus_handle(v, cx).focus(w, cx);
-                        });
-                        this.tools.menu.clear();
-                        cx.notify();
-                    })),
-            );
+            .when(p.ordinary(), |d| d.child(Self::quote_button(p, None, cx)));
         buttons = buttons
             .child(self.copy_tools(p, cx))
             .child(self.quick(p, cx));
@@ -237,7 +221,7 @@ impl Murmur {
                             .p_3()
                             .gap_2()
                             .child(div().text_sm().child(format!("{channel}   ·   {author}")))
-                            .child(self.body(p))
+                            .child(self.body(p, cx))
                             .child(
                                 h_flex()
                                     .gap_1()

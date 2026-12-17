@@ -241,7 +241,10 @@ impl Murmur {
                         .child("Thread reply"),
                 )
             })
-            .when(!p.body.is_empty(), |d| d.child(self.body(p)))
+            .when_some(p.quote.as_deref(), |d, q| {
+                d.child(Self::quote_card(q, p.key(), false, cx))
+            })
+            .when(!p.body.is_empty(), |d| d.child(self.selectable_body(p, cx)))
             .children(p.files.iter().map(|f| self.attachment(f, cx)))
             .when(!p.reactions.is_empty(), |d| {
                 d.child(self.reaction_buttons(p, cx))
@@ -383,7 +386,7 @@ impl Murmur {
                     h_flex()
                         .gap_2()
                         .child(Icon::new(I::Info).small())
-                        .child(div().flex_1().min_w_0().child(self.body(p)))
+                        .child(div().flex_1().min_w_0().child(self.body(p, cx)))
                         .child(self.post_actions(p, i, cx)),
                 )
                 .when(!p.id.is_empty() && self.tools.menu == p.id, |d| {

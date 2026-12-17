@@ -109,7 +109,8 @@ impl Session {
         Ok(())
     }
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
-        if !self.config.fits(&p.body) {
+        let wire = p.wire(&p.body);
+        if !self.config.fits(&wire) {
             return Err("Message exceeds the server limit");
         }
         if p.files.len() > 10 {
@@ -129,7 +130,10 @@ impl Session {
             self.upload(&p.channel, file)?;
         }
         let ids: Vec<_> = p.files.iter().map(|f| &f.id).collect();
-        let body = json!({"channel_id":p.channel,"message":p.body,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
+        let mut body = json!({"channel_id":p.channel,"message":wire,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
+        if let Some(q) = &p.quote {
+            body["props"][crate::quote::PROPERTY] = json!(q.id);
+        }
         let v = response(self.request(Method::POST, "posts").json(&body))?;
         let mut confirmed = Post::parse(&v);
         if confirmed.id.is_empty() {
@@ -272,7 +276,7 @@ pub mod tests {
             matches!(s.preview(file.id.clone())?,Event::Preview(_,Preview::Text(t)) if t=="Test text")
         );
         let edit = |p: &crate::Post, body: &str, keep: &[Attachment]| match s
-            .revise(&Revision::new(p, body.to_owned(), keep))?
+            .revise(&Revision::new(p, body, keep))?
         {
             RevisionResult::Saved(row) => Ok(row),
             _ => Err("Unexpected conflict"),
@@ -283,7 +287,7 @@ pub mod tests {
         assert_eq!(cleared.body, "");
         let detached = edit(&cleared, "Text only", &[])?;
         assert!(detached.files.is_empty());
-        let delete = Revision::new(&detached, String::new(), &[]).confirm_delete();
+        let delete = Revision::new(&detached, "", &[]).confirm_delete();
         assert!(matches!(s.revise(&delete)?, RevisionResult::Deleted(_)));
         Ok(())
     }

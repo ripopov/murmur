@@ -37,6 +37,8 @@ pub struct Workspace {
     pub channel: String,
     #[serde(default)]
     pub thread: String,
+    #[serde(default)]
+    pub quotes: HashMap<String, Box<crate::Quote>>,
     pub drafts: HashMap<String, String>,
     #[serde(default)]
     pub files: HashMap<String, Vec<crate::Attachment>>,
@@ -61,6 +63,7 @@ impl Workspace {
     pub fn has_draft(&self, channel: &str) -> bool {
         self.drafts
             .keys()
+            .chain(self.quotes.keys())
             .chain(
                 self.files
                     .iter()
@@ -107,6 +110,7 @@ impl Workspace {
     pub fn submit(&mut self, post: &mut Post) {
         let key = Self::slot(&post.channel, &post.root);
         self.drafts.remove(&key);
+        post.quote = self.quotes.remove(&key);
         post.files = self.files.remove(&key).unwrap_or_default();
         self.enqueue(post);
     }

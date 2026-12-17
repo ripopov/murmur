@@ -294,7 +294,10 @@ impl Murmur {
                                         .id("parent-body")
                                         .max_h(px(100.))
                                         .overflow_y_scroll()
-                                        .child(self.body(&p))
+                                        .when_some(p.quote.as_deref(), |d, q| {
+                                            d.child(Self::quote_card(q, p.key(), false, cx))
+                                        })
+                                        .child(self.body(&p, cx))
                                         .children(p.files.iter().map(|a| self.attachment(a, cx))),
                                 ),
                         )

@@ -328,7 +328,7 @@ impl Murmur {
     }
     pub fn composer_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let body = self.composer.read(cx).value();
-        let length = body.chars().count();
+        let length = self.draft_length(&body);
         let limit = self.config.post_limit;
         v_flex()
             .mx_4()
@@ -341,6 +341,9 @@ impl Murmur {
             .border_1()
             .border_color(cx.theme().input)
             .p_1()
+            .when_some(self.state.quotes.get(&self.slot()), |d, q| {
+                d.child(Self::quote_card(q, "composing", true, cx))
+            })
             .when(self.formatting.preview, |d| {
                 d.child(
                     div()
@@ -351,7 +354,7 @@ impl Murmur {
                         .bg(cx.theme().background)
                         .max_h(px(if compact { 108. } else { 190. }))
                         .overflow_y_scroll()
-                        .child(self.markdown("preview-text", &body)),
+                        .child(self.markdown("preview-text", &body, cx)),
                 )
             })
             .when_some(self.formatting.link.as_ref(), |d, f| {

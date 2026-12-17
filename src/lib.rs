@@ -14,6 +14,7 @@ mod markup;
 mod message;
 mod picker;
 mod profiles;
+mod quote;
 mod search;
 mod sidebar;
 mod status;
@@ -256,6 +257,7 @@ impl Murmur {
         self.contacts.close();
         self.browser = directory::Browser::default();
         self.team = id;
+        self.tools.link = None;
         self.channels.clear();
         self.channel.clear();
         self.reply.clear();
@@ -326,6 +328,8 @@ impl Murmur {
         self.tools.results.clear();
         self.tools.menu.clear();
         self.tools.edit = None;
+        self.tools.selection = None;
+        self.tools.link = None;
         self.tools.deleting.clear();
         self.save(cx);
         self.timeline = Timeline::default();
@@ -473,6 +477,7 @@ impl Murmur {
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
                 self.results_loaded(&query, rows);
             }
+            Event::Located(ticket, result) => self.located(ticket, result, w, cx),
             Event::Revised(ticket, result) => self.revised(ticket, result, w, cx),
             Event::Saved(id, enabled) => self.set_saved(id, enabled),
             e => self.post_update(e),
@@ -514,7 +519,7 @@ impl Murmur {
         {
             return;
         }
-        if !self.config.fits(&body) {
+        if self.draft_length(&body) > self.config.post_limit {
             self.notice = "Message exceeds the server limit";
             cx.notify();
             return;
@@ -529,11 +534,13 @@ impl Murmur {
             cx.notify();
             return;
         }
-        if body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
+        let quoting = self.state.quotes.contains_key(&self.slot());
+        if !quoting && body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
             self.invoke(body, None, cx);
             return;
         }
-        if let Some((name, _)) = murmur_core::reaction_expression(&body)
+        if !quoting
+            && let Some((name, _)) = murmur_core::reaction_expression(&body)
             && (murmur_core::emoji::lookup(name).is_some() || self.art.records.contains_key(name))
             && self.state.files.get(&self.slot()).is_none_or(Vec::is_empty)
             && let Some(p) = self

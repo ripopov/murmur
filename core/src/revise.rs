@@ -66,13 +66,17 @@ impl Timeline {
 }
 impl Revision {
     #[must_use]
-    pub fn new(post: &Post, body: String, keep: &[Attachment]) -> Self {
+    pub fn new(post: &Post, body: &str, keep: &[Attachment]) -> Self {
         Self {
             id: post.id.clone(),
-            original: post.body.clone(),
+            original: post.wire(&post.body),
             files: ids(&post.files),
             keep: ids(keep),
-            body,
+            body: if body.trim().is_empty() && keep.is_empty() {
+                String::new()
+            } else {
+                post.wire(body)
+            },
             delete: false,
         }
     }
@@ -88,7 +92,11 @@ impl Revision {
     }
     fn matches(&self, current: &Post) -> bool {
         (&self.id, &self.original, &self.files)
-            == (&current.id, &current.body, &ids(&current.files))
+            == (
+                &current.id,
+                &current.wire(&current.body),
+                &ids(&current.files),
+            )
     }
 }
 impl Session {
@@ -232,7 +240,7 @@ pub mod tests {
             react(&fetched, "+:../:")?,
             Event::Executed(_, Err(_))
         ));
-        let revision = |text: &str| Revision::new(p, text.to_owned(), &p.files);
+        let revision = |text: &str| Revision::new(p, text, &p.files);
         assert!(revision("Changed").changed());
         assert!(!revision(&p.body).changed());
         let send = |text: &str| match session.execute(Command::Revise(8, revision(text)))? {
