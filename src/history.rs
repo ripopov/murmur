@@ -297,7 +297,7 @@ impl History {
     }
 }
 impl Murmur {
-    fn reading_visible(&self, w: &Window) -> bool {
+    pub fn reading_visible(&self, w: &Window) -> bool {
         w.is_visible()
             && w.is_window_active()
             && self.foreground.get()

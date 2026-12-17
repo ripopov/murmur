@@ -36,7 +36,7 @@ impl Accounts {
         cx.notify();
     }
 
-    fn select(&mut self, i: usize, w: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn select(&mut self, i: usize, w: &mut Window, cx: &mut Context<Self>) {
         self.active = i;
         self.close_activity(w, cx);
         for (index, tab) in self.tabs.iter().enumerate() {

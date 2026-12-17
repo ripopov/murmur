@@ -1,4 +1,5 @@
 mod activity;
+mod alerts;
 mod links;
 use super::Murmur;
 use gpui_kit::{
@@ -14,6 +15,7 @@ use gpui_kit::{
 use murmur_core::{Account, Login};
 
 pub enum AccountEvent {
+    Alerts(alerts::Change),
     Link(String),
     Expired(Account),
     Add,
@@ -26,6 +28,7 @@ impl EventEmitter<AccountEvent> for Murmur {}
 /// Each tab owns its own inputs, subscription, transport, outbox and timelines.
 /// Inactive workers update their original entity, never a global current account.
 pub struct Accounts {
+    alerts: alerts::Center,
     tabs: Vec<Entity<Murmur>>,
     _shortcuts: gpui_kit::Subscription,
     input: crate::signals::InputClock,
@@ -125,6 +128,7 @@ impl Accounts {
         })
         .detach();
         Self {
+            alerts: alerts::Center::new(w, cx),
             tabs: vec![],
             _shortcuts: shortcuts,
             _idle: idle,
@@ -156,6 +160,10 @@ impl Accounts {
         });
         cx.subscribe_in(&tab, window, |this, source, event, window, cx| {
             match event {
+                AccountEvent::Alerts(change) => {
+                    this.alerts.receive(source.entity_id(), change, cx);
+                    return;
+                }
                 AccountEvent::Add => {
                     if let Some(i) = this
                         .tabs
@@ -168,6 +176,7 @@ impl Accounts {
                     }
                 }
                 AccountEvent::Expired(account) => {
+                    this.alerts.clear(source.entity_id(), cx);
                     let Some(i) = this.tabs.iter().position(|v| v == source) else {
                         return;
                     };
@@ -195,6 +204,7 @@ impl Accounts {
                 }
                 AccountEvent::Activity => this.open_activity(window, cx),
                 AccountEvent::Remove => {
+                    this.alerts.clear(source.entity_id(), cx);
                     this.close_activity(window, cx);
                     this.tabs.retain(|v| v != source);
                     if this.tabs.is_empty() {

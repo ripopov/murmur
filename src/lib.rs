@@ -63,6 +63,7 @@ struct Murmur {
     signals: signals::Session,
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
+    waiting_alerts: std::collections::VecDeque<murmur_core::alerts::Incoming>,
     access_revision: u64,
     tools: conversation::Tools,
     auth: signin::Form,
@@ -176,6 +177,7 @@ impl Murmur {
             signals: signals::Session::default(),
             manage: None,
             team_picker: None,
+            waiting_alerts: std::collections::VecDeque::new(),
             access_revision: 0,
             tools: conversation::Tools::default(),
             auth: signin::Form::new(window, cx),
@@ -430,6 +432,7 @@ impl Murmur {
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         let before = self.badge_count();
         self.observe_overview(&event);
+        self.observe_alerts(&event, w, cx);
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Transfer(update) => self.transferred(update),
@@ -524,6 +527,7 @@ impl Murmur {
             | Event::Presence(..)
             | Event::RecentStatuses(..)) => {
                 self.profile_event(e, cx);
+                self.pending_alerts(w, cx);
                 self.continue_link(w, cx);
             }
             Event::Marked(mark, result) => self.mark_confirmed(&mark, result),
@@ -787,6 +791,7 @@ pub fn run_with_links(
                 cx.quit();
                 return;
             }
+            cx.set_app_identity("io.github.ripopov.Murmur", "Murmur");
             gpui_kit::init(cx);
             theme::apply(false, cx);
             cx.on_window_closed(|cx, _| {
@@ -797,6 +802,7 @@ pub fn run_with_links(
             .detach();
             gpui_kit::open_window(
                 WindowOptions {
+                    app_id: Some("io.github.ripopov.Murmur".into()),
                     window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                         None,
                         size(px(1100.), px(760.)),

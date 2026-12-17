@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Capture actual desktop notifications on the test-only session bus."""
+from threading import Thread
+import time
+import subprocess as sp
+from gi.repository import Gio, GLib
+from gui import channel, click_in, data, logged_in, post, reader, sign_in, url, wait_for, writer, xdo
+
+service = 'org.freedesktop.Notifications'
+path = '/' + service.replace('.', '/')
+spec = Gio.DBusNodeInfo.new_for_xml(f'''<node>
+<interface name="{service}">
+  <method name="Notify">
+    <arg type="s"/><arg type="u"/><arg type="s"/><arg type="s"/><arg type="s"/>
+    <arg type="as"/><arg type="a{{sv}}"/><arg type="i"/>
+    <arg type="u" direction="out"/>
+  </method>
+  <method name="CloseNotification"><arg type="u"/></method>
+  <signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+</interface></node>''')
+conn = Gio.bus_get_sync(Gio.BusType.SESSION)
+received = []
+closed = []
+
+
+def incoming(bus, sender, object_path, interface, method, params, invocation):
+    if method == 'Notify':
+        received.append(params.unpack())
+        invocation.return_value(GLib.Variant('(u)', (len(received),)))
+    else:
+        closed.append(params.unpack()[0])
+        invocation.return_value(None)
+
+
+conn.register_object(path, spec.interfaces[0], incoming)
+owner = conn.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                       'RequestName', GLib.Variant('(su)',(service,4)), None, Gio.DBusCallFlags.NONE, 3000)
+assert owner.unpack()[0] == 1, 'Expected a private test session'
+Thread(target=GLib.MainLoop().run, daemon=True).start()
+
+
+def action(ticket, key):
+    time.sleep(.35)
+    conn.emit_signal(None, path, service, 'ActionInvoked', GLib.Variant('(us)', (ticket,key)))
+
+
+def unread(room):
+    return reader.get(url+f'users/me/channels/{room}/unread',timeout=10).json()['msg_count_root']
+
+
+def mention(room, text):
+    return post(writer,'posts',dict(channel_id=room,message=f"@{data['user']} {text}"))
+
+
+def expect(n, text):
+    wait_for(lambda: len(received) >= n, f'Missing notification {n}, received {received}')
+    app, _, _, title, body, buttons, hints, _ = received[n-1]
+    assert app == 'Murmur' and text in body and channel not in body, received
+    assert buttons == ['default','Open','read','Mark as read'], buttons
+    assert hints['category'] == 'im.received'
+    return title
+
+
+engineering, launch, research = data['channels'][1:4]
+with logged_in() as window:
+    mention(channel, 'Already focused')
+    post(writer,'posts',dict(channel_id=engineering,message='Ordinary message'))
+    time.sleep(1)
+    assert not received, received
+    mention(engineering, 'Ready for **review** & final approval')
+    assert 'Engineering' in expect(1, 'Ready for review &amp; final approval')
+    assert unread(engineering)>0
+    action(1,'read')
+    wait_for(lambda:unread(engineering)==0 and 1 in closed, 'Mark as read failed')
+    mention(channel, 'Still focused')
+    time.sleep(.8)
+    assert len(received)==1,received
+    first = mention(launch,'Early edition')
+    expect(2,'Early edition')
+    mention(launch,'Updated edition')
+    expect(3,'Updated edition')
+    wait_for(lambda:2 in closed, 'Superseded notification was not retracted')
+    action(2,'read')
+    time.sleep(.5)
+    assert unread(launch)>0, 'Stale action marked more recent posts'
+    writer.delete(url+'posts/'+first['id'],timeout=10).raise_for_status()
+    click_in(window,240,728)
+    click_in(window,120,621)
+    sign_in(window,data['author'],second=True)
+    mention(research,'Switch accounts')
+    expect(4,'Switch accounts')
+    action(4,'default')
+    time.sleep(1.7)
+    click_in(window,448,726)
+    xdo('type','Reply to the alert')
+    xdo('key','Return')
+
+    def posted():
+        page=reader.get(url+f'channels/{research}/posts',timeout=10).json()
+        return any(p['message']=='Reply to the alert' and p['user_id']==reader.get(
+            url+'users/me',timeout=10).json()['id'] for p in page['posts'].values())
+
+    wait_for(posted,'Activation did not navigate to the correct account and channel')
+    assert len(received)==4,received
+    other = sp.Popen(['xmessage', '-title', 'Focus check', 'Other app'])
+    try:
+        inactive=xdo('search','--sync','--onlyvisible','--name','^Focus check$').splitlines()[0]
+        xdo('windowfocus',inactive)
+        time.sleep(.5)
+        mention(research,'Passive delivery')
+        expect(5,'Passive delivery')
+        time.sleep(.6)
+        assert xdo('getwindowfocus')==inactive, 'Incoming message stole focus'
+        hints=sp.check_output(['xprop','-id',window,'WM_HINTS'],text=True)
+        assert 'urgency' in hints.lower(),hints
+    finally:
+        other.terminate()
+        other.wait(timeout=5)
+    xdo('windowfocus',window)
+    wait_for(lambda: 5 in closed, 'Focus and read did not clear the alert')
+    click_in(window,240,728)
+    click_in(window,120,657)
+    wait_for(lambda:3 in closed, 'Signed-out account retained desktop notifications')
+    action(3,'read')
+    time.sleep(.5)
+    assert unread(launch)>0, 'Logout left an actionable notification'
+print('Desktop suppression, markup, read, replacement, stale clicks, activation and logout passed')

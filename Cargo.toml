@@ -16,6 +16,9 @@ dirs="6"
 tempfile="3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+notify-rust="4.19"
+futures-lite="2"
+quick-xml="0.41"
 arboard = {version = "3.7", features = ["wayland-data-control"]}
 x11rb={version="0.13",features=["screensaver"]}
 wayland-client="0.31"

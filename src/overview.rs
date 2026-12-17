@@ -16,6 +16,7 @@ pub struct Overview {
     listing: Option<u64>,
     dirty: bool,
     marking: Option<u64>,
+    pending: Vec<Target>,
 }
 
 impl Overview {
@@ -61,7 +62,18 @@ impl Murmur {
         ));
     }
     pub fn read_overview(&mut self, items: Vec<Target>) {
-        if items.is_empty() || self.overview.marking() {
+        if items.is_empty() {
+            return;
+        }
+        if self.overview.marking() {
+            // Notification actions can arrive while a bulk read is in flight.
+            for next in items {
+                if let Some(item) = self.overview.pending.iter_mut().find(|t| t.key == next.key) {
+                    item.time = item.time.max(next.time);
+                } else {
+                    self.overview.pending.push(next);
+                }
+            }
             return;
         }
         self.overview.message.clear();
@@ -96,6 +108,8 @@ impl Murmur {
                         "Marked {count} of {total} read. Check for new activity or a change in permissions."
                     )
                 };
+                let pending = std::mem::take(&mut self.overview.pending);
+                self.read_overview(pending);
                 self.overview.dirty = true;
                 if !self.team.is_empty() {
                     self.request(Command::Channels(self.access_revision, self.team.clone()));

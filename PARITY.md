@@ -627,13 +627,13 @@ perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | bas
 accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | open | —
 unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | open | —
 neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | open | —
-clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | open | —
-destroyedSessionCannotLeaveActionableTarget | tests/NotificationMessageOwnerTest.cpp | D+A | base | open | —
+clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
+destroyedSessionCannotLeaveActionableTarget | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 closingAnAccountOrCallDoesNotClearAnotherAccountsPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
-taskbarAttention_data | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
-taskbarAttention | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
-incomingNotificationsMustNotRequestWindowFocus | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
-userClickStillActivatesAndNavigates | tests/NotificationPassiveFocusTest.cpp | D+A | base | open | —
+taskbarAttention_data | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
+taskbarAttention | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
+incomingNotificationsMustNotRequestWindowFocus | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
+userClickStillActivatesAndNavigates | tests/NotificationPassiveFocusTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 generatedTonesAndVolume | tests/NotificationSoundThemeTest.cpp | D+A | base | open | —
 rejectsInvalidAndSilentSounds | tests/NotificationSoundThemeTest.cpp | D+A | base | open | —
 appendGap | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
@@ -818,7 +818,7 @@ defaultsToMentionsOrFavorites | tests/RootNotificationPolicyTest.cpp | D+A | bas
 policyMatrix_data | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 policyMatrix | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 followedThreadNotifications | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
-onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | src/accounts/alerts/policy.rs, scripts/check-notifications
 verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
