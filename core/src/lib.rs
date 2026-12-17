@@ -49,6 +49,7 @@ pub mod collections;
 pub mod file_search;
 pub mod manage;
 pub mod mentions;
+pub mod teams;
 pub use collections::Collection;
 use reqwest::{
     Url,
@@ -216,6 +217,7 @@ pub enum Command {
     Mark(Mark),
     Directory(String, Directory),
     Organize(String, Organize),
+    Enroll(u64, teams::Request),
     Teams(u64),
 
     Collection(collections::Load),
@@ -269,6 +271,7 @@ pub enum Event {
         Capabilities,
     ),
     Access(manage::Change),
+    Enrolled(u64, Result<teams::Reply>),
     Teams(u64, Vec<Item>),
     Collection(collections::Load, Result<collections::Batch>),
     Destinations(u64, Result<Vec<forward::Destination>>),
@@ -332,6 +335,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Enroll(ticket, request) => Event::Enrolled(ticket, self.enroll(&request)),
             Command::Manage(ticket, scope, request) => {
                 let result = self.manage(&scope, &request);
                 Event::Managed(ticket, scope, result)

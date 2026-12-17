@@ -147,6 +147,7 @@ pub enum Request {
     Leave,
     Archive,
     Restore,
+    ResetInvite,
     Privacy(bool),
     Convert {
         team: String,
@@ -288,6 +289,15 @@ impl Session {
             Request::Archive if !scope.team() => {
                 response(self.request(Method::DELETE, &path))?;
                 return Ok(Reply::Archived);
+            }
+            Request::ResetInvite if scope.team() => {
+                let row =
+                    response(self.request(Method::POST, &format!("{path}/regenerate_invite_id")))?;
+                if row["id"] != scope.id()
+                    || row["invite_id"].as_str().is_none_or(|id| !safe_id(id))
+                {
+                    return Err("Check the current invitation link before trying again");
+                }
             }
             Request::Restore if !scope.team() => {
                 response(self.request(Method::POST, &format!("{path}/restore")))?;

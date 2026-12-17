@@ -196,5 +196,6 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     assert!(archived.iter().any(|r| r.id == c.id()));
     s.manage(&c, &Request::Restore)?;
     assert!(matches!(peer.manage(&t, &Request::Leave)?, Reply::Left));
+    crate::teams::tests::exercise(s, &peer)?;
     Ok(())
 }
