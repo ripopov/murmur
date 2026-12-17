@@ -131,6 +131,9 @@ impl Session {
         }
         let ids: Vec<_> = p.files.iter().map(|f| &f.id).collect();
         let mut body = json!({"channel_id":p.channel,"message":wire,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
+        if let Some(copy) = &p.original {
+            body["props"] = copy.props();
+        }
         if let Some(q) = &p.quote {
             body["props"][crate::quote::PROPERTY] = json!(q.id);
         }

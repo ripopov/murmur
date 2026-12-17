@@ -346,18 +346,18 @@ attachmentsAndEarlyMultilineGrowthDoNotOverlapToolbar | tests/FormattingToolbarO
 pinnedPanelReservesSpaceUntilExplicitlyHidden | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
 previewExpandsUpwardAndTracksGrowingEditor | tests/FormattingToolbarOverlayTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 focusTransitionsDoNotResizeChatViewport | tests/FormattingToolbarOverlayTest.cpp | D+A | base | open | —
-copyLinkStillUsesTeamIndependentRedirect | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-copiedPostLinksStayOnTheirOwnBackend | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
+copyLinkStillUsesTeamIndependentRedirect | tests/ForwardPostDialogTest.cpp | D+A | base | pass | core/src/revise.rs redirect and linked_post tests
+copiedPostLinksStayOnTheirOwnBackend | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 sessionRetirementDisablesForwardingBeforeDestruction | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-publicOriginListsKnownDestinationsAndFilters | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
+publicOriginListsKnownDestinationsAndFilters | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 lateProfileResolutionUpdatesOnlyTheDmRow | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
 serviceRejectsUnavailableDestinationsBeforeTransport | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-forwardingUsesCanonicalUrlInRealPostPayload_data | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-forwardingUsesCanonicalUrlInRealPostPayload | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-incomingForwardIndicatorIsIndependentOfOutgoingSetting_data | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-incomingForwardIndicatorIsIndependentOfOutgoingSetting | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-standaloneModeDoesNotDropAttachments | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
-privateOriginOnlyOffersItsOwnChannel | tests/ForwardPostDialogTest.cpp | D+A | base | open | —
+forwardingUsesCanonicalUrlInRealPostPayload_data | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
+forwardingUsesCanonicalUrlInRealPostPayload | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
+incomingForwardIndicatorIsIndependentOfOutgoingSetting_data | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
+incomingForwardIndicatorIsIndependentOfOutgoingSetting | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
+standaloneModeDoesNotDropAttachments | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
+privateOriginOnlyOffersItsOwnChannel | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
 simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
 completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
@@ -741,13 +741,13 @@ routineMembershipTypesAreHidden | tests/PostFilterPolicyTest.cpp | D+A | base | 
 currentUserMembershipEventsRemainVisible_data | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
 currentUserMembershipEventsRemainVisible | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
 meaningfulSystemPostsRemainVisible | tests/PostFilterPolicyTest.cpp | D+A | base | open | —
-permissionBoundary_data | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-permissionBoundary | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-canonicalPermalinkMatchesServerRecognizer | tests/PostForwardPolicyTest.cpp | D+A | base | partial | core/src/revise.rs
-serverAuthorizedPreviewHidesOnlyItsOwnPermalink | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-incomingStandaloneForwardMetadata | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-standaloneCopyPayload | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
-forwardingPayload | tests/PostForwardPolicyTest.cpp | D+A | base | open | —
+permissionBoundary_data | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
+permissionBoundary | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
+canonicalPermalinkMatchesServerRecognizer | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/revise.rs, core/src/forward.rs tests matching PostForwardPolicyTest
+serverAuthorizedPreviewHidesOnlyItsOwnPermalink | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/permalink.rs, scripts/check-forward
+incomingStandaloneForwardMetadata | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
+standaloneCopyPayload | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
+forwardingPayload | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
 imageSaveUsesSharedAuthenticatedStreamingPath | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
 attachedImageOffersCopyOfOriginal | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
 videoContextMenuUsesPostAttachmentSaveAction | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
@@ -1224,7 +1224,7 @@ Setting config/directExternalImagePreviews | sources/Settings.h | D+A | base | o
 Setting config/imageMaxWidth | sources/Settings.h | D+A | base | open | —
 Setting config/imageMaxHeight | sources/Settings.h | D+A | base | open | —
 Setting composer/sendWithCtrlEnter | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
-Setting chat/forwardWithPermalink | sources/Settings.h | D+A | base | open | —
+Setting chat/forwardWithPermalink | sources/Settings.h | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 Setting composer/formattingToolbarVisible | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 Setting composer/formattingToolbarPinned | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 Setting composer/spellCheckEnabled | sources/Settings.h | D+A | base | open | —

@@ -30,6 +30,8 @@ pub struct Workspace {
     #[serde(default)]
     pub bubbles: Option<bool>,
     #[serde(default)]
+    pub forward_link: Option<bool>,
+    #[serde(default)]
     pub searches: crate::Searches,
     #[serde(default)]
     pub anchors: HashMap<String, (String, f32)>,

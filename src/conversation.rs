@@ -15,6 +15,7 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub struct Tools {
     pub menu: String,
+    pub forward: Option<crate::forward::Form>,
     pub link: Option<u64>,
     pub selection: Option<(String, String)>,
     pub drag: String,
@@ -36,7 +37,7 @@ impl Murmur {
     }
     pub fn body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
-        self.markdown(id, &p.body, cx)
+        self.markdown(id, p.display_body(), cx)
     }
     fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
@@ -64,31 +65,34 @@ impl Murmur {
             }))
     }
     fn copy_tools(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
+        use gpui_kit::assets::IconName as I;
         let body = (!p.body.is_empty()).then(|| p.body.clone());
-        let url = self
-            .teams
-            .iter()
-            .find(|t| t.id == self.team)
-            .and_then(|t| p.permalink(&self.host, &t.slug));
+        let url = self.teams.iter().find(|t| t.id == self.team).and_then(|t| {
+            murmur_core::forward::permalink(&self.config.site_url, &t.slug, &p.id)
+                .or_else(|| p.permalink(&self.host, &t.slug))
+        });
         h_flex().gap_1().children(
-            [("Copy text", body), ("Copy link", url)]
-                .into_iter()
-                .filter_map(|(label, text)| {
-                    let value = text?;
-                    Some(
-                        Button::new(label)
-                            .small()
-                            .label(label)
-                            .on_click(cx.listener(move |v, _, _, cx| {
-                                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
-                                    value.clone(),
-                                ));
-                                v.tools.menu.clear();
-                                v.scroll.invalidate();
-                                cx.notify();
-                            })),
-                    )
-                }),
+            [
+                ("Copy text", I::Copy, body),
+                ("Copy link", I::Link, p.redirect(&self.host)),
+                ("Copy team permalink", I::Link2, url),
+            ]
+            .into_iter()
+            .filter_map(|(label, mark, text)| {
+                let value = text?;
+                Some(
+                    crate::theme::icon(label, mark, label)
+                        .small()
+                        .on_click(cx.listener(move |v, _, _, cx| {
+                            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
+                                value.clone(),
+                            ));
+                            v.tools.menu.clear();
+                            v.scroll.invalidate();
+                            cx.notify();
+                        })),
+                )
+            }),
         )
     }
     fn quick(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -153,7 +157,10 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .when(p.ordinary(), |d| d.child(Self::quote_button(p, None, cx)));
+            .when(p.ordinary(), |d| {
+                d.child(Self::quote_button(p, None, cx))
+                    .child(Self::forward_button(p, cx))
+            });
         buttons = buttons
             .child(self.copy_tools(p, cx))
             .child(self.quick(p, cx));

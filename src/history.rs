@@ -321,6 +321,7 @@ impl Murmur {
             && !self.inbox.open
             && !self.contacts.open()
             && self.tools.query.is_none()
+            && self.tools.forward.is_none()
             && self.scroll.ready
             && !self.timeline.loading()
             && self.scroll.restore.is_none()

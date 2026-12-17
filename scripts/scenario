@@ -2,12 +2,13 @@
 """Create a reproducible conversation on the disposable local integration server."""
 import argparse
 import json
+import os
 import uuid
 from pathlib import Path
 
 import requests
 
-URL = 'http://127.0.0.1:18065/api/v4/'
+URL = f"http://127.0.0.1:{int(os.environ.get('MURMUR_TEST_PORT', '18065'))}/api/v4/"
 PASSWORD = 'Test47Example!'
 
 

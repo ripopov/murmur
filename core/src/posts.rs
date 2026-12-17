@@ -96,8 +96,7 @@ impl Session {
         let v = response(self.get(&path))?;
         Ok(Event::Changed(Post::parse(&v), result))
     }
-    pub(super) fn channels(&self, team: String) -> Result<Event> {
-        let mut data = response(self.get(&format!("users/me/teams/{team}/channels")))?;
+    pub(super) fn name_directs(&self, data: &mut Value) -> Result<()> {
         let mut peers = std::collections::HashMap::new();
         for row in data.as_array().ok_or("Malformed channel list")? {
             if row["type"] == "D" {
@@ -121,6 +120,11 @@ impl Session {
                 ));
             }
         }
+        Ok(())
+    }
+    pub(super) fn channels(&self, team: String) -> Result<Event> {
+        let mut data = response(self.get(&format!("users/me/teams/{team}/channels")))?;
+        self.name_directs(&mut data)?;
         let mut members = self.memberships(&team, &data)?;
         let categories = self
             .categories(&team)

@@ -8,6 +8,7 @@ mod conversation;
 mod directory;
 mod edit;
 mod files;
+mod forward;
 mod history;
 mod markdown;
 mod markup;
@@ -477,6 +478,7 @@ impl Murmur {
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
                 self.results_loaded(&query, rows);
             }
+            Event::Forward(ticket, reply) => self.forward_reply(ticket, reply, w, cx),
             Event::Located(ticket, result) => self.located(ticket, result, w, cx),
             Event::Revised(ticket, result) => self.revised(ticket, result, w, cx),
             Event::Saved(id, enabled) => self.set_saved(id, enabled),
@@ -657,6 +659,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(cx))
+        } else if let Some(form) = &self.tools.forward {
+            root.child(form.render(self, compact, cx))
         } else {
             root.when(!compact || self.navigation, |d| {
                 d.child(self.sidebar(compact, cx))

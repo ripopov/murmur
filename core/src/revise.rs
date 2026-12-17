@@ -28,6 +28,10 @@ impl Post {
         !self.id.is_empty() && !self.kind.starts_with("system_") && self.kind != "burn_on_read"
     }
     #[must_use]
+    pub fn redirect(&self, server: &str) -> Option<String> {
+        self.permalink(server, "_redirect")
+    }
+    #[must_use]
     pub fn permalink(&self, server: &str, team_name: &str) -> Option<String> {
         if self.id.is_empty()
             || !self.id.bytes().all(|c| c.is_ascii_alphanumeric())
@@ -195,6 +199,19 @@ pub mod tests {
             Some("https://chat.example.com/sub/my-team/pl/postid")
         );
         assert!(p.permalink("file:///etc", "team").is_none());
+        let target = message("abcdefghijklmnopqrstuvwxyz", "me");
+        let host = "https://mattermost.example.test/";
+        let link = target.redirect(host).unwrap_or_default();
+        assert_eq!(
+            link,
+            "https://mattermost.example.test/_redirect/pl/abcdefghijklmnopqrstuvwxyz"
+        );
+        assert_eq!(
+            crate::quote::linked_post(host, &link),
+            Some(target.id.as_str())
+        );
+        assert!(crate::quote::linked_post("https://another.example.test", &link).is_none());
+        assert!(message("", "me").redirect(host).is_none());
         assert!(p.permalink("https://chat.example.com", "../a").is_none());
     }
     #[test]

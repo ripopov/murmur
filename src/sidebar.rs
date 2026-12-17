@@ -739,6 +739,10 @@ impl Murmur {
         if self.me.is_empty() {
             return;
         }
+        if self.tools.forward.is_some() {
+            self.forward_key(e, w, cx);
+            return;
+        }
         if self.composer_shortcut(e, w, cx) {
             cx.stop_propagation();
             w.prevent_default();

@@ -13,7 +13,7 @@ Select + to queue attachments for the current channel. Select a queued filename 
 Run the three checks from goal.md. For integration use an empty disposable server bound only to localhost. The tests create accounts and teams. Requires Linux, Docker, Secret Service, Python requests, Xvfb, xdotool and cargo-llvm-cov with llvm-tools-preview.
 
 ```sh
-docker run --rm -d --name murmur-local -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
+docker run --rm -d --name murmur-local -e MM_SERVICESETTINGS_SITEURL=http://127.0.0.1:18065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
 curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
 scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 93 -- --include-ignored
 cargo build --locked
@@ -98,3 +98,9 @@ Edit from the message menu to work on an older post. The editor supports line br
 Choose Quote from the message menu. The [excerpt above the draft](docs/checks/quote.png) stays with this channel or thread through a restart. Click its × to cancel. A sent quote includes a link and readable Markdown in other clients. Clicking an excerpt or a link to a post on the active server opens the original in context if you still have access.
 
 To include just a few words, drag across the text and choose Quote selection. The attributed lines are inserted as editable Markdown at the cursor. The surrounding draft stays in place. Escape clears a selection.
+
+## Forwarding
+
+Choose Forward and search for a joined conversation or a person. Select a result with the arrow keys and Enter, add an optional comment and choose Forward or Ctrl+Enter. Escape cancels. Only posts from public channels can go to another conversation.
+
+Permalink sends a link using the server’s Site URL. Recipients with access see the original when Mattermost supplies a preview. Text copy sends the original Markdown as a separate message with attribution. This mode requires a post without attachments. Changing the mode saves the preference for this account. The message menu also has controls for copying the text, a team-independent redirect and a team permalink.

@@ -39,3 +39,9 @@ Another author posts to the channel. The test uses the keyboard picker and typed
 On Linux, run `scripts/check-quotes` under Xvfb. It quotes the last message from Mila Park, restarts the process and sends the recovered draft. It verifies the redirect, excerpt, body and MatterLeast post property through REST, then edits the answer and checks all four again. Finally, it drags over part of the rendered answer, inserts that selection after an existing draft, adds text and verifies the exact attribution and line boundaries. Clicking the author link of a partial quote reopened and highlighted the [original](quote.png) in the seeded Design channel.
 
 The five shared formatting tests in `core/src/quote.rs` reproduce the five cases in `tests/QuotedReplyFormatTest.cpp` against the platform-independent code. A mismatching property leaves the original message intact. Mobile text selection and accessibility still need device checks.
+
+## Forwarding
+
+With the Site URL set as in the README, run `scripts/check-forward` under Xvfb. It cancels with Escape, sends a comment and canonical link from Design to Engineering, checks the server-provided embed, forwards a standalone copy and checks its attribution. It then sends the independent source draft. [The destination](forward.png) includes two authorized previews. The same script on a server with an empty Site URL exercises the standalone path only.
+
+Core tests also create a direct conversation when forwarding to a new recipient, reject forwarding that direct message elsewhere, and reject a text copy of a changed post or a post with attachments. The seven cases in PostForwardPolicyTest have corresponding checks in `core/src/forward.rs` and `core/src/permalink.rs`. Private preview snapshots are omitted from persisted history. A withheld embed leaves the original link visible.

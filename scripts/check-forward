@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Exercise the GPUI destination chooser against a disposable Mattermost."""
+import time
+from gui import channel, click_in, data, history, logged_in, reader, url, wait_for, xdo
+
+config = reader.get(url+'config/client?format=old', timeout=5).json()
+team = reader.get(url+'teams/'+data['team'], timeout=5).json()
+dest = data['channels'][1]
+source = history()[0]
+
+
+def rows():
+    page = reader.get(url+f'channels/{dest}/posts', timeout=5).json()
+    return [page['posts'][i] for i in page['order']]
+
+
+def choose():
+    xdo('mousemove', '--window', window, 1067, 642)
+    time.sleep(.4)
+    click_in(window, 1067, 642)
+    click_in(window, 714, 662)
+    time.sleep(.4)
+    xdo('type', 'engi')
+    time.sleep(.6)
+    xdo('key', 'Return')
+    time.sleep(.4)
+
+
+with logged_in() as window:
+    click_in(window, 450, 727)
+    xdo('type','Independent channel draft')
+    previous = rows()
+    choose()
+    xdo('type','Do not send')
+    xdo('key','Escape')
+    time.sleep(.5)
+    assert rows() == previous, 'Cancel sent the message'
+    if config['SiteURL']:
+        choose()
+        xdo('type','Open for review')
+        xdo('key','ctrl+Return')
+        link = f"{config['SiteURL']}/{team['name']}/pl/{source['id']}"
+        wait_for(lambda:rows()[0]['message']=='Open for review\n'+link, 'Canonical link missing')
+        card = rows()[0]['metadata']['embeds'][0]['data']
+        assert card['post']['message']==source['message']
+        assert card['post_id']==source['id']
+        time.sleep(.6)
+    choose()
+    xdo('type','For reference')
+    click_in(window, 414, 459)
+    xdo('key','ctrl+Return')
+    wait_for(lambda:rows()[0]['message']=='For reference\n\n'+source['message'], 'Copy missing')
+    props = rows()[0]['props']
+    assert props['isForwarded'] is True
+    assert props['originalPostId']==source['id'] and props['originalAuthorId']==source['user_id']
+    assert props['current_team_id']==data['team']
+    assert len(rows())==len(previous)+1+bool(config['SiteURL'])
+    time.sleep(.6)
+    xdo('key','Return')
+    wait_for(lambda:history()[0]['message']=='Independent channel draft','Forward changed the draft')

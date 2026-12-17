@@ -241,10 +241,14 @@ impl Murmur {
                         .child("Thread reply"),
                 )
             })
+            .when(p.original.is_some(), |d| d.child(self.attribution(p, cx)))
             .when_some(p.quote.as_deref(), |d, q| {
                 d.child(Self::quote_card(q, p.key(), false, cx))
             })
-            .when(!p.body.is_empty(), |d| d.child(self.selectable_body(p, cx)))
+            .when(!p.display_body().is_empty(), |d| {
+                d.child(self.selectable_body(p, cx))
+            })
+            .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(p.files.iter().map(|f| self.attachment(f, cx)))
             .when(!p.reactions.is_empty(), |d| {
                 d.child(self.reaction_buttons(p, cx))

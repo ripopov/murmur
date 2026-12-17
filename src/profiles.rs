@@ -105,11 +105,14 @@ impl Murmur {
         }
     }
     pub fn authors(&mut self, posts: &[Post]) {
-        for cmd in self
-            .contacts
-            .people
-            .queue(posts.iter().map(|p| p.author.as_str()), false)
-        {
+        for cmd in self.contacts.people.queue(
+            posts.iter().flat_map(|p| {
+                std::iter::once(p.author.as_str())
+                    .chain(p.original.iter().map(|o| o.author.as_str()))
+                    .chain(p.embeds.iter().map(|e| e.author.as_str()))
+            }),
+            false,
+        ) {
             self.request(cmd);
         }
     }

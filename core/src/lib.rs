@@ -19,7 +19,10 @@ pub use directory::{Directory, Membership, Memberships};
 mod accounts;
 pub use accounts::saved_sessions;
 mod people;
+mod permalink;
 mod posts;
+pub use permalink::Embed;
+pub mod forward;
 pub mod quote;
 mod revise;
 pub use quote::Quote;
@@ -99,6 +102,11 @@ pub struct Post {
     pub author: String,
     #[serde(default)]
     pub quote: Option<Box<Quote>>,
+    // Private snapshots are valid only for the current authenticated response.
+    #[serde(skip)]
+    pub embeds: Vec<Embed>,
+    #[serde(default)]
+    pub original: Option<Box<forward::Original>>,
     pub body: String,
     pub root: String,
     pub time: i64,
@@ -130,6 +138,8 @@ impl Post {
     fn parse(v: &Value) -> Self {
         let (quote, body) = Quote::split(v);
         Self {
+            embeds: Embed::read(v),
+            original: forward::Original::parse(&v["props"]),
             id: field(v, "id"),
             channel: field(v, "channel_id"),
             author: field(v, "user_id"),
@@ -164,6 +174,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Forward(u64, forward::Request),
     Locate(u64, String),
     Revise(u64, Revision),
     Custom(custom::Request),
@@ -194,6 +205,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Forward(u64, forward::Reply),
     Located(u64, Result<Box<Post>>),
     Custom(custom::Reply),
     Suggestions(u64, Vec<Suggestion>),
@@ -275,6 +287,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Forward(ticket, request) => Event::Forward(ticket, self.forward(request)),
             Command::Locate(ticket, id) => Event::Located(ticket, self.locate(&id)),
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
@@ -563,13 +576,19 @@ fn side_worker(session: std::sync::Arc<Session>, tx: Sender<Event>) -> Sender<Co
 }
 
 #[must_use]
+pub fn pending_id(author: &str) -> String {
+    format!("{author}:{}", Uuid::new_v4())
+}
+#[must_use]
 pub fn outgoing(channel: String, author: String, body: String, root: String) -> Post {
-    let pending = format!("{author}:{}", Uuid::new_v4());
+    let pending = pending_id(&author);
     Post {
         channel,
         author,
         body,
         quote: None,
+        embeds: Vec::new(),
+        original: None,
         root,
         pending,
         id: String::new(),
@@ -812,7 +831,12 @@ mod tests {
     #[test]
     #[ignore = "Creates synthetic user and team on disposable local server"]
     fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
-        let base = "http://127.0.0.1:18065";
+        let listen_port = std::env::var("MURMUR_TEST_PORT")
+            .ok()
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(18065);
+        let host = format!("http://127.0.0.1:{listen_port}");
+        let base = host.as_str();
         let name = format!("test{}", Uuid::new_v4().simple());
         let password = Uuid::new_v4().to_string() + "Aa!";
         let http = Client::new();
@@ -946,6 +970,7 @@ mod tests {
         act(Action::Save(false))?;
         act(Action::React("+1".into(), true))?;
         act(Action::React("+1".into(), false))?;
+        forward::tests::exercise(session, p, team)?;
         quote::tests::exercise(session, p)?;
         revise::tests::exercise(session, p)?;
         assert!(matches!(act(Action::Delete)?, Event::Deleted(_)));

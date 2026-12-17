@@ -1265,13 +1265,13 @@ MM-T4937_3 · Forward post GM at least 2 other users	e2e-tests/cypress/tests/int
 MM-T4935_1 · Forward root post private channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_private_channel_spec.js:71	D+A	base	open	—
 MM-T4935_2 · Forward reply post private channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_private_channel_spec.js:91	D+A	base	open	—
 MM-T4935_3 · Forward post private channel - Cancel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_private_channel_spec.js:114	D+A	base	open	—
-MM-T4934_1 · Forward root post public channel another public channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:120	D+A	base	open	—
+MM-T4934_1 · Forward root post public channel another public channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:120	D+A	base	partial	scripts/check-forward, core/src/forward.rs exercise
 MM-T4934_2 · Forward root post public channel another public channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:140	D+A	base	open	—
 MM-T4934_3 · Forward reply post public channel another public channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:162	D+A	base	open	—
 MM-T4934_4 · Forward public channel post global threads	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:185	D+A	base	open	—
 MM-T4934_6 · Forward public channel post Private channel	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:208	D+A	base	open	—
 MM-T4934_7 · Forward public channel post GM	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:228	D+A	base	open	—
-MM-T4934_8 · Forward public channel post DM	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:249	D+A	base	open	—
+MM-T4934_8 · Forward public channel post DM	e2e-tests/cypress/tests/integration/channels/message_forwarding/forward_message_from_public_channel_spec.js:249	D+A	base	partial	scripts/check-forward, core/src/forward.rs exercise
 at mention loading · load user who joins channel	e2e-tests/cypress/tests/integration/channels/messaging/at_mention_loading_spec.ts:31	D+A	base	open	—
 at mention loading · load user who posts channel	e2e-tests/cypress/tests/integration/channels/messaging/at_mention_loading_spec.ts:45	D+A	base	open	—
 at mention loading · load user who s been at-mentioned post	e2e-tests/cypress/tests/integration/channels/messaging/at_mention_loading_spec.ts:68	D+A	base	open	—

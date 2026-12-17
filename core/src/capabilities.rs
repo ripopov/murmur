@@ -13,11 +13,13 @@ pub enum Feature {
     Typing,
     Priority,
     FileSearch,
+    Permalinks,
 }
 #[derive(Clone)]
 pub struct Capabilities {
     pub collapsed: bool,
     pub post_limit: usize,
+    pub site_url: String,
     features: HashSet<Feature>,
 }
 impl Default for Capabilities {
@@ -35,6 +37,7 @@ impl Capabilities {
             ("AllowSyncedDrafts", Feature::Drafts, false),
             ("EnableUserTypingMessages", Feature::Typing, true),
             ("PostPriority", Feature::Priority, false),
+            ("EnablePermalinkPreviews", Feature::Permalinks, true),
             ("EnableFileSearch", Feature::FileSearch, false),
         ];
         let val = &config["MaxPostSize"];
@@ -58,6 +61,7 @@ impl Capabilities {
         Self {
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
+            site_url: field(config, "SiteURL"),
             features,
         }
     }
