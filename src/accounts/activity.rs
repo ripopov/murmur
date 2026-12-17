@@ -174,7 +174,7 @@ impl Accounts {
         for i in visible {
             self.tabs[i].update(cx, |v, cx| {
                 v.foreground.set(false);
-                v.burn.cover();
+                v.cover_private();
                 v.cancel_recording();
                 v.stop_playback();
                 if !v.me.is_empty() {

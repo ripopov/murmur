@@ -4,9 +4,11 @@ mod admission;
 pub use admission::Gate;
 mod credentials;
 mod factor;
+mod tokens;
 mod view;
 use crate::Murmur;
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, ScrollHandle, Window};
+use murmur_core::security::tokens::{Operation, Token};
 use murmur_core::{
     Command,
     security::{Field, Reply, Request, Target},
@@ -19,6 +21,7 @@ enum Tab {
     Devices,
     History,
     Apps,
+    Tokens,
 }
 impl Tab {
     const fn read(self, index: u32) -> Request {
@@ -27,6 +30,7 @@ impl Tab {
             Self::Devices => Request::Sessions,
             Self::History => Request::History(index),
             Self::Apps => Request::Apps(index),
+            Self::Tokens => Request::Tokens(index),
         }
     }
 }
@@ -37,6 +41,8 @@ struct Pending {
 }
 enum Confirm {
     Device(String, Target),
+    Token(Token, Operation),
+    Issue(Box<tokens::Review>),
     App(String, Target),
     Remove(murmur_core::security::Factor),
 }
@@ -46,6 +52,8 @@ impl Confirm {
             Self::Device(_, key) => Request::Revoke(key),
             Self::App(_, key) => Request::Disconnect(key),
             Self::Remove(target) => Request::RemoveFactor(target),
+            Self::Token(row, op) => row.change(op),
+            Self::Issue(info) => info.request,
         }
     }
 }
@@ -58,6 +66,8 @@ pub struct Panel {
     confirm: Option<Confirm>,
     edit: Option<credentials::Editor>,
     enroll: Option<factor::Enrollment>,
+    token: Option<tokens::Editor>,
+    reveal: bool,
     selected: Option<usize>,
     expanded: Option<usize>,
     issue: Option<&'static str>,
@@ -65,13 +75,46 @@ pub struct Panel {
 }
 
 impl Panel {
+    fn failed(
+        &mut self,
+        issue: &'static str,
+        foreground: bool,
+        w: &mut Window,
+        cx: &mut Context<Murmur>,
+    ) {
+        self.issue = Some(issue);
+        if let Some(enrollment) = &self.enroll {
+            enrollment.clear(w, cx);
+        }
+        if !foreground {
+            return;
+        }
+        if let Some(editor) = &self.token {
+            editor.focus(w, cx);
+        } else if let Some(form) = &self.enroll {
+            form.focus(w, cx);
+        } else if let Some(editor) = &self.edit {
+            editor.focus(w, cx);
+        }
+    }
     fn writing(&self) -> bool {
         self.pending.as_ref().is_some_and(|p| p.writing)
+    }
+    const fn issued(&self) -> bool {
+        matches!(self.rows, Some(Reply::Issued(_)))
+    }
+    const fn form(&self) -> bool {
+        self.confirm.is_some()
+            || self.edit.is_some()
+            || self.enroll.is_some()
+            || self.token.is_some()
+            || self.issued()
     }
     const fn page(&self) -> (u32, bool) {
         match &self.rows {
             Some(Reply::History(page)) => (page.index, page.more),
             Some(Reply::Apps(page)) => (page.index, page.more),
+            Some(Reply::Tokens(tokens)) => (tokens.page.index, tokens.page.more),
             _ => (0, false),
         }
     }
@@ -79,6 +122,7 @@ impl Panel {
         match &self.rows {
             Some(Reply::Sessions(list)) => list.len(),
             Some(Reply::Apps(page)) => page.rows.len(),
+            Some(Reply::Tokens(tokens)) => tokens.page.rows.len(),
             Some(Reply::History(page)) => page.rows.len(),
             _ => 0,
         }
@@ -107,6 +151,11 @@ impl Panel {
             return;
         }
         self.confirm = match &self.rows {
+            Some(Reply::Tokens(tokens)) => tokens
+                .page
+                .rows
+                .get(index)
+                .map(|row| Confirm::Token(row.clone(), Operation::Revoke)),
             Some(Reply::Sessions(list)) => list
                 .get(index)
                 .map(|d| Confirm::Device(d.platform.clone(), d.target.clone())),
@@ -138,6 +187,8 @@ impl Murmur {
             confirm: None,
             edit: None,
             enroll: None,
+            token: None,
+            reveal: false,
             selected: None,
             expanded: None,
             issue: None,
@@ -149,10 +200,19 @@ impl Murmur {
         let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
             return;
         };
-        if f.edit.take().is_some() || f.enroll.take().is_some() {
+        if f.confirm.take().is_some() {
+            if let Some(editor) = &f.token {
+                editor.focus(w, cx);
+            }
+        } else if f.issued() {
+            f.rows = None;
+            f.reveal = false;
+            f.focus.focus(w, cx);
+            self.access_load(Tab::Tokens, 0, cx);
+        } else if f.edit.take().is_some() || f.enroll.take().is_some() || f.token.take().is_some() {
             f.issue = None;
             f.focus.focus(w, cx);
-        } else if f.confirm.take().is_none() {
+        } else {
             self.security = None;
             w.blur(cx);
             if !self.channel.is_empty() {
@@ -162,9 +222,7 @@ impl Murmur {
         cx.notify();
     }
     fn access_load(&mut self, tab: Tab, index: u32, cx: &mut Context<Self>) {
-        let Some(f) = self.security.as_mut().filter(|p| {
-            !p.writing() && p.confirm.is_none() && p.edit.is_none() && p.enroll.is_none()
-        }) else {
+        let Some(f) = self.security.as_mut().filter(|p| !p.writing() && !p.form()) else {
             return;
         };
         if f.tab != tab {
@@ -211,6 +269,24 @@ impl Murmur {
         let writing = f.writing();
         f.pending = None;
         match reply.map(|r| *r) {
+            Ok(issued @ Reply::Issued(_)) => {
+                f.note = None;
+                f.reveal = false;
+                f.rows = Some(issued);
+                f.token = None;
+                if self.foreground.get() {
+                    f.focus.focus(w, cx);
+                }
+            }
+            Ok(Reply::TokenChanged(op)) => {
+                f.note = Some(match op {
+                    Operation::Enable => "Token enabled",
+                    Operation::Disable => "Token disabled",
+                    Operation::Revoke => "Token revoked",
+                });
+                f.rows = None;
+                self.access_run(Request::Tokens(0), cx);
+            }
             Ok(Reply::Setup(setup)) => {
                 f.note = None;
                 f.enroll = Some(factor::Enrollment::new(setup, self.foreground.get(), w, cx));
@@ -229,14 +305,18 @@ impl Murmur {
                 });
                 f.enroll = None;
                 f.rows = None;
-                f.focus.focus(w, cx);
+                if self.foreground.get() {
+                    f.focus.focus(w, cx);
+                }
                 self.access_run(Request::Identity, cx);
             }
             Ok(Reply::Changed(_, notice)) => {
                 f.note = Some(notice);
                 f.rows = None;
                 f.edit = None;
-                f.focus.focus(w, cx);
+                if self.foreground.get() {
+                    f.focus.focus(w, cx);
+                }
                 self.load_profiles([self.me.clone()], true);
                 self.access_run(Request::Identity, cx);
             }
@@ -256,18 +336,7 @@ impl Murmur {
                 f.expanded = None;
                 f.scroll.scroll_to_top_of_item(0);
             }
-            Err(issue) => {
-                if let Some(enrollment) = &f.enroll {
-                    enrollment.clear(w, cx);
-                    if self.foreground.get() {
-                        enrollment.focus(w, cx);
-                    }
-                }
-                if let Some(editor) = &f.edit {
-                    editor.focus(w, cx);
-                }
-                f.issue = Some(issue);
-            }
+            Err(issue) => f.failed(issue, self.foreground.get(), w, cx),
         }
         // Revocation may have included this very session. Also check after
         // a lost reply. A network failure alone must never sign the user out.
@@ -278,6 +347,7 @@ impl Murmur {
     }
 
     pub fn security_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        let can_manage_tokens = self.can_manage_tokens();
         let Some(f) = self.security.as_mut().filter(|p| !p.writing()) else {
             return;
         };
@@ -288,6 +358,25 @@ impl Murmur {
             "escape" => self.access_back(w, cx),
             "enter" | "return" if f.confirm.is_some() => self.access_confirm(cx),
             _ if f.confirm.is_some() => return,
+            _ if f.issued() || f.token.is_some() => {
+                if !self.token_key(e, w, cx) {
+                    return;
+                }
+            }
+            "5" if m.alt && can_manage_tokens => self.access_load(Tab::Tokens, 0, cx),
+            "n" if m.control && tab == Tab::Tokens => self.edit_token(None, w, cx),
+            "r" if m.control
+                && tab == Tab::Tokens
+                && let Some(i) = f.selected =>
+            {
+                self.edit_token(Some(i), w, cx);
+            }
+            "d" if m.control
+                && tab == Tab::Tokens
+                && let Some(i) = f.selected =>
+            {
+                self.toggle_token(i, cx);
+            }
             "s" if m.control && f.edit.is_some() => self.save_signin(w, cx),
             _ if f.edit.is_some() => return,
             "s" if m.control && f.enroll.is_some() => self.submit_code(w, cx),

@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Exercise real personal access tokens on a disposable loopback Preview."""
+from datetime import datetime
+import json
+import os
+import subprocess as sp
+import time
+
+import requests
+import gui
+from feature_server import feature_server
+from gui import login, logged_in, reader, url, wait_for, xdo
+
+config=reader.get(url+'config/client?format=old',timeout=6).json()
+assert config['EnableUserAccessTokens']=='true'
+account=reader.get(url+'users/me',timeout=6).json()
+# The first user on a fresh Preview is already allowed to manage tokens.
+# A reusable disposable instance can grant only the new fixture user this role.
+if 'system_admin' not in account['roles'].split():
+    admin=login(os.environ['MURMUR_TEST_ADMIN'])
+    admin.put(url+'users/'+account['id']+'/roles',
+              json=dict(roles='system_user system_user_access_token'),timeout=6).raise_for_status()
+    admin.post(url+'users/logout',timeout=6).raise_for_status()
+
+maximum=0
+reads=[]
+actions=[]
+route='users/me/tokens'
+day=86400000
+
+
+def observe(method,path,body,headers):
+    if path=='config/client?format=old':
+        return 200,dict(config,MaximumPersonalAccessTokenLifetimeDays=str(maximum))
+    if path.startswith(route+'?'):
+        assert method=='GET' and 'Authorization' in headers
+        reads.append(True)
+    if method=='POST' and (path==route or path.startswith('users/tokens/')):
+        assert 'Authorization' in headers
+        data=json.loads(body)
+        assert not set(data)-{'token_id','description','expires_at'}
+        actions.append((path.split('/')[-1],data))
+        if path=='users/tokens/revoke' and sum(op=='revoke' for op,_ in actions)==1:
+            return 403,{}
+    return None
+
+
+def key(*values):
+    xdo('key','--delay',95,*values)
+    time.sleep(.42)
+
+
+def loaded(n):
+    wait_for(lambda:len(reads)>=n,'Missing personal tokens')
+    time.sleep(.65)
+
+
+def tokens():
+    response=reader.get(url+route,timeout=6)
+    response.raise_for_status()
+    rows=response.json() or []
+    assert not any(row.get('token') for row in rows)
+    return rows
+
+
+def copied():
+    # Keep secrets in the disposable session only. Never print their values,
+    # write them to a file or take a screenshot of the reveal screen.
+    key('ctrl+r','ctrl+r','ctrl+c')
+    output=sp.run(['xclip','-selection','clipboard','-out'],stdout=sp.PIPE,
+                  stderr=sp.DEVNULL,timeout=4,check=True)
+    value=output.stdout.decode('utf-8')
+    assert len(value)==26 and value.isalnum()
+    return value
+
+
+def authorized(secret):
+    reply=requests.get(url+'users/me',headers={'Authorization':'Bearer '+secret},timeout=6)
+    assert reply.status_code in (200,401)
+    return reply.ok and reply.json()['id']==account['id']
+
+
+def verify():
+    global maximum
+    key('ctrl+alt+s')
+    key('alt+5')
+    loaded(1)
+    assert not tokens()
+    key('ctrl+n')
+    key('ctrl+s')
+    xdo('type','Calendar sync')
+    key('alt+6','ctrl+s')
+    assert not actions
+    key('alt+2','ctrl+s','Escape')
+    assert not actions
+    key('alt+6')
+    # Pick a date in the third week of next month, independent of today.
+    now=datetime.now()
+    gui.click_in(window,410,387)
+    gui.click_in(window,461,435)
+    gui.click_in(window,363,566)
+    key('ctrl+s','Return')
+    wait_for(lambda:len(actions)==1 and tokens(),'No token created')
+    name,data=actions[0]
+    assert name=='tokens' and data['description']=='Calendar sync'
+    expiry=datetime.fromtimestamp(data['expires_at']/1000)
+    assert expiry.month==now.month%12+1 and 8<=expiry.day<=22
+    assert (expiry.hour,expiry.minute,expiry.second)==(23,59,59)
+    row=tokens()[0]
+    assert row['is_active'] and row['expires_at']==data['expires_at']
+    time.sleep(.5)
+    first=copied()
+    assert authorized(first)
+    maximum=30
+    key('Escape')
+    loaded(2)
+    key('Down','Return')
+    key('ctrl+r','alt+1','alt+5','ctrl+s','Escape')
+    assert len(actions)==1
+    key('ctrl+s','Return')
+    wait_for(lambda:len(actions)==2 and tokens()[0]['expires_at']!=row['expires_at'],'No regeneration')
+    name,data=actions[-1]
+    assert name=='rotate' and data['token_id']==row['id']
+    assert 30*day-20000<data['expires_at']-int(time.time()*1000)<=30*day
+    time.sleep(.5)
+    second=copied()
+    assert first!=second and authorized(second) and not authorized(first)
+    key('Escape')
+    loaded(3)
+    key('Down','ctrl+d','Return')
+    loaded(4)
+    assert not tokens()[0]['is_active'] and not authorized(second)
+    key('Down','Return','ctrl+r','ctrl+d','Return')
+    loaded(5)
+    assert tokens()[0]['is_active'] and authorized(second)
+    key('Down','Delete','Escape')
+    assert len(actions)==4
+    key('Delete','Return')
+    wait_for(lambda:len(actions)==5,'No revocation attempt')
+    assert authorized(second)
+    time.sleep(.55)
+    key('Delete','Return')
+    loaded(6)
+    assert not tokens() and not authorized(second)
+    assert [op for op,_ in actions]==['tokens','rotate','disable','enable','revoke','revoke']
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    try:
+        verify()
+    finally:
+        for row in tokens():
+            reader.post(url+'users/tokens/revoke',json=dict(token_id=row['id']),timeout=6).raise_for_status()
+print('Real issuance, expiry cap, regeneration, enable, disable, denied revoke, retry and secret copy passed')

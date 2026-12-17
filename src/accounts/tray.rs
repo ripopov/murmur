@@ -145,7 +145,7 @@ impl Accounts {
         for tab in &self.tabs {
             tab.update(cx, |v, cx| {
                 v.foreground.set(false);
-                v.burn.cover();
+                v.cover_private();
                 v.cancel_recording();
                 v.stop_playback();
                 v.leave_typing();

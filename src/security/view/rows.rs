@@ -24,7 +24,7 @@ fn meta(title: &'static str, value: &str, cx: &Context<Murmur>) -> impl IntoElem
         .child(value.to_owned())
 }
 impl Panel {
-    fn row(&self, i: usize, cx: &Context<Murmur>) -> gpui_kit::Div {
+    pub(in crate::security) fn row(&self, i: usize, cx: &Context<Murmur>) -> gpui_kit::Div {
         v_flex()
             .gap_2()
             .px_3()
@@ -39,7 +39,7 @@ impl Panel {
             .when(self.expanded == Some(i), |d| d.bg(cx.theme().muted))
             .flex_shrink_0()
     }
-    fn expand(&self, i: usize, cx: &Context<Murmur>) -> Button {
+    pub(in crate::security) fn expand(&self, i: usize, cx: &Context<Murmur>) -> Button {
         icon(
             ("security-more", i),
             if self.expanded == Some(i) {
@@ -58,7 +58,12 @@ impl Panel {
             cx.notify();
         }))
     }
-    fn remove(&self, i: usize, text: &'static str, cx: &Context<Murmur>) -> Button {
+    pub(in crate::security) fn remove(
+        &self,
+        i: usize,
+        text: &'static str,
+        cx: &Context<Murmur>,
+    ) -> Button {
         Button::new(("security-remove", i))
             .small()
             .label(text)
@@ -163,6 +168,7 @@ impl Panel {
     ) -> impl IntoElement + use<> {
         let title = match self.tab {
             Tab::SignIn => "Sign-in details",
+            Tab::Tokens => "Personal access tokens",
             Tab::Devices => "Active sessions",
             Tab::History => "Access history",
             Tab::Apps => "Applications with access to this account",
@@ -177,6 +183,7 @@ impl Panel {
                     .px_3()
                     .flex_shrink_0()
                     .child(div().flex_1().child(label(title)))
+                    .when(self.tab==Tab::Tokens, |d|d.child(Button::new("new-token").primary().small().icon(I::Plus).label("Create token").tooltip("Create a personal access token (Ctrl+N)").disabled(self.pending.is_some()||self.rows.is_none()).on_click(cx.listener(|v,_,w,cx|v.edit_token(None,w,cx)))))
                     .when(!compact && self.tab == Tab::History, |d| {
                         d.child(div().w(px(148.)).child(hint("IP address", cx)))
                             .child(div().w(px(216.)).child(hint("Session ID", cx)))
@@ -191,6 +198,7 @@ impl Panel {
                     .track_scroll(&self.scroll)
                     .gap_2()
                     .map(|r| match &self.rows {
+                        Some(Reply::Tokens(tokens))=>r.children(tokens.page.rows.iter().enumerate().map(|(i,t)|self.token_row(i,t,cx))),
                         Some(Reply::Sessions(list)) => {
                             r.children(list.iter().enumerate().map(|(i, d)| self.device(i, d, cx)))
                         }
@@ -214,6 +222,8 @@ impl Panel {
                 |d| {
                     d.child(hint(
                         match self.tab {
+                            Tab::Tokens if self.page().0==0=>"No tokens yet. A token lets an application access Mattermost as you. Keep each one private.",
+                            Tab::Tokens=>"No more access tokens.",
                             Tab::History => "No more access records.",
                             Tab::SignIn => "Sign-in details unavailable.",
                             Tab::Devices => "No active device sessions.",

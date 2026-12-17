@@ -19,6 +19,10 @@ Choose **[Sign-in details](account-login.png)** or press Alt+4. Account changes 
 
 Use Tab or Enter to advance through the form, Ctrl+S to submit and Escape to cancel. A rejected request clears the password fields. The server and user ID still identify your drafts and preferences after a rename.
 
+## Personal access tokens
+
+Choose **[Access tokens](tokens.md)** or press Alt+5 to issue, regenerate, disable, enable or revoke your own tokens on supporting accounts.
+
 ## Verification
 
 Run the built desktop with `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-security` on the [Preview setup](../../README.md#verification). The Linux test signs in disposable users and checks session IDs against the server. It cancels sign-out, revokes a different device, changes history pages, disconnects a simulated application after a denied request, signs out the current device and sends a message after signing back in. The fixture fills the first page with repeated real audit rows to exercise pagination. The OAuth application, denial and disconnect response are synthetic. Session and login requests use Preview.

@@ -23,38 +23,46 @@ pub(super) fn hint<S: Into<String>>(s: S, cx: &Context<Murmur>) -> impl IntoElem
 pub(super) fn label<S: Into<String>>(s: S) -> impl IntoElement + use<S> {
     div().font_weight(FontWeight::SEMIBOLD).child(s.into())
 }
+const TABS: [(Tab, I, &str, &str); 5] = [
+    (
+        Tab::Devices,
+        I::Monitor,
+        "Sessions",
+        "Active sessions (Alt+1)",
+    ),
+    (
+        Tab::History,
+        I::FileClock,
+        "Access history",
+        "Access history (Alt+2)",
+    ),
+    (
+        Tab::Apps,
+        I::AppWindow,
+        "Connected apps",
+        "Connected applications (Alt+3)",
+    ),
+    (
+        Tab::SignIn,
+        I::KeyRound,
+        "Sign-in details",
+        "Sign-in details (Alt+4)",
+    ),
+    (
+        Tab::Tokens,
+        I::LockKeyhole,
+        "Access tokens",
+        "Personal access tokens (Alt+5)",
+    ),
+];
+
 impl Panel {
     fn heading(&self, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let user = app.contacts.people.username(&app.me);
         let tab = self.tab;
         let (page, _) = self.page();
-        let confirmed = self.confirm.is_some() || self.edit.is_some() || self.enroll.is_some();
-        let tabs = [
-            (
-                Tab::Devices,
-                I::Monitor,
-                "Sessions",
-                "Active sessions (Alt+1)",
-            ),
-            (
-                Tab::History,
-                I::FileClock,
-                "Access history",
-                "Access history (Alt+2)",
-            ),
-            (
-                Tab::Apps,
-                I::AppWindow,
-                "Connected apps",
-                "Connected applications (Alt+3)",
-            ),
-            (
-                Tab::SignIn,
-                I::KeyRound,
-                "Sign-in details",
-                "Sign-in details (Alt+4)",
-            ),
-        ];
+        let confirmed = self.form();
+        let tokens = app.can_manage_tokens();
         v_flex()
             .flex_shrink_0()
             .gap_3()
@@ -107,19 +115,25 @@ impl Panel {
                     ),
             )
             .when(!confirmed, |root| {
-                root.child(h_flex().flex_wrap().gap_1().children(tabs.into_iter().map(
-                    |(key, i, text, tip)| {
-                        Button::new(text)
-                            .ghost()
-                            .small()
-                            .when(key == tab, ButtonVariants::primary)
-                            .icon(i)
-                            .label(text)
-                            .tooltip(tip)
-                            .disabled(self.writing())
-                            .on_click(cx.listener(move |v, _, _, cx| v.access_load(key, 0, cx)))
-                    },
-                )))
+                root.child(
+                    h_flex().flex_wrap().gap_1().children(
+                        TABS.into_iter()
+                            .filter(|(key, ..)| *key != Tab::Tokens || tokens)
+                            .map(|(key, i, text, tip)| {
+                                Button::new(text)
+                                    .ghost()
+                                    .small()
+                                    .when(key == tab, ButtonVariants::primary)
+                                    .icon(i)
+                                    .label(text)
+                                    .tooltip(tip)
+                                    .disabled(self.writing())
+                                    .on_click(
+                                        cx.listener(move |v, _, _, cx| v.access_load(key, 0, cx)),
+                                    )
+                            }),
+                    ),
+                )
             })
     }
 
@@ -139,6 +153,8 @@ impl Panel {
             Confirm::Remove(_)=>(
                 "Remove two-factor authentication?".to_owned(),
                 "Future sign-ins will no longer require a code from your authenticator.".to_owned(),"Remove"),
+            Confirm::Token(row,op)=>super::tokens::confirm(row,*op),
+            Confirm::Issue(review)=>(review.title.clone(),review.notice.clone(),review.action),
             Confirm::App(name, target) => (
                 format!("Disconnect {name}?"),
                 format!(
@@ -201,9 +217,9 @@ impl Panel {
                         .child(msg),
                 )
             })
-            .when(msg.is_none() && !compact && self.count() > 0, |d| {
+            .when(msg.is_none() && !compact && self.count() > 0 && !self.form(), |d| {
                 d.child(hint(
-                    if tab == Tab::History {
+                    if tab == Tab::Tokens { "Ctrl+N  Create    Ctrl+R  Regenerate    Ctrl+D  Disable or enable    Delete  Revoke" } else if tab == Tab::History {
                         "↑↓  Navigate    Enter  Details"
                     } else {
                         "↑↓  Navigate    Enter  Details    Delete  Review removal"
@@ -212,7 +228,7 @@ impl Panel {
                 ))
             })
             .child(div().flex_1())
-            .when(page != 0 || more, |d| {
+            .when(!self.form() && (page != 0 || more), |d| {
                 d.child(
                     icon("access-previous", I::ChevronLeft, "Previous page (Page Up)")
                         .small()
@@ -257,6 +273,11 @@ impl Panel {
                     .map(|outer| {
                         if let Some(action) = &self.confirm {
                             return outer.child(Self::confirmation(action, cx));
+                        }
+                        if self.tab == Tab::Tokens && self.form() {
+                            return outer
+                                .child(self.token_view(cx))
+                                .child(self.footer(compact, cx));
                         }
                         if self.tab == Tab::SignIn {
                             return outer

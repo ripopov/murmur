@@ -370,7 +370,7 @@ impl Accounts {
             self.alerts.clear(tab.entity_id(), cx);
             tab.update(cx, |v, cx| {
                 v.foreground.set(false);
-                v.burn.cover();
+                v.cover_private();
                 v.cancel_recording();
                 v.stop_playback();
                 v.leave_typing();

@@ -288,9 +288,18 @@ impl Murmur {
         }
         view
     }
+    fn cover_private(&mut self) {
+        if let Some(p) = &mut self.security {
+            p.cover_token();
+        }
+        self.burn.cover();
+    }
     fn observe_account(window: &mut Window, cx: &mut Context<Self>) {
         cx.observe_window_activation(window, |v, w, cx| {
             if !w.is_window_active() {
+                if let Some(p) = &mut v.security {
+                    p.cover_token();
+                }
                 v.cancel_recording();
             }
             if w.is_window_active() && !v.me.is_empty() {

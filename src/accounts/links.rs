@@ -55,7 +55,7 @@ impl Accounts {
                     }
                 }
                 if index != i {
-                    v.burn.cover();
+                    v.cover_private();
                     v.cancel_recording();
                     v.stop_playback();
                 }
