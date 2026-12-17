@@ -1313,7 +1313,7 @@ Delivery indicators | README.md | D+A | extensions | open | —
 read receipts | README.md | D+A | extensions | open | —
 Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-MFA | sources/login | D+A | base | open | —
+MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, real challenge pending
 SSO | sources/login | D+A | base | open | —
 expired session | sources/login | D+A | base | open | —
 session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2

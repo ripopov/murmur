@@ -382,6 +382,29 @@ pub struct Login {
     pub server: String,
     pub user: String,
     pub secret: String,
+    pub code: String,
+}
+pub const MFA_REQUIRED: &str = "Enter your password again with a current authentication code.";
+fn login_error(error: &Value) -> &'static str {
+    match error["id"].as_str() {
+        Some(id)
+            if id
+                .split('.')
+                .any(|part| part.starts_with("mfa") || part.contains("_mfa")) =>
+        {
+            MFA_REQUIRED
+        }
+        _ => "Sign in failed. Check credentials.",
+    }
+}
+impl Login {
+    fn password_request(&self) -> Value {
+        let mut data = json!({"login_id":self.user,"password":self.secret});
+        if !self.code.trim().is_empty() {
+            data["token"] = json!(self.code.trim());
+        }
+        data
+    }
 }
 fn vault() -> keyring::Result<keyring::Entry> {
     keyring::Entry::new("murmur", "active-session")
@@ -403,9 +426,12 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
     } else {
         let res = http
             .post(format!("{base}/api/v4/users/login"))
-            .json(&json!({"login_id":login.user,"password":login.secret}))
+            .json(&login.password_request())
             .send()
             .map_err(|_| "Cannot reach server")?;
+        if !res.status().is_success() {
+            return Err(login_error(&res.json().unwrap_or_default()));
+        }
         res.headers()
             .get("Token")
             .and_then(|t| t.to_str().ok())
@@ -544,11 +570,32 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
 mod tests {
     use super::*;
     #[test]
+    fn authentication_code_is_transient() {
+        let mut login = Login {
+            server: String::new(),
+            user: "name".into(),
+            secret: "password".into(),
+            code: " 012345 ".into(),
+        };
+        assert_eq!(login.password_request()["token"], "012345");
+        login.code.clear();
+        assert!(login.password_request().get("token").is_none());
+        assert_eq!(
+            login_error(&json!({"id":"api.user.login.mfa_required.app_error"})),
+            MFA_REQUIRED
+        );
+        assert_ne!(
+            login_error(&json!({"id":"invalid","message":"secret"})),
+            MFA_REQUIRED
+        );
+    }
+    #[test]
     fn rejects_cleartext_and_embedded_secrets() {
         assert!(
             authenticate(Some(Login {
                 server: "http://chat.invalid".into(),
                 user: String::new(),
+                code: String::new(),
                 secret: "private".into()
             }))
             .is_err()
@@ -640,6 +687,7 @@ mod tests {
         let (cmd, events) = connect(Some(Login {
             server: session.base.clone(),
             user: String::new(),
+            code: String::new(),
             secret: session.token.clone(),
         }));
         let Event::SignedIn(me, mut state, Some(save)) = events.recv_blocking()? else {
@@ -669,6 +717,11 @@ mod tests {
             }
             thread::sleep(Duration::from_millis(20));
         }
+        assert!(
+            saved_sessions()
+                .iter()
+                .all(|l| l.code.is_empty() && l.user.is_empty())
+        );
         let (cmd, events) = connect(
             saved_sessions()
                 .into_iter()
@@ -692,6 +745,25 @@ mod tests {
         Ok(())
     }
 
+    fn token_login(base: &str, s: &Session, id: &str) -> Result<()> {
+        assert!(
+            authenticate(Some(Login {
+                server: base.into(),
+                user: String::new(),
+                code: String::new(),
+                secret: "invalid".into()
+            }))
+            .is_err()
+        );
+        let (_, restored) = authenticate(Some(Login {
+            server: base.into(),
+            user: String::new(),
+            code: String::new(),
+            secret: s.token.clone(),
+        }))?;
+        assert_eq!(restored, id);
+        Ok(())
+    }
     #[test]
     #[ignore = "Creates synthetic user and team on disposable local server"]
     fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -705,28 +777,17 @@ mod tests {
         let rejected = authenticate(Some(Login {
             server: base.into(),
             user: name.clone(),
+            code: String::new(),
             secret: "invalid".into(),
         }));
         assert_eq!(rejected.err(), Some("Sign in failed. Check credentials."));
         let (s, id) = authenticate(Some(Login {
             server: base.into(),
             user: name.clone(),
+            code: String::new(),
             secret: password,
         }))?;
-        assert!(
-            authenticate(Some(Login {
-                server: base.into(),
-                user: String::new(),
-                secret: "invalid".into()
-            }))
-            .is_err()
-        );
-        let (_, restored) = authenticate(Some(Login {
-            server: base.into(),
-            user: String::new(),
-            secret: s.token.clone(),
-        }))?;
-        assert_eq!(restored, id);
+        token_login(base, &s, &id)?;
         let team = response(
             http.post(format!("{base}/api/v4/teams"))
                 .bearer_auth(&s.token)

@@ -26,6 +26,7 @@ fn login(raw: &str) -> Option<Login> {
     Some(Login {
         server: base.into(),
         user: String::new(),
+        code: String::new(),
         secret: token.into(),
     })
 }

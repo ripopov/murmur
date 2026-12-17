@@ -32,6 +32,8 @@ struct Murmur {
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
+    code: Entity<InputState>,
+    challenge: bool,
     password: Entity<InputState>,
     composer: Entity<InputState>,
     filter: Entity<InputState>,
@@ -84,12 +86,19 @@ impl Murmur {
                 .placeholder("Password or access token")
                 .masked(true)
         });
-        cx.subscribe_in(&password, window, |this, _, ev: &InputEvent, w, cx| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
-                this.login(w, cx);
-            }
-        })
-        .detach();
+        let code = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("Authentication code")
+                .masked(true)
+        });
+        for field in [&password, &code] {
+            cx.subscribe_in(field, window, |this, _, ev: &InputEvent, w, cx| {
+                if matches!(ev, InputEvent::PressEnter { .. }) {
+                    this.login(w, cx);
+                }
+            })
+            .detach();
+        }
         let search = input("Search messages", window, cx);
         cx.subscribe(&search, |this, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
@@ -106,6 +115,8 @@ impl Murmur {
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
             password,
+            code,
+            challenge: false,
             composer,
             filter,
             commands: None,
@@ -167,11 +178,13 @@ impl Murmur {
             Some(Login {
                 server: self.server.read(cx).value().to_string(),
                 user: self.user.read(cx).value().to_string(),
+                code: self.code.read(cx).value().to_string(),
                 secret: self.password.read(cx).value().to_string(),
             }),
             w,
             cx,
         );
+        self.code.update(cx, |p, cx| p.set_value("", w, cx));
         self.password.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
     }
@@ -283,6 +296,7 @@ impl Murmur {
             }
             Event::SignedOut => cx.emit(AccountEvent::Remove),
             Event::Rejected(e) => {
+                self.challenge |= e == murmur_core::MFA_REQUIRED;
                 self.commands = None;
                 self.notice = e;
             }
@@ -435,6 +449,7 @@ impl Murmur {
                 .child("Account")
                 .child(Input::new(&self.user))
                 .child(Input::new(&self.password))
+                .when(self.challenge, |form| form.child(Input::new(&self.code)))
                 .child(
                     div()
                         .text_sm()
