@@ -1859,8 +1859,8 @@ MM-T5299 · User tries go archived team	e2e-tests/cypress/tests/integration/chan
 MM-T385 · Invite new user closed team using email invite	e2e-tests/cypress/tests/integration/channels/team_settings/closed_team_invite_by_email_spec.js:57	D+A	mail	open	—
 MM-T389 · Invite new user closed team Allow only users	e2e-tests/cypress/tests/integration/channels/team_settings/closed_team_invite_with_non_mattermost_domain_spec.js:45	D+A	base	open	—
 MM-T386 · Invite new user closed team Allow only users	e2e-tests/cypress/tests/integration/channels/team_settings/closed_team_invite_with_specific_domain_spec.js:44	D+A	base	open	—
-MM-T383 · Create new team	e2e-tests/cypress/tests/integration/channels/team_settings/create_a_team_spec.js:24	D+A	base	open	—
-MM-T1437 · Try create new team using restricted words	e2e-tests/cypress/tests/integration/channels/team_settings/create_a_team_spec.js:52	D+A	base	open	—
+MM-T383 · Create new team	e2e-tests/cypress/tests/integration/channels/team_settings/create_a_team_spec.js:24	D+A	base	partial	docs/checks/teams.md, scripts/check-teams, core/src/teams/tests.rs
+MM-T1437 · Try create new team using restricted words	e2e-tests/cypress/tests/integration/channels/team_settings/create_a_team_spec.js:52	D+A	base	partial	docs/checks/teams.md, scripts/check-teams, core/src/teams/tests.rs
 invite members backdrop · allows user exit there are no inputs	e2e-tests/cypress/tests/integration/channels/team_settings/invite_members_backdrop_spec.js:38	D+A	base	open	—
 invite members backdrop · does not close modal if user has inputs	e2e-tests/cypress/tests/integration/channels/team_settings/invite_members_backdrop_spec.js:43	D+A	base	open	—
 invite members · Invite members Team as Member - invitation sent	e2e-tests/cypress/tests/integration/channels/team_settings/invite_members_spec.js:52	D+A	base	open	—
@@ -1873,7 +1873,7 @@ MM-T2341 · Cannot add user team if user s email	e2e-tests/cypress/tests/integra
 MM-T2331 · System Admin promote Member Team Admin	e2e-tests/cypress/tests/integration/channels/team_settings/manage_members_spec.js:32	D+A	base	open	—
 MM-T2334 · Team Admin promote Member Team Admin	e2e-tests/cypress/tests/integration/channels/team_settings/manage_members_spec.js:49	D+A	base	open	—
 MM-T2335 · Remove team member ensure they cannot rejoin if	e2e-tests/cypress/tests/integration/channels/team_settings/manage_members_spec.js:78	D+A	base	open	—
-MM-T2338 · Remove team member ensure they rejoin invite link	e2e-tests/cypress/tests/integration/channels/team_settings/manage_members_spec.js:128	D+A	base	open	—
+MM-T2338 · Remove team member ensure they rejoin invite link	e2e-tests/cypress/tests/integration/channels/team_settings/manage_members_spec.js:128	D+A	base	partial	docs/checks/teams.md, scripts/check-teams, core/src/teams/tests.rs
 MM-T384 · Team Admin use Next button page through list	e2e-tests/cypress/tests/integration/channels/team_settings/teammates_pagination_spec.js:51	D+A	base	open	—
 MM-T393 · Cancel out leaving team	e2e-tests/cypress/tests/integration/channels/team_settings/teams_spec.js:32	D+A	base	open	—
 MM-T2340 · Team or System Admin searches adds new team	e2e-tests/cypress/tests/integration/channels/team_settings/teams_spec.js:62	D+A	base	open	—

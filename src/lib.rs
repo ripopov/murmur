@@ -28,6 +28,7 @@ mod search;
 mod sidebar;
 mod signals;
 mod status;
+mod teams;
 mod theme;
 mod threads;
 use gpui_kit::{
@@ -59,6 +60,7 @@ struct Murmur {
     overview: overview::Overview,
     signals: signals::Session,
     manage: Option<manage::Panel>,
+    team_picker: Option<teams::Picker>,
     access_revision: u64,
     tools: conversation::Tools,
     server: Entity<InputState>,
@@ -184,6 +186,7 @@ impl Murmur {
             overview: overview::Overview::default(),
             signals: signals::Session::default(),
             manage: None,
+            team_picker: None,
             access_revision: 0,
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
@@ -445,6 +448,7 @@ impl Murmur {
         let before = self.badge_count();
         self.observe_overview(&event);
         match event {
+            Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
@@ -752,6 +756,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(cx))
+        } else if let Some(form) = &self.team_picker {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.manage {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.schedule.form {

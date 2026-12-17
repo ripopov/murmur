@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Team creation, team links and joining from the open directory."""
+import time
+import uuid
+from gui import click_in, data, history, logged_in, post, reader, url, wait_for, writer, xdo
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.65)
+
+
+def joined():
+    return {t['name']: t for t in reader.get(url+'users/me/teams', timeout=5).json()}
+
+
+def create(name, discoverable):
+    return post(writer, 'teams', dict(name=name, display_name=name.title(), type='O',
+                                    allow_open_invite=discoverable))
+
+
+suffix = uuid.uuid4().hex[:8]
+shared = create('library'+suffix, True)
+invited = create('research'+suffix, False)
+link = url.removesuffix('api/v4/')+'signup_user_complete/?id='+invited['invite_id']
+mine = 'atelier-'+suffix
+
+with logged_in() as window:
+    original = next(t['name'] for t in joined().values() if t['id'] == data['team'])
+    click(472, 729)
+    xdo('type', 'Keep my design notes')
+    key('ctrl+shift+j')
+    key('alt+3')
+    xdo('type', 'Atelier '+suffix)
+    time.sleep(.3)
+    key('ctrl+s')
+    wait_for(lambda: mine in joined(), 'Team creation')
+    time.sleep(.8)
+    key('ctrl+alt+i')
+    old = joined()[mine]['invite_id']
+    click(390, 421)
+    key('Escape')
+    assert joined()[mine]['invite_id'] == old
+    click(390, 421)
+    click(704, 430)
+    wait_for(lambda: joined()[mine]['invite_id'] != old, 'Invite link rotation')
+    time.sleep(.6)
+    click(235, 421)
+    key('Escape')
+    key('ctrl+shift+j')
+    key('alt+2')
+    xdo('type', link)
+    key('Return')
+    assert invited['name'] not in joined()
+    key('ctrl+s')
+    wait_for(lambda: invited['name'] in joined(), 'Team link')
+    time.sleep(.8)
+    key('ctrl+shift+j')
+    xdo('type', shared['name'])
+    key('Return')
+    time.sleep(.7)
+
+    click(846, 237)
+    wait_for(lambda: shared['name'] in joined(), 'Open team join')
+    time.sleep(.8)
+    key('ctrl+shift+j')
+    xdo('type', original)
+    key('Return')
+    click(846, 237)
+    time.sleep(1)
+    click(472, 729)
+    key('Return')
+    wait_for(lambda: any(p['message']=='Keep my design notes' for p in history()), 'Draft on return')

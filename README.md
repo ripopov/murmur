@@ -69,6 +69,8 @@ Use Reply or a reply count to open a thread. Your channel draft and attachments 
 
 Switch [classic](docs/checks/classic.png) and [bubble](docs/checks/bubble.png) layouts from the title bar. The choice is saved per account. Desktop starts in classic mode with short runs by the same author grouped within five minutes. Android starts with bubbles. Select a reaction count to add or remove your own reaction. By default Enter sends and Shift+Enter or Ctrl+Enter inserts a line break. The composer grows to six lines.
 
+Use Ctrl+Shift+J to [switch, join or create teams](docs/checks/teams.md). Choose Alt+1 to search, Alt+2 to review an invitation, or Alt+3 to create a team.
+
 Use Ctrl+Shift+I for [channel details and members](docs/checks/manage.md) or Ctrl+Alt+I for team settings and archived channels. Ctrl+S saves changes. F5 reloads server values. Select the member count in the title bar to find or invite people.
 
 Select the conversation title to see the purpose and header, change favorite or mute settings, mark the channel read, or open a direct message profile. Search, pins and layout controls are also in the title bar. F5 reloads the open conversation or collection.

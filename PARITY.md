@@ -80,7 +80,7 @@ directVisibilityUsesNormalizedPeerAndConfirmedPreference | tests/BackendMultiSer
 sharedUserGroupModelOwnsStagedEditing | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 groupEditRetriesOnlyUnconfirmedMembershipChanges | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 groupMemberDirectoryRejectsIncompleteMembership | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-joinableTeamsPaginateAndReportIncompleteDirectory | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+joinableTeamsPaginateAndReportIncompleteDirectory | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/teams.md, scripts/check-teams, core/src/teams/tests.rs
 teamRemovalReportsServerResultWithoutErasingCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 postActionFailureDoesNotAdmitServerDialog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —

@@ -160,6 +160,7 @@ pub enum Reply {
     Members(Page),
     Archives(Vec<crate::Item>, bool),
     Changed,
+    NewInvite(String),
     Left,
     Archived,
     Converted(String),
@@ -298,6 +299,7 @@ impl Session {
                 {
                     return Err("Check the current invitation link before trying again");
                 }
+                return Ok(Reply::NewInvite(field(&row, "invite_id")));
             }
             Request::Restore if !scope.team() => {
                 response(self.request(Method::POST, &format!("{path}/restore")))?;

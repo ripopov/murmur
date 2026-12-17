@@ -44,6 +44,9 @@ impl Murmur {
                 self.team(row.id.clone());
             } else {
                 self.notice = "No teams available";
+                if self.team_picker.is_none() {
+                    self.choose_team(w, cx);
+                }
             }
         }
         self.teams = rows;

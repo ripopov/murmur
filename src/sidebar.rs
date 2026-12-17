@@ -222,6 +222,14 @@ impl Murmur {
                     .text_color(cx.theme().muted_foreground)
                     .child("Switch team"),
             )
+            .child(
+                Button::new("choose-team")
+                    .small()
+                    .icon(I::Plus)
+                    .label("Find or create a team")
+                    .tooltip("Team directory (Ctrl+Shift+J)")
+                    .on_click(cx.listener(|v, _, w, cx| v.choose_team(w, cx))),
+            )
             .when(!self.team.is_empty(), |d| {
                 d.child(
                     Button::new("manage-team")
@@ -926,6 +934,10 @@ impl Murmur {
         if self.me.is_empty() {
             return true;
         }
+        if self.team_picker.is_some() {
+            self.team_key(e, w, cx);
+            return true;
+        }
         if self.manage.is_some() {
             self.manage_key(e, w, cx);
             return true;
@@ -968,6 +980,7 @@ impl Murmur {
                 self.schedule_new(&self.slot(), w, cx);
             }
             "f5" if self.drafts.open => self.sync_drafts(),
+            "j" if m.control && m.shift => self.choose_team(w, cx),
             "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
             "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
             "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),

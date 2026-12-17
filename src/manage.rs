@@ -307,6 +307,12 @@ impl Murmur {
                 form.people.more = more;
                 form.archives = rows;
             }
+            Ok(Reply::NewInvite(id)) => {
+                if let Some(info) = form.info.as_deref_mut() {
+                    info.invite = id;
+                }
+                form.message = "Invitation link replaced. Copy the new link to share it.".into();
+            }
             Ok(Reply::Changed) => {
                 let details = form.tab == Tab::Details;
                 if let Some(count) = form.info.as_deref_mut().and_then(|i| i.count.as_mut()) {

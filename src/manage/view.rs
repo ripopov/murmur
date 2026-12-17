@@ -194,12 +194,55 @@ impl Panel {
                     d.child(section("About")).child(info.fields.purpose.clone())
                 })
             })
+            .when(
+                self.scope.team()
+                    && !info.grouped
+                    && matches!(info.access, Access::Admin | Access::Member),
+                |d| d.child(self.share(info, app, cx)),
+            )
             .when(info.grouped, |d| {
                 d.child(note("Membership is managed by your organization.", cx))
             })
             .when(self.scope.team() || info.channel(), |d| {
                 d.child(self.actions(info, cx))
             })
+    }
+    fn share(&self, info: &Info, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let url = murmur_core::teams::invite_link(&app.host, &info.invite);
+        let busy = self.pending.is_some();
+        h_flex().flex_wrap().gap_2().when_some(url, |d, link| {
+            d.child(
+                Button::new("share-link")
+                    .small()
+                    .icon(I::Link)
+                    .label("Copy invite link")
+                    .disabled(busy)
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(link.clone()));
+                        if let Some(f) = &mut v.manage {
+                            f.message = "Team invitation link copied".into();
+                        }
+                        cx.notify();
+                    })),
+            )
+            .when(info.access == Access::Admin, |d| {
+                d.child(
+                    confirm_button(
+                        "replace-link",
+                        Confirm {
+                            title: format!("Replace the link for {}?", self.title()),
+                            message:
+                                "Anyone with the current link will need a new invitation to join."
+                                    .into(),
+                            label: "Replace invite link",
+                            request: Request::ResetInvite,
+                        },
+                        cx,
+                    )
+                    .disabled(busy),
+                )
+            })
+        })
     }
     fn actions(&self, info: &Info, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let team = self.scope.team();
