@@ -43,6 +43,7 @@ impl Accounts {
             tab.update(cx, |v, _| {
                 v.foreground.set(index == i);
                 if index != i {
+                    v.cancel_recording();
                     v.stop_playback();
                 }
             });

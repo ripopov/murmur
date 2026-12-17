@@ -1,6 +1,7 @@
-//! Clipboard captures are encrypted outside the frequently saved workspace.
+//! Clipboard captures and voice messages are encrypted outside the frequently saved workspace.
 //! Each capture has its own secret, carried only inside the encrypted draft or
 //! pending post. Never serialize a capture to a server, log it or expose a path.
+mod stream;
 use crate::Result;
 use chacha20poly1305::{
     AeadCore, KeyInit, XChaCha20Poly1305, XNonce,
@@ -26,6 +27,8 @@ pub(super) struct Blob {
     pub id: String,
     key: [u8; 32],
     pub size: u64,
+    #[serde(default)]
+    streamed: bool,
 }
 
 fn filename(s: &str) -> bool {
@@ -54,10 +57,11 @@ impl Blob {
             id,
             key: key.into(),
             size: data.len() as u64,
+            streamed: false,
         })
     }
     pub fn read(&self, dir: &Path) -> Result<Vec<u8>> {
-        if !filename(&self.id) || self.size > MAX_BYTES as u64 {
+        if self.streamed || !filename(&self.id) || self.size > MAX_BYTES as u64 {
             return Err(INVALID);
         }
         let mut buf = Vec::new();

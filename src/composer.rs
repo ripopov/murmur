@@ -324,6 +324,7 @@ impl Murmur {
             )
     }
     fn compose_line(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let recording = self.can_record(cx);
         let ctrl = self.state.compose.ctrl_enter;
         let weak = cx.weak_entity();
         h_flex()
@@ -374,19 +375,22 @@ impl Murmur {
             .when(self.config.enabled(Feature::Scheduled), |d| {
                 d.child(self.schedule_button(cx))
             })
-            .child(
-                icon(
-                    "send",
-                    I::SendHorizontal,
-                    if ctrl {
-                        "Send (Ctrl+Enter)"
-                    } else {
-                        "Send (Enter)"
-                    },
+            .when(recording, |d| d.child(self.microphone(cx)))
+            .when(!recording, |d| {
+                d.child(
+                    icon(
+                        "send",
+                        I::SendHorizontal,
+                        if ctrl {
+                            "Send (Ctrl+Enter)"
+                        } else {
+                            "Send (Enter)"
+                        },
+                    )
+                    .primary()
+                    .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
                 )
-                .primary()
-                .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
-            )
+            })
     }
     pub fn composer_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let body = self.composer.read(cx).value();
@@ -443,7 +447,8 @@ impl Murmur {
             })
             .child(self.command_result(cx))
             .child(self.completion_list(compact, cx))
-            .child(self.compose_line(cx))
+            .when(self.voice.is_some(), |d| d.child(self.recording_bar(cx)))
+            .when(self.voice.is_none(), |d| d.child(self.compose_line(cx)))
             .when(length.saturating_add(100) >= limit, |d| {
                 d.child(
                     div()

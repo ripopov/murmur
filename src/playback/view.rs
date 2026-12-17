@@ -147,7 +147,9 @@ impl Murmur {
         let deck = self.playing(&file.id, post).cloned();
         let separate = deck.as_ref().and_then(|v| v.read(cx).stage.window);
         let active = deck.clone();
+        let voice = murmur_core::voice::label(&file.name);
         let symbol = match kind {
+            Kind::Audio if voice.is_some() => I::Mic,
             Kind::Audio => I::Music,
             Kind::Video => I::Film,
         };
@@ -170,7 +172,13 @@ impl Murmur {
                 h_flex()
                     .gap_2()
                     .child(Icon::new(symbol).small().text_color(cx.theme().primary))
-                    .child(div().flex_1().min_w_0().truncate().child(file.name.clone()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .child(voice.unwrap_or_else(|| file.name.clone())),
+                    )
                     .child(
                         Button::new(SharedString::from(format!("play-{}", file.id)))
                             .small()

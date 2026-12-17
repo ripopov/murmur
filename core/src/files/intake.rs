@@ -107,6 +107,29 @@ impl Session {
         let account = storage::account(&self.base, &self.me);
         Ok(storage::account_path(&account)?.with_extension("files"))
     }
+    pub(crate) fn voice_attachment(
+        &self,
+        recording: crate::voice::Recording,
+    ) -> Result<Attachment> {
+        let size = recording
+            .file
+            .metadata()
+            .map_err(|_| crate::voice::FAILED)?
+            .len();
+        crate::voice::validate(size, recording.duration, self.config.max_file_size)?;
+        let capture = staged::Blob::recording(&self.capture_dir()?, recording.file, size)?;
+        Ok(Attachment {
+            id: String::new(),
+            name: format!(
+                "voice-{}-{}ms.wav",
+                &capture.id[..12],
+                recording.duration.as_millis()
+            ),
+            image_size: None,
+            local: None,
+            capture: Some(capture),
+        })
+    }
     pub(crate) fn prepare_selection(&self, choice: Selection) -> Result<Vec<Attachment>> {
         if !self.config.enabled(Feature::Uploads) {
             return Err(Selection::DISABLED);

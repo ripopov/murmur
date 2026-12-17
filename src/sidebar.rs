@@ -967,6 +967,9 @@ impl Murmur {
             self.forward_key(e, w, cx);
             return true;
         }
+        if self.voice_key(e, w, cx) {
+            return true;
+        }
         if self.composer_shortcut(e, w, cx) {
             cx.stop_propagation();
             w.prevent_default();

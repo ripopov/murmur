@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Use null ALSA capture and a failed upload to exercise encrypted retry."""
+from io import BytesIO
+from pathlib import Path
+import os
+import time
+import wave
+import gui
+from feature_server import feature_server
+from gui import click_in, history, logged_in, launch, reader, url, wait_for, xdo
+
+assert Path(os.environ["ALSA_CONFIG_PATH"]).read_text().strip()=='pcm.!default { type null }'
+uploads=[]
+
+
+def proxy(method,path,body,_headers):
+    if method=='POST' and path=='files':
+        offset=body.index(b'RIFF')
+        end=offset+8+int.from_bytes(body[offset+4:offset+8],'little')
+        uploads.append(body[offset:end])
+        if len(uploads)==1:
+            return 503,{'message':'Upload interrupted'}
+    return None
+
+
+def delivered():
+    return [p for p in history() if p.get('file_ids')]
+
+
+def audio(item):
+    assert item['message']==''
+    [file]=item['file_ids']
+    filename=reader.get(url+'files/'+file+'/info',timeout=6).json()['name']
+    assert filename.startswith('voice-') and filename.endswith('.wav')
+    data=reader.get(url+'files/'+file,timeout=10).content
+    with wave.open(BytesIO(data)) as wav:
+        assert wav.getnchannels()==1 and wav.getsampwidth()==2
+        seconds=wav.getnframes()/wav.getframerate()
+        assert .35<=seconds<5,seconds
+    return data
+
+
+def hold(seconds=.85,discard=False):
+    xdo('mousemove','--window',window,1061,727,'mousedown',1)
+    time.sleep(seconds)
+    if discard:
+        xdo('mousemove','--window',window,782,727)
+        time.sleep(.25)
+    xdo('mouseup',1)
+    time.sleep(.55)
+
+
+def key(press):
+    xdo('key',press)
+    time.sleep(.65)
+
+
+with feature_server(url,proxy) as gui.url:
+    with logged_in() as window:
+        hold(.06)
+        hold(discard=True)
+        key('ctrl+shift+r')
+        key('Escape')
+        key('ctrl+shift+r')
+        xdo('windowunmap',window)
+        time.sleep(.45)
+        xdo('windowmap',window)
+        xdo('windowfocus','--sync',window)
+        time.sleep(.5)
+        click_in(window,436,727)
+        key('Return')
+        assert not uploads,'Cancelled recording was uploaded'
+        hold()
+        wait_for(lambda:len(uploads)==1,'Release did not start a voice upload')
+        time.sleep(1.3)
+        assert not delivered()
+        assert not list(Path.home().rglob('*.wav'))
+    client,window=launch()
+    try:
+        time.sleep(1.3)
+        click_in(window,1046,610)
+        wait_for(lambda:len(delivered())==1,'Could not retry the recording after restart')
+        assert len(uploads)==2
+        assert audio(delivered()[0])==uploads[0]==uploads[1]
+        click_in(window,440,727)
+        key('ctrl+shift+r')
+        key('Return')
+        wait_for(lambda:len(delivered())==2,'Keyboard recording did not send')
+        assert audio(delivered()[0])==uploads[2]
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+print('Voice cancellation, encrypted retry, keyboard and authenticated playback bytes passed')

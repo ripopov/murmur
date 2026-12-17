@@ -23,3 +23,13 @@ The FFmpeg subprocess only accepts an inherited file descriptor. Format, allocat
 `scripts/check-video` runs in the same Xvfb setup as the audio test. The test uploads an MP4 with sound, checks the changing pixels, pauses and seeks, transfers playback into a GPUI window and back, verifies one server request and deletes the original while playing in the separate window. The separate window closes. The Save as menu was inspected manually. Fullscreen needs a desktop window manager for verification.
 
 `scripts/isolated-test cargo test -p murmur --lib isolated_media_formats -- --ignored` encodes and decodes synthetic MP3, M4A, AAC, FLAC, OGG, WAV, WMA, Opus, MP4, AVI, MKV, MOV, MPG, WebM and WMV files. Local Linux checks used FFmpeg 8.0.1. Tests verify completion and changing video frames. Checking these codecs on Windows and listening for sync on real output devices remain open.
+
+## Voice messages
+
+![Holding the microphone in an empty composer](voice.png)
+
+Hold the microphone at the right of an empty composer to record, release to send or drag away and release to cancel. With the composer focused, Ctrl+Shift+R starts keyboard recording, Enter sends and Esc discards. Switching away from the account, conversation or window cancels capture. The icon is unavailable while editing, sending or preparing another attachment, or when uploads are disabled.
+
+CPAL captures the default device. A bounded ring buffer from `rtrb` separates the audio callback from Hound's mono PCM WAV writer. Recordings shorter than 350 ms are discarded. The recorder stops at the smaller of the server upload limit and 95,000,000 bytes. It checks the finalized file against the server limit and requires fewer than 100,000,000 bytes. An anonymous temporary file exists during capture. Encrypted retry data uses the RustCrypto STREAM construction with 64 KiB authenticated chunks and a key stored inside the account's encrypted state. A successful upload becomes an ordinary Mattermost file attachment.
+
+`scripts/check-voice` uses isolated ALSA input. It exercises short press, drag away, Esc, window focus loss, release to send and keyboard delivery. The test server rejects the first upload. After a process restart the retry produced a byte-identical WAV on the real server. `scripts/isolated-test cargo test -p murmur --lib isolated_voice -- --ignored` verifies the PCM container. Unit tests cover recording limits, duration formatting, chunk boundaries, altered files and account isolation. None of these tests needs permission to record a physical microphone.

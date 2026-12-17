@@ -37,6 +37,7 @@ mod teams;
 mod theme;
 mod threads;
 mod transfers;
+mod voice;
 use gpui_kit::{
     AppContext, Bounds, Entity, Task, TaskExt, Window, WindowBounds, WindowOptions,
     component::{
@@ -54,6 +55,7 @@ use profiles::Contacts;
 
 struct Murmur {
     transfers: transfers::Transfers,
+    voice: Option<voice::Recorder>,
     player: Option<playback::Player>,
     gallery: gallery::Gallery,
     importing: std::collections::HashMap<String, usize>,
@@ -143,6 +145,9 @@ impl Murmur {
         login: Option<Login>,
     ) -> Self {
         cx.observe_window_activation(window, |v, w, cx| {
+            if !w.is_window_active() {
+                v.cancel_recording();
+            }
             if w.is_window_active() && !v.me.is_empty() {
                 v.request(Command::CheckSession);
             }
@@ -170,6 +175,7 @@ impl Murmur {
         .detach();
         let mut view = Self {
             transfers: transfers::Transfers::default(),
+            voice: None,
             player: None,
             gallery: gallery::Gallery::default(),
             importing: std::collections::HashMap::new(),
@@ -267,6 +273,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();
         self.completion.disarm();
@@ -325,6 +332,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         self.save(cx);
+        self.cancel_recording();
         self.stop_playback();
         self.gallery.close();
         self.completion.disarm();
@@ -451,6 +459,7 @@ impl Murmur {
                 self.tools.result_list.invalidate();
                 self.scroll.invalidate();
             }
+            Event::Voice(id, result) => self.ready_recording(id, result, w, cx),
             Event::Playback(id, file) => self.media_ready(id, file, w, cx),
             Event::Transfer(update) => self.transferred(update),
             Event::Access(change) => self.access_changed(change, w, cx),
@@ -499,11 +508,13 @@ impl Murmur {
                 self.save(cx);
                 self.commands = None;
                 self.saver = None;
+                self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
                 cx.emit(AccountEvent::Expired(account));
             }
             Event::SignedOut => {
+                self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
                 cx.emit(AccountEvent::Remove);
@@ -611,6 +622,9 @@ impl Murmur {
         }
     }
     fn submit(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.voice.is_some() {
+            return;
+        }
         if self.importing.contains_key(&self.slot()) {
             self.notice = "Wait for attachments to finish preparing";
             cx.notify();

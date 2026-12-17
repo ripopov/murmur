@@ -23,6 +23,7 @@ mod files;
 mod fixture;
 pub mod media;
 pub mod transfer;
+pub mod voice;
 pub use files::{Attachment, Preview, Selection};
 mod directory;
 mod sidebar;
@@ -219,6 +220,7 @@ pub enum Command {
     ReactTo(Box<Post>, Invocation),
     Preferences,
     WriteSearch(SearchWrite),
+    PrepareVoice(transfer::Id, voice::Recording),
     PrepareAttachments(String, Selection),
     Download(String, std::path::PathBuf, transfer::Control),
     Playback(String, transfer::Control),
@@ -272,6 +274,7 @@ pub enum Event {
     Preferences(Preferences),
     PreferencesChanged,
     SearchWritten(SearchWrite),
+    Voice(transfer::Id, Result<Attachment>),
     Prepared(String, usize, Result<Vec<Attachment>>),
     Playback(transfer::Id, Result<std::fs::File>),
     Preview(String, Preview),
@@ -438,6 +441,7 @@ impl Session {
             }
             Command::ChangeProfile(epoch, change) => return self.change_profile(epoch, change),
             Command::RecentStatuses(epoch) => return self.recent_statuses(epoch),
+            Command::PrepareVoice(id, clip) => Event::Voice(id, self.prepare_voice(clip)),
             Command::PrepareAttachments(slot, items) => {
                 Event::Prepared(slot, items.count(), self.prepare_selection(items))
             }
@@ -687,7 +691,7 @@ fn command_worker(
                 control.observe(tx);
                 Some(&downloads)
             }
-            Command::PrepareAttachments(..) => Some(&intake),
+            Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) => Some(&art),

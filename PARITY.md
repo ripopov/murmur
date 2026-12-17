@@ -1110,9 +1110,9 @@ batchedMeasurementsAndStaleDelegateRevisions | tests/VirtualListModelTest.cpp | 
 estimatedHeightPreservesMeasurementsAndTail | tests/VirtualListModelTest.cpp | D+A | base | open | —
 onePixelAboveEndIsNotSticky | tests/VirtualListModelTest.cpp | D+A | base | open | —
 genericProjectionPreservesResidentIdentity | tests/VirtualListModelTest.cpp | D+A | base | open | —
-microphoneOnlyForEmptyComposer | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
-fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
-recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | open | —
+microphoneOnlyForEmptyComposer | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
+fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
+recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
 rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
 materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
@@ -1346,7 +1346,7 @@ pin | README.md | D+A | base | partial | core local_conversation and post_action
 schedule | README.md | D+A | base | partial | core/src/scheduled.rs synthetic server workflow tests, real license pending, [GPUI scheduling](docs/checks/composer.md), scripts/check-scheduled
 reminders | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 priority | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
-voice messages | README.md | D+A | base | open | —
+voice messages | README.md | D+A | base | partial | [Voice messages](docs/checks/playback.md#voice-messages)
 upload | README.md | D+A | base | open | —
 download | README.md | D+A | base | open | —
 gallery | README.md | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery

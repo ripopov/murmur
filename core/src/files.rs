@@ -183,10 +183,7 @@ impl Session {
             (Box::new(handle.take(size)), size)
         } else if let Some(blob) = &file.capture {
             validate_upload(config, blob.size)?;
-            (
-                Box::new(std::io::Cursor::new(blob.read(&self.capture_dir()?)?)),
-                blob.size,
-            )
+            (blob.reader(&self.capture_dir()?)?, blob.size)
         } else if crate::quote::safe_id(&file.id) {
             return Ok(false);
         } else {
@@ -509,6 +506,37 @@ pub mod tests {
         let target = dir.path().join("capture.png");
         s.download(&post.files[0].id, &target, &Control::default())?;
         assert_eq!(std::fs::read(target).map_err(|_| FILE_ERROR)?, bytes);
+        std::fs::remove_file(encrypted).map_err(|_| FILE_ERROR)?;
+        voice_round_trip(s, channel)
+    }
+
+    fn voice_round_trip(s: &Session, channel: &str) -> Result<()> {
+        use std::io::Write;
+        let mut file = tempfile::tempfile().map_err(|_| FILE_ERROR)?;
+        let bytes = vec![42u8; 144_044];
+        file.write_all(&bytes).map_err(|_| FILE_ERROR)?;
+        let clip = crate::voice::Recording {
+            file,
+            duration: Duration::from_secs(2),
+        };
+        let id = transfer::Id::new_v4();
+        let Event::Voice(ticket, Ok(attachment)) =
+            s.execute(crate::Command::PrepareVoice(id, clip))?
+        else {
+            return Err("Missing recording");
+        };
+        assert_eq!(id, ticket);
+        let encrypted = s
+            .capture_dir()?
+            .join(attachment.capture_id().ok_or(FILE_ERROR)?);
+        let mut p = crate::outgoing(channel.into(), s.me.clone(), String::new(), String::new());
+        p.files.push(attachment);
+        s.send(&mut p)?;
+        assert_eq!(p.files[0].playable(), Some(crate::media::Kind::Audio));
+        let mut copy = s.playback(&p.files[0].id, &Control::default())?;
+        let mut result = Vec::new();
+        copy.read_to_end(&mut result).map_err(|_| FILE_ERROR)?;
+        assert_eq!(bytes, result);
         std::fs::remove_file(encrypted).map_err(|_| FILE_ERROR)?;
         Ok(())
     }

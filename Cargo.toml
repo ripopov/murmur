@@ -20,7 +20,8 @@ which="8"
 wait-timeout="0.2"
 rodio={version="0.23",default-features=false,features=["playback","wav","mp3","mp4","flac","vorbis","symphonia-aiff","symphonia-alac","symphonia-mkv","symphonia-mp2"]}
 
-[dev-dependencies]
+cpal="0.18"
+rtrb="0.4"
 hound="3.5"
 tempfile="3"
 

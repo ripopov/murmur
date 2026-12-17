@@ -4520,6 +4520,7 @@ dependencies = [
  "arboard",
  "async-channel",
  "byteorder",
+ "cpal",
  "dirs 6.0.0",
  "ffmpeg-sidecar",
  "futures-lite",
@@ -4531,6 +4532,7 @@ dependencies = [
  "notify-rust",
  "quick-xml",
  "rodio",
+ "rtrb",
  "rust-embed",
  "serde_json",
  "tempfile",
@@ -6288,6 +6290,12 @@ checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
+
+[[package]]
+name = "rtrb"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5974e397833d890f2f74963408e0d4a6cd8eda2f6a445ae06750291b5d7a997e"
 
 [[package]]
 name = "rust-embed"
