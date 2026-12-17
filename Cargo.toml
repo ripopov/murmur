@@ -29,6 +29,7 @@ cpal="0.18"
 rtrb="0.4"
 hound="3.5"
 tempfile="3"
+lru = { version = "0.19.2", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 notify-rust="4.19"

@@ -91,6 +91,10 @@ impl Murmur {
                 self.merge(&channel, posts);
             }
             Event::LiveEdit(p) => {
+                if let Some(row) = self.tools.feed.rows.iter_mut().find(|r| r.id == p.id) {
+                    row.clone_from(&p);
+                    self.tools.result_list.invalidate();
+                }
                 self.gallery.changed(&p);
                 self.merge(&p.channel.clone(), vec![p]);
             }

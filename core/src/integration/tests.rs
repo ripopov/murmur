@@ -169,3 +169,64 @@ fn scoped_menu_search_preserves_identity_and_ignores_invalid_results() -> fixtur
         },
     )
 }
+
+#[test]
+fn link_previews_use_the_post_link_and_only_allowed_metadata() -> fixture::Test {
+    let mut raw = json!({"id":"p","message":"https://docs.test/page https://img.test/img",
+    "metadata":{"embeds":[
+        {"type":"opengraph","url":"https://docs.test/page/","data":{"site_name":"Docs","url":"https://wrong.test/",
+            "title":"Desktop","description":"An introduction",
+            "images":[{"url":"file:///local"},{"url":"http://x.test","secure_url":"https://img.test/chart"}]}},
+        {"type":"image","url":"https://img.test/img"},
+        {"type":"image","url":"https://absent.test"},
+        {"type":"opengraph","url":"https://docs.test/page/","data":{"restricted":true,"title":"Hidden"}},
+        {"type":"opengraph","url":"https://docs.test/page/","data":{}},
+        {"type":"permalink","data":{}}
+    ]}});
+    let info = Presentation::parse(&raw).ok_or("missing link preview")?;
+    assert_eq!(info.cards.len(), 2);
+    let first = &info.cards[0];
+    assert!(first.preview && !info.webhook && first.actions.is_empty());
+    assert_eq!(first.title, "Desktop");
+    assert_eq!(first.author, "Docs  ·  docs.test");
+    assert_eq!(first.title_link.as_deref(), Some("https://docs.test/page/"));
+    assert_eq!(first.image.as_deref(), Some("https://img.test/chart"));
+    assert_eq!(info.cards[1].image.as_deref(), Some("https://img.test/img"));
+    raw["props"]["remove_link_preview"] = json!("true");
+    assert!(Presentation::parse(&raw).is_none());
+    Ok(())
+}
+
+#[test]
+fn remove_preview_preserves_other_props_and_rechecks_sender_and_link() -> fixture::Test {
+    let source = "https://project.test/release";
+    let message = |user: &str, text: &str| {
+        json!({"id":"p","channel_id":"c","user_id":user,
+        "message":text,"props":{"keep":7},"metadata":{"embeds":[{"type":"image","url":text}]}})
+    };
+    let get = |v| Exchange::new("GET", "posts/p", v);
+    let mut hidden = message("reader", source);
+    hidden["props"]["remove_link_preview"] = json!("true");
+    fixture::run(
+        vec![
+            get(message("other", source)),
+            get(message("reader", "Edited")),
+            get(message("reader", source)),
+            Exchange::new("PUT", "posts/p/patch", hidden.clone())
+                .expect(json!({"props":{"keep":7,"remove_link_preview":"true"}})),
+            get(hidden),
+        ],
+        |s| {
+            let remove = || s.execute(Command::HidePreview("p".into(), source.into()));
+            assert!(s.remove_preview("../", source).is_err());
+            assert!(remove().is_err());
+            assert!(remove().is_err());
+            for _ in 0..2 {
+                assert!(
+                    matches!(remove()?,Event::LiveEdit(p) if p.presentation.is_none() && p.body==source)
+                );
+            }
+            Ok(())
+        },
+    )
+}

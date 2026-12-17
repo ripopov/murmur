@@ -240,6 +240,7 @@ pub enum Command {
     Bookmarks(String, bookmarks::Request, transfer::Control),
     Burn(burn::Request, transfer::Control),
     Interact(integration::Press),
+    HidePreview(String, String),
     Choices(transfer::Id, String, integration::Lookup, String),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
@@ -261,6 +262,7 @@ pub enum Command {
     Playback(String, transfer::Control),
     Preview(String),
     Image(media::Job),
+    Inline(media::inline::Load),
     Unread(String),
     Mark(Mark),
     Directory(String, Directory),
@@ -323,6 +325,7 @@ pub enum Event {
     Playback(transfer::Id, Result<std::fs::File>),
     Preview(String, Preview),
     Image(media::Job, Result<media::Raster>),
+    Inline(media::inline::Load, Result<media::Raster>),
     Counts(String, u64, u64),
     Marked(Mark, Result<i64>),
     UnreadFrom(String, i64),
@@ -433,6 +436,7 @@ impl Session {
             Command::Choices(ticket, team, source, query) => {
                 Event::Choices(ticket, self.integration_choices(team, source, query))
             }
+            Command::HidePreview(id, target) => return self.remove_preview(&id, &target),
             Command::Interact(p) => Event::Interacted(p.ticket(), self.interact(&p)),
             Command::Burn(request, control) => {
                 Event::Burn(control.id(), self.burn(request, &control))
@@ -507,10 +511,8 @@ impl Session {
                 Event::Playback(control.id(), self.playback(&id, &control))
             }
             Command::Preview(id) => return self.preview(id),
-            Command::Image(job) => {
-                let picture = self.image(&job);
-                Event::Image(job, picture)
-            }
+            Command::Image(job) => self.image_event(job),
+            Command::Inline(job) => self.inline_event(job),
             Command::Send(p, control) => self.send_event(p, &control),
             Command::Logout | Command::CheckSession => return Err("Unexpected account command"),
         })
@@ -740,9 +742,10 @@ fn command_worker(
             Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) => Some(&images),
-            Command::Custom(_) => Some(&art),
+            Command::Custom(_) | Command::Inline(_) => Some(&art),
             Command::Complete(_) | Command::Choices(..) => Some(&complete),
             Command::Burn(_, _)
+            | Command::HidePreview(..)
             | Command::Interact(_)
             | Command::AlertContext(..)
             | Command::Profiles(_)

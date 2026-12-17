@@ -29,7 +29,7 @@ fn color(style: Color, cx: &Context<Murmur>) -> Hsla {
     }
 }
 
-fn label(
+pub(super) fn label(
     key: String,
     text: &str,
     link: Option<&str>,
@@ -77,8 +77,15 @@ impl Murmur {
                 .bg(cx.theme().muted)
                 .size(px(size))
                 .text_lg()
-                .child(crate::status::emoji(name))
+                .child(self.glyph(name, size * 0.7))
                 .into_any_element();
+        }
+        let custom = p
+            .presentation
+            .as_ref()
+            .and_then(|a| a.icon_url(&self.config));
+        if let Some(icon) = self.card_icon(custom, size, cx) {
+            return icon.into_any_element();
         }
         self.avatar(&p.author, size, cx).into_any_element()
     }
@@ -174,12 +181,18 @@ impl Murmur {
             .bg(cx.theme().muted)
             .p_3()
             .when(!c.author.is_empty(), |d| {
-                d.child(h_flex().gap_2().text_sm().child(label(
-                    format!("{key}-by"),
-                    &c.author,
-                    c.author_link.as_deref(),
-                    cx,
-                )))
+                d.child(
+                    h_flex()
+                        .gap_2()
+                        .text_sm()
+                        .children(self.card_icon(c.author_icon.as_deref(), 18., cx))
+                        .child(label(
+                            format!("{key}-by"),
+                            &c.author,
+                            c.author_link.as_deref(),
+                            cx,
+                        )),
+                )
             })
             .when(!c.title.is_empty(), |d| {
                 d.child(label(
@@ -195,21 +208,10 @@ impl Murmur {
             .when(!c.fields.is_empty(), |d| {
                 d.child(self.card_fields(&c.fields, key, cx))
             });
-        for (index, url) in [&c.image, &c.thumb].into_iter().flatten().enumerate() {
-            let url = url.clone();
-            block = block.child(
-                h_flex().child(
-                    Button::new(id(&format!("image-{index}")))
-                        .small()
-                        .ghost()
-                        .icon(I::Image)
-                        .label("Open image")
-                        .tooltip(url.clone())
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            cx.emit(AccountEvent::Link(url.clone()));
-                        })),
-                ),
-            );
+        for (name, source, small) in [("image", &c.image, false), ("thumb", &c.thumb, true)] {
+            if let Some(url) = source {
+                block = block.child(self.card_picture(id(name), url, small, cx));
+            }
         }
         block = block
             .when(!c.actions.is_empty(), |d| {
@@ -229,6 +231,7 @@ impl Murmur {
                         .flex_wrap()
                         .text_xs()
                         .text_color(cx.theme().muted_foreground)
+                        .children(self.card_icon(c.footer_icon.as_deref(), 16., cx))
                         .when(!c.footer.trim().is_empty(), |d| {
                             d.child(self.markdown(id("footer"), &c.footer, cx))
                         })
@@ -251,13 +254,25 @@ impl Murmur {
         &self,
         post: &str,
         data: &Presentation,
+        mine: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         v_flex().gap_1().min_w_0().children(
             data.cards
                 .iter()
                 .enumerate()
-                .map(|(index, c)| self.card(c, &format!("card-{post}-{index}"), cx)),
+                .filter(|(_, c)| {
+                    !c.preview || self.config.enabled(murmur_core::Feature::LinkPreviews)
+                })
+                .map(|(index, c)| {
+                    let key = format!("card-{post}-{index}");
+                    if c.preview {
+                        self.preview_card(&key, post, mine, c, cx)
+                            .into_any_element()
+                    } else {
+                        self.card(c, &key, cx).into_any_element()
+                    }
+                }),
         )
     }
 }

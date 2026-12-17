@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Authenticated inline images and site previews with a real uploaded chart."""
+from io import BytesIO
+import time
+import gui
+from av import region
+from PIL import Image,ImageDraw
+from feature_server import feature_server
+from gui import channel, click_in, logged_in, post, reader, url, wait_for, writer, xdo
+
+config=reader.get(url+'config/client?format=old',timeout=6).json()
+config.update(EnableLinkPreviews='true',HasImageProxy='false',
+              EnablePostIconOverride='true',EnablePostUsernameOverride='true')
+color=(46,190,154)
+chart=Image.new('RGB',(354,124),(23,33,50))
+draw=ImageDraw.Draw(chart)
+for i,n in enumerate([20,34,22,47,51,44,55,67,82,69,76,97]):
+    draw.rounded_rectangle((14+i*27,108-n,31+i*27,108),radius=4,fill=color)
+buffer=BytesIO()
+chart.save(buffer,format='PNG')
+upload=writer.post(url+'files',data={'channel_id':channel},
+                   files={'files':('Activity.png',buffer.getvalue(),'image/png')},timeout=10)
+upload.raise_for_status()
+image=upload.json()['file_infos'][0]
+source='files/'+image['id']
+absolute='/api/v4/'+source
+page='https://example.test/updates'
+target=post(writer,'posts',dict(channel_id=channel,message='An update from the team'))
+mine=post(reader,'posts',dict(channel_id=channel,message=page,props={'build':'207'}))
+images=[]
+
+
+def service(method,path,body,headers):
+    if path=='config/client?format=old':
+        return 200,config
+    if path.startswith((f'channels/{channel}/posts?',f'users/me/channels/{channel}/posts/unread?')):
+        history=reader.get(url+path,timeout=8).json()
+        item=history['posts'].get(target['id'])
+        if item:
+            item['props']=dict(from_webhook='true',override_username='Orbit Insights',override_icon_url=absolute,
+                               attachments=[dict(color='#2ebe9a',title='Weekly activity',
+                                                 author_name='Orbit Studio',author_icon=absolute,
+                                                 image_url=absolute,footer_icon=absolute,
+                                                 footer='New conversations per week')])
+        item=history['posts'].get(mine['id'])
+        if item and 'remove_link_preview' not in item['props']:
+            item['metadata']=dict(embeds=[dict(type='opengraph',url=page,
+                data=dict(site_name='Orbit',title='Release notes',description='Highlights from the latest update.',
+                          images=[dict(url='https://images.example.invalid/external.png')]))])
+        return 200,history
+    if path==source or path.startswith('image?'):
+        assert method=='GET' and headers['Authorization'].startswith('Bearer ')
+        images.append(path)
+    return None
+
+
+def displayed():
+    pixels=region(window,291,80,745,595).convert('RGB')
+    return sum(n for n,v in pixels.getcolors(750000) if v==color)>8000
+
+
+with feature_server(url,service) as gui.url, logged_in() as window:
+    xdo('mousemove','--window',window,750,600,'click','--repeat',8,5)
+    wait_for(displayed,'Upload was not rendered inline')
+    time.sleep(.6)
+    assert images==[source],images
+    xdo('mousemove','--window',window,195,330)
+    time.sleep(.4)
+    sample=region(window,358,576,153,23).tobytes()
+    click_in(window,370,554)
+    assert region(window,358,576,153,23).tobytes()!=sample
+    click_in(window,370,654)
+    assert region(window,358,576,153,23).tobytes()==sample
+    click_in(window,936,554)
+    click_in(window,927,554)  # cancel
+    address=url+'posts/'+mine['id']
+    def props():
+        return writer.get(address,timeout=8).json()['props']
+    assert 'remove_link_preview' not in props()
+    click_in(window,936,554)
+    click_in(window,833,554)
+    wait_for(lambda:props().get('remove_link_preview')=='true','Removal did not reach other users')
+    assert props().get('build')=='207'
+    assert region(window,358,576,153,23).tobytes()!=sample
+    assert images==[source]
+
+print('Account artwork loaded once for the card, avatar, author and footer')

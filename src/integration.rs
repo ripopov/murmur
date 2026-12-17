@@ -1,5 +1,7 @@
 //! Interactive messages use the originating account and composer even when
 //! presented inside a docked thread or a detached native window.
+mod images;
+mod preview;
 mod select;
 mod view;
 
@@ -19,6 +21,9 @@ struct Pending {
 pub struct Interactions {
     pending: HashMap<Id, Pending>,
     search: Option<select::Search>,
+    images: images::Images,
+    folded: std::collections::HashSet<String>,
+    confirm: Option<String>,
 }
 
 impl Interactions {

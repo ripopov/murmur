@@ -119,7 +119,7 @@ impl Murmur {
             .min_w_0()
             .when(!p.display_body().is_empty(), |d| d.child(self.body(p, cx)))
             .when_some(p.presentation.as_deref(), |d, data| {
-                d.child(self.cards(&p.id, data, cx))
+                d.child(self.cards(&p.id, data, p.author == self.me, cx))
             })
             .children(p.files.iter().map(|f| {
                 h_flex()

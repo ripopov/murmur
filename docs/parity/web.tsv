@@ -914,8 +914,8 @@ MM-T3826_5 · - MPG	e2e-tests/cypress/tests/integration/channels/files_and_attac
 MM-T3826_6 · - WEBM	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:82	D+A	files enabled	partial	src/playback/formats.rs
 MM-T3826_7 · - WMV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:92	D+A	files enabled	partial	src/playback/formats.rs
 MM-T332 · Image link preview - Bitly links for images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_1_spec.js:39	D+A	files enabled	open	—
-MM-T329 · Image link preview	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_new_window_spec.js:32	D+A	files enabled	open	—
-MM-T331 · Image link preview - Collapse expand	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:39	D+A	files enabled	open	—
+MM-T329 · Image link preview	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_new_window_spec.js:32	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-inline
+MM-T331 · Image link preview - Collapse expand	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:39	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-inline
 MM-T2389 · Inline markdown image links open preview modal	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:98	D+A	files enabled	open	—
 MM-T1447 · Images below min-width min-height are posted container clickable	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:142	D+A	files enabled	open	—
 MM-T2263 · - Paste image message box post	e2e-tests/cypress/tests/integration/channels/files_and_attachments/paste_image_spec.js:28	D+A	files enabled	partial	[Attachment checks](../checks/files.md), scripts/check-paste, scripts/check-drop and core preflight
@@ -991,7 +991,7 @@ MM-T641 · Edit incoming webhook webhook posts attachment	e2e-tests/cypress/test
 MM-T620 · Payload username profile picture override in-app settings	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/inapp_username_profile_override_spec.js:60	D+A	integrations	partial	docs/checks/integration.md, scripts/check-integration
 MM-T621 · Override username profile picture - remove overrides payload	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/inapp_username_profile_override_spec.js:78	D+A	integrations	partial	docs/checks/integration.md, scripts/check-integration
 MM-T639 · incoming Webhook creates DM	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/incoming_webhook_creates_dm_spec.js:51	D+A	integrations	open	—
-MM-T625 · Incoming webhook image only	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/incoming_webhook_is_image_only_spec.js:28	D+A	integrations	open	—
+MM-T625 · Incoming webhook image only	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/incoming_webhook_is_image_only_spec.js:28	D+A	integrations	partial	docs/checks/integration.md, scripts/check-inline
 incoming webhook thread reply · posts webhook message as reply root_id references thread	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/incoming_webhook_thread_reply_spec.js:37	D+A	integrations, threads	open	—
 MM-T644 · Integrations display team where they were created	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/integrations_display_on_team_where_created_spec.js:44	D+A	integrations	deferred	Integration management, 2026-12-17
 MM-T624 · Viewing attachments invalid URL does not cause application	e2e-tests/cypress/tests/integration/channels/integrations/incoming_webhook/invalid_attachment_URL_webhook_spec.ts:42	D+A	integrations, files enabled	partial	docs/checks/integration.md, scripts/check-integration
@@ -2510,7 +2510,7 @@ MM-T187 · Inline markdown images open preview window	e2e-tests/playwright/specs
 MM-T188 · Inline markdown image link opens link	e2e-tests/playwright/specs/functional/channels/messaging/inline_markdown_images.spec.ts:68	D+A	base	open	—
 inline markdown images · inline markdown images share line surrounding text	e2e-tests/playwright/specs/functional/channels/messaging/inline_markdown_images.spec.ts:96	D+A	base	open	—
 MM-T2179 · renders emoji-only messages as jumbo even surrounded by	e2e-tests/playwright/specs/functional/channels/messaging/jumbo_emoji.spec.ts:19	D+A	base	open	—
-MM-T199 · Removing link preview removes views other users	e2e-tests/playwright/specs/functional/channels/messaging/link_preview_removal.spec.ts:14	D+A	base	open	—
+MM-T199 · Removing link preview removes views other users	e2e-tests/playwright/specs/functional/channels/messaging/link_preview_removal.spec.ts:14	D+A	base	partial	docs/checks/integration.md, scripts/check-inline
 MM-T113 · Delete message during reply show other user message	e2e-tests/playwright/specs/functional/channels/messaging/message_deleted_on_reply.spec.ts:10	D+A	base	open	—
 MM-T94 · RHS fetches messages reconnect while different channel center	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:9	D+A	base	open	—
 MM-T175 · Channel short-linking still works placed brackets	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:57	D+A	base	open	—

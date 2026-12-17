@@ -1,5 +1,6 @@
 //! Fetch images through the account connection. The renderer never receives
 //! an authenticated URL. Validate dimensions before allocating any pixel buffers.
+pub mod inline;
 mod playback;
 use crate::{Attachment, Result, Session, quote::safe_id};
 use image::{
@@ -225,6 +226,14 @@ fn decode(bytes: Vec<u8>, thumbnail: bool) -> Result<Raster> {
 }
 
 impl Session {
+    pub(super) fn image_event(&self, job: Job) -> crate::Event {
+        let result = self.image(&job);
+        crate::Event::Image(job, result)
+    }
+    pub(super) fn inline_event(&self, job: inline::Load) -> crate::Event {
+        let result = self.inline(&job);
+        crate::Event::Inline(job, result)
+    }
     fn raster(&self, path: &str, thumbnail: bool) -> Result<Raster> {
         let reply = self.get(path).send().map_err(|_| "Cannot load image")?;
         if !reply.status().is_success() {

@@ -332,6 +332,7 @@ impl Murmur {
         self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();
+        self.integrations = integration::Interactions::default();
         self.completion.disarm();
         self.leave_typing();
         self.contacts.close();
@@ -557,6 +558,7 @@ impl Murmur {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Image(job, result) => self.received_image(job, result),
+            Event::Inline(job, result) => self.receive_art(job, result, cx),
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
                 self.tools.result_list.invalidate();
@@ -648,12 +650,14 @@ impl Murmur {
                 self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
+                self.integrations = integration::Interactions::default();
                 cx.emit(AccountEvent::Expired(account));
             }
             Event::SignedOut => {
                 self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
+                self.integrations = integration::Interactions::default();
                 cx.emit(AccountEvent::Remove);
             }
             Event::Rejected(e) => self.login_rejected(e, w, cx),

@@ -73,6 +73,7 @@ impl Murmur {
         self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();
+        self.integrations = crate::integration::Interactions::default();
         let team = scope.team();
         let id = scope.id();
         let active = if team {

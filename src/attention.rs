@@ -438,7 +438,7 @@ impl Murmur {
                     .overflow_y_scroll()
                     .when(!text.is_empty(), |d| d.child(text))
                     .when_some(note.presentation.as_deref(), |d, rich| {
-                        d.child(self.cards(&note.id, rich, cx))
+                        d.child(self.cards(&note.id, rich, false, cx))
                     }),
             )
             .when_some(note.reminder.as_ref(), |d, (post, _)| {

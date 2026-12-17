@@ -10,6 +10,20 @@ Choose an action or open the menu next to it. For people and channels, type part
 
 A pending action locks this post’s controls. A rejection restores the menu’s server default. A successful response may offer a destination to open. Only the authenticated Mattermost action endpoint receives a choice and its optional opaque cookie. The client ignores embedded integration endpoints. The encrypted recent post cache excludes action data.
 
+## Link previews and artwork
+
+![Artwork and link preview](inline.png)
+
+Select the chevron to collapse or expand a link preview on this device. On your own post, choose **Remove link preview**, then **Remove for everyone** to keep the link and remove its preview. Murmur checks the current post and sender first. Cancel leaves it untouched.
+
+![Preview collapsed locally](inline-folded.png)
+
+![Confirm removing a preview](inline-remove.png)
+
+Preview titles, descriptions and pictures come from Mattermost. Only known file, user picture and emoji routes receive account credentials directly. Murmur uses the account’s image proxy when available. Without a proxy, choose **Load image from** to request an external HTTPS picture without account credentials. Other sites can see a connection when you choose to load a picture directly.
+
+Cards use the existing image decoder with a 4 MiB transfer limit and 448 × 288 pixel thumbnails. A per-account cache holds 24 recent results, with at most eight outstanding loads. It uses the MIT-licensed `lru` 0.19.2 crate with the standard library hash map and no additional dependencies. Revoking access, switching teams or leaving an account clears it.
+
 ## Verification
 
 Run the following on Linux with the [local Preview setup](../../README.md) and CI dependencies.
@@ -17,8 +31,11 @@ Run the following on Linux with the [local Preview setup](../../README.md) and C
 ```sh
 cargo build --locked
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-integration
+xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-inline
 ```
 
 The test creates a post on Preview and searches real users and channels. A loopback integration checks the authenticated requests, delays one callback and rejects a choice once. The test verifies a disabled button, duplicate suppression, rejection, retry, keyboard selection and the actual IDs delivered. Core tests cover override settings, disabled or malformed actions, default options, restricted content, safe links, ephemeral messages, redaction and cookies.
+
+The artwork check uploads a real chart. Its loopback fixture supplies the webhook and Open Graph metadata and checks that the avatar, author, footer and chart share one image request. It exercises collapse, expansion, cancel and confirmed removal. The second account observes the change and verifies unrelated properties survived the real post update.
 
 The [reference versions](../parity/README.md) include Mattermost 12.2.0. Verification with external integrations, other roles, enterprise search and native Windows interaction remains open.

@@ -265,7 +265,7 @@ impl Murmur {
                 d.child(self.selectable_body(p, cx))
             })
             .when_some(p.presentation.as_deref(), |d, data| {
-                d.child(self.cards(&p.id, data, cx))
+                d.child(self.cards(&p.id, data, p.author == self.me, cx))
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(self.attachment_rows(&p.files, &p.id, cx))
