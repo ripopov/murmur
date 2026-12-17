@@ -1,52 +1,45 @@
-# Remaining desktop features
+# Remaining desktop work
 
-This is a review of [389b06e](https://github.com/ripopov/murmur/tree/389b06e) on 17 December 2026 with the desktop-only [scope changes](../../goal.md#current-scope-exceptions). Subsequent work is tracked in the [MatterLeast checklist](../../PARITY.md) and [official client comparisons](README.md). These lists include edge cases, settings, server capabilities and failure paths. Run `scripts/remaining > remaining.tsv` for the current searchable list with source, reference path, platform, prerequisites, status and evidence.
+This snapshot covers [4b86b66](https://github.com/ripopov/murmur/tree/4b86b66) on 17 December 2026. For later changes see [MatterLeast](../../PARITY.md), the [official client comparisons](README.md) and [workflow notes](../checks). Run `scripts/remaining > remaining.tsv` from the repository root for the current searchable list.
 
-The snapshot has 3,946 desktop checks awaiting full evidence across the reference clients. The same feature appears in several suites, and a working feature can have untested cases. There are 1,272 MatterLeast checks, 282 desktop, 2,387 web and five additional manual checks. Review the user-facing part of mixed cases even when the administration steps are deferred.
+There were **3,421 open and 455 partial checks** at this revision. The total includes 1,200 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
 
-## Missing workflows
+## Implementation gaps
 
-Area | Features still to implement
+Area | Remaining work
 ---|---
-Account access | Browser sign-in and return links, SSO providers and server redirects, new account and invitation flows, first-run onboarding, email verification, password reset and change, MFA enrollment and recovery, terms acceptance, session expiry and reauthentication, connected app authorization
-Server management on the device | Add, rename, reorder, edit, remove and clear local servers, per-server aliases, custom certificates, certificate trust prompts, managed configuration, launch via deep link and route a link to the correct account
-Workspaces | Named combinations of accounts, separate and combined views, central navigation tabs, duplicate and close tab, back and forward history, docked resizable thread panes and detached windows, reopening and lazy layout recovery
-Teams | Create, join, invite, edit, leave, team details and icon, team member and role controls, guest workflows and permitted team settings
-Channels | Rename, edit header, purpose and address, invite or remove members, role controls, ownership changes, leave, archive, browse archives, unarchive, convert privacy or group messages, manage visibility and hidden DMs
-Groups and identity | Custom user group editor, membership, group mentions, user directory and profile recovery, automatic activity and idle presence
-Destinations | Canonical Personal self-chat, Recent Mentions, combined Activity across accounts, filtering and grouping by conversation and followed thread, scoped bulk read, counters on hidden or collapsed rows and the tray
-Finding messages | Search result paging, file search, recent searches, modifier suggestions and date controls, direct activation of favorite searches from the sidebar, channel bookmarks for links and files
-Live conversation | Send and receive typing activity, unread and follow state across independent panes, pending and accepted delivery indicators, notification preferences per thread
-Message composition | Spell checking, language and custom dictionaries, rich clipboard and attachment paste, enhanced autocomplete including group mentions, GIF provider where supported, rich-text editing and formatting shortcuts still missing from the toolbar
-Message display | Interactive buttons, menus, forms and dialogs, rich attachments and blocks from existing bots and webhooks, post actions for reporting content, protected or disappearing messages, handling redacted files, translation display, classification warnings and policy-driven visibility
-Files | Drop and paste files, image grids, gallery with zoom and navigation, richer image and document previews, audio and video playback, voice recording and playback, open in another app and share
-Transfers | Progress, cancellation, safe recovery, download manager, remembered locations, managed budget and crash cleanup, authenticated local reuse and file search
-Notifications | Desktop system notifications, tray actions, flash and badge aggregation, sound settings, channel and keyword rules, followed-thread alerts, action buttons and click to reveal
-Preferences | Full settings screens, account and server preferences, clock and time-zone controls, interface translations, custom and system-following color schemes, backgrounds, fonts and type sizes, emoji defaults and animation, cache and network limits
-Desktop shell | Native menus, taskbar and tray lifecycle, restoring window placement, system startup, platform shortcuts, safe external protocol handling, diagnostics, log export and help links
-Optional MatterLeast build | Local opt-in thread agent, its permissions, cancellation, resumption and standard input/output bridge. This is separate from the deferred server plugins.
-Migration | Import a copy of existing MatterLeast profiles, preserve unsent drafts and settings, handle account mapping and reauthentication, interrupted import, retry and rollback
-Distribution | Windows installer, portable ZIP and verified updater, Linux DEB, RPM and AppImage, stable and nightly channels, upgrade, rollback and uninstall coverage
+Account and server settings | Change credentials and email, enroll and recover MFA, accept terms, inspect and revoke sessions, connected application authorization, remaining onboarding, privacy, server certificates and managed settings
+Teams and channels | Team icon, complete guest and member controls, paged discovery, drag and drop, remaining permission and invitation cases, channel moderation and user directory
+Groups | Custom group creation, membership, management, autocomplete and mention restrictions
+Writing | Spell checking, language and dictionaries, rich clipboard cases, more autocomplete sources and formatting controls, GIF provider where supported
+Message content | Rich bot and webhook attachments, actions, menus, forms and dialogs, reporting, protected and disappearing messages, translation display, classification warnings and policy-driven visibility
+Search | Modifier suggestions, date picker, deeper paging, archived and cross-team cases
+Files | More document previews and extraction, open in another application, share, download manager, remembered locations, managed disk budget, cleanup and reusable authenticated downloads
+Appearance and language | Fonts, backgrounds, sizes, custom and system-following themes, interface translations, time formats, timezone, emoji defaults and animation controls
+Desktop integration | Native menus, startup controls, shortcuts, remaining notification actions and per-thread settings, diagnostics and log export, help links
+Optional MatterLeast build | Local opt-in thread agent, its permissions, cancellation, resumption and standard input/output bridge
+Migration and release | Import copies of MatterLeast profiles, preserve drafts and settings, account mapping, reauthentication, interrupted import and rollback. Build Windows installer, portable ZIP and updates plus Linux DEB, RPM and AppImage. Validate stable and nightly distribution.
 
-## Existing workflows with remaining work
+## Implemented workflows that still need comparison or broader testing
 
-Area | Working baseline | Remaining work
+Area | Available in Murmur | Further checks
 ---|---|---
-Session and privacy | Password, token, MFA challenge, simultaneous account tabs, operating system vaults, encrypted snapshots | Locked vault and revoked token recovery, duplicate and conflicting accounts, complete offline cache policy and erasure checks
-Sidebar | Team switching, public and private channel creation, DMs and groups, category operations, filters, mute, favorites | Paged discovery, drag and drop, predictive filtering, cross-team navigation, incremental membership and avatar loading, preferences shared across devices
-History and threads | Virtual list, bounded windows, context jumps, read checkpoints, mark unread, follow and unread threads | Deep sparse gaps, stable anchors under deletion and reconnect, controlled prefetch, large histories, read state across concurrent clients and lazy restoration of multiple conversations
-Search | Team and all-team queries, named queries, Saved, pins, jump to post | End-to-end result paging, cross-team and archived origins, live removals, stale search rejection, empty and error recovery
-People | Basic profile editing, photos, availability and timed custom status | Full account settings, privacy, user cards, avatars and status refresh, email, notification keywords and profile fields
-Writing and reading | Markdown preview, highlighted code, mentions, commands, emoji, reactions, classic and bubble layouts | Remaining Markdown and link cases, multi-message selection, edit and delete restrictions, rich previews, emoji presentation, accessibility and shortcut coverage
-Drafts and delivery | Encrypted local drafts, sync and conflict choice, scheduled editor, priority, reminders, quotes and forwarding | Offline upload failures, attachment drafts across devices, ambiguous delivery, update races, attachment forwarding, complete schedule and acknowledgement interactions
-Attachments | Local file queue, upload, limited preview and desktop Save as | Multi-file failure and retry, size and permission errors, gallery and managed downloads
+[Sign-in](../checks/signin.md) | Server discovery, password and token login, MFA challenge, provider selection, browser return links, registration, recovery and reauthentication | External identity providers, trust settings, account conflicts, sign-out cleanup and permissions on both platforms
+[Workspaces](../checks/workspaces.md) and [tabs](../checks/navigation.md) | Profiles, overlapping views, combined sidebar, navigation history, tabs, [docked and detached threads](../checks/threads.md), restart restoration | Multiple monitors, narrow and automatic layouts, concurrent panes, large profiles, keyboard and accessibility
+[Teams](../checks/teams.md) and [channels](../checks/manage.md) | Team directory and creation, joining, invite review, details, roles and membership, privacy changes, leave, archive, restoration and conversion | More role schemes, guest and directory-managed cases, membership churn and external changes
+[Sidebar](../checks/sidebar.md) and [Activity](../checks/activity.md) | Categories, filters, favorites, mute, close and reopen DMs, Personal, mentions, unread across accounts, scoped bulk read | Large organizations, live order changes, draft and read races, hidden rows and merges
+[Search](../checks/search.md) and [bookmarks](../checks/bookmarks.md) | Team and all-team queries, named and recent queries, files by type, Saved, pins, jump to post, link and file bookmarks | Live updates, result paging, keyboard overflow, licensed bookmark server
+[History](../checks/read.md) and [signals](../checks/signals.md) | Virtual list, context jumps, read checkpoints, mark unread, follow, typing and idle presence | Deep gaps, stable anchors under deletion and reconnect, controlled prefetch, large histories and concurrent clients
+[People](../checks/profiles.md) and [notifications](../checks/notifications.md) | Profile editing, pictures, status, account, channel and device alerts, keyword rules, sounds and [tray controls](../checks/tray.md) | OS-specific integrations, multi-account delivery, privacy, profile and status refresh
+[Messaging](../checks/composer.md) | Markdown, highlighted code, commands, reactions, classic and bubble layouts, encrypted drafts, sync conflicts, scheduling, priority, reminders, edits, quotes and forwarding | Remaining Markdown cases, multi-message selection, server restrictions, draft transfers, ambiguous delivery, licensed schedules and acknowledgements
+[Attachments](../checks/files.md) and [playback](../checks/playback.md) | Native picker, drop and paste, progress, cancel and retry, image grids and gallery, text preview, audio, video, voice recording and Save as | Error recovery, unsupported codecs, device changes, server policies and Windows interaction
 
-## Verification still required
+## Release evidence still required
 
-- Compare channel switching, unread discovery, replying, sharing and draft recovery using the same accounts and data on each applicable client. Record steps, time, mistakes and screenshots.
+- Compare channel switching, unread discovery, replies, sharing and draft recovery using the same accounts and data on each applicable client. Record steps, time, mistakes and screenshots.
 - Run the happy paths and recovery cases on Windows and Linux. Include keyboard-only and screen-reader testing, resizing and mouse navigation, multiple languages and real device performance.
-- Validate gated workflows on real licensed and free servers. Scheduled-post tests at this revision use a simulated scheduling API. Validate identity providers, notification delivery and permitted server extensions where available.
+- Validate gated workflows on real licensed and free servers. The scheduled-message and bookmark tests currently use local substitutes for gated API responses.
 - Repeat startup, memory, scroll and reconnect measurements. Verify the 40% budget and bounded history under sustained use. The original default Linux GPU configuration exceeded the memory target.
-- Complete clean-install, upgrade, migration, rollback and uninstall tests. Verify the release artifacts, compatibility documentation and license notices.
+- Complete clean-install, upgrade, migration, rollback and uninstall tests. Verify release artifacts, compatibility documentation and license notices.
 
-Android, Calls, plugins, System Console and enterprise administration, integration management and specialized enterprise configuration remain deferred. Ordinary chat, use of existing integrations, access control and protection of restricted content remain required.
+See [current scope exceptions](../../goal.md#current-scope-exceptions) for the deferred work.
