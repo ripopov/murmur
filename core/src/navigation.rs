@@ -6,6 +6,10 @@ use crate::{Collection, quote::safe_id};
 use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, sync::Arc};
 
+mod panes;
+pub use panes::Surface;
+use panes::{Panes, Visit};
+
 const HISTORY: usize = 96;
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,8 +80,10 @@ struct Book {
     active: usize,
     #[serde(default)]
     overlay: Option<Place>,
-    back: VecDeque<Place>,
-    forward: VecDeque<Place>,
+    #[serde(default)]
+    panes: Panes,
+    back: VecDeque<Visit>,
+    forward: VecDeque<Visit>,
     closed: VecDeque<Tab>,
 }
 /// Most workspace saves only update a draft or an anchor. Share the tab
@@ -113,7 +119,7 @@ impl Book {
             .or_else(|| self.items.get(self.active).map(|t| &t.place))
     }
     fn remember(&mut self) {
-        if let Some(place) = self.current().cloned() {
+        if let Some(place) = self.location() {
             push(&mut self.back, place);
         }
         self.forward.clear();
@@ -151,6 +157,7 @@ impl Book {
                 pinned: false,
             });
         }
+        self.adjust();
     }
     fn select(&mut self, index: usize) {
         if index < self.items.len() && (index != self.active || self.overlay.is_some()) {
@@ -185,18 +192,24 @@ impl Book {
         }
     }
     fn step(&mut self, forward: bool) {
-        let Some(current) = self.current().cloned() else {
+        let Some(current) = self.location() else {
             return;
         };
-        let (source, other) = if forward {
-            (&mut self.forward, &mut self.back)
+        while let Some(next) = if forward {
+            self.forward.pop_back()
         } else {
-            (&mut self.back, &mut self.forward)
-        };
-        while let Some(next) = source.pop_back() {
-            if !next.same(&current) && next.valid() {
-                push(other, current);
-                self.choose(next, false);
+            self.back.pop_back()
+        } {
+            if self.different(&next) && next.place.valid() {
+                push(
+                    if forward {
+                        &mut self.back
+                    } else {
+                        &mut self.forward
+                    },
+                    current,
+                );
+                self.restore(next);
                 return;
             }
         }
@@ -248,6 +261,12 @@ impl Book {
             Action::Forward => self.step(true),
             _ => {}
         }
+        if !matches!(
+            action,
+            Action::Back | Action::Forward | Action::Pin(_) | Action::Move(..)
+        ) {
+            self.adjust();
+        }
     }
 }
 
@@ -279,8 +298,7 @@ impl Tabs {
         } else {
             &self.0.back
         };
-        self.current()
-            .is_some_and(|p| queue.iter().any(|t| !t.same(p)))
+        self.current().is_some() && queue.iter().any(|t| self.0.different(t))
     }
     pub fn visit(&mut self, place: Place, append: bool) -> bool {
         if !place.valid() || (self.current() == Some(&place) && !(append && self.overlay())) {
@@ -318,8 +336,10 @@ impl Tabs {
         }
         book.items.retain(|t| keep(&t.place));
         book.active = active.min(book.items.len().saturating_sub(1));
-        book.back.retain(&keep);
-        book.forward.retain(&keep);
+        book.panes.retain(&keep);
+        let valid = |v: &Visit| keep(&v.place) && v.dock.as_ref().is_none_or(&keep);
+        book.back.retain(valid);
+        book.forward.retain(valid);
         book.closed.retain(|t| keep(&t.place));
     }
 }

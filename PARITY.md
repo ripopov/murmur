@@ -942,7 +942,7 @@ openingUsesAvailableSpace | tests/ThreadPaneLayoutTest.cpp | D+A | base | open |
 closingShrinksToOneComfortablePane | tests/ThreadPaneLayoutTest.cpp | D+A | base | open | —
 fitsCurrentMonitorIncludingNegativeOrigin | tests/ThreadPaneLayoutTest.cpp | D+A | base | open | —
 actualSpaceControlsSplit_data | tests/ThreadPaneWidthTest.cpp | D+A | base | open | —
-actualSpaceControlsSplit | tests/ThreadPaneWidthTest.cpp | D+A | base | open | —
+actualSpaceControlsSplit | tests/ThreadPaneWidthTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 constrainedWidgetMinimumIsBestEffort | tests/ThreadPaneWidthTest.cpp | D+A | base | open | —
 restoreTarget | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
 reconnectRefreshesThreadTailWithoutReopening | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
@@ -979,14 +979,14 @@ widgetShowsColdPermalinkWithoutOrdinalTraversal | tests/ThreadPostSourceIntegrat
 coldScrollbarSeekIsBoundedInLargeThread | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
 islandsMergeAndPromoteWithoutMovingViewport | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
 widgetRandomSeeksMaterializeCorrectPosts | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
-disabledDoesNotChangeNavigation | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
+disabledDoesNotChangeNavigation | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 switchesParentForChannelsAndDirectConversations | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 pinnedChannelNeverReceivesForeignThread | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 unpinnedCurrentChannelIsReusedBeforeCreatingTabs | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 pinnedActiveTabCanReuseAnotherUnpinnedTab | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
-independentThreadTabsRemainIndependent | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
+independentThreadTabsRemainIndependent | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 sameChannelIdsOnDifferentAccountsAreNotTheSameConversation | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
-unrelatedDockClosesOnlyWhenEnabled | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
+unrelatedDockClosesOnlyWhenEnabled | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 publicChannelDirectoryOwnsRangeAndSearchWithoutWidgets | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sharedPostActionsUseAccountStateAndWireIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 pollSubmissionIsConfirmedByServiceWithoutComposer | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1087,7 +1087,7 @@ participantMatchingDoesNotOpenSupersetGroup | tests/UserSearchDialogTest.cpp | D
 usernameMatchSurvivesFourthCharacter | tests/UserSearchDialogTest.cpp | D+A | base | open | —
 serializedViewsSurviveRestartWithAccountQualifiedBookmarks | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 legacyMigrationImportsOnlyPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 removingAccountPrunesDetachedWindowsWithoutModelReset | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 sameChannelIdFromTwoAccountsNeverCollides | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 separateViewsRetainIndependentHistoryAndPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
@@ -1100,7 +1100,7 @@ tabReorderingKeepsActiveDestinationAndHistory | tests/ViewNavigationSessionTest.
 changingViewMembershipPrunesOnlyExcludedAccountState | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 dockHistoryDoesNotChangeCentralTabAndBookmarksDoNotAddSteps | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 unchangedSnapshotDoesNotToggleActiveTab | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
-dockPresentationSurvivesViewSnapshotTransfer | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+dockPresentationSurvivesViewSnapshotTransfer | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 rejectedSnapshotIsAtomic | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 historyIsBoundedWithoutEvictingActiveTab | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 prepend | tests/VirtualListModelTest.cpp | D+A | base | open | —

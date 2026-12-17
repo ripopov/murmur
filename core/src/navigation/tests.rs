@@ -235,3 +235,155 @@ fn typing_a_new_query_and_renaming_a_channel_do_not_add_back_steps() {
     assert!(!tabs.can_step(false));
     assert!(tabs.apply(Action::Forward) == Some(query));
 }
+
+fn root(channel: &str, id: &str) -> Place {
+    Place {
+        root: id.into(),
+        ..chat(channel)
+    }
+}
+
+#[test]
+fn docked_history_replays_parent_and_one_logical_step_per_action() {
+    let mut tabs = Tabs::default();
+    let thread = root("design", "root");
+    let other = root("design", "other");
+    tabs.visit(chat("work"), false);
+    assert!(!tabs.present(chat("design"), Surface::Dock));
+    assert!(tabs.contextual());
+    assert!(tabs.present(thread.clone(), Surface::Dock));
+    assert!(tabs.current() == Some(&chat("design")));
+    assert!(!tabs.present(thread.clone(), Surface::Dock));
+    assert!(tabs.present(other.clone(), Surface::Dock));
+    assert!(tabs.surface(&thread).is_none());
+    assert!(tabs.apply(Action::Back).is_none());
+    assert!(tabs.dock() == Some(&thread));
+    assert!(tabs.apply(Action::Back) == Some(chat("work")));
+    assert!(tabs.dock().is_none());
+    assert!(!tabs.can_step(false));
+    assert!(tabs.apply(Action::Forward) == Some(chat("design")));
+    assert!(tabs.dock() == Some(&thread));
+    assert!(tabs.can_step(true));
+    assert!(tabs.apply(Action::Forward).is_none());
+    assert!(tabs.dock() == Some(&other));
+    tabs.dismiss(&other);
+    assert!(tabs.dock().is_none());
+    assert!(tabs.apply(Action::Back).is_none());
+    assert!(tabs.dock() == Some(&other));
+    tabs.visit(chat("engineering"), false);
+    assert!(tabs.dock().is_none());
+    assert!(tabs.apply(Action::Back) == Some(chat("design")));
+    assert!(tabs.dock() == Some(&other));
+    assert!(tabs.apply(Action::Forward) == Some(chat("engineering")));
+    assert!(tabs.dock().is_none());
+}
+
+#[test]
+fn pinned_independent_and_tabbed_contexts_do_not_redirect_the_central_chat() {
+    let mut tabs = list();
+    let thread = root("a", "root");
+    tabs.apply(Action::Pin(2));
+    tabs.present(thread.clone(), Surface::Dock);
+    assert!(tabs.current() == Some(&chat("c")));
+    tabs.apply(Action::Select(1));
+    assert!(tabs.dock().is_none());
+    tabs.set_contextual(false);
+    tabs.present(thread.clone(), Surface::Dock);
+    assert!(tabs.current() == Some(&chat("b")));
+    tabs.apply(Action::Select(2));
+    assert!(tabs.dock() == Some(&thread));
+    tabs.set_contextual(true);
+    tabs.present(root("b", "other"), Surface::Tab);
+    assert!(tabs.current() == Some(&root("b", "other")));
+    assert!(tabs.dock() == Some(&thread));
+    assert!(tabs.present(thread.clone(), Surface::Tab));
+    assert!(tabs.dock().is_none());
+    assert!(tabs.surface(&thread) == Some(Surface::Tab));
+    tabs.present(thread.clone(), Surface::Window);
+    assert!(tabs.current() == Some(&root("b", "other")));
+    assert!(tabs.surface(&thread) == Some(Surface::Window));
+    assert_eq!(tabs.items().len(), 4);
+    assert!(tabs.apply(Action::Reopen).is_none());
+    tabs.present(thread.clone(), Surface::Dock);
+    assert!(tabs.windows().is_empty());
+    assert!(tabs.dock() == Some(&thread));
+}
+
+#[test]
+fn windows_are_unique_and_saved_in_their_view_and_revocation_prunes_them() -> crate::fixture::Test {
+    let mut state = Workspace::default();
+    let thread = root("design", "r");
+    let other = root("town", "q");
+    let third = root("design", "w");
+    state.tabs.present(thread.clone(), Surface::Window);
+    assert!(state.tabs.current() == Some(&chat("design")));
+    state.tabs.present(other.clone(), Surface::Window);
+    assert!(!state.tabs.present(other.clone(), Surface::Window));
+    state.tabs.present(third.clone(), Surface::Dock);
+    let views = [crate::workspaces::ALL.into(), "other".into()];
+    assert!(state.select_view("other", &views));
+    assert!(state.tabs.windows().is_empty());
+    assert!(state.tabs.dock().is_none());
+    let mut state: Workspace = serde_json::from_slice(&serde_json::to_vec(&state)?)?;
+    assert!(state.select_view(&views[0], &views));
+    assert!(state.tabs.windows() == [thread, other.clone()]);
+    assert!(state.tabs.dock() == Some(&third));
+    state.select_view("other", &views);
+    state.evict_room("design");
+    state.select_view(&views[0], &views);
+    assert!(state.tabs.dock().is_none());
+    assert!(state.tabs.windows() == [other.clone()]);
+    assert!(!state.tabs.can_step(false));
+    state.tabs.dismiss(&other);
+    assert!(state.tabs.windows().is_empty());
+    Ok(())
+}
+
+#[test]
+fn transferring_the_only_tab_never_empties_the_central_area() {
+    let mut tabs = Tabs::default();
+    let thread = root("work", "message");
+    tabs.visit(thread.clone(), false);
+    tabs.present(thread.clone(), Surface::Dock);
+    assert!(tabs.current() == Some(&chat("work")));
+    assert!(tabs.dock() == Some(&thread));
+    tabs.apply(Action::Back);
+    assert!(tabs.current() == Some(&thread));
+    assert!(tabs.dock().is_none());
+    tabs.apply(Action::Forward);
+    assert!(tabs.current() == Some(&chat("work")));
+    assert!(tabs.dock() == Some(&thread));
+    tabs.present(thread.clone(), Surface::Tab);
+    tabs.apply(Action::Move(1, 0));
+    tabs.apply(Action::Select(1));
+    tabs.present(thread, Surface::Window);
+    assert_eq!(tabs.active(), 0);
+    assert!(tabs.current() == Some(&chat("work")));
+}
+
+#[test]
+fn old_navigation_and_manual_width_survive_temporary_constraints() -> crate::fixture::Test {
+    let mut legacy = serde_json::to_value(list())?;
+    if let Some(fields) = legacy.as_object_mut() {
+        fields.remove("panes");
+    }
+    legacy["back"] = serde_json::json!([chat("a")]);
+    let mut tabs: Tabs = serde_json::from_value(legacy)?;
+    assert!(tabs.apply(Action::Back) == Some(chat("a")));
+    assert!(tabs.contextual());
+    for (available, comfortable, left) in [
+        (1200, 500, 700),
+        (1000, 500, 500),
+        (999, 500, 499),
+        (700, 500, 350),
+        (700, 300, 400),
+    ] {
+        assert_eq!(available - tabs.dock_width(available, comfortable), left);
+    }
+    tabs.resize(640);
+    assert_eq!(tabs.dock_width(0, 480), 0);
+    assert_eq!(tabs.dock_width(400, 480), 200);
+    assert_eq!(tabs.dock_width(900, 480), 600);
+    assert_eq!(tabs.dock_width(1020, 480), 640);
+    Ok(())
+}
