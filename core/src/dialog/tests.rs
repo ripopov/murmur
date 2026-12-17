@@ -406,3 +406,126 @@ fn malformed_open_requests_and_scoped_refresh_bounds_are_enforced() -> fixture::
         },
     )
 }
+
+#[test]
+fn refresh_keeps_compatible_edits_and_never_exposes_passwords() -> Result<()> {
+    let form = |kind: &str| {
+        Form::parse(&json!({"title":"Schedule","elements":[
+            {"name":"scope","type":"text","subtype":kind},
+            {"name":"x","type":"text"},
+            {"name":"choices","type":"select","multiselect":true,"options":[{"text":"A","value":"a"}]},
+            {"name":"matrix","type":"checkbox_matrix","matrix_config":{"rows":[{"text":"A","value":"a"}],"columns":[{"text":"B","value":"b"}]}},
+            {"name":"date","type":"date"},
+            {"name":"checkbox","type":"bool"}
+        ]}))
+    };
+    let before = form("password")?;
+    let mut values = before.defaults();
+    values.set("scope", "secret");
+    values.set("x", "edited");
+    values.set("date", "2026-03-01");
+    values.set("choices", json!(["a", "removed"]));
+    values.set("matrix", json!(["a:b,removed"]));
+    let keys = values.0.keys().cloned().collect();
+    let next = form("text")?.refreshed(&before, &values, &keys);
+    assert_eq!(next.text("scope"), "");
+    assert_eq!(next.text("x"), "edited");
+    assert_eq!(next.text("date"), "2026-03-01");
+    assert_eq!(next.0["choices"], json!(["a"]));
+    assert_eq!(next.0["matrix"], json!(["a:b"]));
+    Ok(())
+}
+
+#[test]
+fn scalar_and_array_defaults_retain_zero_and_leave_radio_unset() -> Result<()> {
+    let d = dialog(json!([
+        {"name":"n","type":"text","subtype":"number","default":0},
+        {"name":"b","type":"bool","default":" YES "},
+        {"name":"f","type":"bool","default":false},
+        {"name":"r","type":"radio","optional":true,"options":[{"text":"First","value":1}]},
+        {"name":"zero","type":"radio","default":0,"options":[{"text":"Zero","value":0}]},
+        {"name":"options","type":"select","multiselect":true,"options":[{"text":"One","value":1},{"text":"None","value":0}],"default":[0,"unknown",0,1]},
+        {"name":"dynamic","type":"select","multiselect":true,"data_source":"dynamic","data_source_url":DEST,"default":["a,b"," a,b ","c"]},
+        {"name":"bad","type":"radio","optional":true,"default":"outdated","options":[{"text":"New","value":"1"}]}
+    ]))?;
+    let answers = d.form.defaults();
+    assert_eq!(answers.text("n"), "0");
+    assert!(answers.flag("b") && !answers.flag("f"));
+    assert_eq!(answers.text("r"), "");
+    assert_eq!(answers.text("bad"), "");
+    assert_eq!(answers.text("zero"), "0");
+    let values = d.form.encode(&answers, true).map_err(|_| INVALID)?;
+    assert_eq!(values.0["n"], 0);
+    assert_eq!(values.0["options"], json!(["0", "1"]));
+    assert_eq!(values.0["dynamic"], json!(["a,b", "c"]));
+    Ok(())
+}
+
+#[test]
+fn refresh_drops_removed_rows_choices_and_incompatible_selections() -> Result<()> {
+    let form = |id: &str, multi| {
+        Form::parse(&json!({"title":"Schedule","elements":[
+            {"name":"scope","type":"select","multiselect":multi,"options":[{"text":"Current","value":"current"}]},
+            {"name":"choice","type":"radio","options":[{"text":"Allowed","value":id}]},
+            {"name":"grid","type":"checkbox_matrix","matrix_config":{"rows":[{"text":"Row","value":id}],"columns":[{"text":"Q","value":"q"}]}},
+            {"name":"untouched","type":"text","optional":true}
+        ]}))
+    };
+    let original = form("old", true)?;
+    let mut answers = original.defaults();
+    answers.set("scope", json!(["current"]));
+    answers.set("choice", "old");
+    answers.set("grid", json!(["old:q"]));
+    let keys = answers.0.keys().cloned().collect();
+    answers.0.remove("untouched");
+    let new = form("new", false)?;
+    let mut next = new.refreshed(&original, &answers, &keys);
+    assert_eq!(next.text("scope"), "");
+    assert_eq!(next.text("choice"), "");
+    assert_eq!(next.0["grid"], json!([]));
+    next.set("grid", json!(["malformed"]));
+    assert!(
+        new.encode(&next, true)
+            .is_err_and(|e| e.fields.contains_key("grid"))
+    );
+    assert!(super::form::choices(&Value::Array(vec![Value::Null; 1001])).is_err());
+    let date = DateSpec::parse(&json!({"type":"date"}))?;
+    assert_eq!(date.limits(), "");
+    Ok(())
+}
+
+#[test]
+fn invalid_execute_or_cancel_response_cannot_create_a_dialog() -> fixture::Test {
+    let d = dialog(json!([{"type":"action_button","name":"open","action_button":{"url":DEST}}]))?;
+    fixture::run(
+        vec![
+            Exchange::new(
+                "POST",
+                "actions/dialogs/execute",
+                json!({"trigger_id":"invalid/trigger"}),
+            )
+            .expect(json!({"url":DEST,"team_id":"t","channel_id":"c"})),
+            Exchange::new(
+                "POST",
+                SUBMIT,
+                json!({"type":"form","form":{"title":"Bad cancel response"}}),
+            ),
+            Exchange::new(
+                "POST",
+                SUBMIT,
+                json!({"errors":{"file":"  ","form":"Invalid"}}),
+            ),
+        ],
+        |s| {
+            let v = d.form.defaults();
+            assert!(run(s, &d, Action::Execute("open".into()), &v).is_err());
+            assert!(run(s, &d, Action::Cancel, &v).is_err());
+            let Reply::Rejected(error) = run(s, &d, Action::Submit(None), &v)? else {
+                return Err(INVALID.into());
+            };
+            assert_eq!(error.fields.len(), 1);
+            assert!(error.fields.contains_key("form"));
+            Ok(())
+        },
+    )
+}

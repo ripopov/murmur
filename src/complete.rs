@@ -368,6 +368,9 @@ impl Murmur {
         self.persist();
         match result {
             Ok(reply) => {
+                if self.team == job.team {
+                    self.authorize_dialog(&reply.trigger, &job.channel, w, cx);
+                }
                 if let Some((name, true)) = murmur_core::reaction_expression(&job.text) {
                     self.state.reactions.record(name);
                 }

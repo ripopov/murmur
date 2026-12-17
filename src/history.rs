@@ -319,6 +319,7 @@ impl Murmur {
             && !self.gallery.open()
             && self.manage.is_none()
             && self.burn.form.is_none()
+            && !self.dialog_open()
             && !self.bookmarks.open
             && self.team_picker.is_none()
             && !self.drafts.open

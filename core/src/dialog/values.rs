@@ -109,18 +109,34 @@ fn matrix_row(raw: &str, rows: &[Choice], columns: &[Choice], single: bool) -> b
 
 impl Element {
     fn default_value(&self) -> Value {
+        let initial = super::form::scalar(&self.initial);
         match &self.kind {
-            Kind::Toggle => json!(self.initial == "true"),
-            Kind::Date(date) => json!(date.display(&self.initial)),
+            Kind::Toggle => json!(matches!(
+                initial.trim().to_ascii_lowercase().as_str(),
+                "true" | "1" | "yes"
+            )),
+            Kind::Date(date) => json!(date.display(&initial)),
             k if k.multi() || matches!(k, Kind::File { .. }) => {
                 let sep = if matches!(k, Kind::Matrix { .. }) {
                     ';'
                 } else {
                     ','
                 };
-                json!(split(&self.initial, sep).collect::<Vec<_>>())
+                let values = self.initial.as_array().map_or_else(
+                    || split(&initial, sep).map(str::to_owned).collect::<Vec<_>>(),
+                    |a| a.iter().map(super::form::scalar).collect(),
+                );
+                let mut unique = HashSet::new();
+                json!(
+                    values
+                        .iter()
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty() && self.accepts(s) && unique.insert(*s))
+                        .collect::<Vec<_>>()
+                )
             }
-            _ => json!(self.initial),
+            _ if self.accepts(&initial) => Value::String(initial),
+            _ => json!(""),
         }
     }
 
@@ -258,5 +274,73 @@ impl Form {
         } else {
             Err(issues)
         }
+    }
+}
+
+impl Kind {
+    fn compatible(&self, old: &Self) -> bool {
+        if self.multi() != old.multi() {
+            return false;
+        }
+        match (self, old) {
+            (Self::Text { format: a, .. }, Self::Text { format: b, .. }) => a == b,
+            (Self::Date(a), Self::Date(b)) => a.with_time == b.with_time && a.zone == b.zone,
+            (Self::Select { source: a, .. }, Self::Select { source: b, .. }) => {
+                std::mem::discriminant(a) == std::mem::discriminant(b)
+            }
+            _ => std::mem::discriminant(self) == std::mem::discriminant(old),
+        }
+    }
+}
+
+impl Form {
+    /// Retain explicit user input across refreshes where the same field
+    /// still exists and has compatible semantics. Untouched defaults may change.
+    #[must_use]
+    pub fn refreshed(&self, old: &Self, answers: &Answers, edited: &HashSet<String>) -> Answers {
+        let mut next = self.defaults();
+        for field in &self.fields {
+            let key = &field.name;
+            if !edited.contains(key)
+                || !old
+                    .find(key)
+                    .is_some_and(|e| field.kind.compatible(&e.kind))
+            {
+                continue;
+            }
+            if let Kind::Matrix {
+                rows,
+                columns,
+                single,
+            } = &field.kind
+            {
+                let mut selected = vec![];
+                for row in rows {
+                    let cells = answers
+                        .matrix(key, &row.value)
+                        .filter(|c| permitted(columns, c))
+                        .collect::<Vec<_>>();
+                    if !cells.is_empty() && (!*single || cells.len() == 1) {
+                        selected.push(format!("{}:{}", row.value, cells.join(",")));
+                    }
+                }
+                next.set(key, json!(selected));
+            } else if let Some(value) = answers.0.get(key) {
+                if value.is_array() {
+                    next.set(
+                        key,
+                        json!(
+                            answers
+                                .list(key)
+                                .filter(|v| field.accepts(v))
+                                .collect::<Vec<_>>()
+                        ),
+                    );
+                } else if field.accepts(answers.text(key)) {
+                    next.set(key, value.clone());
+                }
+            }
+        }
+        next
     }
 }

@@ -1048,23 +1048,23 @@ MM-T687 · msg	e2e-tests/cypress/tests/integration/channels/integrations/slash_c
 MM-T688 · expand	e2e-tests/cypress/tests/integration/channels/integrations/slash_commands_spec.js:180	D+A	integrations	open	—
 MM-T689 · capital letter autocomplete collapse	e2e-tests/cypress/tests/integration/channels/integrations/slash_commands_spec.js:206	D+A	integrations	open	—
 MM-T705 · Ephemeral message	e2e-tests/cypress/tests/integration/channels/integrations/slash_commands_spec.js:244	D+A	integrations	open	—
-MM-T2560 · - Parent dialog renders two distinct action_button elements	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:60	D+A	base	open	—
-MM-T2560 · B - Open Details button stacks child dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:84	D+A	base	open	—
-MM-T2560 · C - Open Summary button stacks child dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:115	D+A	base	open	—
-MM-T2560 · D - Submitting child dialog returns parent dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:144	D+A	base	open	—
-MM-T2502 · - Boolean element check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/boolean_spec.js:54	D+A	base	open	—
+MM-T2560 · - Parent dialog renders two distinct action_button elements	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:60	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2560 · B - Open Details button stacks child dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:84	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2560 · C - Open Summary button stacks child dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:115	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2560 · D - Submitting child dialog returns parent dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/action_button_spec.js:144	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2502 · - Boolean element check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/boolean_spec.js:54	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T9001 · - checkbox_group renders label before label after	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:61	D+A	base	open	—
-MM-T9002 · - checkbox_matrix multiple toggles checkboxes per row	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:97	D+A	base	open	—
-MM-T9003 · - checkbox_matrix single uses radio inputs per row	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:119	D+A	base	open	—
-MM-T9004 · - optional radio shows clear selection control	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:137	D+A	base	open	—
-MM-T9005 · - required checkbox_group blocks submit empty	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:149	D+A	base	open	—
+MM-T9002 · - checkbox_matrix multiple toggles checkboxes per row	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:97	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T9003 · - checkbox_matrix single uses radio inputs per row	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:119	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T9004 · - optional radio shows clear selection control	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:137	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T9005 · - required checkbox_group blocks submit empty	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:149	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T9006 · - bool optional checkbox_group render demo dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/checkbox_elements_spec.js:162	D+A	base	open	—
-MM-T2530 · - Date field UI basic functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:124	D+A	base	open	—
-MM-T2530 · B - DateTime field UI functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:148	D+A	base	open	—
-MM-T2530 · C - Date field validation min_date constraint	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:189	D+A	base	open	—
+MM-T2530 · - Date field UI basic functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:124	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2530 · B - DateTime field UI functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:148	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2530 · C - Date field validation min_date constraint	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:189	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T2530 · D - DateTime field custom time interval	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:237	D+A	base	open	—
-MM-T2530 · E - Form submission date datetime values	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:260	D+A	base	open	—
-MM-T2530 · F - Relative date values functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:278	D+A	base	open	—
+MM-T2530 · E - Form submission date datetime values	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:260	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2530 · F - Relative date values functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:278	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T2530 · G - Date field locale formatting	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:295	D+A	base	open	—
 MM-T2530 · H - DateTime field respects 12h 24h time	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:322	D+A	base	open	—
 MM-T2530 · O - Manual time entry basic functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:409	D+A	base	open	—
@@ -1072,30 +1072,30 @@ MM-T2530 · P - Manual time entry multiple formats	e2e-tests/cypress/tests/integ
 MM-T2530 · Q - Manual time entry invalid format	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:463	D+A	base	open	—
 MM-T2530 · R - Timezone support dropdown	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:483	D+A	base	open	—
 MM-T2530 · S - Timezone support manual entry	e2e-tests/cypress/tests/integration/channels/interactive_dialog/datetime_spec.js:529	D+A	base	open	—
-MM-T2503 · Boolean value check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/demo_boolean_spec.ts:194	D+A	base	open	—
-MM-T2520 · - Dynamic select UI structure verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:62	D+A	base	open	—
-MM-T2520 · B - Dynamic select search functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:117	D+A	base	open	—
-MM-T2520 · C - Dynamic select different search terms	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:162	D+A	base	open	—
-MM-T2521 · - Dynamic select form submission	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:227	D+A	base	open	—
-MM-T2521 · B - Dynamic select validation error handling	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:276	D+A	base	open	—
-MM-T2522 · - Dynamic select keyboard navigation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:307	D+A	base	open	—
+MM-T2503 · Boolean value check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/demo_boolean_spec.ts:194	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2520 · - Dynamic select UI structure verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:62	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2520 · B - Dynamic select search functionality	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:117	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2520 · C - Dynamic select different search terms	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:162	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2521 · - Dynamic select form submission	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:227	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2521 · B - Dynamic select validation error handling	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:276	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2522 · - Dynamic select keyboard navigation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:307	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T2523 · - Dynamic select accessibility check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/dynamic_select_spec.js:331	D+A	base	open	—
-MM-T2540 · - Field refresh changes form content within same	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:58	D+A	base	open	—
-MM-T2540 · B - Field values preserved during refresh form	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:114	D+A	base	open	—
-MM-T2540 · C - Multiple refresh cycles work correctly	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:161	D+A	base	open	—
-MM-T6070 · - Renders file upload dialog correct labels buttons	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:58	D+A	files enabled	open	—
-MM-T6071 · - Uploads files both required fields submits successfully	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:108	D+A	files enabled	open	—
-MM-T6072 · - allow_multiple appends files single replaces second selection	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:169	D+A	files enabled	open	—
-MM-T6073 · - Required validation fires submitting no files selected	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:211	D+A	files enabled	open	—
-MM-T2491 · - UI check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:73	D+A	base	open	—
-MM-T2492 · - Cancel button works	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:161	D+A	base	open	—
-MM-T2493 · - X closes dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:175	D+A	base	open	—
-MM-T2494 · - Correct error messages displayed if empty form	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:191	D+A	base	open	—
-MM-T2495_1 · - Email validation for invalid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:218	D+A	base	open	—
-MM-T2495_2 · - Email validation for valid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:240	D+A	base	open	—
-MM-T2496_1 · - Number validation for invalid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:259	D+A	base	open	—
-MM-T2496_2 · - Number validation for valid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:278	D+A	base	open	—
-MM-T2501 · - Password element check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:297	D+A	base	open	—
+MM-T2540 · - Field refresh changes form content within same	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:58	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2540 · B - Field values preserved during refresh form	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:114	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2540 · C - Multiple refresh cycles work correctly	e2e-tests/cypress/tests/integration/channels/interactive_dialog/field_refresh_spec.js:161	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T6070 · - Renders file upload dialog correct labels buttons	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:58	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T6071 · - Uploads files both required fields submits successfully	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:108	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T6072 · - allow_multiple appends files single replaces second selection	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:169	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T6073 · - Required validation fires submitting no files selected	e2e-tests/cypress/tests/integration/channels/interactive_dialog/file_upload_spec.js:211	D+A	files enabled	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2491 · - UI check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:73	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2492 · - Cancel button works	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:161	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2493 · - X closes dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:175	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2494 · - Correct error messages displayed if empty form	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:191	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2495_1 · - Email validation for invalid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:218	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2495_2 · - Email validation for valid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:240	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2496_1 · - Number validation for invalid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:259	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2496_2 · - Number validation for valid input	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:278	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2501 · - Password element check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/full_dialog_spec.js:297	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 grid · Grid container renders child sections as table rows	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:78	D+A	base	open	—
 grid · Row header column stays put while rest row	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:113	D+A	base	open	—
 grid · Cell labels are clipped but kept for assistive	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:173	D+A	base	open	—
@@ -1105,17 +1105,17 @@ grid · Dialog width tier sizes modal refresh resizes without	e2e-tests/cypress/
 grid · wide tier shrinks window rather than forcing page	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:309	D+A	base	open	—
 grid · button cell opens child dialog for its own	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:330	D+A	base	open	—
 grid · valid grid submits every cell as ordinary flat	e2e-tests/cypress/tests/integration/channels/interactive_dialog/grid_spec.js:350	D+A	base	open	—
-MM-T2550 · - Multiform initial step Step 1 UI verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:58	D+A	base	open	—
-MM-T2550 · B - Complete multiform workflow Step 1 Step	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:79	D+A	base	open	—
-MM-T2550 · C - Multiform step progression validation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:158	D+A	base	open	—
-MM-T2550 · D - Multiform cancellation at different steps	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:188	D+A	base	open	—
-MM-T2550 · E - Multiform maintains step-specific content	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:220	D+A	base	open	—
-MM-T2510 · - Multiselect default values verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:83	D+A	base	open	—
-MM-T2510 · B - Multiselect UI functionality clean	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:122	D+A	base	open	—
-MM-T2511 · - Multiselect form submission defaults	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:225	D+A	base	open	—
-MM-T2511 · B - Multiselect form submission clean	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:283	D+A	base	open	—
-MM-T2512 · - Multiselect validation error handling	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:354	D+A	base	open	—
-MM-T2513 · - Multiselect keyboard navigation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:387	D+A	base	open	—
+MM-T2550 · - Multiform initial step Step 1 UI verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:58	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2550 · B - Complete multiform workflow Step 1 Step	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:79	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2550 · C - Multiform step progression validation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:158	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2550 · D - Multiform cancellation at different steps	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:188	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2550 · E - Multiform maintains step-specific content	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiform_spec.js:220	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2510 · - Multiselect default values verification	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:83	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2510 · B - Multiselect UI functionality clean	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:122	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2511 · - Multiselect form submission defaults	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:225	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2511 · B - Multiselect form submission clean	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:283	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2512 · - Multiselect validation error handling	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:354	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2513 · - Multiselect keyboard navigation	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:387	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 MM-T2514 · - Multiselect accessibility check	e2e-tests/cypress/tests/integration/channels/interactive_dialog/multiselect_spec.js:431	D+A	base	open	—
 MM-T2570 · - Board dialog opens mission select intro table	e2e-tests/cypress/tests/integration/channels/interactive_dialog/refresh_nav_spec.js:61	D+A	base	open	—
 MM-T2570 · B - Selecting mission morphs dialog mission detail	e2e-tests/cypress/tests/integration/channels/interactive_dialog/refresh_nav_spec.js:87	D+A	base	open	—
@@ -1127,12 +1127,12 @@ MM-T2500_1 · UI check	e2e-tests/cypress/tests/integration/channels/interactive_
 MM-T2500_2 · X closes dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/simple_dialog_spec.js:89	D+A	base	open	—
 MM-T2500_3 · Cancel button works	e2e-tests/cypress/tests/integration/channels/interactive_dialog/simple_dialog_spec.js:108	D+A	base	open	—
 MM-T2500_4 · Submit button works	e2e-tests/cypress/tests/integration/channels/interactive_dialog/simple_dialog_spec.js:125	D+A	base	open	—
-MM-T2580 · - Action button opens child dialog top hides	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:128	D+A	base	open	—
-MM-T2580 · B - Saving child schedule refreshes parent Cargo	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:162	D+A	base	open	—
-MM-T2580 · C - Values typed parent survive child closing	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:213	D+A	base	open	—
-MM-T2580 · D - Cancelling child dialog shows parent dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:245	D+A	base	open	—
-MM-T2580 · F - Matrix selections for row removed by	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:271	D+A	base	open	—
-MM-T2580 · E - submit_buttons renders one submit button per	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:318	D+A	base	open	—
+MM-T2580 · - Action button opens child dialog top hides	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:128	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2580 · B - Saving child schedule refreshes parent Cargo	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:162	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2580 · C - Values typed parent survive child closing	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:213	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2580 · D - Cancelling child dialog shows parent dialog	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:245	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2580 · F - Matrix selections for row removed by	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:271	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+MM-T2580 · E - submit_buttons renders one submit button per	e2e-tests/cypress/tests/integration/channels/interactive_dialog/stacked_dialogs_spec.js:318	D+A	base	partial	docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 action button error handling · MM-65023 display error message action button fails	e2e-tests/cypress/tests/integration/channels/interactive_menu/action_button_error_handling_spec.js:42	D+A	base	open	—
 action button error handling · MM-65023 clear error message successful action triggered	e2e-tests/cypress/tests/integration/channels/interactive_menu/action_button_error_handling_spec.js:60	D+A	base	open	—
 action button error handling · MM-65023 display tooltip action button hover	e2e-tests/cypress/tests/integration/channels/interactive_menu/action_button_error_handling_spec.js:103	D+A	base	open	—

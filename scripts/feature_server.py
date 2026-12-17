@@ -29,6 +29,8 @@ class Service(BaseHTTPRequestHandler):
         resource = self.path[len('/api/v4/'):]
         if resource.split('?')[0] == 'websocket':
             with self.server.websocket():
+                if self.server.downstream:
+                    return self.server.downstream(self)
                 return self.stream()
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
         headers = {k:self.headers[k] for k in ('Authorization','Content-Type') if self.headers.get(k)}
@@ -60,13 +62,14 @@ class Service(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def feature_server(url, fixture, *, websocket=nullcontext):
+def feature_server(url, fixture, *, websocket=nullcontext, downstream=None):
     assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
     assert urlsplit(url).hostname == '127.0.0.1'
     with ThreadingHTTPServer(('127.0.0.1',0), Service) as server:
         server.preview = urlsplit(url).port
         server.fixture = fixture
         server.websocket = websocket
+        server.downstream = downstream
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             yield f'http://127.0.0.1:{server.server_port}/api/v4/'

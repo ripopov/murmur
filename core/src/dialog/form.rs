@@ -65,7 +65,7 @@ pub struct Element {
     pub before: bool,
     pub depth: usize,
     pub kind: Kind,
-    pub(super) initial: String,
+    pub(super) initial: Value,
 }
 
 pub struct Form {
@@ -94,6 +94,14 @@ pub(super) fn clean(raw: &Value, key: &str) -> String {
         .to_owned()
 }
 
+pub(super) fn scalar(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        Value::Number(_) | Value::Bool(_) => value.to_string(),
+        _ => String::new(),
+    }
+}
+
 pub(super) fn choices(raw: &Value) -> Result<Vec<Choice>> {
     let mut ids = HashSet::new();
     let rows = raw.as_array().ok_or(INVALID)?;
@@ -103,7 +111,7 @@ pub(super) fn choices(raw: &Value) -> Result<Vec<Choice>> {
     rows.iter()
         .map(|row| {
             let text = clean(row, "text");
-            let value = field(row, "value");
+            let value = scalar(&row["value"]);
             if text.is_empty() || value.is_empty() || !ids.insert(value.clone()) {
                 return Err(INVALID);
             }
@@ -157,7 +165,13 @@ impl Kind {
                 multi,
             },
             "select" => Self::Select {
-                source: Source::select(raw).ok_or(INVALID)?,
+                source: if raw["data_source"].as_str().is_none_or(str::is_empty)
+                    && raw["options"].is_array()
+                {
+                    Source::Static(choices(&raw["options"])?)
+                } else {
+                    Source::select(raw).ok_or(INVALID)?
+                },
                 multi,
             },
             "radio" => Self::Radio(choices(&raw["options"])?),
@@ -251,7 +265,7 @@ fn collect(
             before: raw["label_position"] == "before",
             placeholder: clean(raw, "placeholder"),
             help: clean(raw, "help_text"),
-            initial: field(raw, "default"),
+            initial: raw["default"].clone(),
         });
         if section {
             if depth == 3 {

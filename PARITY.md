@@ -70,8 +70,8 @@ draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLogi
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
 nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs, core/src/scheduled.rs synthetic server workflow tests, real license pending, [GPUI scheduling](docs/checks/composer.md), scripts/check-scheduled
 postTimePresets | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-serverDialogsRetainActionContextAndRequireBothEvents | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-scopedDialogsPreserveOpaqueOriginInBothArrivalOrders | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+serverDialogsRetainActionContextAndRequireBothEvents | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+scopedDialogsPreserveOpaqueOriginInBothArrivalOrders | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 lateRejectedCategoryMoveDoesNotRollBackNewerAcceptedOrder | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 channelRelativeMoveConfirmsAndRollsBack | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 preferencesCoalesceReadsAndDiscardStaleSnapshots | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -82,10 +82,10 @@ groupEditRetriesOnlyUnconfirmedMembershipChanges | tests/BackendMultiServerLogin
 groupMemberDirectoryRejectsIncompleteMembership | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 joinableTeamsPaginateAndReportIncompleteDirectory | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/teams.md, scripts/check-teams, core/src/teams/tests.rs
 teamRemovalReportsServerResultWithoutErasingCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-postActionFailureDoesNotAdmitServerDialog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-sharedDialogRetainsFormUntilConfirmedAndFencesStaleTokens | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+postActionFailureDoesNotAdmitServerDialog | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+sharedDialogRetainsFormUntilConfirmedAndFencesStaleTokens | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
+dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 agentSessionOwnsAndRevokesThreadCapability | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —

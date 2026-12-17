@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Pair a command with its WebSocket dialog, then drive native Kit controls."""
+import json
+import time
+import gui
+from feature_events import Events
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, reader, url, wait_for, xdo
+
+me = reader.get(url+'users/me', timeout=6).json()['id']
+destination = 'https://integration.example.test/releases'
+events = Events()
+commands, submissions, queries = [], [], []
+release = dict(title='Schedule a release', callback_id='prepare', state='branch-258',
+    submit_label='Continue', notify_on_cancel=True,
+    introduction_text='Choose a delivery date for **Orbit Studio**.',
+    elements=[
+        dict(name='summary', display_name='Release name', type='text', placeholder='e.g. Winter update'),
+        dict(name='date', display_name='Target day', type='date', default='2027-01-21',
+             datetime_config=dict(location_timezone='UTC')),
+        dict(name='target', display_name='Environment', type='radio', default='stage',
+            options=[dict(text='Staging', value='stage'), dict(text='Production', value='prod')]),
+        dict(name='notify', display_name='Notify the team', type='bool', optional=True),
+    ])
+review = dict(title='Assign a reviewer', callback_id='confirm', state='review-258', submit_label='Confirm',
+    elements=[
+        dict(name='reviewer', display_name='Release manager', type='select', data_source='dynamic',
+             data_source_url=destination+'/lookup', placeholder='Search people'),
+        dict(name='details', display_name='Review notes', type='textarea', optional=True),
+    ])
+
+
+archive = dict(title='Publish the checklist', callback_id='archive', state='parent',
+    submit_buttons='action', source_url=destination+'/refresh', refresh_on_return=True,
+    elements=[
+        dict(name='title', display_name='Title', type='text', default='Weekend launch'),
+        dict(name='extra', display_name='Include design checks', type='bool', refresh=True),
+        dict(name='details', display_name='Set owners', type='action_button',
+             action_button=dict(url=destination+'/owners', context=dict(project='orbit'))),
+        dict(name='action', display_name='Action', type='select',
+             options=[dict(text='Publish', value='publish'), dict(text='Archive', value='archive')])
+    ])
+options = [dict(text='Desktop', value='desktop'), dict(text='Web', value='web')]
+owners = dict(title='Set owners', callback_id='child', state='child', submit_label='Apply',
+    elements=[
+        dict(name='owner', display_name='Owner', type='text', placeholder='Full name'),
+        dict(name='clients', display_name='Clients', type='select',
+             multiselect=True, default='desktop', options=options)
+    ])
+extra = dict(name='criteria', type='collapsible', display_name='Design review',
+    collapsible_config=dict(collapsed=True,elements=[
+        dict(name='checked', type='checkbox_group', display_name='Ready for QA', options=options),
+        dict(name='required', type='checkbox_matrix', display_name='Review required',
+             matrix_config=dict(rows=[dict(text='Accessibility',value='a11y')], columns=options)),
+    ]))
+refreshes, actions = [], []
+
+
+def show(trigger, form=release):
+    request = dict(trigger_id=trigger, url=destination, channel_id=channel, dialog=form)
+    events.emit('open_dialog', dialog=json.dumps(request))
+
+
+def service(method, path, body, headers):
+    if path == 'commands/execute':
+        payload = json.loads(body)
+        assert method == 'POST' and payload['channel_id'] == channel
+        commands.append(payload['command'])
+        trigger = 'request'+str(len(commands))
+        if len(commands) == 1:
+            show(trigger)
+            time.sleep(.25)
+        return 200, dict(trigger_id=trigger)
+    if path.startswith('actions/dialogs/'):
+        payload = json.loads(body)
+        assert method == 'POST' and headers['Authorization'].startswith('Bearer ')
+        if path.endswith('/execute'):
+            assert payload['url'] == destination+'/owners' and payload['context'] == dict(project='orbit')
+            show('child', owners)
+            actions.append(payload)
+            return 200, dict(trigger_id='child')
+        if payload.get('type') == 'refresh':
+            assert payload['url'] == destination+'/refresh' and payload['callback_id'] == 'archive'
+            refreshes.append(payload['submission'])
+            expanded = dict(archive, elements=archive['elements']+[extra])
+            if len(refreshes) > 1:
+                expanded.update(introduction_text='The owners have been updated.')
+            return 200, dict(type='form', form=expanded)
+        assert payload['user_id'] == me and payload['channel_id'] == channel and payload['team_id'] == data['team']
+        if path.endswith('/lookup'):
+            assert payload['url'] == destination+'/lookup'
+            search = payload['submission']
+            assert search['selected_field'] == 'reviewer'
+            queries.append(search['query'])
+            return 200, dict(items=[dict(text='Mina Patel', value='mp')] if search['query'] else [])
+        assert path.endswith('/submit') and payload['url'] == destination
+        submissions.append(payload)
+        if payload['callback_id'] == 'prepare' and not payload['cancelled']:
+            if payload['submission']['summary'] == 'Winter':
+                return 200, dict(errors=dict(summary='This release name is already in use'))
+            return 200, dict(type='form', form=review)
+        return 200, {}
+    return None
+
+
+def invoke():
+    click_in(window, 442, 727)
+    xdo('type', '/release new')
+    xdo('key', 'Return')
+    time.sleep(.9)
+
+
+def submit():
+    xdo('key', 'ctrl+s')
+    time.sleep(.6)
+
+
+with feature_server(url, service, downstream=events) as gui.url, logged_in() as window:
+    assert events.connected.wait(6)
+    show('unsolicited')
+    time.sleep(.3)
+    invoke()
+    assert commands == ['/release new']
+    click_in(window, 400, 501)
+    click_in(window, 313, 534)
+    submit()
+    assert not submissions, 'Empty form reached the server'
+    xdo('type', 'Winter')
+    submit()
+    wait_for(lambda: submissions, 'No submission received')
+    assert submissions[0]['submission']['summary'] == 'Winter'
+    xdo('key', 'ctrl+a')
+    xdo('type', 'Winter update')
+    time.sleep(.3)
+    submit()
+    wait_for(lambda: len(submissions) == 2, 'Form not resubmitted')
+    xdo('type', 'Mina')
+    wait_for(lambda: 'Mina' in queries, 'No lookup')
+    time.sleep(.5)
+    xdo('key', 'Down')
+    time.sleep(.28)
+    xdo('key', 'Return')
+    time.sleep(.3)
+    click_in(window, 480, 454)
+    xdo('type', 'Check keyboard navigation')
+    submit()
+    wait_for(lambda: len(submissions) == 3, 'Review not submitted')
+    final = submissions[-1]
+    assert final['state'] == 'review-258' and final['callback_id'] == 'confirm'
+    assert final['submission'] == dict(summary='Winter update', date='2027-01-21',
+        target='prod', notify=True, reviewer='mp', details='Check keyboard navigation'), final['submission']
+    invoke()
+    assert len(commands) == 2
+    show('request2')
+    time.sleep(.65)
+    xdo('type', 'Do not disclose')
+    xdo('key', 'Escape')
+    wait_for(lambda: len(submissions) == 4, 'No cancellation')
+    assert submissions[-1]['cancelled'] and not submissions[-1]['submission']
+    assert submissions[-1]['state'] == 'branch-258'
+
+    invoke()
+    assert len(commands) == 3
+    show('request3', archive)
+    time.sleep(.65)
+    xdo('key', 'ctrl+a')
+    xdo('type', 'Orbit release')
+    time.sleep(.25)
+
+    click_in(window, 313, 405)
+    wait_for(lambda: refreshes, 'No refresh on selection')
+    assert refreshes[0]['title'] == 'Orbit release' and refreshes[0]['selected_field'] == 'extra'
+    time.sleep(.45)
+    click_in(window, 341, 411)
+    wait_for(lambda: actions, 'Child action not invoked')
+    time.sleep(.6)
+    xdo('type', 'Mina Patel')
+    time.sleep(.3)
+
+    click_in(window, 555, 427)
+    xdo('key', 'Down', 'Down')
+    time.sleep(.42)
+    xdo('key', 'Return')
+    time.sleep(.38)
+    submit()
+    wait_for(lambda: len(refreshes) == 2, 'No refresh on return')
+    assert submissions[4]['submission'] == dict(owner='Mina Patel', clients=['desktop', 'web']), submissions[4]
+    assert refreshes[1]['title'] == 'Orbit release'
+    time.sleep(.59)
+    click_in(window, 692, 563)
+
+    assert len(submissions) == 5, 'Hidden required fields were skipped'
+    click_in(window, 322, 436)
+    click_in(window, 413, 542)
+    click_in(window, 322, 569)
+    time.sleep(.26)
+    click_in(window, 677, 640)
+    wait_for(lambda: len(submissions) == 6, 'Did not submit checklist')
+    assert submissions[5]['submission'] == dict(title='Orbit release', extra=True,
+        action='publish', checked=['desktop'], required=['a11y:web,desktop']), submissions[5]
+
+
+print('Dialog authorization, validation, lookup, steps, cancellation, child, refresh and matrix passed')

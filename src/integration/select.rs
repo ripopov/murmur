@@ -232,7 +232,19 @@ pub(super) struct Menu {
     owner: WeakEntity<Murmur>,
 }
 impl Menu {
-    pub(super) fn build(self, value: &str, w: &mut Window, cx: &mut Context<Field>) -> Field {
+    pub(super) fn build(mut self, value: &str, w: &mut Window, cx: &mut Context<Field>) -> Field {
+        if self.lookup.is_some()
+            && !value.is_empty()
+            && !self.items.iter().any(|row| row.value == value)
+        {
+            self.items.insert(
+                0,
+                OptionRow {
+                    text: value.to_owned().into(),
+                    value: value.into(),
+                },
+            );
+        }
         let selected = self
             .items
             .iter()

@@ -1,5 +1,6 @@
 //! Interactive messages use the originating account and composer even when
 //! presented inside a docked thread or a detached native window.
+mod dialog;
 mod images;
 mod preview;
 mod select;
@@ -14,6 +15,7 @@ struct Pending {
     pane: EntityId,
     channel: String,
     post: String,
+    origin: String,
     rollback: Option<(WeakEntity<select::Field>, String)>,
 }
 
@@ -22,6 +24,8 @@ pub struct Interactions {
     pending: HashMap<Id, Pending>,
     search: Option<select::Search>,
     images: images::Images,
+    triggers: murmur_core::dialog::Inbox,
+    dialogs: Vec<dialog::Frame>,
     folded: std::collections::HashSet<String>,
     confirm: Option<String>,
 }
@@ -33,7 +37,7 @@ impl Interactions {
 }
 
 impl Murmur {
-    fn contains_action(&self, action: &Action) -> bool {
+    fn action_origin(&self, action: &Action) -> Option<String> {
         let match_id = |p: &&murmur_core::Post| p.id == action.post();
         self.timeline
             .rows
@@ -41,15 +45,20 @@ impl Murmur {
             .chain(self.timeline.parent.iter())
             .chain(self.tools.feed.rows.iter())
             .filter(match_id)
-            .filter_map(|p| p.presentation.as_deref())
+            .filter_map(|p| Some((&p.channel, p.presentation.as_deref()?)))
             .chain(
                 self.tools
                     .private
                     .iter()
                     .filter(|n| n.channel == self.channel && n.id == action.post())
-                    .filter_map(|n| n.presentation.as_deref()),
+                    .filter_map(|n| Some((&n.channel, n.presentation.as_deref()?))),
             )
-            .any(|data| data.cards.iter().any(|card| card.actions.contains(action)))
+            .find_map(|(id, data)| {
+                data.cards
+                    .iter()
+                    .any(|card| card.actions.contains(action))
+                    .then(|| id.clone())
+            })
     }
 
     fn click_post_action(
@@ -59,7 +68,10 @@ impl Murmur {
         menu: Option<WeakEntity<select::Field>>,
         cx: &mut Context<Self>,
     ) {
-        if self.integrations.busy(action.post()) || !self.contains_action(action) {
+        let Some(origin) = self.action_origin(action) else {
+            return;
+        };
+        if self.integrations.busy(action.post()) {
             return;
         }
         let Some(press) = action.press(choice) else {
@@ -69,6 +81,7 @@ impl Murmur {
             pane: self.composer.entity_id(),
             channel: self.channel.clone(),
             post: press.post().into(),
+            origin,
             rollback: menu.map(|menu| (menu, action.default.clone())),
         };
         self.integrations.pending.insert(press.ticket(), pending);
@@ -94,6 +107,9 @@ impl Murmur {
                 field.set_selected_value(&default, w, cx);
                 cx.notify();
             });
+        }
+        if let Ok(result) = &reply {
+            self.authorize_dialog(&result.trigger, &pending.origin, w, cx);
         }
         self.in_chat(pending.pane, |v| {
             if pending.channel != v.channel {

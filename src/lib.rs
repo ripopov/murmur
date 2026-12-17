@@ -566,6 +566,8 @@ impl Murmur {
             }
             Event::Voice(id, result) => self.ready_recording(id, result, w, cx),
             Event::Playback(id, file) => self.media_ready(id, file, w, cx),
+            Event::OpenDialog(open) => self.receive_dialog(open, w, cx),
+            Event::Dialog(ticket, result) => self.dialog_result(ticket, result, w, cx),
             Event::Interacted(ticket, reply) => self.interacted(ticket, reply, w, cx),
             Event::Choices(id, rows) => self.choices_result(id, rows, w, cx),
             Event::Burn(ticket, reply) => self.burn_result(ticket, reply, w, cx),
@@ -905,6 +907,8 @@ impl Render for Murmur {
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
             root.child(self.sign_in(window, cx))
+        } else if self.dialog_open() {
+            root.child(self.show_dialog(cx))
         } else if let Some(form) = &self.burn.form {
             root.child(form.render(self, cx))
         } else if let Some(form) = &self.notifications {

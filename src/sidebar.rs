@@ -1118,6 +1118,10 @@ impl Murmur {
             self.auth_key(e, w, cx);
             return true;
         }
+        if self.dialog_open() {
+            self.dialog_key(e, w, cx);
+            return true;
+        }
         if self.burn_key(e, w, cx) {
             return true;
         }
