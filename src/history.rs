@@ -146,6 +146,7 @@ impl Murmur {
             self.refresh_people();
             self.refresh_threads();
             self.refresh_scheduled();
+            self.load_bookmarks();
             self.inspect_thread();
             if !self.team.is_empty() {
                 self.request(Command::Channels(self.access_revision, self.team.clone()));
@@ -317,6 +318,7 @@ impl Murmur {
             && self.notifications.is_none()
             && !self.gallery.open()
             && self.manage.is_none()
+            && !self.bookmarks.open
             && self.team_picker.is_none()
             && !self.drafts.open
             && !self.contacts.open()

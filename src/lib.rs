@@ -1,6 +1,7 @@
 mod accounts;
 mod art;
 mod attention;
+mod bookmarks;
 use accounts::AccountEvent;
 mod chat;
 mod complete;
@@ -58,6 +59,7 @@ use profiles::Contacts;
 
 struct Murmur {
     panes: panes::Panes,
+    bookmarks: bookmarks::Bar,
     transfers: transfers::Transfers,
     voice: Option<voice::Recorder>,
     player: Option<playback::Player>,
@@ -187,6 +189,7 @@ impl Murmur {
         .detach();
         let mut view = Self {
             panes: panes::Panes::default(),
+            bookmarks: bookmarks::Bar::default(),
             transfers: transfers::Transfers::default(),
             voice: None,
             player: None,
@@ -329,6 +332,7 @@ impl Murmur {
         self.tools.link = None;
         self.channels.clear();
         self.channel.clear();
+        self.bookmarks = bookmarks::Bar::default();
         self.reply.clear();
         self.inbox.reset();
         self.schedule = schedule::Panel::default();
@@ -396,7 +400,12 @@ impl Murmur {
             self.state
                 .remember_room(&id, if member.direct() { "" } else { &self.team });
         }
+        let changed = self.channel != id;
         self.channel = id;
+        if changed {
+            self.bookmarks = bookmarks::Bar::default();
+            self.load_bookmarks();
+        }
         self.reply = root;
         self.inbox.open = false;
         self.shelf = chat::Shelf::None;
@@ -526,7 +535,16 @@ impl Murmur {
             }
             Event::Voice(id, result) => self.ready_recording(id, result, w, cx),
             Event::Playback(id, file) => self.media_ready(id, file, w, cx),
-            Event::Transfer(update) => self.transferred(update),
+            Event::Bookmarks(channel, id, result) => {
+                self.received_bookmarks(&channel, id, result, w, cx);
+            }
+            Event::BookmarksChanged(channel) if channel.is_empty() || self.channel == channel => {
+                self.load_bookmarks();
+            }
+            Event::Transfer(update) => {
+                self.bookmarks.progress(&update);
+                self.transferred(update);
+            }
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::AlertSettings(ticket, result) => self.notification_result(ticket, result, w, cx),
@@ -850,6 +868,8 @@ impl Render for Murmur {
             root.child(form.render(compact, cx))
         } else if self.gallery.open() {
             root.child(self.gallery_view(window, cx))
+        } else if self.bookmarks.open {
+            root.child(self.bookmark_panel(cx))
         } else if let Some(form) = &self.team_picker {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.manage {

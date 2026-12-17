@@ -25,7 +25,7 @@ def source():
 
 
 
-def drag(files):
+def drag(files, *, target_y=300):
     from gui import xdo
     sender = sp.Popen([sys.executable, __file__, *files])
     try:
@@ -34,7 +34,7 @@ def drag(files):
         xdo('mousemove', 37, 300, 'mousedown', 1)
         time.sleep(.2)
         for x in (51, 70, 100, 145, 215, 308, 526, 630, 694, 700):
-            xdo('mousemove', x, 300)
+            xdo('mousemove', x, 300 if x < 215 else target_y)
             time.sleep(.12)
         xdo('mouseup', 1)
         time.sleep(.8)

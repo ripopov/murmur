@@ -4617,6 +4617,7 @@ dependencies = [
  "tempfile",
  "tray-icon",
  "uds_windows",
+ "unicode-width",
  "user-idle",
  "wait-timeout",
  "wayland-client",

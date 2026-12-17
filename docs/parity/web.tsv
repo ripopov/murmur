@@ -193,26 +193,26 @@ MM-T1702 · Search works changing public all options dropdown	e2e-tests/cypress/
 MM-T1664 · Channels do not disappear Browse Channels modal	e2e-tests/cypress/tests/integration/channels/channel/browse_public_channels_spec.ts:61	D+A	base	open	—
 channel bookmarks · bookmarks bar hidden empty	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:58	D+A	bookmarks enabled	open	—
 channel bookmarks · create link bookmark channel menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:70	D+A	bookmarks enabled	open	—
-channel bookmarks · create link bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:81	D+A	bookmarks enabled	open	—
-channel bookmarks · create link bookmark emoji custom title	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:91	D+A	bookmarks enabled	open	—
+channel bookmarks · create link bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:81	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · create link bookmark emoji custom title	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:91	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · create file bookmark channel menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:100	D+A	bookmarks enabled	open	—
-channel bookmarks · create file bookmark open preview	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:108	D+A	bookmarks enabled	open	—
-channel bookmarks · create file bookmark progress cancel upload	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:133	D+A	bookmarks enabled	open	—
+channel bookmarks · create file bookmark open preview	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:108	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · create file bookmark progress cancel upload	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:133	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · create file bookmark emoji custom title	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:173	D+A	bookmarks enabled	open	—
-channel bookmarks · edit link bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:193	D+A	bookmarks enabled	open	—
-channel bookmarks · edit link bookmark only display name emoji	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:234	D+A	bookmarks enabled	open	—
-channel bookmarks · delete bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:272	D+A	bookmarks enabled	open	—
-channel bookmarks · reorder bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:304	D+A	bookmarks enabled	open	—
+channel bookmarks · edit link bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:193	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · edit link bookmark only display name emoji	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:234	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · delete bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:272	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · reorder bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:304	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · reorder disabled only one bookmark exists	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:343	D+A	bookmarks enabled	open	—
-channel bookmarks · add bookmark public channel admin	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:388	D+A	bookmarks enabled	open	—
+channel bookmarks · add bookmark public channel admin	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:388	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · add bookmark private channel admin	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:396	D+A	bookmarks enabled	open	—
-channel bookmarks · cannot add bookmark archived channel	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:405	D+A	bookmarks enabled	open	—
+channel bookmarks · cannot add bookmark archived channel	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:405	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · cannot add bookmark private channel non-admin	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:416	D+A	bookmarks enabled	open	—
 channel bookmarks · cannot add bookmark public channel non-admin	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:426	D+A	bookmarks enabled	open	—
-channel bookmarks · shows overflow count badge	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:496	D+A	bookmarks enabled	open	—
-channel bookmarks · opens overflow menu shows items	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:505	D+A	bookmarks enabled	open	—
-channel bookmarks · keyboard reorder within overflow	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:520	D+A	bookmarks enabled	open	—
-channel bookmarks · keyboard reorder Escape cancels	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:559	D+A	bookmarks enabled	open	—
+channel bookmarks · shows overflow count badge	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:496	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · opens overflow menu shows items	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:505	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · keyboard reorder within overflow	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:520	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · keyboard reorder Escape cancels	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:559	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · edit overflow dot menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:593	D+A	bookmarks enabled	open	—
 channel bookmarks · copy link overflow dot menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:615	D+A	bookmarks enabled	open	—
 channel bookmarks · delete overflow dot menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:643	D+A	bookmarks enabled	open	—
@@ -221,8 +221,8 @@ channel bookmarks · ArrowDown open menu panel focuses first overflow item	e2e-t
 channel bookmarks · keyboard reorder ArrowRight moves last bar item into	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:711	D+A	bookmarks enabled	open	—
 channel bookmarks · keyboard reorder ArrowUp moves first overflow item into	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:751	D+A	bookmarks enabled	open	—
 channel bookmarks · ArrowRight opens dot menu overflow item	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:780	D+A	bookmarks enabled	open	—
-channel bookmarks · keyboard reorder Space confirm does not activate link	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:802	D+A	bookmarks enabled	open	—
-channel bookmarks · overflow menu button aria-label reflects count	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:830	D+A	bookmarks enabled	open	—
+channel bookmarks · keyboard reorder Space confirm does not activate link	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:802	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
+channel bookmarks · overflow menu button aria-label reflects count	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:830	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
 channel bookmarks · overflow recalculates bookmark renamed much longer name	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:840	D+A	bookmarks enabled	open	—
 channel bookmarks · channel switch preserves overflow detection	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:865	D+A	bookmarks enabled	open	—
 channel bookmarks · dot menu Open action fires exactly once	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:882	D+A	bookmarks enabled	open	—

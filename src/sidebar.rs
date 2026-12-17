@@ -1091,6 +1091,10 @@ impl Murmur {
             self.gallery_key(e, w, cx);
             return true;
         }
+        if self.bookmarks.open {
+            self.bookmark_key(e, w, cx);
+            return true;
+        }
         if self.team_picker.is_some() {
             self.team_key(e, w, cx);
             return true;
@@ -1134,6 +1138,9 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match key {
             "," | "comma" if m.control => self.notification_form(false, w, cx),
+            "b" if m.control && m.alt && self.bookmarks_available() => {
+                self.show_bookmarks(0, w, cx);
+            }
             "n" if m.control && m.alt => self.notification_form(true, w, cx),
             "f5" if self.drafts.open && self.schedule.open => self.refresh_scheduled(),
             "enter" | "return"

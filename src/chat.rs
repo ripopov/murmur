@@ -32,6 +32,7 @@ impl Murmur {
             self.request(Command::Teams(self.access_revision));
         } else {
             self.refresh_history();
+            self.load_bookmarks();
             self.inspect_thread();
         }
     }
@@ -353,6 +354,9 @@ impl Murmur {
                                     v.directory(Directory::Read(vec![channel.clone()]));
                                 })),
                         )
+                        .when(self.bookmarks_available(), |d| {
+                            d.child(Self::bookmark_button(cx))
+                        })
                         .child(
                             icon("reload-chat", I::RefreshCw, "Refresh")
                                 .small()
@@ -437,6 +441,10 @@ impl Murmur {
                 !self.panes.scoped
                     && (self.tools.feed.query.is_none() || self.shelf == Shelf::Search),
                 |d| d.child(self.title_bar(compact, back, cx)),
+            )
+            .when(
+                self.has_bookmarks() && self.tools.feed.query.is_none() && self.reply.is_empty(),
+                |d| d.child(self.bookmark_bar(cx)),
             )
             .when(!self.panes.scoped && self.shelf == Shelf::Search, |d| {
                 d.child(div().mx_4().child(self.search_panel(cx)))
