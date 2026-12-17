@@ -49,7 +49,7 @@ impl Draft {
     }
 }
 
-fn address(slot: &str) -> Result<(&str, &str)> {
+pub(super) fn address(slot: &str) -> Result<(&str, &str)> {
     let (channel, root) = slot.split_once(':').unwrap_or((slot, ""));
     if !safe_id(channel) || (slot.contains(':') && !safe_id(root)) {
         return Err(BAD_DRAFT);

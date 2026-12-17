@@ -68,7 +68,7 @@ nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open |
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | core/src/drafts.rs missing_text_draft_recovers_only_after_a_successful_list
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
-nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
+nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs, core/src/scheduled.rs synthetic server workflow tests, real license pending
 postTimePresets | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 serverDialogsRetainActionContextAndRequireBothEvents | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 scopedDialogsPreserveOpaqueOriginInBothArrivalOrders | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -1343,7 +1343,7 @@ quote | README.md | D+A | base | partial | [quote recovery](docs/checks/composer
 forward | README.md | D+A | base | partial | scripts/check-forward, [Linux forwarding](docs/checks/composer.md)
 react | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 pin | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
-schedule | README.md | D+A | base | open | —
+schedule | README.md | D+A | base | partial | core/src/scheduled.rs synthetic server workflow tests, real license pending
 reminders | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 priority | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 voice messages | README.md | D+A | base | open | —

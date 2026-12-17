@@ -2,6 +2,7 @@
 mod attention;
 pub mod drafts;
 mod reactions;
+pub mod scheduled;
 pub use attention::{Acknowledgements, Ephemeral, Level, Priority, Receipt, When};
 pub use reactions::Ranking;
 mod completion;
@@ -185,6 +186,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
     Remind(u64, String, i64),
@@ -220,6 +222,8 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Schedule(String, u64, Result<scheduled::Reply>),
+    ScheduleChanged,
     Drafts(Result<drafts::Reply>),
     DraftsChanged,
     DraftPreference(Result<bool>),
@@ -281,6 +285,7 @@ pub enum Event {
 }
 
 struct Session {
+    immediate: std::sync::Mutex<std::collections::HashSet<String>>,
     me: String,
     base: String,
     token: String,
@@ -308,6 +313,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Schedule(team, id, request) => self.schedule(team, id, request),
             Command::Drafts(q) => self.drafts(&q),
             Command::DraftPreference(enabled) => {
                 Event::DraftPreference(self.draft_preference(enabled))
@@ -441,6 +447,7 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
             .to_owned()
     };
     let mut session = Session {
+        immediate: std::sync::Mutex::default(),
         base,
         token,
         http,

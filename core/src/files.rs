@@ -108,6 +108,25 @@ impl Session {
         file.local = None;
         Ok(())
     }
+    pub(super) fn prepare_files(&self, channel: &str, files: &mut [Attachment]) -> Result<()> {
+        if files.len() > 10 {
+            return Err("A message can have up to 10 attachments");
+        }
+        if files.iter().any(|f| f.local.is_some()) {
+            let config = response(self.get("config/client?format=old"))?;
+            for path in files.iter().filter_map(|f| f.local.as_ref()) {
+                let info = path.metadata().map_err(|_| FILE_ERROR)?;
+                if !info.is_file() {
+                    return Err(FILE_ERROR);
+                }
+                validate_upload(&config, info.len())?;
+            }
+        }
+        for file in files {
+            self.upload(channel, file)?;
+        }
+        Ok(())
+    }
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
         if let Some(msg) = p.priority.problem(&self.config, &p.root, &p.body) {
             return Err(msg);
@@ -116,22 +135,7 @@ impl Session {
         if !self.config.fits(&wire) {
             return Err("Message exceeds the server limit");
         }
-        if p.files.len() > 10 {
-            return Err("A message can have up to 10 attachments");
-        }
-        if p.files.iter().any(|f| f.local.is_some()) {
-            let config = response(self.get("config/client?format=old"))?;
-            for path in p.files.iter().filter_map(|f| f.local.as_ref()) {
-                let info = path.metadata().map_err(|_| FILE_ERROR)?;
-                if !info.is_file() {
-                    return Err(FILE_ERROR);
-                }
-                validate_upload(&config, info.len())?;
-            }
-        }
-        for file in &mut p.files {
-            self.upload(&p.channel, file)?;
-        }
+        self.prepare_files(&p.channel, &mut p.files)?;
         let ids: Vec<_> = p.files.iter().map(|f| &f.id).collect();
         let mut body = json!({"channel_id":p.channel,"message":wire,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
         if p.priority.active() {

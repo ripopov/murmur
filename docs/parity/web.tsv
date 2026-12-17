@@ -2400,8 +2400,8 @@ draft channel switch · typed draft stays origin channel after switching away	e2
 draft channel switch · quick switcher keeps drafts messages scoped their channels	e2e-tests/playwright/specs/functional/channels/drafts/draft_channel_switch.spec.ts:69	D+A	drafts	open	—
 draft channel switch · sending msg existing DM clears origin draft instead	e2e-tests/playwright/specs/functional/channels/drafts/draft_channel_switch.spec.ts:118	D+A	drafts	open	—
 draft channel switch · posts later message DM rather than origin channel	e2e-tests/playwright/specs/functional/channels/drafts/draft_channel_switch.spec.ts:159	D+A	drafts	open	—
-draft send from panel · channel draft does not come back after switching	e2e-tests/playwright/specs/functional/channels/drafts/draft_send_from_panel.spec.ts:19	D+A	drafts	open	—
-draft send from panel · thread draft deleted server-side under its root id	e2e-tests/playwright/specs/functional/channels/drafts/draft_send_from_panel.spec.ts:84	D+A	drafts	open	—
+draft send from panel · channel draft does not come back after switching	e2e-tests/playwright/specs/functional/channels/drafts/draft_send_from_panel.spec.ts:19	D+A	drafts	partial	scripts/check-drafts on Preview, sends and checks channel deletion
+draft send from panel · thread draft deleted server-side under its root id	e2e-tests/playwright/specs/functional/channels/drafts/draft_send_from_panel.spec.ts:84	D+A	drafts	partial	scripts/check-drafts on Preview, thread reply and cleared server list
 MM-T5435_1 · Global Drafts link sidebar hidden another user deleted	e2e-tests/playwright/specs/functional/channels/drafts/drafts_on_deleted_message.spec.ts:6	D+A	drafts	open	—
 MM-T5435_2 · Global Drafts link sidebar hidden user deletes root	e2e-tests/playwright/specs/functional/channels/drafts/drafts_on_deleted_message.spec.ts:82	D+A	drafts	open	—
 emoji picker · add emoji post textbox correctly handle focus selection	e2e-tests/playwright/specs/functional/channels/emoji_picker/emoji_picker.spec.ts:14	D+A	base	open	—

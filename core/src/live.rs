@@ -150,6 +150,9 @@ impl Stream {
                     .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
                 Event::ProfileChanged(id)
             }
+            Some(
+                "scheduled_post_created" | "scheduled_post_updated" | "scheduled_post_deleted",
+            ) => Event::ScheduleChanged,
             Some("draft_created" | "draft_updated" | "draft_deleted") => Event::DraftsChanged,
             Some("ephemeral_message") => {
                 let Some(row) = serde_json::from_str::<Value>(&field(data, "post"))
@@ -327,6 +330,7 @@ mod tests {
     fn loopback_resume_and_sequence_loss() -> std::result::Result<(), Box<dyn std::error::Error>> {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
         let session = Session {
+            immediate: std::sync::Mutex::default(),
             me: "person".into(),
             config: crate::Capabilities::default(),
             http: reqwest::blocking::Client::new(),

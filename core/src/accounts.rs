@@ -98,6 +98,7 @@ pub mod tests {
             return Ok(());
         }
         let make = |host: &str, token: &str| Session {
+            immediate: std::sync::Mutex::default(),
             base: host.into(),
             me: "same".into(),
             config: crate::Capabilities::default(),
