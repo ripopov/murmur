@@ -83,6 +83,22 @@ impl Stream {
         }
         let data = &v["data"];
         let event = match v["event"].as_str() {
+            Some("post_unread") => Event::UnreadFrom(
+                field(&v["broadcast"], "channel_id"),
+                data["last_viewed_at"].as_i64().unwrap_or_default(),
+            ),
+            Some("channel_member_updated") => {
+                let member = serde_json::from_str::<Value>(&field(data, "channelMember"))
+                    .map_err(|_| "Bad membership")?;
+                if member["user_id"] != me {
+                    return Ok(());
+                }
+                Event::Member(
+                    field(&member, "channel_id"),
+                    member["notify_props"]["mark_unread"] == "mention",
+                    member["last_viewed_at"].as_i64(),
+                )
+            }
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
                 Event::PreferencesChanged
             }
@@ -341,6 +357,12 @@ mod tests {
         emit(
             json!({"event":"user_updated","seq":8,"data":{"user":json!({"id":"peer"}).to_string()}}),
         )?;
+        emit(
+            json!({"event":"post_unread","seq":9,"data":{"last_viewed_at":12},"broadcast":{"channel_id":"c"}}),
+        )?;
+        emit(
+            json!({"event":"channel_member_updated","seq":10,"data":{"channelMember":json!({"user_id":"me","channel_id":"c","notify_props":{"mark_unread":"mention"}}).to_string()}}),
+        )?;
         let events: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
         assert!(matches!(
             &events[..],
@@ -354,7 +376,7 @@ mod tests {
                 Event::PreferencesChanged,
                 Event::Presence(id,status),
                 Event::ProfileChanged(a),
-                Event::ProfileChanged(b)
+                Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None)
             ] if id=="peer" && status=="online" && a=="peer" && a==b
         ));
         Ok(())

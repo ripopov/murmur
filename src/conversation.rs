@@ -53,6 +53,19 @@ impl Murmur {
                 cx.notify();
             }))
     }
+    fn mark_unread(p: &Post, cx: &Context<Self>) -> Button {
+        let unread = p.clone();
+        Button::new("mark-unread")
+            .small()
+            .label("Mark unread")
+            .on_click(cx.listener(move |v, _, _, cx| {
+                v.tools.menu.clear();
+                let command = v.scroll.reading.mark_unread(&unread);
+                v.request(command);
+                v.scroll.invalidate();
+                cx.notify();
+            }))
+    }
     pub fn options(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let post = p.clone();
         let root = if p.root.is_empty() {
@@ -64,6 +77,7 @@ impl Murmur {
         let mut buttons = h_flex()
             .flex_wrap()
             .gap_1()
+            .child(Self::mark_unread(p, cx))
             .child(Self::act(
                 p,
                 if p.pinned { "Unpin" } else { "Pin" },

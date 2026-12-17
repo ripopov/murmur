@@ -1217,14 +1217,14 @@ MM-T1270 · UP - Edit message attachment but no text	e2e-tests/cypress/tests/int
 unreads channels · Check unreads each team s channel	e2e-tests/cypress/tests/integration/channels/large_data_sets/unreads_channels_spec.ts:58	D+A	base	open	—
 MM-T263 · Mark as Unread post menu option not available	e2e-tests/cypress/tests/integration/channels/mark_as_unread/archive_channel_mark_as_unread_spec.js:46	D+A	base	open	—
 MM-T252 · bot post unread	e2e-tests/cypress/tests/integration/channels/mark_as_unread/bot_post_mark_as_unread_spec.js:50	D+A	base	open	—
-MM-T256 · Mark unread before page message Channel	e2e-tests/cypress/tests/integration/channels/mark_as_unread/channel_unread_spec.js:59	D+A	base	open	—
-MM-T259 · Mark as Unread channel remains unread receiving new	e2e-tests/cypress/tests/integration/channels/mark_as_unread/channel_unread_spec.js:92	D+A	base	open	—
+MM-T256 · Mark unread before page message Channel	e2e-tests/cypress/tests/integration/channels/mark_as_unread/channel_unread_spec.js:59	D+A	base	partial	docs/checks/read.md
+MM-T259 · Mark as Unread channel remains unread receiving new	e2e-tests/cypress/tests/integration/channels/mark_as_unread/channel_unread_spec.js:92	D+A	base	partial	docs/checks/read.md
 MM-T2924_1 · Channel marked as read as soon as user	e2e-tests/cypress/tests/integration/channels/mark_as_unread/leave_channel_unread_spec.js:59	D+A	base	open	—
 MM-T2924_2 · Channel left unread if post manually marked as	e2e-tests/cypress/tests/integration/channels/mark_as_unread/leave_channel_unread_spec.js:70	D+A	base	open	—
 mark as unread · Channel appear unread after switching away channel read	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:77	D+A	base	open	—
 MM-T5223 · latest post appear unread after marking channel as	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:102	D+A	base	open	—
 MM-T5224 · latest post appear unread after marking channel as	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:122	D+A	base	open	—
-MM-T257 · Mark as Unread bringing window into focus	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:141	D+A	base	open	—
+MM-T257 · Mark as Unread bringing window into focus	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:141	D+A	base	partial	docs/checks/read.md
 mark as unread · New messages line remain after switching back channel	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:164	D+A	base	open	—
 MM-T260 · Mark as Unread New Messages line extra space	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:188	D+A	base	open	—
 mark as unread · mark channel as unread by alt-clicking RHS	e2e-tests/cypress/tests/integration/channels/mark_as_unread/mark_as_unread_spec.js:225	D+A	base	open	—

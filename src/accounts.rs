@@ -84,6 +84,9 @@ impl Accounts {
 }
 impl Render for Accounts {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        for (i, account) in self.tabs.iter().enumerate() {
+            account.read(cx).foreground.set(i == self.active);
+        }
         let root = v_flex()
             .size_full()
             .bg(cx.theme().background)

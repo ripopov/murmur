@@ -10,6 +10,10 @@ use murmur_core::{Command, Direction, HistoryQuery, Page, Post};
 /// optimistic confirmations can insert rows on either side of the viewport.
 pub struct History {
     state: ListState,
+    pub reading: murmur_core::Reading,
+    painted: std::rc::Rc<std::cell::RefCell<Vec<usize>>>,
+    timer: Option<gpui_kit::Task<()>>,
+    ready: bool,
     keys: Vec<String>,
     target: String,
     restore: Option<(String, f32)>,
@@ -21,6 +25,10 @@ impl Default for History {
         state.set_follow_mode(FollowMode::Tail);
         Self {
             state,
+            reading: murmur_core::Reading::default(),
+            painted: std::rc::Rc::default(),
+            timer: None,
+            ready: false,
             keys: vec![],
             target: String::new(),
             restore: None,
@@ -35,7 +43,10 @@ impl History {
         history.state.set_scroll_handler(move |_, _, cx| {
             let weak = view.clone();
             cx.defer(move |cx| {
-                let _ = weak.update(cx, |v, _| v.remember_position());
+                let _ = weak.update(cx, |v, cx| {
+                    v.remember_position();
+                    cx.notify();
+                });
             });
         });
         history
@@ -44,6 +55,7 @@ impl History {
         !id.is_empty() && self.target == id
     }
     pub fn sync(&mut self, rows: &[Post]) {
+        self.painted.borrow_mut().clear();
         self.sync_items(rows);
         if let Some((id, offset)) = self.restore.take()
             && let Some(item_ix) = self.keys.iter().position(|k| k == &id)
@@ -107,10 +119,32 @@ impl Murmur {
                 let Some(post) = this.timeline.rows.get(index) else {
                     return div().into_any();
                 };
+                let painted = this.scroll.painted.clone();
                 div()
+                    .relative()
                     .w_full()
                     .py_1()
+                    .when(
+                        !post.id.is_empty() && post.id == this.scroll.reading.boundary,
+                        |d| d.child(Self::unread_line(cx)),
+                    )
                     .child(this.post(post, index, cx))
+                    .child(
+                        gpui_kit::canvas(
+                            |_, _, _| (),
+                            move |bounds, (), w, _| {
+                                let viewport = w.content_mask().bounds;
+                                if lower_edge(bounds.bottom(), viewport.top(), viewport.bottom()) {
+                                    painted.borrow_mut().push(index);
+                                }
+                            },
+                        )
+                        .absolute()
+                        .left_0()
+                        .bottom_0()
+                        .w_1()
+                        .h(px(1.)),
+                    )
                     .into_any()
             }),
         )
@@ -143,13 +177,17 @@ impl Murmur {
         self.request(command);
     }
     pub fn refresh_history(&mut self) {
+        let fallback = self
+            .browser
+            .members
+            .get(&self.channel)
+            .filter(|m| m.unread > 0 && !self.scroll.ready)
+            .map_or(Direction::Latest, |m| Direction::Unread(m.last_post));
         let direction = self
             .state
             .anchors
             .get(&self.channel)
-            .map_or(Direction::Latest, |(post, _)| {
-                Direction::Around(post.clone())
-            });
+            .map_or(fallback, |(post, _)| Direction::Around(post.clone()));
         self.load_history(direction);
     }
     pub fn history_received(&mut self, q: &HistoryQuery, page: Result<Page, &'static str>) {
@@ -165,13 +203,22 @@ impl Murmur {
         match self.timeline.apply(q, page) {
             Err(e) => {
                 self.notice = e;
-                if matches!(q.direction, Direction::Around(_)) {
+                if matches!(q.direction, Direction::Around(_) | Direction::Unread(_)) {
                     self.state.anchors.remove(&self.channel);
                     self.scroll.finish();
                     self.load_history(Direction::Latest);
                 }
             }
             Ok(true) => {
+                self.scroll.ready = true;
+                if let Some(member) = self.browser.members.get(&self.channel) {
+                    self.scroll.reading.enter(&self.timeline.rows, member);
+                    if matches!(q.direction, Direction::Unread(_))
+                        && !self.scroll.reading.boundary.is_empty()
+                    {
+                        self.scroll.restore = Some((self.scroll.reading.boundary.clone(), 0.));
+                    }
+                }
                 if let Direction::Around(id) = &q.direction {
                     let offset = self
                         .state
@@ -248,10 +295,122 @@ impl Murmur {
     }
 }
 
+// A bottom-aligned GPUI list uses an end sentinel for logical_scroll_top.
+// Read actual row geometry at paint time, inside the list's content mask.
+fn lower_edge(y: gpui_kit::Pixels, top: gpui_kit::Pixels, bottom: gpui_kit::Pixels) -> bool {
+    y > top && y <= bottom
+}
+impl History {
+    pub fn edges(&self) -> Vec<usize> {
+        self.painted.borrow().clone()
+    }
+}
+impl Murmur {
+    fn reading_visible(&self, w: &Window) -> bool {
+        w.is_visible()
+            && w.is_window_active()
+            && self.foreground.get()
+            && (!self.navigation || w.viewport_size().width >= px(680.))
+            && !self.contacts.open()
+            && self.tools.query.is_none()
+            && self.scroll.ready
+            && !self.timeline.loading()
+            && self.scroll.restore.is_none()
+    }
+    pub fn observe_reads(&mut self, w: &Window, cx: &Context<Self>) {
+        if !self.reading_visible(w) {
+            self.scroll.timer = None;
+            return;
+        }
+        if self.scroll.timer.is_some()
+            || !self
+                .browser
+                .members
+                .get(&self.channel)
+                .is_some_and(|m| m.unread > 0 || m.mentions > 0)
+        {
+            return;
+        }
+        self.scroll.timer = Some(cx.spawn_in(w, async move |view, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(250))
+                .await;
+            let _ = view.update_in(cx, |v, w, _| {
+                v.scroll.timer = None;
+                if v.reading_visible(w)
+                    && let Some(m) = v.browser.members.get(&v.channel)
+                {
+                    let edges = v.scroll.edges();
+                    if let Some(cmd) = v.scroll.reading.visible(&v.timeline, m, &edges) {
+                        v.request(cmd);
+                    }
+                }
+            });
+        }));
+    }
+    pub fn mark_confirmed(&mut self, mark: &murmur_core::Mark, result: Result<i64, &'static str>) {
+        let visible = self
+            .scroll
+            .edges()
+            .iter()
+            .any(|&i| self.timeline.rows.get(i).is_some_and(|p| p.id == mark.next));
+        let current = self.scroll.reading.confirm(mark, result, visible);
+        match result {
+            Ok(at) => {
+                if let Some(m) = self.browser.members.get_mut(&mark.channel) {
+                    m.last_viewed = if mark.manual {
+                        at
+                    } else {
+                        at.max(m.last_viewed)
+                    };
+                    if mark.next.is_empty() && m.last_post <= mark.time {
+                        m.unread = 0;
+                        m.mentions = 0;
+                    }
+                }
+                if mark.manual && current {
+                    self.notice = "Marked unread";
+                    self.scroll.invalidate();
+                }
+                self.request(Command::Unread(mark.channel.clone()));
+            }
+            Err(error) => {
+                if mark.manual {
+                    self.notice = error;
+                } else if self.channel == mark.channel {
+                    self.scroll.ready = false;
+                    self.notice = "Read position not synced. Refresh to retry.";
+                }
+            }
+        }
+    }
+    fn unread_line(cx: &Context<Self>) -> impl IntoElement + use<> {
+        use gpui_kit::component::ActiveTheme as _;
+        let color = cx.theme().primary;
+        let rule = || div().flex_1().h(px(1.)).bg(color);
+        h_flex()
+            .w_full()
+            .gap_3()
+            .py_2()
+            .text_xs()
+            .text_color(color)
+            .child(rule())
+            .child("New messages")
+            .child(rule())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use murmur_core::outgoing;
+    #[test]
+    fn only_a_painted_bottom_inside_the_mask_counts() {
+        assert!(!lower_edge(px(10.), px(10.), px(110.)));
+        assert!(lower_edge(px(110.), px(10.), px(110.)));
+        assert!(!lower_edge(px(111.), px(10.), px(110.)));
+        assert!(!lower_edge(px(7.), px(10.), px(110.)));
+    }
     fn post(id: &str) -> Post {
         let mut p = outgoing(
             "channel".into(),

@@ -115,6 +115,7 @@ impl Timeline {
 #[derive(Clone, PartialEq, Eq)]
 pub enum Direction {
     Latest,
+    Unread(i64),
     Before(String),
     After(String),
     Around(String),
@@ -196,7 +197,7 @@ impl Timeline {
                 }
                 self.detached = !page.end;
             }
-            Direction::Latest | Direction::Around(_) => {
+            Direction::Latest | Direction::Around(_) | Direction::Unread(_) => {
                 let ids: HashSet<_> = page.posts.iter().map(|p| p.id.as_str()).collect();
                 self.rows.retain(|p| {
                     p.id.is_empty()
@@ -248,6 +249,13 @@ impl Session {
             end: false,
         };
         match &q.direction {
+            Direction::Unread(tail) => {
+                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")))?;
+                page.posts = posts::posts(&data)?;
+                page.posts.retain(|p| p.channel == *id && !p.id.is_empty());
+                page.end = page.posts.last().is_some_and(|p| p.time >= *tail);
+                page.beginning = page.posts.len() < 30 && page.end;
+            }
             Direction::Latest => {
                 page.posts = self.batch(id, None)?;
                 page.end = true;

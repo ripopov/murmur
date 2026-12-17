@@ -52,3 +52,9 @@ Click your identity at the bottom of the sidebar or a message author's avatar. U
 Click the team name to switch. Use + for discovery and account settings at the bottom of the sidebar for the theme, adding an account and signing out. Click Unread to filter and use the folder button to create a category. Click a heading to collapse it. The category menu controls sorting, manual order, and moving the current chat. Custom categories support renaming, mute and confirmed deletion.
 
 Ctrl+K focuses conversation search. Enter opens the first match. Alt+Up or Alt+Down changes conversation. Add Shift for unread only. Ctrl+Shift+U toggles the unread filter. Ctrl+F focuses message search. Escape dismisses the active menu or search.
+
+## Reading
+
+Opening an unread channel requests a page around the unread boundary unless there is a saved position. New messages marks the first unread post on entry. With the window active, Murmur checks the bottom edge of each drawn post. It checkpoints partial progress at the next post and acknowledges the channel when the visible post reaches the server's latest message. Mark unread in the message menu rewinds that point. A marked post that was visible must leave the viewport and return before it counts again. Use Refresh to retry a failed checkpoint.
+
+On Xvfb with x11-utils installed, run `scripts/isolated-test scripts/check-read` at 1280×900. It checks actual server counts with a long post, a scroll to the end and loss and recovery of window focus. See [the read tests](docs/checks/read.md).

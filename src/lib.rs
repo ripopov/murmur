@@ -55,6 +55,7 @@ struct Murmur {
     contacts: Contacts,
     timeline: Timeline,
     scroll: History,
+    foreground: std::rc::Rc<std::cell::Cell<bool>>,
     state: Workspace,
     saver: Option<async_channel::Sender<Workspace>>,
     reply: String,
@@ -75,6 +76,8 @@ impl Murmur {
         notify: fn(),
         login: Option<Login>,
     ) -> Self {
+        cx.observe_window_activation(window, |_, _, cx| cx.notify())
+            .detach();
         let composer = input("Write a message…", window, cx);
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::Change) {
@@ -147,6 +150,7 @@ impl Murmur {
             contacts: Contacts::default(),
             timeline: Timeline::default(),
             scroll: History::default(),
+            foreground: std::rc::Rc::default(),
             state: Workspace::default(),
             saver: None,
             reply: String::new(),
@@ -341,6 +345,8 @@ impl Murmur {
             }
             e @ (Event::Activity(..)
             | Event::Counts(..)
+            | Event::Member(..)
+            | Event::UnreadFrom(..)
             | Event::Channels(..)
             | Event::Categories(..)
             | Event::CategoriesChanged(_)
@@ -355,6 +361,7 @@ impl Murmur {
             | Event::Picture(..)
             | Event::Presence(..)
             | Event::RecentStatuses(..)) => self.profile_event(e, cx),
+            Event::Marked(mark, result) => self.mark_confirmed(&mark, result),
             Event::History(q, page) => self.history_received(&q, page),
             Event::Reaction(id, emoji, user, add) => {
                 if self.timeline.react(&id, emoji, user, add) {
@@ -441,7 +448,12 @@ impl Murmur {
             self.team(row.id.clone());
         } else {
             self.filter.update(cx, |s, cx| s.set_value("", w, cx));
-            self.channel(row.id.clone(), w, cx);
+            if self.channel == row.id {
+                self.contacts.close();
+                self.tools.query = None;
+            } else {
+                self.channel(row.id.clone(), w, cx);
+            }
             self.navigation = false;
             self.browser.panel = false;
             self.browser.popup = sidebar::Popup::None;
@@ -701,6 +713,7 @@ impl Murmur {
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.scroll.sync(&self.timeline.rows);
+        self.observe_reads(window, cx);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()
             .capture_key_down(cx.listener(Self::shortcut))

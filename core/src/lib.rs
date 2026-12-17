@@ -12,6 +12,8 @@ mod accounts;
 pub use accounts::saved_sessions;
 mod people;
 mod posts;
+mod read;
+pub use read::{Mark, Reading};
 mod status;
 pub use people::{Batch, Details, People, Picture, Profile, Profiles, Role};
 pub use status::{ProfileChange, Status};
@@ -135,6 +137,7 @@ pub enum Command {
     Download(String, std::path::PathBuf),
     Preview(String),
     Unread(String),
+    Mark(Mark),
     Directory(String, Directory),
     Organize(String, Organize),
     Teams,
@@ -156,6 +159,9 @@ pub enum Event {
     SearchWritten(SearchWrite),
     Preview(String, Preview),
     Counts(String, u64, u64),
+    Marked(Mark, Result<i64>),
+    UnreadFrom(String, i64),
+    Member(String, bool, Option<i64>),
     Activity(String),
     SignedOut,
     SignedIn(String, Box<Workspace>, Option<Sender<Workspace>>),
@@ -218,6 +224,10 @@ impl Session {
             Command::WriteSearch(row) => return self.write_search(row),
             Command::Organize(team, action) => return self.organize(team, &action),
             Command::Directory(team, action) => return self.directory(team, action),
+            Command::Mark(mark) => {
+                let response = self.mark(&mark);
+                Event::Marked(mark, response)
+            }
             Command::Unread(channel) => {
                 let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
                 Event::Counts(
@@ -781,6 +791,7 @@ mod tests {
         status::tests::exercise(session)?;
         timeline::tests::exercise(session, p)?;
         timeline::tests::missing_page(session, p)?;
+        read::tests::exercise(session, p)?;
         assert!(
             query(Collection::Thread(p.id.clone()))?
                 .iter()

@@ -142,7 +142,7 @@ replacementMembershipCanRewindOldReadCursor | tests/ChannelActivityTrackerTest.c
 newSessionReadWinsOverItsFirstSnapshot | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 staleMembershipCannotRegressReadState | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 staleMembershipCountsAreRejectedAtEqualWatermark | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
-viewingChannelClearsServerAndRuntimeUnread | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
+viewingChannelClearsServerAndRuntimeUnread | tests/ChannelActivityTrackerTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
 reopeningReadChannelDoesNotAdvanceRecentTime | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 recentTimeIncludesMattermostRecencyPreferences | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
 mutedChannelOnlyRequiresAttentionForMention | tests/ChannelActivityTrackerTest.cpp | D+A | base | open | —
@@ -275,7 +275,7 @@ favoritesStatusAndIconUpdateInBothMenus | tests/ConversationActionsMenuTest.cpp 
 historyIsNotANewDesktopNotification | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 freshAndSlightlyDelayedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
+channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | partial | [Read checks](docs/checks/read.md)
 crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | open | —
 roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | open | —
@@ -467,14 +467,14 @@ declarativeEditingSession | tests/MLOptionsTest.cpp | D+A | base | open | —
 plainValueRoundTrip | tests/MLOptionsTest.cpp | D+A | base | open | —
 publishAvailability | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 equalCardinalitySourceReplacementDiscardsOldAvailabilityAndWidgets | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
-channelManualUnreadIsConsumedByReadThroughAtEnd | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
+channelManualUnreadIsConsumedByReadThroughAtEnd | tests/ManualUnreadReadStateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
 threadManualUnreadAdvancesPastTheMarker | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 dmGmRootReadLeavesHiddenThreadUnread_data | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
 dmGmRootReadLeavesHiddenThreadUnread | tests/ManualUnreadReadStateTest.cpp | D+A | base | open | —
-visibleMarkRequiresExitAndReentry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | open | —
-highWaterOnlyAfterExitAndReleasedByIdentity | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | open | —
-newMarkerInvalidatesPreviousHighWater | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | open | —
-initiallyHiddenMarkReadsOnFirstEntry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | open | —
+visibleMarkRequiresExitAndReentry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
+highWaterOnlyAfterExitAndReleasedByIdentity | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
+newMarkerInvalidatesPreviousHighWater | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
+initiallyHiddenMarkReadsOnFirstEntry | tests/ManualUnreadVisibilityGateTest.cpp | D+A | base | partial | [Read checks](docs/checks/read.md)
 missingCredentialsFailClosed | tests/McpStdioBridgeTest.cpp | D+A | base | open | —
 forwardsJsonRpcAndDoesNotRespondToNotifications | tests/McpStdioBridgeTest.cpp | D+A | base | open | —
 completionRangeReplacesTheFullToken | tests/MentionAutocompleteTest.cpp | D+A | base | open | —

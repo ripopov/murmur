@@ -14,7 +14,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool xvfb python3-requests
+          sudo apt-get install -y libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool x11-utils xvfb python3-requests
       - run: rustup toolchain install 1.100.1 --profile minimal -c clippy,rustfmt,llvm-tools-preview
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -42,6 +42,7 @@ jobs:
           curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
           scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 93 -- --include-ignored
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-read
   android:
     runs-on: ubuntu-24.04
     steps:

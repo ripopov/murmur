@@ -46,7 +46,7 @@ impl Browser {
     }
 }
 impl Murmur {
-    pub fn directory_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
+    fn membership_event(&mut self, event: Event) {
         match event {
             Event::Activity(channel) if !self.team.is_empty() => {
                 if self.browser.members.contains_key(&channel) {
@@ -55,12 +55,45 @@ impl Murmur {
                     self.request(Command::Channels(self.team.clone()));
                 }
             }
+            Event::Member(id, muted, at) => {
+                if let Some(m) = self.browser.members.get_mut(&id) {
+                    m.muted = muted;
+                    if let Some(at) = at
+                        && at > m.last_viewed
+                    {
+                        m.last_viewed = at;
+                        self.request(Command::Unread(id));
+                    }
+                }
+            }
+            Event::UnreadFrom(id, at) => {
+                if let Some(m) = self.browser.members.get_mut(&id) {
+                    if id == self.channel && at < m.last_viewed {
+                        let visible = self.scroll.edges();
+                        self.scroll
+                            .reading
+                            .remote(at, &self.timeline.rows, &visible);
+                        self.scroll.invalidate();
+                    }
+                    m.last_viewed = at;
+                    self.request(Command::Unread(id));
+                }
+            }
             Event::Counts(id, count, mentions) => {
                 if let Some(row) = self.browser.members.get_mut(&id) {
                     row.unread = count;
                     row.mentions = mentions;
                 }
             }
+            _ => {}
+        }
+    }
+    pub fn directory_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            e @ (Event::Activity(_)
+            | Event::Counts(..)
+            | Event::Member(..)
+            | Event::UnreadFrom(..)) => self.membership_event(e),
             Event::Categories(team, groups) if team == self.team => {
                 Category::refresh(&self.browser.groups, &groups, &mut self.browser.members);
                 self.browser.groups = groups;
