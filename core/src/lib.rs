@@ -1,0 +1,484 @@
+//! Account-local Mattermost transport and conversation state.
+use async_channel::Sender;
+use reqwest::{
+    Url,
+    blocking::{Client, RequestBuilder},
+};
+use serde_json::{Value, json};
+use std::{collections::HashMap, thread, time::Duration};
+use tungstenite::Message;
+use uuid::Uuid;
+
+type Result<T> = std::result::Result<T, &'static str>;
+
+fn origin(input: &str) -> Result<String> {
+    let url = Url::parse(input.trim()).map_err(|_| "Enter the full server URL")?;
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !(url.scheme() == "https"
+            || url.scheme() == "http"
+                && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
+    {
+        return Err("Use HTTPS or a local test server without embedded credentials");
+    }
+    Ok(url.as_str().trim_end_matches('/').to_owned())
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Item {
+    pub id: String,
+    pub name: String,
+}
+fn field(v: &Value, key: &str) -> String {
+    v[key].as_str().unwrap_or_default().into()
+}
+fn items(v: &Value) -> Vec<Item> {
+    let mut rows: Vec<_> = v
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|v| v["delete_at"].as_i64().unwrap_or_default() == 0)
+        .map(|v| {
+            let mut name = field(v, "display_name");
+            if name.is_empty() {
+                name = field(v, "name");
+            }
+            Item {
+                id: field(v, "id"),
+                name,
+            }
+        })
+        .collect();
+    rows.sort_by_cached_key(|r| r.name.to_lowercase());
+    rows
+}
+
+#[derive(Clone)]
+pub struct Post {
+    pub id: String,
+    pub channel: String,
+    pub author: String,
+    pub body: String,
+    pub root: String,
+    pub time: i64,
+    pending: String,
+    revision: i64,
+    pub failed: bool,
+}
+impl Post {
+    fn parse(v: &Value) -> Self {
+        Self {
+            id: field(v, "id"),
+            channel: field(v, "channel_id"),
+            author: field(v, "user_id"),
+            body: field(v, "message"),
+            root: field(v, "root_id"),
+            time: v["create_at"].as_i64().unwrap_or_default(),
+            pending: field(v, "pending_post_id"),
+            revision: v["update_at"].as_i64().unwrap_or_default(),
+            failed: false,
+        }
+    }
+    #[must_use]
+    pub const fn sending(&self) -> bool {
+        self.id.is_empty() && !self.failed
+    }
+}
+
+#[derive(Default)]
+pub struct Timeline {
+    pub rows: Vec<Post>,
+    deleted: HashMap<String, i64>,
+}
+impl Timeline {
+    pub fn merge(&mut self, post: Post) {
+        if self.deleted.contains_key(&post.id) {
+            return;
+        }
+        if !post.id.is_empty() && !post.pending.is_empty() {
+            self.rows
+                .retain(|p| !p.id.is_empty() || p.pending != post.pending);
+        }
+        if let Some(old) = self.rows.iter_mut().find(|p| {
+            if post.id.is_empty() {
+                p.id.is_empty() && p.pending == post.pending
+            } else {
+                p.id == post.id
+            }
+        }) {
+            if post.revision >= old.revision {
+                *old = post;
+            }
+        } else {
+            self.rows.push(post);
+        }
+        self.rows
+            .sort_by(|a, b| (a.time, &a.id).cmp(&(b.time, &b.id)));
+        if self.rows.len() > 500
+            && let Some(i) = self.rows.iter().position(|p| !p.id.is_empty())
+        {
+            self.rows.remove(i);
+        }
+    }
+    pub fn delete(&mut self, post: &Post) {
+        self.rows.retain(|p| p.id != post.id);
+        self.deleted.insert(post.id.clone(), post.revision);
+    }
+}
+
+pub enum Command {
+    Teams,
+    Channels(String),
+    History(String),
+    Send(Post),
+    Author(String),
+    Logout,
+}
+pub enum Event {
+    SignedIn(String),
+    Teams(Vec<Item>),
+    Channels(String, Vec<Item>),
+    Posts(String, Vec<Post>),
+    Deleted(Post),
+    Author(Item),
+    Notice(&'static str),
+    Rejected(&'static str),
+    Connected,
+}
+
+struct Session {
+    base: String,
+    token: String,
+    http: Client,
+}
+fn response(request: RequestBuilder) -> Result<Value> {
+    let r = request.send().map_err(|_| "Cannot reach server")?;
+    if !r.status().is_success() {
+        return Err(match r.status().as_u16() {
+            401 | 403 => "Access denied. Check credentials or permissions.",
+            429 => "Rate limited. Try again later.",
+            _ => "Server rejected the request",
+        });
+    }
+    r.json().map_err(|_| "Invalid server response")
+}
+impl Session {
+    fn get(&self, path: &str) -> RequestBuilder {
+        self.http
+            .get(format!("{}/api/v4/{path}", self.base))
+            .bearer_auth(&self.token)
+    }
+    fn execute(&self, cmd: Command) -> Result<Event> {
+        Ok(match cmd {
+            Command::Teams => Event::Teams(items(&response(self.get("users/me/teams"))?)),
+            Command::Channels(team) => {
+                let v = response(self.get(&format!("users/me/teams/{team}/channels")))?;
+                Event::Channels(team, items(&v))
+            }
+            Command::History(channel) => {
+                let v = response(self.get(&format!("channels/{channel}/posts?per_page=100")))?;
+                let posts = v["posts"]
+                    .as_object()
+                    .ok_or("Malformed history")?
+                    .values()
+                    .map(Post::parse)
+                    .collect();
+                Event::Posts(channel, posts)
+            }
+            Command::Author(id) => {
+                let v = response(self.get(&format!("users/{id}")))?;
+                Event::Author(Item {
+                    id,
+                    name: field(&v, "username"),
+                })
+            }
+            Command::Send(mut p) => {
+                let r=response(self.http.post(format!("{}/api/v4/posts",self.base)).bearer_auth(&self.token).json(&json!({"channel_id":p.channel,"message":p.body,"pending_post_id":p.pending,"root_id":p.root})));
+                if let Ok(v) = r {
+                    let mut confirmed = Post::parse(&v);
+                    confirmed.pending = p.pending;
+                    p = confirmed;
+                } else {
+                    p.failed = true;
+                }
+                Event::Posts(p.channel.clone(), vec![p])
+            }
+            Command::Logout => return Err("Signed out"),
+        })
+    }
+    fn listen(&self, tx: &Sender<Event>) -> Result<()> {
+        let url = format!("{}/api/v4/websocket", self.base.replacen("http", "ws", 1));
+        let (mut socket, _) = tungstenite::connect(url.as_str()).map_err(|_| "Offline")?;
+        socket
+            .send(Message::text(
+                json!({"seq":1,"action":"authentication_challenge","data":{"token":self.token}})
+                    .to_string(),
+            ))
+            .map_err(|_| "Offline")?;
+        while !tx.is_closed() {
+            let msg = socket.read().map_err(|_| "Offline")?;
+            let Message::Text(s) = msg else { continue };
+            let Ok(v) = serde_json::from_str::<Value>(&s) else {
+                continue;
+            };
+            let event = match v["event"].as_str() {
+                Some("posted" | "post_edited" | "post_deleted") => {
+                    let p = Post::parse(
+                        &serde_json::from_str(&field(&v["data"], "post"))
+                            .map_err(|_| "Bad event")?,
+                    );
+                    if v["event"] == "post_deleted" {
+                        Event::Deleted(p)
+                    } else {
+                        Event::Posts(p.channel.clone(), vec![p])
+                    }
+                }
+                _ if v["seq_reply"] == 1 && v["status"] == "OK" => Event::Connected,
+                _ if v["status"] == "FAIL" => return Err("Authentication failed"),
+                _ => continue,
+            };
+            tx.send_blocking(event).map_err(|_| "Closed")?;
+        }
+        Ok(())
+    }
+}
+
+pub struct Login {
+    pub server: String,
+    pub user: String,
+    pub secret: String,
+}
+fn vault() -> keyring::Result<keyring::Entry> {
+    keyring::Entry::new("murmur", "active-session")
+}
+fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
+    let login = if let Some(l) = input {
+        l
+    } else {
+        let saved = vault().and_then(|e| e.get_password()).map_err(|_| "")?;
+        let (server, secret) = saved.split_once('\n').ok_or("Invalid saved session")?;
+        Login {
+            server: server.into(),
+            secret: secret.into(),
+            user: String::new(),
+        }
+    };
+    let base = origin(&login.server)?;
+    let http = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|_| "Network unavailable")?;
+    let token = if login.user.is_empty() {
+        login.secret
+    } else {
+        let res = http
+            .post(format!("{base}/api/v4/users/login"))
+            .json(&json!({"login_id":login.user,"password":login.secret}))
+            .send()
+            .map_err(|_| "Cannot reach server")?;
+        res.headers()
+            .get("Token")
+            .and_then(|t| t.to_str().ok())
+            .ok_or("Sign in failed. Check credentials.")?
+            .to_owned()
+    };
+    let session = Session { base, token, http };
+    let me = response(session.get("users/me"))?;
+    Ok((session, field(&me, "id")))
+}
+
+/// A fresh channel pair isolates each session, including late responses.
+#[must_use]
+pub fn connect(login: Option<Login>) -> (Sender<Command>, async_channel::Receiver<Event>) {
+    let (commands, rx) = async_channel::unbounded();
+    let (tx, events) = async_channel::unbounded();
+    thread::spawn(move || {
+        let (session, id) = match authenticate(login) {
+            Ok(pair) => pair,
+            Err(e) => {
+                let _ = tx.send_blocking(Event::Rejected(e));
+                return;
+            }
+        };
+        if tx.send_blocking(Event::SignedIn(id)).is_err() {
+            return;
+        }
+        if vault()
+            .and_then(|e| e.set_password(&format!("{}\n{}", session.base, session.token)))
+            .is_err()
+        {
+            let _ = tx.send_blocking(Event::Notice(
+                "Credential storage unavailable. This session is temporary.",
+            ));
+        }
+        let session = std::sync::Arc::new(session);
+        let ws = session.clone();
+        let updates = tx.clone();
+        thread::spawn(move || {
+            while !updates.is_closed() {
+                let _ = ws.listen(&updates);
+                if updates
+                    .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
+                    .is_err()
+                {
+                    break;
+                }
+                thread::sleep(Duration::from_secs(3));
+            }
+        });
+        while let Ok(cmd) = rx.recv_blocking() {
+            if matches!(cmd, Command::Logout) {
+                let _ = vault().and_then(|e| e.delete_credential());
+                break;
+            }
+            if tx
+                .send_blocking(session.execute(cmd).unwrap_or_else(Event::Notice))
+                .is_err()
+            {
+                break;
+            }
+        }
+    });
+    (commands, events)
+}
+
+#[must_use]
+pub fn outgoing(channel: String, author: String, body: String, root: String) -> Post {
+    let pending = format!("{author}:{}", Uuid::new_v4());
+    Post {
+        channel,
+        author,
+        body,
+        root,
+        pending,
+        id: String::new(),
+        revision: 0,
+        time: i64::MAX,
+        failed: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_cleartext_and_embedded_secrets() {
+        for url in [
+            "http://chat.invalid",
+            "https://u:secret@chat.invalid",
+            "https://chat.invalid/?secret",
+        ] {
+            assert!(origin(url).is_err());
+        }
+        assert_eq!(
+            origin("https://chat.invalid/path/").as_deref(),
+            Ok("https://chat.invalid/path")
+        );
+    }
+    #[test]
+    fn replay_edit_delete_and_stale_history() {
+        let mut t = Timeline::default();
+        let mut p = outgoing("a".into(), "b".into(), "first".into(), String::new());
+        t.merge(p.clone());
+        p.id = "c".into();
+        p.time = 1;
+        let old = p.clone();
+        p.revision = 2;
+        p.body = "edited".into();
+        t.merge(p.clone());
+        t.merge(old.clone());
+        assert_eq!(t.rows.len(), 1);
+        assert_eq!(t.rows[0].body, "edited");
+        t.delete(&p);
+        t.merge(old);
+        assert!(t.rows.is_empty());
+    }
+    #[test]
+    fn bounded_history_preserves_pending() {
+        let mut t = Timeline::default();
+        t.merge(outgoing(
+            "a".into(),
+            "b".into(),
+            "pending".into(),
+            String::new(),
+        ));
+        for i in 1..510 {
+            t.merge(Post::parse(&json!({"id":i.to_string(),"create_at":i})));
+        }
+        assert_eq!(t.rows.len(), 500);
+        assert!(t.rows.last().is_some_and(Post::sending));
+    }
+
+    #[test]
+    #[ignore = "Creates synthetic user and team on disposable local server"]
+    fn local_conversation() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let base = "http://127.0.0.1:18065";
+        let name = format!("test{}", Uuid::new_v4().simple());
+        let password = Uuid::new_v4().to_string() + "Aa!";
+        let http = Client::new();
+        response(http.post(format!("{base}/api/v4/users")).json(
+            &json!({"username":name,"email":format!("{name}@example.invalid"),"password":password}),
+        ))?;
+        let (s, id) = authenticate(Some(Login {
+            server: base.into(),
+            user: name.clone(),
+            secret: password,
+        }))?;
+        let (_, restored) = authenticate(Some(Login {
+            server: base.into(),
+            user: String::new(),
+            secret: s.token.clone(),
+        }))?;
+        assert_eq!(restored, id);
+        let team = response(
+            http.post(format!("{base}/api/v4/teams"))
+                .bearer_auth(&s.token)
+                .json(&json!({"name":name,"display_name":"Example","type":"O"})),
+        )?;
+        let Event::Teams(teams) = s.execute(Command::Teams)? else {
+            return Err("teams".into());
+        };
+        assert!(teams.iter().any(|t| t.id == team["id"]));
+        let Event::Channels(_, channels) = s.execute(Command::Channels(field(&team, "id")))? else {
+            return Err("channels".into());
+        };
+        let channel = channels.first().ok_or("empty team")?.id.clone();
+        let (tx, rx) = async_channel::unbounded();
+        let live = std::sync::Arc::new(s);
+        let socket = live.clone();
+        thread::spawn(move || {
+            let _ = socket.listen(&tx);
+        });
+        let next = || {
+            for _ in 0..200 {
+                if let Ok(e) = rx.try_recv() {
+                    return Ok(e);
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+            Err("websocket timeout")
+        };
+        assert!(matches!(next()?, Event::Connected));
+        let mut t = Timeline::default();
+        let p = outgoing(channel.clone(), id, "hello".into(), String::new());
+        t.merge(p.clone());
+        let Event::Posts(_, sent) = live.execute(Command::Send(p))? else {
+            return Err("send".into());
+        };
+        let Event::Posts(_, events) = next()? else {
+            return Err("event".into());
+        };
+        let Event::Posts(_, history) = live.execute(Command::History(channel))? else {
+            return Err("history".into());
+        };
+        for post in events.into_iter().chain(sent).chain(history) {
+            t.merge(post);
+        }
+        assert_eq!(t.rows.iter().filter(|p| p.body == "hello").count(), 1);
+        assert!(t.rows.iter().all(|p| !p.id.is_empty()));
+        Ok(())
+    }
+}
