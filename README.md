@@ -25,7 +25,7 @@ Coverage measures all core source files including inline tests. The GUI is a sep
 
 ## Baseline and compatibility
 
-Intel Core Ultra 7 265K, 91 GiB RAM, Xvfb, empty profile, XCB, extracted MatterLeast v3.2 Linux AppImage. One run measured 156 ms to the first large X window (25 ms polling) and 64,372 KiB RSS after five seconds. This is provisional. The exact reference checkout needs Qt6WebSockets. Repeat on matched release builds with seeded channels before setting performance conclusions. Proposed limits are 110% of reference median startup and idle RSS over ten runs, 16.7 ms p95 scroll frames, and recovery within ten seconds of network restoration. Scrolling and reconnect benchmarks are outstanding.
+[Matched Linux measurements](docs/benchmarks/README.md) include startup, memory, scroll response and network interruption tests against MatterLeast a6ca36e7. The initial Murmur build misses the default startup and RSS targets.
 
 ## Android prototype
 

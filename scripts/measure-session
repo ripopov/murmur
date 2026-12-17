@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Measure a disposable account on a fresh isolated Xvfb display.
+
+Run inside scripts/isolated-test. Only local loopback traffic between the test
+process and the development server passes through this interruptible relay.
+"""
+import argparse
+import hashlib
+import json
+import os
+import select
+import socket
+import socketserver
+import statistics
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import requests
+from PIL import ImageGrab
+from Xlib import X, display
+from Xlib.ext import xtest
+
+
+class Relay(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+
+    def __init__(self):
+        self.online = threading.Event()
+        self.online.set()
+        self.welcome = threading.Event()
+        super().__init__(('127.0.0.1', 0), Link)
+
+
+class Link(socketserver.BaseRequestHandler):
+    def handle(self):
+        if not self.server.online.is_set():
+            return
+        try:
+            upgraded = False
+            with socket.create_connection(('127.0.0.1', 18065), timeout=5) as upstream:
+                client = self.request
+                while self.server.online.is_set():
+                    for source in select.select([client, upstream], [], [], .05)[0]:
+                        data = source.recv(65536)
+                        if not data:
+                            return
+                        if source is upstream:
+                            upgraded |= data.startswith(b'HTTP/1.1 101 ')
+                            if upgraded and (b'"event":"hello"' in data or
+                                             (b'"seq_reply"' in data and b'"status":"OK"' in data)):
+                                self.server.welcome.set()
+                        (upstream if source is client else client).sendall(data)
+        except OSError:
+            return
+
+
+def xdo(*args):
+    return subprocess.check_output(['xdotool', *map(str, args)], text=True, timeout=12).strip()
+
+
+def click(x, y):
+    xdo('mousemove', x, y, 'click', '1')
+
+
+def screenshot(folder, label):
+    path = folder / (label+'.png')
+    ImageGrab.grab(xdisplay=os.environ['DISPLAY']).save(path)
+    return path
+
+
+def login(pid, reference, url, user):
+    time.sleep(2)
+    windows = xdo('search', '--onlyvisible', '--pid', pid).splitlines()
+    xdo('windowfocus', windows[-1])
+    if reference:
+        click(600, 292)
+        xdo('key', 'ctrl+a')
+        xdo('type', url)
+        click(595, 399)
+        xdo('type', user)
+        click(595, 437)
+        xdo('type', 'Test47Example!')
+        click(752, 498)
+        time.sleep(2)
+        # Some systems offer KWallet instead of the isolated Secret Service.
+        if 'wallet' in subprocess.check_output(['xwininfo','-root','-tree'],text=True).lower():
+            click(827, 566)
+        click(80, 376)
+    else:
+        def field(x, y, value):
+            xdo('mousemove', '--window', windows[0], x, y, 'click', 1, 'type', value)
+        field(470, 332, url)
+        field(470, 415, user)
+        field(470, 457, 'Test47Example!')
+        xdo('key', 'Return')
+        time.sleep(2)
+        click(168, 352)
+    time.sleep(1)
+
+
+def scroll():
+    """Probe first changed body pixels after 60 wheel notches in each direction."""
+    screen = display.Display()
+    root = screen.screen().root
+    root.warp_pointer(690, 474)
+    screen.sync()
+    time.sleep(.3)
+
+    def pixels():
+        data = root.get_image(368, 253, 327, 290, X.ZPixmap, 0xffffffff).data
+        return hashlib.sha256(data).digest()
+
+    elapsed = []
+    missing = 0
+    for direction in (4, 5):
+        for _ in range(60):
+            old = pixels()
+            start = time.monotonic()
+            xtest.fake_input(screen, X.ButtonPress, direction)
+            xtest.fake_input(screen, X.ButtonRelease, direction)
+            screen.flush()
+            while time.monotonic()-start < .12:
+                if pixels() != old:
+                    elapsed.append(1000*(time.monotonic()-start))
+                    break
+                time.sleep(.001)
+            else:
+                missing += 1
+            time.sleep(.035)
+    for _ in range(12):
+        xtest.fake_input(screen, X.ButtonPress, 5)
+        xtest.fake_input(screen, X.ButtonRelease, 5)
+        screen.flush()
+        time.sleep(.04)
+    screen.close()
+    time.sleep(.5)
+    return dict(changed=len(elapsed), unchanged=missing,
+                median_ms=statistics.median(elapsed) if elapsed else None,
+                p95_ms=statistics.quantiles(elapsed, n=20)[18] if len(elapsed)>1 else None)
+
+
+def measure(settings, relay, process):
+    dataset = json.loads(settings.fixture.read_text())
+    url = f'http://127.0.0.1:{relay.server_address[1]}'
+    login(process.pid, settings.reference, url, dataset['user'])
+    screenshot(settings.output, 'conversation')
+    if not relay.welcome.wait(8):
+        raise RuntimeError('No authenticated WebSocket response. Inspect conversation.png')
+    result = dict(history=dataset['history'], scroll=scroll())
+    screenshot(settings.output, 'after-scroll')
+    (settings.output/'scroll.json').write_text(json.dumps(result,indent=2))
+    relay.online.clear()
+    time.sleep(1)
+    relay.welcome.clear()
+    origin = 'http://127.0.0.1:18065/api/v4/'
+    login_response = requests.post(origin+'users/login', timeout=10,
+                                   json=dict(login_id=dataset['author'], password='Test47Example!'))
+    login_response.raise_for_status()
+    marker = 'Recovery '+str(int(time.time()))
+    requests.post(origin+'posts', timeout=10,
+                  headers={'Authorization': 'Bearer '+login_response.headers['Token']},
+                  json=dict(channel_id=dataset['channels'][0], message=marker)).raise_for_status()
+    time.sleep(1)
+    start = time.monotonic()
+    relay.online.set()
+    if not relay.welcome.wait(30):
+        raise RuntimeError('No authentication after reconnect')
+    result.update(reconnect_seconds=time.monotonic()-start, marker=marker)
+    time.sleep(2)
+    screenshot(settings.output, 'reconnected')
+    return result
+
+
+if __name__ == '__main__':
+    if os.getenv('MURMUR_TEST_KEYRING') != 'isolated' or not os.getenv('DISPLAY','').startswith(':'):
+        raise SystemExit('Run only on a dedicated local Xvfb display inside scripts/isolated-test')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference', action='store_true')
+    parser.add_argument('binary')
+    parser.add_argument('fixture', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    args.output.mkdir()
+    os.environ.pop('WAYLAND_DISPLAY', None)
+    with Relay() as proxy:
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        with subprocess.Popen([args.binary]) as app:
+            try:
+                report = measure(args, proxy, app)
+                print(report)
+                (args.output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+            finally:
+                app.terminate()
+                try:
+                    app.wait(5)
+                except subprocess.TimeoutExpired:
+                    app.kill()
+                proxy.shutdown()
