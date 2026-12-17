@@ -4,6 +4,7 @@ mod conversation;
 mod directory;
 mod files;
 mod history;
+mod search;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
     WindowOptions,
@@ -29,6 +30,7 @@ struct Murmur {
     preview: Option<files::Viewer>,
     browser: directory::Browser,
     search: Entity<InputState>,
+    panel: search::SearchPanel,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -111,6 +113,7 @@ impl Murmur {
             preview: None,
             browser: directory::Browser::default(),
             search,
+            panel: search::SearchPanel::new(window, cx),
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -282,13 +285,17 @@ impl Murmur {
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::SignedIn(me, state, saver) => {
-                self.state = state;
+                self.state = *state;
                 self.saver = saver;
                 self.me = me;
                 self.request(Command::Author(self.me.clone()));
                 cx.emit(AccountEvent::Label);
                 self.notice = "";
                 self.request(Command::Teams);
+                self.sync_preferences();
+            }
+            e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
+                self.preference_event(e);
             }
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
@@ -303,6 +310,7 @@ impl Murmur {
             Event::Notice(e) => self.notice = e,
             Event::Connected => {
                 if self.notice.starts_with("Disconnected") {
+                    self.sync_preferences();
                     self.notice = "";
                 }
                 if !self.channel.is_empty() {
@@ -348,6 +356,11 @@ impl Murmur {
                 self.results_loaded(&query, rows);
             }
             Event::Saved(id, enabled) => self.set_saved(id, enabled),
+            e => self.post_update(e),
+        }
+    }
+    fn post_update(&mut self, event: Event) {
+        match event {
             Event::Edited(p) => {
                 if self
                     .tools
@@ -718,7 +731,7 @@ impl Murmur {
                             })),
                     ),
             )
-            .child(self.toolbar(cx))
+            .child(self.search_panel(cx))
             .when(!self.notice.is_empty(), |d| d.child(self.notice))
             .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
             .when(self.tools.query.is_none(), |d| {

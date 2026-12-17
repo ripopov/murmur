@@ -11,6 +11,8 @@ use tempfile::NamedTempFile;
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
+    #[serde(default)]
+    pub searches: crate::Searches,
     pub team: String,
     pub channel: String,
     pub drafts: HashMap<String, String>,

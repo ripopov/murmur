@@ -39,7 +39,14 @@ impl Session {
     pub(super) fn collection(&self, query: Collection) -> Result<Event> {
         let request = match &query {
             Collection::Search(team, terms) => self
-                .request(Method::POST, &format!("teams/{team}/posts/search"))
+                .request(
+                    Method::POST,
+                    &if team.is_empty() {
+                        "posts/search".to_owned()
+                    } else {
+                        format!("teams/{team}/posts/search")
+                    },
+                )
                 .json(&json!({"terms":terms,"is_or_search":false,"per_page":100})),
             Collection::Saved => self.get("users/me/posts/flagged?per_page=100"),
             Collection::Pinned(id) => self.get(&format!("channels/{id}/pinned")),

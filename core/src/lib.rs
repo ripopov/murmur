@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod searches;
+pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 pub use files::{Attachment, Preview};
 mod directory;
@@ -221,6 +223,8 @@ impl Timeline {
 }
 
 pub enum Command {
+    Preferences,
+    WriteSearch(SearchWrite),
     Download(String, std::path::PathBuf),
     Preview(String),
     Unread(String),
@@ -236,11 +240,14 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Preferences(Preferences),
+    PreferencesChanged,
+    SearchWritten(SearchWrite),
     Preview(String, Preview),
     Counts(String, u64, u64),
     Activity(String),
     SignedOut,
-    SignedIn(String, Workspace, Option<Sender<Workspace>>),
+    SignedIn(String, Box<Workspace>, Option<Sender<Workspace>>),
     Teams(Vec<Item>),
     Collection(Collection, Vec<Post>),
     Edited(Post),
@@ -285,6 +292,8 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Preferences => return self.preferences(),
+            Command::WriteSearch(row) => return self.write_search(row),
             Command::Directory(team, action) => return self.directory(team, action),
             Command::Unread(channel) => {
                 let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
@@ -344,6 +353,9 @@ impl Session {
                 continue;
             };
             let event = match v["event"].as_str() {
+                Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
+                    Event::PreferencesChanged
+                }
                 Some("posted" | "post_edited" | "post_deleted") => {
                     let p = Post::parse(
                         &serde_json::from_str(&field(&v["data"], "post"))
@@ -498,7 +510,7 @@ pub fn connect_with_notifications(
             }
         };
         if tx
-            .send_blocking(Event::SignedIn(id.clone(), state, saver))
+            .send_blocking(Event::SignedIn(id.clone(), Box::new(state), saver))
             .is_err()
         {
             return;
@@ -695,7 +707,7 @@ mod tests {
         };
         assert_eq!(me, id);
         state.edit(channel, "recovered".into());
-        save.send_blocking(state)?;
+        save.send_blocking(*state)?;
         drop(save);
         cmd.send_blocking(Command::Author(id.to_owned()))?;
         loop {
@@ -852,6 +864,7 @@ mod tests {
             .find(|p| p.body == "hello")
             .ok_or("missing post")?;
         post_actions(&live, post, &field(&team, "id"))?;
+        searches::tests::exercise(&live, &field(&team, "id"))?;
         files::tests::round_trip(&live, &post.channel)?;
         assert!(t.rows.iter().all(|p| !p.id.is_empty()));
         Ok(())

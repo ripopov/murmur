@@ -1129,8 +1129,8 @@ preservesLastGoodLayoutOnInvalidImport | tests/WorkspaceAccountCatalogTest.cpp |
 resolvesLegacyAccountWithoutChangingItsNavigationIdentity | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 rejectsMalformedIdentityWithoutChangingLayout | tests/WorkspaceAccountCatalogTest.cpp | D+A | base | open | —
 stagedTopologyEditing | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-savedSearchesRoundTripAndIsolation | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
-serverBookmarkSnapshotsAndPendingWrites | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
+savedSearchesRoundTripAndIsolation | tests/WorkspaceLayoutTest.cpp | D+A | base | pass | searches::tests::round_trip_and_isolation
+serverBookmarkSnapshotsAndPendingWrites | tests/WorkspaceLayoutTest.cpp | D+A | base | partial | searches::tests::older_ack_and_snapshot_cannot_undo_delete, exercise
 localOnlyBookmarksAreNotMigrated | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 uniqueServerAccountAndActiveProfile | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
 viewSwitchKeepsAllProfileAccountsConnected | tests/WorkspaceLayoutTest.cpp | D+A | base | open | —
@@ -1326,7 +1326,7 @@ private channels | README.md | D+A | base | open | —
 DM | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 group DM | README.md | D+A | base | open | —
 search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
-saved queries | README.md | D+A | base | open | —
+saved queries | README.md | D+A | base | partial | searches::tests::exercise on Preview 12.2.0
 mentions | README.md | D+A | base | open | —
 Activity | README.md | D+A | base | open | —
 Personal | README.md | D+A | base | open | —

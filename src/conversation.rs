@@ -31,13 +31,6 @@ impl Murmur {
         self.tools.query = Some(query.clone());
         self.request(Command::Collection(query));
     }
-    pub fn search(&mut self, cx: &mut Context<Self>) {
-        let terms = self.search.read(cx).value().trim().to_owned();
-        if !terms.is_empty() {
-            self.collect(Collection::Search(self.team.clone(), terms));
-            cx.notify();
-        }
-    }
     pub fn body(p: &Post) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
         TextView::markdown(id, p.body.clone())
@@ -176,35 +169,6 @@ impl Murmur {
                 )));
         }
         row
-    }
-    pub fn toolbar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        h_flex()
-            .gap_1()
-            .child(Input::new(&self.search))
-            .child(
-                Button::new("search")
-                    .small()
-                    .label("Find")
-                    .on_click(cx.listener(|this, _, _, cx| this.search(cx))),
-            )
-            .child(
-                Button::new("saved")
-                    .small()
-                    .label("Saved")
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.collect(Collection::Saved);
-                        cx.notify();
-                    })),
-            )
-            .child(
-                Button::new("pins")
-                    .small()
-                    .label("Pins")
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.collect(Collection::Pinned(this.channel.clone()));
-                        cx.notify();
-                    })),
-            )
     }
     pub fn results(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let title = match self.tools.query {

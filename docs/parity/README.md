@@ -6,7 +6,7 @@ Index | Source at comparison | Platform | License reference
 ---|---|---|---
 [Desktop](desktop.tsv) | [6.5.0-develop.1](https://github.com/mattermost/desktop/tree/25f2b979d37529f6be28243c695977ad3a8eec62) | D, Linux and Windows | LICENSE.txt, Apache 2.0
 [Web](web.tsv) | [12.2.0](https://github.com/mattermost/mattermost/tree/e365ec74159c51a710616bf4bd9f0563b7a9be78) | D+A for shared workflows | LICENSE.txt, see enterprise terms separately
-[Mobile](android.tsv) | [2.47.0](https://github.com/mattermost/mattermost-mobile/tree/ce77056192824f1478652139bec587bd1e69e253) | A, Android ARM64 | LICENSE, Apache 2.0
+[Mobile](android.tsv) | [2.47.0](https://github.com/mattermost/mattermost-mobile/tree/ce77056192824f1478652139bec587bd1e69e253) | A, Android ARM64 | LICENSE.txt, Apache 2.0
 
 Base comparisons use the [local Preview setup](../../README.md#verification), Mattermost 12.2.0, database search, no paid license, open signup, synthetic accounts, no configured identity provider or external push service. Record overrides for each run, including server version, plugin versions, license tier and any feature flags. Test both available and unavailable states for gated capabilities. Prerequisites inferred from suite names are provisional, so check the individual case before assigning evidence. A row is open until reviewed. Use partial for a verified subset and pass only when every applicable assertion has matching evidence. Document inapplicable platform cases and approved exceptions separately.
 
