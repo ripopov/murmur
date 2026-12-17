@@ -417,10 +417,19 @@ impl Murmur {
 }
 
 pub fn sync_rows(state: &ListState, keys: &mut Vec<String>, rows: &[Post]) {
+    sync_keys(state, keys, rows, Post::key);
+}
+
+pub fn sync_keys<Row>(
+    state: &ListState,
+    keys: &mut Vec<String>,
+    rows: &[Row],
+    key_of: fn(&Row) -> &str,
+) {
     let start = keys
         .iter()
         .zip(rows)
-        .take_while(|(k, p)| **k == p.key())
+        .take_while(|(k, p)| **k == key_of(p))
         .count();
     if start == keys.len() && start == rows.len() {
         return;
@@ -429,7 +438,7 @@ pub fn sync_rows(state: &ListState, keys: &mut Vec<String>, rows: &[Post]) {
         .iter()
         .rev()
         .zip(rows[start..].iter().rev())
-        .take_while(|(k, p)| **k == p.key())
+        .take_while(|(k, p)| **k == key_of(p))
         .count();
     let follow = state.is_following_tail();
     let anchor = state.logical_scroll_top();
@@ -439,13 +448,13 @@ pub fn sync_rows(state: &ListState, keys: &mut Vec<String>, rows: &[Post]) {
     if follow {
         state.set_follow_mode(FollowMode::Tail);
     } else if let Some(key) = old_key
-        && let Some(item_ix) = rows.iter().position(|p| p.key() == key)
+        && let Some(item_ix) = rows.iter().position(|p| key_of(p) == key)
     {
         state.scroll_to(ListOffset { item_ix, ..anchor });
     }
     keys.splice(
         start..keys.len() - tail,
-        rows[start..end].iter().map(|p| p.key().to_owned()),
+        rows[start..end].iter().map(|p| key_of(p).to_owned()),
     );
 }
 

@@ -136,3 +136,7 @@ Choose the pulse icon next to the team name or press Ctrl+Shift+A. Activity show
 ## Typing and availability
 
 The conversation title shows who is typing in the current channel or thread. The desktop client reports observed activity once a minute while active. Set a manual status in your profile to control availability. See [typing and presence checks](docs/checks/signals.md).
+
+## File search and recent queries
+
+Use Ctrl+Shift+F for channel files. Choose Documents, Images or another type to narrow the results. Preview a file or choose Show in context to reach the original post. Open Queries → Recent to revisit or clear local history. Saved queries appear above the channel list and are searchable with Ctrl+K. See [file search and history](docs/checks/search.md).

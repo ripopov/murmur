@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Exercise channel files, queries, file types and read isolation against Preview."""
+import json
+import time
+import gui
+from feature_server import feature_server
+from gui import click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+room=data['channels'][3]
+term='handoverlaunchdraft'
+uploaded=writer.post(url+'files',data={'channel_id':room},
+                     files={'files':(term+'.txt',b'Agenda for Friday','text/plain')},timeout=10)
+uploaded.raise_for_status()
+file=uploaded.json()['file_infos'][0]['id']
+message=post(writer,'posts',dict(channel_id=room,file_ids=[file],message='Ready to go?'))
+searches=[]
+previews=[]
+
+
+def observe(method,path,body,_headers):
+    if method=='POST' and path.endswith('/search'):
+        searches.append((path,json.loads(body)))
+    if method=='GET' and path==f'files/{file}/preview':
+        previews.append(file)
+    return None
+
+
+def unread():
+    return reader.get(url+f'users/me/channels/{room}/unread',timeout=5).json()['msg_count_root']
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.65)
+
+
+def query(n,expected,endpoint='files/search'):
+    wait_for(lambda:len(searches)>=n,'Missing search '+str(n))
+    path,body=searches[n-1]
+    assert path.endswith(endpoint) and expected in body['terms'], searches
+    assert body['page']==0 and body['per_page']==20
+
+
+def saved():
+    prefs=reader.get(url+'users/me/preferences',timeout=10).json()
+    return [json.loads(p['value']) for p in prefs if p['category']=='murmur_file_searches']
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    before=unread()
+    assert before>0
+    key('ctrl+shift+f')
+    query(1,'in:design')
+    key('ctrl+a')
+    xdo('type',term)
+    key('Return')
+    query(2,term)
+    click(505,253)
+    wait_for(lambda:previews,'Did not load real preview')
+    time.sleep(.6)
+    click(506,253)
+    click(762,123)
+    query(3,'ext:png')
+    click(394,123)
+    query(4,'ext:doc')
+    click(1011,88)
+    click(331,187)
+    click(578,247)
+    xdo('type','Handovers')
+    click(971,247)
+    wait_for(saved,'Missing saved file search')
+    assert saved()==[dict(name='Handovers',terms=term,teamId='',files='documents')],saved()
+    click(441,216)
+    time.sleep(.5)
+    click(513,250)
+    query(5,'ext:doc')
+    assert searches[4][0].startswith('teams/')
+    click(1011,88)
+    click(344,215)
+    click(354,289)
+    query(6,'ext:doc')
+    assert searches[5][0]=='files/search'
+    click(321,89)
+    query(7,term,'posts/search')
+    click(396,89)
+    query(8,term)
+    assert unread()==before,'File search or preview advanced read markers'
+    click(355,286)
+    wait_for(lambda:unread()==0,'File context did not open the original conversation')
+    click(445,726)
+    xdo('type','Read the agenda')
+    key('Return')
+    wait_for(lambda:any(p['message']=='Read the agenda' for p in
+                        reader.get(url+f'channels/{room}/posts',timeout=5).json()['posts'].values()),
+             'File context opened a different channel')
+    key('ctrl+k')
+    xdo('type','Handovers')
+    key('Return')
+    query(9,'ext:doc')
+    assert searches[8][0]=='files/search'
+    click(1011,88)
+    click(1020,287)
+    wait_for(lambda:not saved(),'Did not remove saved search')

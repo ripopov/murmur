@@ -58,6 +58,61 @@ impl Murmur {
             .into_iter()
             .find(|name| *name == term)
     }
+    fn saved_queries<'a>(&'a self, cx: &App) -> Vec<&'a murmur_core::SavedSearch> {
+        let term = self.filter.read(cx).value().trim().to_lowercase();
+        self.state
+            .searches
+            .entries()
+            .iter()
+            .filter(|r| {
+                (r.team.is_empty() || r.team == self.team)
+                    && (r.files.is_none() || self.file_search_enabled())
+                    && (term.is_empty() || r.name.to_lowercase().contains(&term))
+            })
+            .collect()
+    }
+    fn saved_row(
+        &self,
+        i: usize,
+        r: &murmur_core::SavedSearch,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let selected = match &self.tools.feed.query {
+            Some(Collection::Search(team, terms)) => {
+                r.files.is_none() && team == &r.team && terms == &r.terms
+            }
+            Some(Collection::Files(team, terms, kind)) => {
+                r.files == Some(*kind) && team == &r.team && terms == &r.terms
+            }
+            _ => false,
+        };
+        let row = r.clone();
+        h_flex()
+            .id(("sidebar-search", i))
+            .w_full()
+            .h(px(32.))
+            .gap_2()
+            .px_3()
+            .rounded_md()
+            .cursor_pointer()
+            .text_sm()
+            .text_color(cx.theme().sidebar_foreground)
+            .hover(|b| b.bg(cx.theme().accent))
+            .when(selected, |b| {
+                b.bg(cx.theme().sidebar_accent)
+                    .text_color(cx.theme().sidebar_accent_foreground)
+            })
+            .child(
+                Icon::new(if r.files.is_some() {
+                    I::FolderOpen
+                } else {
+                    I::Search
+                })
+                .small(),
+            )
+            .child(div().truncate().child(r.name.clone()))
+            .on_click(cx.listener(move |v, _, w, cx| v.run_query(&row, w, cx)))
+    }
     pub fn jump_first(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if self.browser.panel {
             self.directory(Directory::Browse(self.filter.read(cx).value().to_string()));
@@ -69,6 +124,10 @@ impl Murmur {
                 "drafts" => self.show_drafts(w, cx),
                 _ => self.open_results(Collection::Mentions(Filters::default()), w, cx),
             }
+        } else if !self.filter.read(cx).value().trim().is_empty()
+            && let Some(query) = self.saved_queries(cx).first().copied().cloned()
+        {
+            self.run_query(&query, w, cx);
         } else if let Some(item) = self
             .sections(cx)
             .into_iter()
@@ -350,9 +409,70 @@ impl Murmur {
                     })),
             )
     }
-    pub fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn navigation_rows(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let sections = self.sections(cx);
-        let empty = sections.iter().all(|s| s.rows.is_empty());
+        let queries = self.saved_queries(cx);
+        let empty = queries.is_empty() && sections.iter().all(|s| s.rows.is_empty());
+        v_flex()
+            .id("navigation")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .gap_2()
+            .when(self.browser.popup == Popup::Teams, |d| {
+                d.child(self.team_names(cx))
+            })
+            .when(self.browser.popup == Popup::NewCategory, |d| {
+                d.child(self.new_category(cx))
+            })
+            .when(self.browser.panel, |d| d.child(self.directory_panel(cx)))
+            .when(!self.browser.panel, |d| {
+                d.when(!queries.is_empty(), |d| {
+                    d.child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .px_2()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Saved queries"),
+                            )
+                            .children(
+                                queries
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(i, row)| self.saved_row(i, row, cx)),
+                            ),
+                    )
+                })
+                .when(empty, |d| {
+                    d.child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .p_2()
+                            .child(if self.browser.unread {
+                                "You’re all caught up"
+                            } else if self.channels.is_empty() {
+                                "No conversations"
+                            } else {
+                                "No visible matches"
+                            }),
+                    )
+                })
+                .children(
+                    sections
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, s)| {
+                            s.group.kind != "favorites" || !s.rows.is_empty() || s.group.collapsed
+                        })
+                        .map(|(i, s)| self.section(s, i, compact, cx)),
+                )
+            })
+    }
+    pub fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .w(px(270.))
             .when(compact, Styled::w_full)
@@ -371,49 +491,7 @@ impl Murmur {
                     .cleanable(true),
             )
             .when(!self.browser.panel, |d| d.child(self.filters(cx)))
-            .child(
-                v_flex()
-                    .id("navigation")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .gap_2()
-                    .when(self.browser.popup == Popup::Teams, |d| {
-                        d.child(self.team_names(cx))
-                    })
-                    .when(self.browser.popup == Popup::NewCategory, |d| {
-                        d.child(self.new_category(cx))
-                    })
-                    .when(self.browser.panel, |d| d.child(self.directory_panel(cx)))
-                    .when(!self.browser.panel, |d| {
-                        d.when(empty, |d| {
-                            d.child(
-                                div()
-                                    .text_sm()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .p_2()
-                                    .child(if self.browser.unread {
-                                        "You’re all caught up"
-                                    } else if self.channels.is_empty() {
-                                        "No conversations"
-                                    } else {
-                                        "No visible matches"
-                                    }),
-                            )
-                        })
-                        .children(
-                            sections
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, s)| {
-                                    s.group.kind != "favorites"
-                                        || !s.rows.is_empty()
-                                        || s.group.collapsed
-                                })
-                                .map(|(i, s)| self.section(s, i, compact, cx)),
-                        )
-                    }),
-            )
+            .child(self.navigation_rows(compact, cx))
             .when(self.browser.popup == Popup::Account, |d| {
                 d.child(self.account_actions(cx))
             })
@@ -879,6 +957,7 @@ impl Murmur {
                 self.browser.popup = Popup::None;
                 self.filter.read(cx).focus_handle(cx).focus(w, cx);
             }
+            "f" if m.control && m.shift && self.file_search_enabled() => self.channel_files(w, cx),
             "f" if m.control => {
                 self.navigation = false;
                 self.contacts.close();

@@ -141,6 +141,7 @@ impl Murmur {
                                         this.request(Command::Preview(id.clone()));
                                     }
                                     this.scroll.invalidate();
+                                    this.tools.result_list.invalidate();
                                     cx.notify();
                                 })),
                         )

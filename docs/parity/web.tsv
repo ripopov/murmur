@@ -879,7 +879,7 @@ search teams · returns results	e2e-tests/cypress/tests/integration/channels/ent
 search teams · results are paginated	e2e-tests/cypress/tests/integration/channels/enterprise/teams/search_teams_spec.js:45	D+A	licensed feature	open	—
 search teams · clears results x clicked	e2e-tests/cypress/tests/integration/channels/enterprise/teams/search_teams_spec.js:66	D+A	licensed feature	open	—
 search teams · clears results search term deleted backspace	e2e-tests/cypress/tests/integration/channels/enterprise/teams/search_teams_spec.js:88	D+A	licensed feature	open	—
-MM-T4418 · Channel files search	e2e-tests/cypress/tests/integration/channels/files_and_attachments/channel_files_spec.js:30	D+A	files enabled	open	—
+MM-T4418 · Channel files search	e2e-tests/cypress/tests/integration/channels/files_and_attachments/channel_files_spec.js:30	D+A	files enabled	partial	scripts/check-search on Linux with real Preview and server extension terms, core/src/file_search.rs
 compact file attachment · vertically center attachment icon filename compact display	e2e-tests/cypress/tests/integration/channels/files_and_attachments/compact_file_attachment_spec.js:23	D+A	files enabled	open	—
 compact file attachment · use block display for file attachment name standard	e2e-tests/cypress/tests/integration/channels/files_and_attachments/compact_file_attachment_spec.js:58	D+A	files enabled	open	—
 MM-T1147_1 · Disallow file sharing channel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:42	D+A	files enabled	open	—

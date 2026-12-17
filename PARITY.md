@@ -256,7 +256,7 @@ categoryClickJitterDoesNotStartReorder | tests/ChannelTreeDragScrollTest.cpp | D
 edgeScrollMovesTheRealSidebarViewportAndContentProbe | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
 dropKeepsTheScrolledViewportInsteadOfReturningToSource | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
 wheelEventsAreInterceptedOnlyDuringDrag | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
-searchFavoriteActionIsInsideEditor | tests/ChannelTreeSearchActivationTest.cpp | D+A | base | open | —
+searchFavoriteActionIsInsideEditor | tests/ChannelTreeSearchActivationTest.cpp | D+A | base | partial | [Search](docs/checks/search.md), scripts/check-search
 filteredDmAndGmKeepSelectionUntilFilterClears | tests/ChannelTreeSearchActivationTest.cpp | D+A | base | open | —
 sendingOrReceivingInRecentCategoryCannotActivateAnotherRow | tests/ChannelTreeSearchActivationTest.cpp | D+A | base | open | —
 inlineImagesResolveToLocalFiles | tests/ComposerPreviewMarkdownTest.cpp | D+A | base | open | —
@@ -860,7 +860,7 @@ readDirectConversationsStaySortedByLastMessage | tests/SidebarHiddenMembershipUn
 meaningfulSystemChangeIsNotSuppressed | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 hoverStartsOnlyInStatusEmojiRect | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 categoryUppercaseIsPresentationOnly | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
-savedSearchIconUsesLivePaletteAndSelection | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
+savedSearchIconUsesLivePaletteAndSelection | tests/SidebarItemDelegateTest.cpp | D+A | base | partial | [Search](docs/checks/search.md), scripts/check-search
 channelOpacityMatchesMattermost | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 sidebarRowsShareHeightForNormalAndLargeFonts | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 ignoresPresenceForNonUserRows | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —

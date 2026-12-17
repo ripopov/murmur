@@ -475,6 +475,7 @@ impl Murmur {
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Preview(id, view) if id == self.preview_id => {
                 self.preview = Some(view.into());
+                self.tools.result_list.invalidate();
                 self.scroll.invalidate();
             }
             Event::SignedOut => cx.emit(AccountEvent::Remove),
@@ -548,6 +549,14 @@ impl Murmur {
             Event::Collection(query, result) if self.tools.feed.accepts(&query) => {
                 if let Ok(batch) = &result {
                     self.authors(&batch.rows);
+                    self.load_profiles(
+                        batch
+                            .files
+                            .iter()
+                            .map(|f| f.uploader.clone())
+                            .filter(|id| !id.is_empty()),
+                        false,
+                    );
                     if matches!(self.tools.feed.query, Some(murmur_core::Collection::Saved)) {
                         self.tools
                             .saved
@@ -733,7 +742,7 @@ impl Murmur {
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.scroll.sync(&self.timeline.rows);
-        self.tools.result_list.sync(&self.tools.feed.rows);
+        self.tools.result_list.sync(&self.tools.feed);
         self.observe_reads(window, cx);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()

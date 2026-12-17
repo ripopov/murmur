@@ -38,6 +38,7 @@ impl Murmur {
         self.drafts.close();
         self.tools.feed.close();
         self.shelf = Shelf::Search;
+        self.start_search(w, cx);
         self.inbox.open = false;
         self.navigation = false;
         self.contacts.close();
@@ -201,6 +202,9 @@ impl Murmur {
                             v.directory(Directory::Favorite(channel.clone(), !favorite, direct));
                         })),
                     )
+                })
+                .when(self.file_search_enabled() && !compact, |d| {
+                    d.child(self.channel_files_button(cx))
                 })
                 .child(
                     icon("pins", I::Pin, "Pinned messages")

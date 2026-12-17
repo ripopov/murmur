@@ -8,6 +8,14 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
 
 const CATEGORY: &str = "matterleast_saved_searches";
+const FILES: &str = "murmur_file_searches";
+fn category(key: &str) -> &'static str {
+    if key.starts_with("f-") {
+        FILES
+    } else {
+        CATEGORY
+    }
+}
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SavedSearch {
@@ -15,6 +23,8 @@ pub struct SavedSearch {
     pub terms: String,
     #[serde(rename = "teamId")]
     pub team: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<crate::file_search::Kind>,
 }
 
 impl SavedSearch {
@@ -34,6 +44,11 @@ impl SavedSearch {
     }
     #[must_use]
     pub fn id(&self) -> String {
+        if let Some(kind) = self.files {
+            let hash = Sha256::digest(json!([self.team, self.terms, kind]).to_string());
+            // The preference name must fit Mattermost’s 32-character limit.
+            return format!("f-{}", &format!("{hash:x}")[..30]);
+        }
         let hash = Sha256::digest(json!([self.team, self.terms]).to_string());
         format!("{hash:x}")[..32].to_owned()
     }
@@ -42,6 +57,8 @@ impl SavedSearch {
 #[derive(Clone, Serialize, Deserialize, Default)]
 pub struct Searches {
     entries: Vec<SavedSearch>,
+    #[serde(default)]
+    recent: Vec<SavedSearch>,
     pending: BTreeMap<String, Option<SavedSearch>>,
 }
 
@@ -71,7 +88,7 @@ impl Preferences {
                 Some("flagged_post") if row["value"] == "true" => {
                     flagged.insert(key);
                 }
-                Some(CATEGORY) => {
+                Some(CATEGORY | FILES) if row["category"] == category(&key) => {
                     let Some(entry) = row["value"]
                         .as_str()
                         .and_then(|s| serde_json::from_str::<SavedSearch>(s).ok())
@@ -93,6 +110,26 @@ impl Preferences {
     }
 }
 impl Searches {
+    #[must_use]
+    pub fn recent(&self) -> &[SavedSearch] {
+        &self.recent
+    }
+    pub fn remember(&mut self, mut row: SavedSearch) {
+        row.name.clear();
+        row.terms = row.terms.trim().into();
+        if row.terms.is_empty() || row.terms.len() > 4096 {
+            return;
+        }
+        self.recent.retain(|entry| *entry != row);
+        self.recent.insert(0, row);
+        self.recent.truncate(20);
+    }
+    pub fn clear_history(&mut self) {
+        self.recent.clear();
+    }
+    pub fn forget_recent(&mut self, row: &SavedSearch) {
+        self.recent.retain(|e| e != row);
+    }
     #[must_use]
     pub fn entries(&self) -> &[SavedSearch] {
         &self.entries
@@ -159,7 +196,8 @@ impl Session {
             .1
             .as_ref()
             .map_or_else(String::new, |row| json!(row).to_string());
-        let body = json!([{"category":CATEGORY,"user_id":self.me,"name":write.0,"value":value}]);
+        let body =
+            json!([{"category":category(&write.0),"user_id":self.me,"name":write.0,"value":value}]);
         response(self.request(method, path).json(&body))
             .map_err(|_| "Search change pending. Retry sync when connected.")?;
         Ok(Event::SearchWritten(write))
@@ -178,6 +216,7 @@ pub mod tests {
     fn row(name: &str, team: &str) -> SavedSearch {
         SavedSearch {
             name: name.into(),
+            files: None,
             terms: "from:user".into(),
             team: team.into(),
         }
@@ -220,6 +259,37 @@ pub mod tests {
         Ok(())
     }
     #[test]
+    fn file_filters_and_local_history_do_not_change_matterleast_bookmarks() -> Result<()> {
+        let text = row("My posts", "t");
+        let mut files = text.clone();
+        files.files = Some(crate::file_search::Kind::Documents);
+        assert!(json!(text).get("files").is_none());
+        assert_ne!(files.id(), text.id());
+        assert_eq!(files.id().len(), 32);
+        let mut searches = Searches::default();
+        for n in 0..30 {
+            searches.remember(row("a", &format!("team{n}")));
+        }
+        searches.remember(files.clone());
+        searches.remember(text);
+        searches.remember(files.clone());
+        assert_eq!(searches.recent().len(), 20);
+        assert_eq!(searches.recent()[0].id(), files.id());
+        let mut state: Searches = serde_json::from_value(json!(searches)).map_err(|_| "history")?;
+        state.refresh(Preferences::parse(&json!([
+            {"category":FILES,"user_id":"me","name":files.id(),"value":json!(files).to_string()},
+            {"category":CATEGORY,"user_id":"me","name":files.id(),"value":json!(files).to_string()}
+        ]),"me")?);
+        assert_eq!(state.entries().len(), 1);
+        assert_eq!(state.entries()[0].id(), files.id());
+        state.forget_recent(&searches.recent()[0]);
+        assert_eq!(state.recent().len(), 19);
+        state.clear_history();
+        assert_eq!(state.recent().len(), 0);
+        assert_eq!(state.entries().len(), 1);
+        Ok(())
+    }
+    #[test]
     fn older_ack_and_snapshot_cannot_undo_delete() -> Result<()> {
         let mut state = Searches::default();
         let first = row("Old", "team");
@@ -243,21 +313,24 @@ pub mod tests {
     }
     pub fn exercise(s: &Session, team: &str) -> Result<()> {
         let mut state = Searches::default();
-        let row = row("My posts", team);
-        let cmd = state.save(row.clone())?.ok_or("save")?;
-        let Event::SearchWritten(ack) = s.execute(cmd)? else {
-            return Err("write");
-        };
-        state.acknowledge(ack);
-        let Event::Preferences(data) = s.execute(Command::Preferences)? else {
-            return Err("fetch");
-        };
-        assert!(data.searches.contains(&row));
-        s.execute(state.remove(&row).ok_or("delete")?)?;
-        let Event::Preferences(data) = s.execute(Command::Preferences)? else {
-            return Err("fetch");
-        };
-        assert!(!data.searches.contains(&row));
+        let mut row = row("My posts", team);
+        for kind in [None, Some(crate::file_search::Kind::Documents)] {
+            row.files = kind;
+            let cmd = state.save(row.clone())?.ok_or("save")?;
+            let Event::SearchWritten(ack) = s.execute(cmd)? else {
+                return Err("write");
+            };
+            state.acknowledge(ack);
+            let Event::Preferences(data) = s.execute(Command::Preferences)? else {
+                return Err("fetch");
+            };
+            assert!(data.searches.contains(&row));
+            s.execute(state.remove(&row).ok_or("delete")?)?;
+            let Event::Preferences(data) = s.execute(Command::Preferences)? else {
+                return Err("fetch");
+            };
+            assert!(!data.searches.contains(&row));
+        }
         Ok(())
     }
 }

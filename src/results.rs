@@ -13,7 +13,7 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use murmur_core::{Action, Collection, Post};
+use murmur_core::{Action, Collection, Post, collections::Feed, file_search::Hit};
 
 pub struct Rows {
     state: ListState,
@@ -28,8 +28,15 @@ impl Default for Rows {
     }
 }
 impl Rows {
-    pub fn sync(&mut self, rows: &[Post]) {
-        sync_rows(&self.state, &mut self.keys, rows);
+    pub fn sync(&mut self, feed: &Feed) {
+        if matches!(feed.query, Some(Collection::Files(..))) {
+            crate::history::sync_keys(&self.state, &mut self.keys, &feed.files, |hit| &hit.file.id);
+        } else {
+            sync_rows(&self.state, &mut self.keys, &feed.rows);
+        }
+    }
+    pub fn invalidate(&self) {
+        self.state.remeasure();
     }
 }
 
@@ -46,6 +53,66 @@ impl Murmur {
         self.collect(query);
         cx.notify();
     }
+    fn file_row(&self, hit: &Hit, index: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let user = self
+            .contacts
+            .people
+            .get(&hit.uploader)
+            .map_or_else(|| "Member".to_owned(), murmur_core::Profile::display);
+        let room = self.result_origin(&hit.channel);
+        let post = hit.post.clone();
+        let size = match hit.size {
+            0..=1023 => format!("{} B", hit.size),
+            1024..=1_048_575 => format!("{} KB", hit.size.div_ceil(1024)),
+            _ => format!("{} MB", hit.size.div_ceil(1_048_576)),
+        };
+        v_flex()
+            .id(("file-hit", index))
+            .gap_2()
+            .px_4()
+            .py_3()
+            .w_full()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(
+                        Icon::new(I::Paperclip)
+                            .small()
+                            .text_color(cx.theme().primary),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .min_w_0()
+                            .flex_1()
+                            .child(format!("{room}  ·  {user}  ·  {size}")),
+                    )
+                    .when(hit.archived, |b| b.child("Archived"))
+                    .child(timestamp(hit.time)),
+            )
+            .child(self.attachment(&hit.file, cx))
+            .when(!post.is_empty(), |d| {
+                d.child(
+                    h_flex().child(
+                        Button::new(("file-go", index))
+                            .ghost()
+                            .small()
+                            .icon(I::ArrowUpRight)
+                            .label("Show in context")
+                            .disabled(
+                                self.mentions.loading()
+                                    && !self.browser.members.contains_key(&hit.channel),
+                            )
+                            .on_click(cx.listener(move |v, _, _, cx| v.locate(&post, cx))),
+                    ),
+                )
+            })
+    }
+
     fn result_row(&self, p: &Post, index: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let channel = self
             .channels
@@ -152,7 +219,7 @@ impl Murmur {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let feed = &self.tools.feed;
-        let count = feed.rows.len();
+        let count = feed.count();
         h_flex()
             .px_4()
             .py_2()
@@ -199,6 +266,7 @@ impl Murmur {
     pub fn results(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let feed = &self.tools.feed;
         let (title, empty, mark) = match &feed.query {
+            Some(Collection::Files(..)) => ("Files", "No files match this search.", I::Paperclip),
             Some(Collection::Saved) => ("Saved", "Save a message to keep it here.", I::Bookmark),
             Some(Collection::Mentions(_)) => {
                 ("Recent mentions", "No personal mentions found.", I::AtSign)
@@ -213,12 +281,21 @@ impl Murmur {
                 I::Search,
             ),
         };
-        let count = feed.rows.len();
+        let count = feed.count();
         v_flex()
             .flex_1()
             .min_h_0()
             .gap_1()
             .child(self.results_title(compact, title, cx))
+            .when(feed.limited, |d| {
+                d.child(
+                    div()
+                        .px_4()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child("Some older results are unavailable on this server."),
+                )
+            })
             .when_some(self.mention_filters(cx), gpui_kit::ParentElement::child)
             .when(count == 0 && !feed.loading && feed.error.is_none(), |d| {
                 d.child(
@@ -237,6 +314,9 @@ impl Murmur {
                     list(
                         self.tools.result_list.state.clone(),
                         cx.processor(|v, i: usize, _, cx| {
+                            if let Some(hit) = v.tools.feed.files.get(i) {
+                                return v.file_row(hit, i, cx).into_any_element();
+                            }
                             v.tools.feed.rows.get(i).map_or_else(
                                 || div().into_any(),
                                 |p| v.result_row(p, i, cx).into_any_element(),
@@ -256,7 +336,7 @@ impl Murmur {
                         .justify_center()
                         .text_sm()
                         .when_some(feed.error, gpui_kit::ParentElement::child)
-                        .when(feed.loading, |d| d.child("Loading messages…"))
+                        .when(feed.loading, |d| d.child("Loading…"))
                         .when(feed.more(), |d| {
                             d.child(
                                 Button::new("next-page")

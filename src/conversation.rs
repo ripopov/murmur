@@ -40,7 +40,7 @@ impl Murmur {
         self.tools.link = None;
         self.tools.priority = false;
         self.tools.reminder = None;
-        if !matches!(query, Collection::Search(..)) {
+        if !matches!(query, Collection::Search(..) | Collection::Files(..)) {
             self.shelf = crate::chat::Shelf::None;
         }
         let command = self.tools.feed.open(query);
