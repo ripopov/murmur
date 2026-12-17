@@ -28,7 +28,7 @@ cargo build --locked --manifest-path android/Cargo.toml --target "$target"
 out="$CARGO_TARGET_DIR/apk-$abi"
 mkdir -p "$out/lib/$abi" "$out/classes"
 llvm-strip -o "$out/lib/$abi/libmurmur_android.so" "$CARGO_TARGET_DIR/$target/debug/libmurmur_android.so"
-javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" android/GpuiNotifications.java
+javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiPathPicker.java" android/GpuiNotifications.java
 d8 --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dev/gpui/mobile/*.class
 aapt2 link -I "$jar" --manifest android/AndroidManifest.xml -o "$out/base.apk"
 cd "$out"

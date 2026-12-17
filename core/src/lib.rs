@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod files;
+pub use files::{Attachment, Preview};
 mod directory;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
@@ -74,6 +76,8 @@ pub struct Post {
     pending: String,
     revision: i64,
     pub failed: bool,
+    #[serde(default)]
+    pub files: Vec<Attachment>,
     pub pinned: bool,
     pub reactions: Vec<(String, String)>,
 }
@@ -97,6 +101,7 @@ impl Post {
             pending: field(v, "pending_post_id"),
             revision: v["update_at"].as_i64().unwrap_or_default(),
             failed: false,
+            files: Attachment::parse(v),
             pinned: v["is_pinned"] == true,
             reactions: v["metadata"]["reactions"]
                 .as_array()
@@ -216,6 +221,8 @@ impl Timeline {
 }
 
 pub enum Command {
+    Download(String, std::path::PathBuf),
+    Preview(String),
     Unread(String),
     Directory(String, Directory),
     Teams,
@@ -229,6 +236,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Preview(String, Preview),
     Counts(String, u64, u64),
     Activity(String),
     SignedOut,
@@ -308,13 +316,10 @@ impl Session {
                     name: field(&v, "username"),
                 })
             }
+            Command::Download(id, path) => return self.download(&id, &path),
+            Command::Preview(id) => return self.preview(id),
             Command::Send(mut p) => {
-                let r=response(self.http.post(format!("{}/api/v4/posts",self.base)).bearer_auth(&self.token).json(&json!({"channel_id":p.channel,"message":p.body,"pending_post_id":p.pending,"root_id":p.root})));
-                if let Ok(v) = r {
-                    let mut confirmed = Post::parse(&v);
-                    confirmed.pending = p.pending;
-                    p = confirmed;
-                } else {
+                if self.send(&mut p).is_err() {
                     p.failed = true;
                 }
                 Event::Posts(p.channel.clone(), vec![p])
@@ -529,6 +534,7 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         revision: 0,
         time: i64::MAX,
         failed: false,
+        files: vec![],
         pinned: false,
         reactions: vec![],
     }
@@ -785,6 +791,7 @@ mod tests {
             .find(|p| p.body == "hello")
             .ok_or("missing post")?;
         post_actions(&live, post, &field(&team, "id"))?;
+        files::tests::round_trip(&live, &post.channel)?;
         assert!(t.rows.iter().all(|p| !p.id.is_empty()));
         Ok(())
     }

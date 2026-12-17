@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:label="Murmur" android:allowBackup="false"
         android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="dev.gpui.mobile.GpuiPathPicker" android:exported="false"/>
         <activity android:name="dev.gpui.mobile.GpuiInputActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|uiMode"
             android:windowSoftInputMode="adjustResize" android:exported="true">

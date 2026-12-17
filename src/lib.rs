@@ -2,6 +2,7 @@ mod accounts;
 use accounts::AccountEvent;
 mod conversation;
 mod directory;
+mod files;
 mod history;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
@@ -24,6 +25,8 @@ use murmur_core::{
 use std::collections::HashMap;
 
 struct Murmur {
+    preview_id: String,
+    preview: Option<files::Viewer>,
     browser: directory::Browser,
     search: Entity<InputState>,
     tools: conversation::Tools,
@@ -95,6 +98,8 @@ impl Murmur {
         })
         .detach();
         let mut view = Self {
+            preview_id: String::new(),
+            preview: None,
             browser: directory::Browser::default(),
             search,
             tools: conversation::Tools::default(),
@@ -201,6 +206,8 @@ impl Murmur {
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
         let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
         self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        self.preview_id.clear();
+        self.preview = None;
         self.tools.query = None;
         self.tools.results.clear();
         self.tools.menu.clear();
@@ -269,6 +276,10 @@ impl Murmur {
                 cx.emit(AccountEvent::Label);
                 self.notice = "";
                 self.request(Command::Teams);
+            }
+            Event::Preview(id, view) if id == self.preview_id => {
+                self.preview = Some(view.into());
+                self.scroll.invalidate();
             }
             Event::SignedOut => cx.emit(AccountEvent::Remove),
             Event::Rejected(e) => {
@@ -355,15 +366,23 @@ impl Murmur {
     }
     fn submit(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let body = self.composer.read(cx).value().to_string();
-        if self.channel.is_empty() || body.trim().is_empty() {
+        if self.channel.is_empty()
+            || (body.trim().is_empty()
+                && self
+                    .state
+                    .files
+                    .get(&self.channel)
+                    .is_none_or(Vec::is_empty))
+        {
             return;
         }
-        let p = outgoing(
+        let mut p = outgoing(
             self.channel.clone(),
             self.me.clone(),
             body,
             std::mem::take(&mut self.reply),
         );
+        p.files = self.state.files.remove(&self.channel).unwrap_or_default();
         self.send(p);
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
@@ -565,14 +584,7 @@ impl Murmur {
         } else {
             "Reply"
         };
-        let stamp = jiff::Timestamp::from_millisecond(p.time).map_or_else(
-            |_| String::new(),
-            |time| {
-                time.to_zoned(jiff::tz::TimeZone::system())
-                    .strftime("%b %-d · %H:%M")
-                    .to_string()
-            },
-        );
+        let stamp = timestamp(p.time);
         let failed = p.failed.then(|| p.clone());
         h_flex().w_full().when(mine, Styled::justify_end).child(
             v_flex()
@@ -622,7 +634,8 @@ impl Murmur {
                     d.child(div().text_xs().child("Thread reply"))
                 })
                 .when(p.pinned, |d| d.child(div().text_xs().child("Pinned")))
-                .child(Self::body(p))
+                .when(!p.body.is_empty(), |d| d.child(Self::body(p)))
+                .children(p.files.iter().map(|f| self.attachment(f, cx)))
                 .when(!stamp.is_empty(), |d| {
                     d.child(
                         div()
@@ -721,13 +734,24 @@ impl Murmur {
                             })),
                     )
                 })
+                .when(
+                    self.state
+                        .files
+                        .get(&self.channel)
+                        .is_some_and(|files| !files.is_empty()),
+                    |d| d.child(self.queued_files(cx)),
+                )
                 .child(
-                    h_flex().gap_2().child(Input::new(&self.composer)).child(
-                        Button::new("send")
-                            .primary()
-                            .label("Send")
-                            .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
-                    ),
+                    h_flex()
+                        .gap_2()
+                        .child(Self::attach(cx))
+                        .child(Input::new(&self.composer))
+                        .child(
+                            Button::new("send")
+                                .primary()
+                                .label("Send")
+                                .on_click(cx.listener(|this, _, w, cx| this.submit(w, cx))),
+                        ),
                 )
             })
     }
@@ -795,4 +819,15 @@ pub fn run(application: gpui_kit::Application, notify: fn()) {
             )
             .detach_and_log_err(cx);
         });
+}
+
+fn timestamp(ms: i64) -> String {
+    jiff::Timestamp::from_millisecond(ms).map_or_else(
+        |_| String::new(),
+        |time| {
+            time.to_zoned(jiff::tz::TimeZone::system())
+                .strftime("%b %-d · %H:%M")
+                .to_string()
+        },
+    )
 }

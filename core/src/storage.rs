@@ -15,6 +15,8 @@ pub struct Workspace {
     pub channel: String,
     pub drafts: HashMap<String, String>,
     #[serde(default)]
+    pub files: HashMap<String, Vec<crate::Attachment>>,
+    #[serde(default)]
     pending: HashMap<String, Post>,
     #[serde(default)]
     recent: Vec<(String, std::sync::Arc<Vec<Post>>)>,

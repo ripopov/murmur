@@ -6,6 +6,8 @@ Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml]
 
 Use HTTPS or loopback HTTP. Enter your login and password, or leave login blank and paste a personal token. Select a team and channel. Enter sends text and Reply sets the thread root. Refresh requests the latest 100 posts. The encrypted workspace caches up to 100 messages from four recent channels where secure storage is available. Sign out removes the locally saved session, without revoking personal tokens. Add account opens an independent tab. Select the account at the top to switch. Saved sessions reconnect on startup. Drafts and last selection use encrypted snapshots keyed by server and user. A locked or unavailable OS vault may prevent persistence. Keep a separate copy of important text. Interrupted sends in encrypted snapshots return as retryable. Check the server before retrying an ambiguous send.
 
+Select + to queue attachments for the current channel. Select a queued filename to remove it. Files are read at send time. Preview supports small text, PNG and JPEG files. Desktop Save as requires a new filename.
+
 ## Verification
 
 Run the three checks from goal.md. For integration use an empty disposable server bound only to localhost. The tests create accounts and teams. Requires Linux, Docker, Secret Service, Python requests, Xvfb, xdotool and cargo-llvm-cov with llvm-tools-preview.

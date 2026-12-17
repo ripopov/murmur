@@ -62,7 +62,7 @@ decodeKeepsSourceResolution | tests/AvatarImageTest.cpp | D+A | base | open | �
 ephemeralProtocolEventIsIndependentOfPresentation | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -1362,3 +1362,6 @@ Create public/private channels | docs/channel-discovery.md | D+A | base | partia
 Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories API | partial | directory::tests::exercise
 Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise
 Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise
+File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
+Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip
+Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
