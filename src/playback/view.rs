@@ -103,10 +103,21 @@ impl Deck {
 }
 
 impl Render for Deck {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let popped = self.stage.window == Some(w.window_handle());
         v_flex()
             .w_full()
             .gap_1()
+            .when(popped, |d| {
+                d.size_full()
+                    .p_3()
+                    .bg(cx.theme().background)
+                    .text_color(cx.theme().foreground)
+                    .child(self.header(cx))
+            })
+            .when(self.kind == Kind::Video, |d| {
+                d.child(self.screen(popped, cx))
+            })
             .when_some(self.position, |d, p| d.child(self.controls(p, cx)))
             .when(self.position.is_none() && self.status.is_none(), |d| {
                 d.child(
@@ -134,6 +145,8 @@ impl Murmur {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let deck = self.playing(&file.id, post).cloned();
+        let separate = deck.as_ref().and_then(|v| v.read(cx).stage.window);
+        let active = deck.clone();
         let symbol = match kind {
             Kind::Audio => I::Music,
             Kind::Video => I::Film,
@@ -168,8 +181,19 @@ impl Murmur {
                                 cx.listener(move |v, _, _, cx| v.toggle_media(&item, &post, cx)),
                             ),
                     )
+                    .when_some(active, |d, view| {
+                        d.child(
+                            icon(
+                                SharedString::from(format!("expand-{}", file.id)),
+                                I::ExternalLink,
+                                "Open player window",
+                            )
+                            .small()
+                            .on_click(move |_, _, cx| view.update(cx, Deck::expand)),
+                        )
+                    })
                     .child(Self::save_file(file, cx)),
             )
-            .children(deck)
+            .children(deck.filter(|_| separate.is_none()))
     }
 }

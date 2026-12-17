@@ -43,7 +43,7 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     assert not loads
     click(843,662)
     wait_for(lambda:len(loads)==1,'Play did not request the audio')
-    click(840,631)
+    click(805,631)
     release.set()
     time.sleep(.7)
     assert not has_controls(), 'Cancelled download reopened the player'
@@ -51,7 +51,7 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     wait_for(lambda:len(loads)==2,'Play did not retry the audio')
     time.sleep(.4)
     assert not has_controls(),'Access denial started the decoder'
-    click(840,631)
+    click(805,631)
     click(843,662)
     wait_for(has_controls,'The downloaded file did not reach the audio device')
     time.sleep(.7) # The null ALSA device consumes samples without real-time delays.

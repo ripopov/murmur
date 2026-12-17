@@ -886,13 +886,13 @@ MM-T1147_1 · Disallow file sharing channel	e2e-tests/cypress/tests/integration/
 MM-T1147_2 · drag drop file center RHS produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:84	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
 MM-T1147_3 · copy file paste message box reply box produce	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:127	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
 MM-T1147_4 · keyboard shortcut CMD CTRL+U produce error	e2e-tests/cypress/tests/integration/channels/files_and_attachments/disabled_file_upload_spec.js:180	D+A	files disabled	partial	[Attachment checks](../checks/files.md), scripts/check-disabled and core preflight
-MM-T3825_1 · - MP3	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:35	D+A	files enabled	open	—
-MM-T3825_2 · - M4A	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:45	D+A	files enabled	open	—
-MM-T3825_3 · - AAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:54	D+A	files enabled	open	—
-MM-T3825_4 · - FLAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:64	D+A	files enabled	open	—
-MM-T3825_5 · - OGG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:73	D+A	files enabled	open	—
-MM-T3825_6 · - WAV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:83	D+A	files enabled	partial	scripts/check-playback
-MM-T3825_7 · - WMA	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:93	D+A	files enabled	open	—
+MM-T3825_1 · - MP3	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:35	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3825_2 · - M4A	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:45	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3825_3 · - AAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:54	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3825_4 · - FLAC	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:64	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3825_5 · - OGG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:73	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3825_6 · - WAV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:83	D+A	files enabled	partial	scripts/check-playback, src/playback/formats.rs
+MM-T3825_7 · - WMA	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:93	D+A	files enabled	partial	src/playback/formats.rs
 MM-T3824_1 · - PDF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:35	D+A	files enabled	open	—
 MM-T3824_2 · - Excel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:45	D+A	files enabled	open	—
 MM-T3824_3 · - PPT	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:55	D+A	files enabled	open	—
@@ -906,13 +906,13 @@ MM-T2264_4 · - GIF	e2e-tests/cypress/tests/integration/channels/files_and_attac
 MM-T2264_5 · - TIFF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:83	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
 MM-T2264_7 · - WEBP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:95	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
 file preview image · MM-69026 - Image preview supports zoom controls keyboard	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:107	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), scripts/check-gallery on Linux
-MM-T3826_1 · - MP4	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:35	D+A	files enabled	open	—
-MM-T3826_2 · - AVI	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:44	D+A	files enabled	open	—
-MM-T3826_3 · - MKV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:54	D+A	files enabled	open	—
-MM-T3826_4 · - MOV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:63	D+A	files enabled	open	—
-MM-T3826_5 · - MPG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:72	D+A	files enabled	open	—
-MM-T3826_6 · - WEBM	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:82	D+A	files enabled	open	—
-MM-T3826_7 · - WMV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:92	D+A	files enabled	open	—
+MM-T3826_1 · - MP4	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:35	D+A	files enabled	partial	scripts/check-video, src/playback/formats.rs
+MM-T3826_2 · - AVI	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:44	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3826_3 · - MKV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:54	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3826_4 · - MOV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:63	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3826_5 · - MPG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:72	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3826_6 · - WEBM	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:82	D+A	files enabled	partial	src/playback/formats.rs
+MM-T3826_7 · - WMV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_video_spec.js:92	D+A	files enabled	partial	src/playback/formats.rs
 MM-T332 · Image link preview - Bitly links for images	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_1_spec.js:39	D+A	files enabled	open	—
 MM-T329 · Image link preview	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_new_window_spec.js:32	D+A	files enabled	open	—
 MM-T331 · Image link preview - Collapse expand	e2e-tests/cypress/tests/integration/channels/files_and_attachments/image_link_preview_spec.js:39	D+A	files enabled	open	—

@@ -27,10 +27,9 @@ impl Attachment {
         let (_, ext) = self.name.rsplit_once('.')?;
         match ext.to_ascii_lowercase().as_str() {
             "mp3" | "mp2" | "flac" | "wav" | "ogg" | "oga" | "m4a" | "aac" | "opus" | "aiff"
-            | "aif" | "weba" => Some(Kind::Audio),
-            "m4v" | "mp4" | "webm" | "mov" | "avi" | "mkv" | "mpeg" | "mpg" | "ogv" | "3gp" => {
-                Some(Kind::Video)
-            }
+            | "aif" | "weba" | "wma" => Some(Kind::Audio),
+            "m4v" | "mp4" | "webm" | "mov" | "avi" | "mkv" | "mpeg" | "mpg" | "ogv" | "3gp"
+            | "wmv" => Some(Kind::Video),
             _ => None,
         }
     }

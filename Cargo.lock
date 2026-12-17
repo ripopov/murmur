@@ -1843,6 +1843,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ffmpeg-sidecar"
+version = "2.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc609f6f6aa68a90ffa65dad68032af672072919b7ce7021fa249cdceae9fda6"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
 name = "filedescriptor"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4510,21 +4519,27 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "async-channel",
+ "byteorder",
  "dirs 6.0.0",
+ "ffmpeg-sidecar",
  "futures-lite",
  "gpui-kit",
  "hound",
+ "image",
  "jiff 0.2.46",
  "murmur-core",
  "notify-rust",
  "quick-xml",
  "rodio",
  "rust-embed",
+ "serde_json",
  "tempfile",
  "uds_windows",
  "user-idle",
+ "wait-timeout",
  "wayland-client",
  "wayland-protocols",
+ "which",
  "x11rb",
 ]
 
@@ -7994,6 +8009,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fb067e4cbd1ff067d1df46c9194b5de0e98efd2810bbc95c5d5e5f25a3231150"
 dependencies = [
  "cc",
+ "libc",
+]
+
+[[package]]
+name = "wait-timeout"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09ac3b126d3914f9849036f826e054cbabdc8519970b8998ddaf3b5bd3c65f11"
+dependencies = [
  "libc",
 ]
 

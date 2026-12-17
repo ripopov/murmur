@@ -690,10 +690,10 @@ pendingImagesAreLocalAndUpdateIndependently | tests/PostAttachmentListCompactTes
 multipleImagesRemainIndividualTiles | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
 fourAttachmentsUseCollapsedRowsWithoutPreviews | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
 savingAlreadyCachedMediaAvoidsNetwork | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
-inlineVideoResizesAttachmentListAndDestroysWithoutCallbacks | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
+inlineVideoResizesAttachmentListAndDestroysWithoutCallbacks | tests/PostAttachmentListCompactTest.cpp | D+A | base | partial | [Video playback](docs/checks/playback.md#video-and-other-codecs)
 inlineAudioOnlyReservesArtworkSpaceWhenCoverExists | tests/PostAttachmentListCompactTest.cpp | D+A | base | partial | [Inline audio](docs/checks/playback.md)
 detachedMediaPlayerSurvivesOriginalAttachmentDestruction | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
-videoAndAudioPreviewsStayLazyAndNonNative | tests/PostAttachmentListCompactTest.cpp | D+A | base | partial | [Inline audio](docs/checks/playback.md)
+videoAndAudioPreviewsStayLazyAndNonNative | tests/PostAttachmentListCompactTest.cpp | D+A | base | partial | [Inline audio](docs/checks/playback.md), [Video playback](docs/checks/playback.md#video-and-other-codecs)
 threeFilesKeepExistingCards | tests/PostAttachmentListCompactTest.cpp | D+A | base | open | —
 attachmentMetadataUsesConsistentTextLayout | tests/PostAttachmentListWidgetTest.cpp | D+A | base | open | —
 attachmentSlotsNeverPaintHoverOrSelection | tests/PostAttachmentListWidgetTest.cpp | D+A | base | open | —
@@ -750,7 +750,7 @@ standaloneCopyPayload | tests/PostForwardPolicyTest.cpp | D+A | base | pass | co
 forwardingPayload | tests/PostForwardPolicyTest.cpp | D+A | base | pass | core/src/forward.rs tests matching PostForwardPolicyTest
 imageSaveUsesSharedAuthenticatedStreamingPath | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
 attachedImageOffersCopyOfOriginal | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
-videoContextMenuUsesPostAttachmentSaveAction | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
+videoContextMenuUsesPostAttachmentSaveAction | tests/PostImageContextMenuTest.cpp | D+A | base | partial | [Video playback](docs/checks/playback.md#video-and-other-codecs)
 messageTextDoesNotOfferCopyImage | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
 inlineMarkdownImageOffersCopyOfOriginal | tests/PostImageContextMenuTest.cpp | D+A | base | open | —
 assemblesChronologicalWindow | tests/PostNavigationWindowTest.cpp | D+A | base | open | —
@@ -1350,7 +1350,7 @@ voice messages | README.md | D+A | base | open | —
 upload | README.md | D+A | base | open | —
 download | README.md | D+A | base | open | —
 gallery | README.md | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
-playback | README.md | D+A | base | partial | [Inline audio](docs/checks/playback.md)
+playback | README.md | D+A | base | partial | [Inline audio](docs/checks/playback.md), [Video playback](docs/checks/playback.md#video-and-other-codecs)
 encrypted cache | README.md | D+A | base | partial | cache_bounds_and_delete, Linux restart smoke
 encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 profile migration | README.md | D+A | base | open | —

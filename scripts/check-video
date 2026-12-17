@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Exercise decoding, frame pacing, paused seek and the shared GPUI media window."""
+from pathlib import Path
+import subprocess as sp
+from tempfile import TemporaryDirectory
+import time
+
+import gui
+from av import region, share
+from feature_server import feature_server
+from gui import click_in, logged_in, url, wait_for, writer, xdo
+
+with TemporaryDirectory() as work:
+    path=Path(work,'Motion study.mp4')
+    sp.run(['ffmpeg','-hide_banner','-v','error','-nostdin',
+            '-f','lavfi','-i','testsrc2=size=480x270:rate=24',
+            '-f','lavfi','-i','sine=frequency=480',
+            '-t','12','-threads','2','-c:v','libx264','-c:a','aac',str(path)],check=True,timeout=30)
+    item=share(path.name,'video/mp4',path.read_bytes(),'An early motion and color test')
+loads=[]
+
+
+def observe(method,path,_body,headers):
+    if method=='GET' and path=='files/'+item['file_ids'][0]:
+        assert headers.get('Authorization','').startswith('Bearer ')
+        loads.append(path)
+    return None
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def popup():
+    windows=xdo('search','--onlyvisible','--pid',pid).splitlines()
+    return next((w for w in windows if w!=window and 'Media' in xdo('getwindowname',w)),None)
+
+
+def frame():
+    return region(window,405,385,470,240).convert('RGB')
+
+
+def bars():
+    r,g,b=frame().getpixel((18,87))
+    return r>160 and b<100 and g<100
+
+
+def expand():
+    xdo('mousemove','--window',window,626,490,'click','--repeat',2,'--delay',90,1)
+    wait_for(popup,'No media window')
+    xdo('windowfocus','--sync',popup())
+    time.sleep(.5)
+
+
+def park():
+    xdo('mousemove',50,50)
+    time.sleep(.5)
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    pid=xdo('getwindowpid',window)
+    assert not loads
+    click(840,662)
+    wait_for(bars,'No decoded video')
+    first=frame().tobytes()
+    wait_for(lambda:frame().tobytes()!=first,'Video did not advance')
+    click(361,662)
+    park()
+    paused=frame().tobytes()
+    time.sleep(.7)
+    assert paused==frame().tobytes(),'Pause did not freeze the frame'
+    click(678,662)
+    park()
+    wait_for(lambda:frame().tobytes()!=paused,'Seek did not change the frame')
+    sought=frame().tobytes()
+    expand()
+    xdo('key','Escape')
+    wait_for(lambda:not popup(),'Escape did not close the media window')
+    xdo('windowfocus',window)
+    park()
+    assert frame().tobytes()==sought,'Player lost its position returning to the timeline'
+    expand()
+    panel=popup()
+    still=region(panel,100,120,600,350).tobytes()
+    xdo('key','space')
+    wait_for(lambda:region(panel,100,120,600,350).tobytes()!=still,'No playback in the separate window')
+    assert len(loads)==1,loads
+    writer.delete(url+'posts/'+item['id'],timeout=8).raise_for_status()
+    wait_for(lambda:not popup(),'A deleted post left a separate video window open')
+    assert len(loads)==1,loads
+print('Lazy video, pause and seek, transfer between windows, replay and deletion passed')

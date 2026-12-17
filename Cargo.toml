@@ -11,6 +11,13 @@ jiff="0.2"
 murmur-core={path="core"}
 async-channel="2"
 dirs="6"
+# Read a seekable descriptor with local FFmpeg. Never download binaries at runtime.
+ffmpeg-sidecar={version="2.7",default-features=false}
+byteorder="1.5"
+serde_json="1"
+image={version="0.25",default-features=false}
+which="8"
+wait-timeout="0.2"
 rodio={version="0.23",default-features=false,features=["playback","wav","mp3","mp4","flac","vorbis","symphonia-aiff","symphonia-alac","symphonia-mkv","symphonia-mp2"]}
 
 [dev-dependencies]

@@ -17,6 +17,10 @@ fn decoder(file: &File) -> Result<Decoder<BufReader<File>>> {
     Decoder::try_from(input).map_err(|_| INVALID)
 }
 
+pub(super) fn supported(file: &File) -> bool {
+    decoder(file).is_ok()
+}
+
 struct Output {
     player: Player,
     _device: MixerDeviceSink,

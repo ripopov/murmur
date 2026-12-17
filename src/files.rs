@@ -276,7 +276,7 @@ impl Murmur {
         post: &str,
         cx: &Context<Self>,
     ) -> gpui_kit::AnyElement {
-        if let Some(kind @ murmur_core::media::Kind::Audio) = file.playable() {
+        if let Some(kind) = file.playable() {
             return self.media_card(file, post, kind, cx).into_any_element();
         }
         let id = file.id.clone();

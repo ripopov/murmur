@@ -1,7 +1,11 @@
 //! One inline player per account. A fresh transfer ID prevents a cancelled
 //! download, old decoder or closed window from reviving a player.
 mod audio;
+#[cfg(all(test, target_os = "linux"))]
+mod formats;
+mod video;
 mod view;
+mod window;
 
 use crate::Murmur;
 use gpui_kit::{
@@ -11,6 +15,7 @@ use gpui_kit::{
 };
 use murmur_core::{
     Attachment, Command, Event,
+    media::Kind,
     transfer::{Control, Id, Progress, Update},
 };
 use std::{
@@ -36,16 +41,24 @@ enum Action {
     Volume(f32),
     Speed(f32),
 }
-#[derive(Clone, Copy)]
 enum UpdateView {
+    Frame(std::sync::Arc<gpui_kit::RenderImage>),
     Tick(Position),
     Warning(&'static str),
     Error(&'static str),
 }
 
-fn run(file: File, inbox: &Receiver<Action>, tx: &async_channel::Sender<UpdateView>) -> Result<()> {
+fn run(
+    kind: Kind,
+    file: File,
+    inbox: &Receiver<Action>,
+    tx: &async_channel::Sender<UpdateView>,
+) -> Result<()> {
     if tx.is_closed() {
         return Ok(());
+    }
+    if kind == Kind::Video || !audio::supported(&file) {
+        return video::run(file, inbox, tx);
     }
     let mut track = audio::Audio::new(file)?;
     loop {
@@ -77,6 +90,7 @@ fn run(file: File, inbox: &Receiver<Action>, tx: &async_channel::Sender<UpdateVi
 }
 
 pub struct Player {
+    _lifetime: async_channel::Sender<()>,
     file: String,
     post: String,
     control: Control,
@@ -89,6 +103,9 @@ impl Drop for Player {
 }
 
 struct Deck {
+    stage: window::Stage,
+    kind: Kind,
+    picture: Option<std::sync::Arc<gpui_kit::RenderImage>>,
     status: Option<&'static str>,
     progress: Progress,
     position: Option<Position>,
@@ -102,7 +119,14 @@ struct Deck {
 }
 
 impl Deck {
-    fn new(cx: &mut Context<Self>) -> Self {
+    fn new(stage: window::Stage, cx: &mut Context<Self>) -> Self {
+        let kind = stage.file.playable().unwrap_or(Kind::Audio);
+        cx.on_release(|v, cx| {
+            if let Some(image) = v.picture.take() {
+                cx.drop_image(image, None);
+            }
+        })
+        .detach();
         let seek = cx.new(|_| SliderState::new().min(0.).max(1.).step(0.1));
         let level = cx.new(|_| {
             SliderState::new()
@@ -135,6 +159,9 @@ impl Deck {
         })
         .detach();
         Self {
+            stage,
+            kind,
+            picture: None,
             status: None,
             progress: Progress::Queued,
             position: None,
@@ -158,6 +185,11 @@ impl Deck {
     }
     fn receive(&mut self, event: UpdateView, w: &mut Window, cx: &mut Context<Self>) {
         match event {
+            UpdateView::Frame(image) => {
+                if let Some(old) = self.picture.replace(image) {
+                    cx.drop_image(old, Some(w));
+                }
+            }
             UpdateView::Tick(position) => {
                 self.position = Some(position);
                 if !self.scrubbing
@@ -186,12 +218,13 @@ impl Deck {
                 return;
             }
         };
+        let kind = self.kind;
         let (control, inbox) = mpsc::sync_channel(16);
         let (tx, rx) = async_channel::bounded(2);
         if std::thread::Builder::new()
             .name("murmur-playback".into())
             .spawn(move || {
-                if let Err(e) = run(file, &inbox, &tx) {
+                if let Err(e) = run(kind, file, &inbox, &tx) {
                     let _ = tx.send_blocking(UpdateView::Error(e));
                 }
             })
@@ -255,11 +288,35 @@ impl Murmur {
             self.preview = None;
             let control = Control::default();
             self.request(Command::Playback(file.id.clone(), control.clone()));
+            let (lifetime, done) = async_channel::bounded(1);
+            let owner = cx.weak_entity();
+            let view = cx.new(|cx| {
+                let stage = window::Stage::new(file.clone(), owner, done.clone(), cx);
+                Deck::new(stage, cx)
+            });
+            cx.subscribe(&view, |v, _, _: &window::Resize, cx| {
+                v.scroll.invalidate();
+                v.tools.result_list.invalidate();
+                cx.notify();
+            })
+            .detach();
+            let weak = view.downgrade();
+            cx.spawn(async move |_, cx| {
+                let _ = done.recv().await;
+                if let Ok(Some(window)) = weak.update(cx, |v, _| {
+                    v.controls = None;
+                    v.stage.window
+                }) {
+                    let _ = window.update(cx, |_, w, _| w.remove_window());
+                }
+            })
+            .detach();
             self.player = Some(Player {
+                _lifetime: lifetime,
                 file: file.id.clone(),
                 post: post.into(),
                 control,
-                view: cx.new(Deck::new),
+                view,
             });
             self.scroll.invalidate();
             self.tools.result_list.invalidate();
