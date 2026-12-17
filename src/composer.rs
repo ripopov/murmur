@@ -154,7 +154,17 @@ impl Murmur {
             self.composer.read(cx).focus_handle(cx).focus(w, cx);
             return true;
         }
-        if !self.composer.read(cx).focus_handle(cx).is_focused(w) || !m.control {
+        if !self.composer.read(cx).focus_handle(cx).is_focused(w) {
+            return false;
+        }
+        #[cfg(target_os = "linux")]
+        if !m.alt
+            && ((key == "v" && m.control && !m.shift) || (key == "insert" && m.shift && !m.control))
+        {
+            self.paste_selection(w, cx);
+            return true;
+        }
+        if !m.control {
             return false;
         }
         if let Some(code) = Markup::shortcut(key, m.shift, m.alt) {

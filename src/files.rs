@@ -13,6 +13,27 @@ use gpui_kit::{
 use murmur_core::{Attachment, Command, Feature, Preview, Selection};
 use std::sync::Arc;
 
+/// GPUI 0.3 reads images and text on X11. Prefer an actual file-manager
+/// selection to any plain text fallback, so a private path isn't sent as prose.
+/// Never interpret pasted text as a command to read a file.
+#[cfg(target_os = "linux")]
+fn clipboard_files() -> Option<Result<Vec<std::path::PathBuf>, &'static str>> {
+    let files = arboard::Clipboard::new().ok()?.get().file_list().ok()?;
+    if files.is_empty() {
+        return None;
+    }
+    if files.iter().any(|path| {
+        !path.is_absolute()
+            || path.as_os_str().as_encoded_bytes().starts_with(b"//")
+            || path
+                .components()
+                .any(|c| c == std::path::Component::ParentDir)
+    }) {
+        return Some(Err("Only local clipboard files can be attached"));
+    }
+    Some(Ok(files))
+}
+
 /// GPUI 0.3 updates input modality before translating external drag motion
 /// into a mouse move. After a keystroke the drop hitbox stays suppressed.
 /// Replay just that first motion after dispatch to re-enable mouse hit tests.
@@ -46,6 +67,40 @@ impl From<Preview> for Viewer {
     }
 }
 impl Murmur {
+    #[cfg(target_os = "linux")]
+    pub fn paste_selection(&mut self, w: &gpui_kit::Window, cx: &Context<Self>) {
+        use gpui_kit::Focusable;
+        let slot = self.slot();
+        let field = self.composer.read(cx);
+        let text = field.value();
+        let selection = field.selected_range();
+        let task = cx.background_spawn(async { clipboard_files() });
+        *self.importing.entry(slot.clone()).or_default() += 1;
+        cx.spawn_in(w, async move |this, cx| {
+            let paths = task.await;
+            let _ = this.update_in(cx, |v, w, cx| {
+                v.finish_preparing(&slot, 1);
+                let current = v.composer.read(cx);
+                if v.slot() != slot
+                    || !v.foreground.get()
+                    || !current.focus_handle(cx).is_focused(w)
+                {
+                    cx.notify();
+                    return;
+                }
+                match paths {
+                    Some(Ok(files)) => v.stage(slot, Selection::Paths(files), cx),
+                    Some(Err(message)) => v.notice = message,
+                    None if current.value() == text && current.selected_range() == selection => {
+                        w.dispatch_action(Box::new(gpui_kit::base::input::Paste), cx);
+                    }
+                    None => v.notice = "Draft changed. Paste again.",
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
     pub fn stage(&mut self, room: String, choice: Selection, cx: &mut Context<Self>) {
         let n = choice.count();
         if room.is_empty() || n == 0 {
@@ -63,6 +118,14 @@ impl Murmur {
         }
         cx.notify();
     }
+    fn finish_preparing(&mut self, room: &str, n: usize) {
+        if let Some(count) = self.importing.get_mut(room) {
+            *count = count.saturating_sub(n);
+            if *count == 0 {
+                self.importing.remove(room);
+            }
+        }
+    }
     pub fn prepared(
         &mut self,
         room: &str,
@@ -70,12 +133,7 @@ impl Murmur {
         result: Result<Vec<Attachment>, &'static str>,
         cx: &Context<Self>,
     ) {
-        if let Some(count) = self.importing.get_mut(room) {
-            *count = count.saturating_sub(n);
-            if *count == 0 {
-                self.importing.remove(room);
-            }
-        }
+        self.finish_preparing(room, n);
         match result {
             Ok(items) => {
                 let pasted = items.iter().any(Attachment::pasted_text) && self.slot() == room;

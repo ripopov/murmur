@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Paste a native file-manager list, including escaped spaces and Unicode."""
+from pathlib import Path
+import subprocess as sp
+from tempfile import TemporaryDirectory
+import time
+from gui import click_in, history, logged_in, reader, url, wait_for, xdo
+
+
+def paste(data,kind,key='ctrl+v'):
+    owner=sp.Popen(['xclip','-selection','clipboard','-target',kind,'-in','-quiet'],
+                   stdin=sp.PIPE, stderr=sp.DEVNULL)
+    try:
+        owner.stdin.write(data.encode())
+        owner.stdin.close()
+        time.sleep(.25)
+        xdo('key',key)
+        time.sleep(.8)
+    finally:
+        owner.terminate()
+        owner.wait(timeout=5)
+
+
+def sent(caption):
+    return [p for p in history() if p['message']==caption]
+
+
+with TemporaryDirectory() as work,logged_in() as window:
+    files=[Path(work,'First plan.txt'),Path(work,'Büro #2.txt')]
+    for file in files:
+        file.write_text('Body of '+file.name)
+    click_in(window,442,727)
+    caption='Both documents'
+    xdo('type',caption)
+    paste('\r\n'.join(f.as_uri() for f in files)+'\r\n','text/uri-list')
+    assert not sent(caption)
+    xdo('key','Return')
+    wait_for(lambda:sent(caption),'Clipboard paths were pasted into the caption')
+    [message]=sent(caption)
+    attachments={}
+    for file_id in message.get('file_ids',[]):
+        name=reader.get(url+'files/'+file_id+'/info',timeout=6).json()['name']
+        attachments[name]=reader.get(url+'files/'+file_id,timeout=6).content
+    assert attachments=={file.name:file.read_bytes() for file in files}, attachments.keys()
+    # Ordinary text with the same spelling must never authorize a file read.
+    text=files[0].as_uri()
+    paste(text,'UTF8_STRING')
+    xdo('key','Return')
+    wait_for(lambda:sent(text),'Plain text URI did not paste as text')
+    assert not sent(text)[0].get('file_ids')
+    xdo('type','Rejected remote list')
+    paste('file://remote.invalid/path.txt\r\n'+files[0].as_uri()+'\r\n','text/uri-list','shift+Insert')
+    xdo('key','Return')
+    wait_for(lambda:sent('Rejected remote list'),'Rejected list changed draft')
+    assert not sent('Rejected remote list')[0].get('file_ids')
+print('Verified native file lists, text isolation and rejection of remote paths')

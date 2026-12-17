@@ -14,7 +14,7 @@ Run the following via `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-t
 - `check-picker` is a local portal check using Nautilus. It attaches a text file via Ctrl+U and verifies a captionless post. Hosted Linux CI runs the first three checks.
 - Shared Rust tests cover two account paths, tampered ciphertext, missing files, size boundaries, disabled uploads, bitmap conversion and restoration of a pending thread reply. A real server round trip verifies both a selected text file and a pasted PNG.
 
-Windows clipboard, Windows Explorer, Wayland and Linux file-manager clipboard formats still need end-to-end checks.
+`scripts/check-file-list` pastes two local files from a native X11 URI list, compares names and bytes with the server, checks plain text isolation, and rejects remote paths. Ctrl+V and Shift+Insert check the file list off the UI thread. Windows Explorer, the Windows clipboard and Wayland still need end-to-end checks.
 
 ## Transfers and recovery
 
