@@ -37,13 +37,13 @@ impl Murmur {
             })
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|v, _, w, cx| {
+                self.listen(cx, |v, _, w, cx| {
                     v.begin_recording(Mode::Hold, w, cx);
                     w.prevent_default();
                     cx.stop_propagation();
                 }),
             )
-            .on_hover(cx.listener(|v, over: &bool, _, cx| {
+            .on_hover(self.listen(cx, |v, over: &bool, _, cx| {
                 if let Some(r) = &mut v.voice
                     && matches!(r.mode, Mode::Hold | Mode::Outside)
                 {
@@ -53,7 +53,7 @@ impl Murmur {
             }))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|v, _, w, cx| {
+                self.listen(cx, |v, _, w, cx| {
                     if v.voice
                         .as_ref()
                         .is_some_and(|r| matches!(r.mode, Mode::Hold | Mode::Outside))
@@ -65,7 +65,7 @@ impl Murmur {
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|v, _, w, cx| {
+                self.listen(cx, |v, _, w, cx| {
                     if v.voice
                         .as_ref()
                         .is_some_and(|r| matches!(r.mode, Mode::Hold | Mode::Outside))
@@ -115,12 +115,12 @@ impl Murmur {
             .when(r.mode == Mode::Keyboard, |d| {
                 d.child(
                     icon("voice-discard", I::Trash, "Discard recording")
-                        .on_click(cx.listener(|v, _, w, cx| v.finish_recording(false, w, cx))),
+                        .on_click(self.listen(cx, |v, _, w, cx| v.finish_recording(false, w, cx))),
                 )
                 .child(
                     icon("voice-send", I::SendHorizontal, "Send recording")
                         .primary()
-                        .on_click(cx.listener(|v, _, w, cx| v.finish_recording(true, w, cx))),
+                        .on_click(self.listen(cx, |v, _, w, cx| v.finish_recording(true, w, cx))),
                 )
             })
             .when(r.mode != Mode::Keyboard, |d| d.child(self.microphone(cx)))

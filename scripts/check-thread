@@ -40,7 +40,7 @@ try:
     expect_unread(0)
     unread = reader.get(url+f'users/me/channels/{channel}/unread', timeout=10).json()
     assert unread['msg_count_root'] == 1, 'Thread acknowledged a root post'
-    click(450, 727)
+    click(925, 727)
     xdo('type', 'Separate reply draft')
     xdo('key', 'shift+Return')
     xdo('type', 'Second line')
@@ -49,7 +49,7 @@ try:
     client.wait(timeout=5)
     client, window = launch()
     time.sleep(1)
-    click(450, 727)
+    click(925, 727)
     xdo('key', 'Return')
     time.sleep(.8)
     xdo('key', 'Escape')

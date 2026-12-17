@@ -22,6 +22,7 @@ mod message;
 mod navigation;
 mod notifications;
 mod overview;
+mod panes;
 mod picker;
 mod placement;
 mod playback;
@@ -56,6 +57,7 @@ use murmur_core::{
 use profiles::Contacts;
 
 struct Murmur {
+    panes: panes::Panes,
     transfers: transfers::Transfers,
     voice: Option<voice::Recorder>,
     player: Option<playback::Player>,
@@ -126,19 +128,21 @@ impl Murmur {
                 .submit_on_enter(true)
                 .placeholder("Write a message…")
         });
-        cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
-            if matches!(ev, InputEvent::Change) {
-                this.typing_changed(w, cx);
-                this.save(cx);
-                this.complete(cx);
-                cx.notify();
-            } else if let InputEvent::PressEnter { secondary, shift } = ev {
-                if *secondary && !this.state.compose.ctrl_enter {
-                    this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
-                } else if !*shift && *secondary == this.state.compose.ctrl_enter {
-                    this.submit(w, cx);
+        cx.subscribe_in(&composer, window, |this, source, ev: &InputEvent, w, cx| {
+            this.in_chat(source.entity_id(), |this| {
+                if matches!(ev, InputEvent::Change) {
+                    this.typing_changed(w, cx);
+                    this.save(cx);
+                    this.complete(cx);
+                    cx.notify();
+                } else if let InputEvent::PressEnter { secondary, shift } = ev {
+                    if *secondary && !this.state.compose.ctrl_enter {
+                        this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
+                    } else if !*shift && *secondary == this.state.compose.ctrl_enter {
+                        this.submit(w, cx);
+                    }
                 }
-            }
+            });
         })
         .detach();
         composer
@@ -150,17 +154,7 @@ impl Murmur {
         login: Option<Login>,
         owner: gpui_kit::WeakEntity<accounts::Accounts>,
     ) -> Self {
-        cx.observe_window_activation(window, |v, w, cx| {
-            if !w.is_window_active() {
-                v.cancel_recording();
-            }
-            if w.is_window_active() && !v.me.is_empty() {
-                v.request(Command::CheckSession);
-            }
-            cx.notify();
-        })
-        .detach();
-        cx.observe_self(|v, _| v.sync_tabs()).detach();
+        Self::observe_account(window, cx);
         let composer = Self::make_composer(window, cx);
         let filter = input("Jump to a conversation", window, cx);
         cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
@@ -181,6 +175,7 @@ impl Murmur {
         })
         .detach();
         let mut view = Self {
+            panes: panes::Panes::default(),
             transfers: transfers::Transfers::default(),
             voice: None,
             player: None,
@@ -248,6 +243,23 @@ impl Murmur {
         }
         view
     }
+    fn observe_account(window: &mut Window, cx: &mut Context<Self>) {
+        cx.observe_window_activation(window, |v, w, cx| {
+            if !w.is_window_active() {
+                v.cancel_recording();
+            }
+            if w.is_window_active() && !v.me.is_empty() {
+                v.request(Command::CheckSession);
+            }
+            cx.notify();
+        })
+        .detach();
+        cx.observe_in(&cx.entity(), window, |v, _, w, cx| {
+            v.sync_tabs();
+            v.sync_panes(w, cx);
+        })
+        .detach();
+    }
     fn start(&mut self, login: Option<Login>, window: &Window, cx: &Context<Self>) {
         if let Some(login) = &login {
             login
@@ -309,9 +321,11 @@ impl Murmur {
         if self.channel.is_empty() {
             return;
         }
-        self.state.team.clone_from(&self.team);
-        self.state.channel.clone_from(&self.channel);
-        self.state.thread.clone_from(&self.reply);
+        if !self.panes.scoped {
+            self.state.team.clone_from(&self.team);
+            self.state.channel.clone_from(&self.channel);
+            self.state.thread.clone_from(&self.reply);
+        }
         let slot = self.slot();
         let body = self.composer.read(cx).value();
         if !self.completion.as_literal(&slot, &body) {
@@ -348,6 +362,10 @@ impl Murmur {
         self.gallery.close();
         self.completion.disarm();
         self.leave_typing();
+        self.panes.focused = None;
+        if self.recover_thread(&id, &root, w, cx) {
+            return;
+        }
         if self.channel != id {
             self.signals.members = None;
             self.request(Command::MemberCount(id.clone()));
@@ -395,6 +413,11 @@ impl Murmur {
         self.tools.deleting.clear();
         self.save(cx);
         self.timeline = Timeline::default();
+        self.scroll = History::new(cx, self.composer.entity_id());
+        self.seed_history();
+    }
+    fn seed_history(&mut self) {
+        let slot = self.slot();
         let accepts =
             |p: &Post| p.root == self.reply || self.reply.is_empty() && !self.inbox.collapsed;
         let cached: Vec<_> = self
@@ -408,7 +431,6 @@ impl Murmur {
         for p in self.state.pending(&self.channel).filter(|p| accepts(p)) {
             self.timeline.merge(p.clone());
         }
-        self.scroll = History::new(cx);
         if self.inbox.collapsed && !self.reply.is_empty() {
             self.scroll.reading =
                 murmur_core::Reading::thread(self.team.clone(), self.reply.clone());
@@ -463,6 +485,17 @@ impl Murmur {
         self.observe_indicator(&event, cx);
         self.observe_alerts(&event, w, cx);
         self.observe_playback(&event, cx);
+        if let Some(id) = self.pane_target(&event) {
+            self.in_chat(id, |v| v.route_event(event, w, cx));
+        } else {
+            self.broadcast_panes(&event);
+            self.route_event(event, w, cx);
+        }
+        if before != self.badge_count() {
+            cx.emit(AccountEvent::Label);
+        }
+    }
+    fn route_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Image(job, result) => self.received_image(job, result),
@@ -479,9 +512,6 @@ impl Murmur {
             Event::AlertSettings(ticket, result) => self.notification_result(ticket, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
             other => self.apply_account(other, w, cx),
-        }
-        if before != self.badge_count() {
-            cx.emit(AccountEvent::Label);
         }
     }
     fn authenticated(
@@ -818,7 +848,7 @@ impl Render for Murmur {
                     .min_w_0()
                     .h_full()
                     .when(self.state.tabs.visible(), |d| d.child(self.tab_bar(cx)));
-                root.child(if self.contacts.open() {
+                let center = if self.contacts.open() {
                     d.child(self.profile(cx))
                 } else if self.drafts.open && self.schedule.open {
                     d.child(self.scheduled_view(compact, cx))
@@ -827,8 +857,22 @@ impl Render for Murmur {
                 } else if self.inbox.open {
                     d.child(self.threads_view(compact, cx))
                 } else {
-                    d.child(self.chat(compact, cx))
-                })
+                    d.child(self.chat(compact || self.dock_id().is_some(), cx))
+                };
+                let center = gpui_kit::div()
+                    .size_full()
+                    .flex_1()
+                    .min_w_0()
+                    .capture_any_mouse_down(cx.listener(|v, _, _, _| v.panes.focused = None))
+                    .child(center)
+                    .into_any();
+                root.child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(self.split_view(center, width, window, cx)),
+                )
             })
         }
     }

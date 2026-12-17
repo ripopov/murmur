@@ -138,6 +138,7 @@ impl Murmur {
                     Ok(reply) => {
                         self.drafts.issue = reply.issue;
                         self.state.apply_drafts(reply);
+                        self.for_panes(|v| v.restore_draft_text(w, cx));
                         self.restore_draft_text(w, cx);
                         self.persist();
                     }
@@ -161,6 +162,7 @@ impl Murmur {
             return;
         }
         self.state.resolve_draft(slot, choice);
+        self.for_panes(|v| v.restore_draft_text(w, cx));
         self.notice = "";
         self.restore_draft_text(w, cx);
         self.persist();
@@ -183,6 +185,7 @@ impl Murmur {
                 }
                 Action::Discard => {
                     self.state.discard_draft(slot);
+                    self.for_panes(|v| v.restore_draft_text(w, cx));
                     self.restore_draft_text(w, cx);
                     self.persist();
                     self.sync_drafts();

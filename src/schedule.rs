@@ -112,6 +112,7 @@ impl Murmur {
                     if let Some((slot, draft)) = f.original()
                         && self.state.scheduled(slot, draft)
                     {
+                        self.for_panes(|v| v.restore_draft_text(w, cx));
                         self.restore_draft_text(w, cx);
                         self.persist();
                         self.sync_drafts();

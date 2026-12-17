@@ -16,6 +16,11 @@ pub struct View {
     append: bool,
 }
 
+impl View {
+    pub const fn wants_tab(&self) -> bool {
+        self.append || self.picking
+    }
+}
 impl Murmur {
     fn page(&self) -> Page {
         if self.drafts.open && self.schedule.open {

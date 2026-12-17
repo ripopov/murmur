@@ -173,7 +173,15 @@ impl Murmur {
             }
             self.team(t.team.clone());
         }
-        self.resume_draft(t.key.channel.clone(), t.key.root.clone(), w, cx);
+        if !t.key.root.is_empty() && self.browser.members.contains_key(&t.key.channel) {
+            self.show_thread(
+                &self.thread_place(&t.key.channel, t.key.root.clone()),
+                w,
+                cx,
+            );
+        } else {
+            self.resume_draft(t.key.channel.clone(), t.key.root.clone(), w, cx);
+        }
         self.browser.panel = false;
         self.browser.popup = crate::sidebar::Popup::None;
         cx.notify();

@@ -20,7 +20,7 @@ pub struct Editor {
     post: Post,
     files: Vec<Attachment>,
     field: Entity<TextareaState>,
-    ticket: u64,
+    pub ticket: u64,
     conflict: Option<Post>,
     saving: bool,
     preview: bool,
@@ -47,24 +47,27 @@ impl Murmur {
             v.set_selected_range(end..end, cx);
             v.focus_handle(cx).focus(w, cx);
         });
+        let id = self.composer.entity_id();
         cx.subscribe_in(&field, w, move |v, s, event: &InputEvent, w, cx| {
-            if v.tools.edit.as_ref().is_none_or(|e| e.field != *s) {
-                return;
-            }
-            if matches!(event, InputEvent::Change)
-                && let Some(editor) = &mut v.tools.edit
-            {
-                editor.confirm = false;
-                editor.error = "";
-            }
-            if let InputEvent::PressEnter { shift, secondary } = event {
-                if *secondary && !ctrl {
-                    s.update(cx, |t, cx| t.replace("\n", w, cx));
-                } else if !*shift && *secondary == ctrl {
-                    v.save_revision(false, w, cx);
+            v.in_chat(id, |v| {
+                if v.tools.edit.as_ref().is_none_or(|e| e.field != *s) {
+                    return;
                 }
-            }
-            cx.notify();
+                if matches!(event, InputEvent::Change)
+                    && let Some(editor) = &mut v.tools.edit
+                {
+                    editor.confirm = false;
+                    editor.error = "";
+                }
+                if let InputEvent::PressEnter { shift, secondary } = event {
+                    if *secondary && !ctrl {
+                        s.update(cx, |t, cx| t.replace("\n", w, cx));
+                    } else if !*shift && *secondary == ctrl {
+                        v.save_revision(false, w, cx);
+                    }
+                }
+                cx.notify();
+            });
         })
         .detach();
         self.tools.menu.clear();
@@ -220,7 +223,7 @@ impl Editor {
     pub fn targets(&self, id: &str) -> bool {
         self.post.id == id
     }
-    fn conflict(remote: &Post, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn conflict(app: &Murmur, remote: &Post, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         v_flex()
             .p_2()
             .rounded_md()
@@ -247,7 +250,9 @@ impl Editor {
                                 } else {
                                     "Keep my text (Alt+K)"
                                 })
-                                .on_click(cx.listener(move |v, _, w, cx| v.rebase(discard, w, cx)))
+                                .on_click(
+                                    app.listen(cx, move |v, _, w, cx| v.rebase(discard, w, cx)),
+                                )
                         }),
                 ),
             )
@@ -271,7 +276,7 @@ impl Editor {
                         icon("preview-edit", I::Eye, "Preview (Ctrl+Shift+P)")
                             .small()
                             .when(preview, ButtonVariants::primary)
-                            .on_click(cx.listener(|v, _, _, cx| {
+                            .on_click(app.listen(cx, |v, _, _, cx| {
                                 if let Some(e) = &mut v.tools.edit {
                                     e.preview = !e.preview;
                                     cx.notify();
@@ -288,7 +293,7 @@ impl Editor {
                             .small()
                             .ghost()
                             .label("Cancel")
-                            .on_click(cx.listener(|v, _, w, cx| v.cancel_edit(w, cx))),
+                            .on_click(app.listen(cx, |v, _, w, cx| v.cancel_edit(w, cx))),
                     )
                     .child(
                         Button::new("apply")
@@ -303,12 +308,12 @@ impl Editor {
                                 "Save"
                             })
                             .on_click(
-                                cx.listener(move |v, _, w, cx| v.save_revision(confirm, w, cx)),
+                                app.listen(cx, move |v, _, w, cx| v.save_revision(confirm, w, cx)),
                             ),
                     ),
             )
             .when_some(self.conflict.as_ref(), |d, r| {
-                d.child(Self::conflict(r, cx))
+                d.child(Self::conflict(app, r, cx))
             })
             .when(preview, |d| {
                 d.child(
@@ -332,7 +337,7 @@ impl Editor {
                                 .icon(I::X)
                                 .label(f.name.clone())
                                 .tooltip("Remove from message")
-                                .on_click(cx.listener(move |v, _, _, cx| {
+                                .on_click(app.listen(cx, move |v, _, _, cx| {
                                     if let Some(e) = &mut v.tools.edit
                                         && !e.saving
                                     {

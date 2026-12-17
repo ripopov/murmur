@@ -153,6 +153,7 @@ impl Murmur {
         )
         .on_click(cx.listener(move |v, _, _, cx| {
             v.state.bubbles = Some(!bubbles);
+            v.for_panes(|p| p.scroll.invalidate());
             v.persist();
             v.scroll.invalidate();
             cx.notify();
@@ -168,7 +169,7 @@ impl Murmur {
             .gap_1()
             .border_b_1()
             .border_color(cx.theme().border)
-            .when(compact, |d| {
+            .when(compact && self.dock_id().is_none(), |d| {
                 d.px_2().child(
                     icon("back", I::ArrowLeft, "Conversations").on_click(cx.listener(
                         |v, _, _, cx| {
@@ -373,7 +374,7 @@ impl Murmur {
             .child(
                 icon("clear-notice", I::X, "Dismiss")
                     .small()
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(self.listen(cx, |v, _, _, cx| {
                         v.notice = "";
                         cx.notify();
                     })),
@@ -412,14 +413,16 @@ impl Murmur {
                             .border_2()
                             .border_color(cx.theme().primary)
                     })
-                    .on_drop(cx.listener(|v, paths: &gpui_kit::ExternalPaths, w, cx| {
-                        v.stage(
-                            v.slot(),
-                            murmur_core::Selection::Paths(paths.paths().to_vec()),
-                            cx,
-                        );
-                        v.composer.read(cx).focus_handle(cx).focus(w, cx);
-                    }))
+                    .on_drop(
+                        self.listen(cx, |v, paths: &gpui_kit::ExternalPaths, w, cx| {
+                            v.stage(
+                                v.slot(),
+                                murmur_core::Selection::Paths(paths.paths().to_vec()),
+                                cx,
+                            );
+                            v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                        }),
+                    )
             },
         )
     }
@@ -431,14 +434,17 @@ impl Murmur {
             .h_full()
             .gap_2()
             .when(
-                self.tools.feed.query.is_none() || self.shelf == Shelf::Search,
+                !self.panes.scoped
+                    && (self.tools.feed.query.is_none() || self.shelf == Shelf::Search),
                 |d| d.child(self.title_bar(compact, cx)),
             )
-            .when(self.shelf == Shelf::Search, |d| {
+            .when(!self.panes.scoped && self.shelf == Shelf::Search, |d| {
                 d.child(div().mx_4().child(self.search_panel(cx)))
             })
-            .when(self.shelf == Shelf::Details, |d| d.child(self.details(cx)))
-            .when(self.shelf == Shelf::Transfers, |d| {
+            .when(!self.panes.scoped && self.shelf == Shelf::Details, |d| {
+                d.child(self.details(cx))
+            })
+            .when(!self.panes.scoped && self.shelf == Shelf::Transfers, |d| {
                 d.child(self.transfer_view(cx))
             })
             .when_some(
@@ -455,10 +461,15 @@ impl Murmur {
             })
             .when(self.tools.feed.query.is_none(), |d| {
                 d.when(!self.reply.is_empty(), |d| {
-                    d.child(div().mx_4().child(self.thread_header(cx)))
+                    d.child(
+                        div()
+                            .mx_4()
+                            .when(self.panes.scoped, Styled::mx_2)
+                            .child(self.thread_header(cx)),
+                    )
                 })
                 .when(self.timeline.can_prepend(), |d| {
-                    d.child(Self::load_older(cx))
+                    d.child(self.load_older(cx))
                 })
                 .map(|d| {
                     if self.scroll.loaded()
@@ -476,7 +487,7 @@ impl Murmur {
                     }
                 })
                 .when(self.timeline.detached(), |d| {
-                    d.child(Self::forward_buttons(cx))
+                    d.child(self.forward_buttons(cx))
                 })
                 .when_some(self.state.conflict(&self.slot()), |d, other| {
                     d.child(

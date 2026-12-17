@@ -37,14 +37,14 @@ impl Default for History {
 }
 
 impl History {
-    pub fn new(cx: &Context<Murmur>) -> Self {
+    pub fn new(cx: &Context<Murmur>, id: gpui_kit::EntityId) -> Self {
         let history = Self::default();
         let view = cx.weak_entity();
         history.state.set_scroll_handler(move |_, _, cx| {
             let weak = view.clone();
             cx.defer(move |cx| {
                 let _ = weak.update(cx, |v, cx| {
-                    v.remember_position();
+                    v.in_chat(id, Murmur::remember_position);
                     cx.notify();
                 });
             });
@@ -82,41 +82,49 @@ impl History {
 }
 impl Murmur {
     pub fn history(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let id = self.composer.entity_id();
         list(
             self.scroll.state.clone(),
-            cx.processor(|this, index: usize, _, cx| {
-                let Some(post) = this.timeline.rows.get(index) else {
-                    return div().into_any();
-                };
-                let painted = this.scroll.painted.clone();
-                div()
-                    .relative()
-                    .w_full()
-                    .when_some(this.day_change(post, index), |d, date| {
-                        d.child(Self::date_line(date, cx))
-                    })
-                    .when(
-                        !post.id.is_empty() && post.id == this.scroll.reading.boundary,
-                        |d| d.child(Self::unread_line(cx)),
-                    )
-                    .child(this.post(post, index, cx))
-                    .child(
-                        gpui_kit::canvas(
-                            |_, _, _| (),
-                            move |bounds, (), w, _| {
-                                let viewport = w.content_mask().bounds;
-                                if lower_edge(bounds.bottom(), viewport.top(), viewport.bottom()) {
-                                    painted.borrow_mut().push(index);
-                                }
-                            },
+            cx.processor(move |this, index: usize, _, cx| {
+                this.in_chat(id, |this| {
+                    let Some(post) = this.timeline.rows.get(index) else {
+                        return div().into_any();
+                    };
+                    let painted = this.scroll.painted.clone();
+                    div()
+                        .relative()
+                        .w_full()
+                        .when_some(this.day_change(post, index), |d, date| {
+                            d.child(Self::date_line(date, cx))
+                        })
+                        .when(
+                            !post.id.is_empty() && post.id == this.scroll.reading.boundary,
+                            |d| d.child(Self::unread_line(cx)),
                         )
-                        .absolute()
-                        .left_0()
-                        .bottom_0()
-                        .w_1()
-                        .h(px(1.)),
-                    )
-                    .into_any()
+                        .child(this.post(post, index, cx))
+                        .child(
+                            gpui_kit::canvas(
+                                |_, _, _| (),
+                                move |bounds, (), w, _| {
+                                    let viewport = w.content_mask().bounds;
+                                    if lower_edge(
+                                        bounds.bottom(),
+                                        viewport.top(),
+                                        viewport.bottom(),
+                                    ) {
+                                        painted.borrow_mut().push(index);
+                                    }
+                                },
+                            )
+                            .absolute()
+                            .left_0()
+                            .bottom_0()
+                            .w_1()
+                            .h(px(1.)),
+                        )
+                        .into_any()
+                })
+                .unwrap_or_else(|| div().into_any())
             }),
         )
         .flex_1()
@@ -254,7 +262,7 @@ impl Murmur {
             self.persist();
         }
     }
-    pub fn forward_buttons(cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn forward_buttons(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         h_flex()
             .justify_center()
             .gap_1()
@@ -262,7 +270,7 @@ impl Murmur {
                 Button::new("newer")
                     .small()
                     .label("Load newer")
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .on_click(self.listen(cx, |this, _, _, cx| {
                         if let Some(p) = this.timeline.rows.iter().rev().find(|p| !p.id.is_empty())
                         {
                             this.load_history(Direction::After(p.id.clone()));
@@ -274,7 +282,7 @@ impl Murmur {
                 Button::new("latest")
                     .small()
                     .label("Jump to latest")
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .on_click(self.listen(cx, |this, _, _, cx| {
                         this.state.anchors.remove(&this.slot());
                         this.scroll.target.clear();
                         this.timeline.latest();
@@ -314,6 +322,10 @@ impl Murmur {
         w.is_visible()
             && w.is_window_active()
             && self.foreground.get()
+            && (self.panes.scoped
+                || self
+                    .dock_id()
+                    .is_none_or(|id| self.panes.focused != Some(id)))
             && self.chat_visible(w)
             && self.scroll.ready
             && !self.timeline.loading()
@@ -331,20 +343,23 @@ impl Murmur {
         {
             return;
         }
+        let id = self.composer.entity_id();
         self.scroll.timer = Some(cx.spawn_in(w, async move |view, cx| {
             cx.background_executor()
                 .timer(std::time::Duration::from_millis(250))
                 .await;
             let _ = view.update_in(cx, |v, w, _| {
-                v.scroll.timer = None;
-                if v.reading_visible(w)
-                    && let Some(m) = v.member().cloned()
-                {
-                    let edges = v.scroll.edges();
-                    if let Some(cmd) = v.scroll.reading.visible(&v.timeline, &m, &edges) {
-                        v.request(cmd);
+                v.in_chat(id, |v| {
+                    v.scroll.timer = None;
+                    if v.reading_visible(w)
+                        && let Some(m) = v.member().cloned()
+                    {
+                        let edges = v.scroll.edges();
+                        if let Some(cmd) = v.scroll.reading.visible(&v.timeline, &m, &edges) {
+                            v.request(cmd);
+                        }
                     }
-                }
+                });
             });
         }));
     }

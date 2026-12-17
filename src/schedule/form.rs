@@ -52,7 +52,7 @@ impl Murmur {
         let active = self.state.draft(&self.slot()).is_some();
         icon("schedule", I::Clock, "Schedule message (Ctrl+Shift+Enter)")
             .disabled(self.schedule.pending.is_some())
-            .on_click(cx.listener(move |v, _, w, cx| {
+            .on_click(self.listen(cx, move |v, _, w, cx| {
                 if active {
                     v.schedule_new(&v.slot(), w, cx);
                 } else {

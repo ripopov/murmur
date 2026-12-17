@@ -180,15 +180,18 @@ impl Murmur {
             cx,
         );
         field.read(cx).focus_handle(cx).focus(w, cx);
-        cx.subscribe(&field, |v, s, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change)
-                && let Some(p) = &mut v.picker
-                && p.input == s
-            {
-                p.refresh(&v.state, &v.art, cx);
-                v.search_custom(s.read(cx).value().to_string(), cx);
-                cx.notify();
-            }
+        let id = self.composer.entity_id();
+        cx.subscribe(&field, move |v, s, event: &InputEvent, cx| {
+            v.in_chat(id, |v| {
+                if matches!(event, InputEvent::Change)
+                    && let Some(p) = &mut v.picker
+                    && p.input == s
+                {
+                    p.refresh(&v.state, &v.art, cx);
+                    v.search_custom(s.read(cx).value().to_string(), cx);
+                    cx.notify();
+                }
+            });
         })
         .detach();
         self.picker = Some(Picker {
@@ -308,7 +311,7 @@ impl Murmur {
     }
 }
 impl Picker {
-    fn tabs(&self, custom: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn tabs(&self, app: &Murmur, custom: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         h_flex().justify_between().children(
             GROUPS
                 .iter()
@@ -326,7 +329,7 @@ impl Picker {
                             i == self.group && self.input.read(cx).value().is_empty(),
                             ButtonVariants::primary,
                         )
-                        .on_click(cx.listener(move |v, _, w, cx| {
+                        .on_click(app.listen(cx, move |v, _, w, cx| {
                             if let Some(p) = &mut v.picker {
                                 p.group = i;
                                 p.mode = Mode::Browse;
@@ -340,7 +343,11 @@ impl Picker {
                 }),
         )
     }
-    fn touch_tones(name: String, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn touch_tones(
+        id: gpui_kit::EntityId,
+        name: String,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
         let this = cx.weak_entity();
         gpui_kit::canvas(
             |_, _, _| (),
@@ -351,12 +358,14 @@ impl Picker {
                         && bounds.contains(&event.start_position)
                     {
                         let _ = this.update(cx, |v, cx| {
-                            if let Some(p) = &mut v.picker {
-                                p.variants = Some(name.clone());
-                                p.tones = true;
-                                p.holding = None;
-                                cx.notify();
-                            }
+                            v.in_chat(id, |v| {
+                                if let Some(p) = &mut v.picker {
+                                    p.variants = Some(name.clone());
+                                    p.tones = true;
+                                    p.holding = None;
+                                    cx.notify();
+                                }
+                            })
                         });
                         w.prevent_default();
                         cx.stop_propagation();
@@ -374,6 +383,7 @@ impl Picker {
         name: &str,
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
+        let id = app.composer.entity_id();
         let text = app.glyph(name, 24.);
         let selected = self.selected == i;
         let choice = name.to_owned();
@@ -395,10 +405,10 @@ impl Picker {
             .cursor_pointer()
             .when(can_tone, |d| {
                 d.relative()
-                    .child(Self::touch_tones(hold.clone(), cx))
+                    .child(Self::touch_tones(id, hold.clone(), cx))
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |v, _, _, cx| {
+                        app.listen(cx, move |v, _, _, cx| {
                             if let Some(p) = &mut v.picker {
                                 let name = hold.clone();
                                 p.holding = Some((
@@ -408,11 +418,13 @@ impl Picker {
                                             .timer(std::time::Duration::from_millis(480))
                                             .await;
                                         let _ = this.update(cx, |v, cx| {
-                                            if let Some(p) = &mut v.picker {
-                                                p.variants = Some(name);
-                                                p.tones = true;
-                                                cx.notify();
-                                            }
+                                            v.in_chat(id, |v| {
+                                                if let Some(p) = &mut v.picker {
+                                                    p.variants = Some(name);
+                                                    p.tones = true;
+                                                    cx.notify();
+                                                }
+                                            })
                                         });
                                     }),
                                 ));
@@ -421,7 +433,7 @@ impl Picker {
                     )
                     .on_mouse_up_out(
                         MouseButton::Left,
-                        cx.listener(move |v, _, _, _| {
+                        app.listen(cx, move |v, _, _, _| {
                             if let Some(p) = &mut v.picker
                                 && p.holding.as_ref().is_some_and(|(key, _)| *key == i)
                             {
@@ -436,7 +448,7 @@ impl Picker {
                     .tooltip(format!(":{name}:"))
                     .accessibility_label(format!(":{name}:"))
                     .child(text.text_xl())
-                    .on_click(cx.listener(move |v, _, w, cx| {
+                    .on_click(app.listen(cx, move |v, _, w, cx| {
                         if let Some(p) = &mut v.picker {
                             p.holding = None;
                             if p.variants.is_some() {
@@ -463,7 +475,12 @@ fn base(name: &str) -> &str {
     name
 }
 impl Picker {
-    fn modifiers(&self, pref: Preference, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn modifiers(
+        &self,
+        app: &Murmur,
+        pref: Preference,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
         let variant = self.variants.as_deref().map(base);
         let sample = variant.unwrap_or("wave");
         h_flex()
@@ -478,7 +495,7 @@ impl Picker {
                         .tooltip(tone.name())
                         .accessibility_label(tone.name())
                         .when(tone == pref.tone, ButtonVariants::primary)
-                        .on_click(cx.listener(move |v, _, w, cx| {
+                        .on_click(app.listen(cx, move |v, _, w, cx| {
                             if single {
                                 v.pick(s.name, w, cx);
                             } else if let Some(p) = &mut v.picker {
@@ -493,7 +510,7 @@ impl Picker {
             .child(
                 icon("close-tones", I::X, "Back to emoji")
                     .small()
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(app.listen(cx, |v, _, _, cx| {
                         if let Some(p) = &mut v.picker {
                             p.tones = false;
                             p.variants = None;
@@ -502,7 +519,7 @@ impl Picker {
                     })),
             )
     }
-    fn controls(&self, cap: usize, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn controls(&self, app: &Murmur, cap: usize, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let pages = self.items.len().div_ceil(cap).max(1);
         let page = self.selected / cap + 1;
         let label = self.items.get(self.selected).map_or_else(
@@ -518,7 +535,7 @@ impl Picker {
                 d.child(
                     icon("back-emoji", I::ChevronLeft, "Previous emoji (Page Up)")
                         .small()
-                        .on_click(cx.listener(move |v, _, _, cx| {
+                        .on_click(app.listen(cx, move |v, _, _, cx| {
                             if let Some(p) = &mut v.picker {
                                 p.page(cap, true);
                                 cx.notify();
@@ -529,7 +546,7 @@ impl Picker {
                 .child(
                     icon("next-emoji", I::ChevronRight, "Next emoji (Page Down)")
                         .small()
-                        .on_click(cx.listener(move |v, _, _, cx| {
+                        .on_click(app.listen(cx, move |v, _, _, cx| {
                             if let Some(p) = &mut v.picker {
                                 p.page(cap, false);
                                 cx.notify();
@@ -538,7 +555,12 @@ impl Picker {
                 )
             })
     }
-    fn search(&self, pref: Preference, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn search(
+        &self,
+        app: &Murmur,
+        pref: Preference,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
         let gender = match pref.gender {
             Gender::Default => "🧑",
             Gender::Man => "👨",
@@ -554,7 +576,7 @@ impl Picker {
                     .child(symbol(gender))
                     .tooltip("Change default gender")
                     .accessibility_label("Change default gender")
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(app.listen(cx, |v, _, _, cx| {
                         if let Some(p) = &mut v.picker {
                             v.state.emoji.gender = match v.state.emoji.gender {
                                 Gender::Default => Gender::Man,
@@ -573,7 +595,7 @@ impl Picker {
                     .child(symbol(tone))
                     .tooltip("Default skin tone")
                     .accessibility_label("Choose default skin tone")
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(app.listen(cx, |v, _, _, cx| {
                         if let Some(p) = &mut v.picker {
                             p.tones = !p.tones;
                             p.variants = None;
@@ -584,7 +606,7 @@ impl Picker {
             .child(
                 icon("close-picker", I::X, "Close (Escape)")
                     .small()
-                    .on_click(cx.listener(|v, _, w, cx| {
+                    .on_click(app.listen(cx, |v, _, w, cx| {
                         v.picker = None;
                         v.composer.read(cx).focus_handle(cx).focus(w, cx);
                         cx.notify();
@@ -616,7 +638,7 @@ impl Picker {
             .bg(cx.theme().background)
             .shadow_lg()
             .occlude()
-            .on_mouse_down_out(cx.listener(|v, _, _, cx| {
+            .on_mouse_down_out(app.listen(cx, |v, _, _, cx| {
                 v.picker = None;
                 cx.notify();
             }))
@@ -627,12 +649,16 @@ impl Picker {
                 if matches!(self.mode, Mode::Add(..) | Mode::Confirm(_)) {
                     d.child(self.form(app, cx))
                 } else {
-                    d.child(self.search(pref, cx))
+                    d.child(self.search(app, pref, cx))
                         .map(|d| {
                             if self.tones {
-                                d.child(self.modifiers(pref, cx))
+                                d.child(self.modifiers(app, pref, cx))
                             } else {
-                                d.child(self.tabs(app.config.enabled(Feature::CustomEmoji), cx))
+                                d.child(self.tabs(
+                                    app,
+                                    app.config.enabled(Feature::CustomEmoji),
+                                    cx,
+                                ))
                             }
                         })
                         .child(v_flex().h(px(if compact { 117. } else { 195. })).children(
@@ -649,7 +675,7 @@ impl Picker {
                             }),
                         ))
                         .when(self.group == CUSTOM, |d| d.child(self.tools(app, cx)))
-                        .child(self.controls(cap, cx))
+                        .child(self.controls(app, cap, cx))
                 }
             })
     }

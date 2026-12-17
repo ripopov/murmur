@@ -153,13 +153,13 @@ impl Murmur {
             Err(error) => self.notice = error,
         }
     }
-    pub fn attach(cx: &Context<Self>) -> Button {
+    pub fn attach(&self, cx: &Context<Self>) -> Button {
         crate::theme::icon(
             "upload",
             gpui_kit::assets::IconName::Paperclip,
             "Attach files (Ctrl+U)",
         )
-        .on_click(cx.listener(|this, _, _, cx| this.choose_files(cx)))
+        .on_click(self.listen(cx, |this, _, _, cx| this.choose_files(cx)))
     }
     pub fn choose_files(&mut self, cx: &mut Context<Self>) {
         if self.channel.is_empty() {
@@ -224,7 +224,7 @@ impl Murmur {
                         Button::new(("pending-file", i))
                             .small()
                             .label(format!("{}  ×", f.name))
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .on_click(self.listen(cx, move |this, _, _, cx| {
                                 if let Some(files) = this.state.files.get_mut(&this.slot())
                                     && i < files.len()
                                 {

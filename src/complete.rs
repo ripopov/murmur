@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub struct Completion {
-    generation: u64,
+    pub generation: u64,
     token: Option<Token>,
     timer: Option<Task<()>>,
     suggestions: Vec<Suggestion>,
@@ -24,7 +24,8 @@ pub struct Completion {
 }
 impl Completion {
     pub fn clear(&mut self) {
-        self.generation = self.generation.wrapping_add(1);
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        self.generation = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.suggestions.clear();
         self.timer = None;
         self.selected = 0;
@@ -119,14 +120,17 @@ impl Murmur {
         };
         self.completion.token = Some(token);
         if fetch {
+            let id = self.composer.entity_id();
             self.completion.timer = Some(cx.spawn(async move |this, cx| {
                 cx.background_executor()
                     .timer(std::time::Duration::from_millis(135))
                     .await;
                 let _ = this.update(cx, |v, _| {
-                    if v.completion.generation == generation {
-                        v.request(query);
-                    }
+                    v.in_chat(id, |v| {
+                        if v.completion.generation == generation {
+                            v.request(query);
+                        }
+                    });
                 });
             }));
         }
@@ -265,7 +269,7 @@ impl Murmur {
                     .child(row.detail.clone()),
             )
             .when(selected, |d| d.child(Icon::new(I::CornerDownLeft).small()))
-            .on_click(cx.listener(move |v, _, w, cx| v.choose(index, w, cx)))
+            .on_click(self.listen(cx, move |v, _, w, cx| v.choose(index, w, cx)))
     }
     pub fn completion_list(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let n = if compact { 3 } else { 5 };
@@ -384,7 +388,7 @@ impl Murmur {
             }
         }
     }
-    fn unconfirmed_controls(cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn unconfirmed_controls(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         use gpui_kit::component::button::{Button, ButtonVariants};
         h_flex()
             .flex_wrap()
@@ -400,7 +404,7 @@ impl Murmur {
                 Button::new("recover-command")
                     .small()
                     .label("Restore")
-                    .on_click(cx.listener(|v, _, w, cx| {
+                    .on_click(self.listen(cx, |v, _, w, cx| {
                         let slot = v.slot();
                         if v.state.resolve_command(&slot, true) {
                             v.draft_changed(&slot, cx);
@@ -415,7 +419,7 @@ impl Murmur {
             .child(
                 icon("copy-command", I::Copy, "Copy command")
                     .small()
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(self.listen(cx, |v, _, _, cx| {
                         if let Some(command) = v.state.unconfirmed_command(&v.slot()) {
                             cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
                                 command.to_owned(),
@@ -428,7 +432,7 @@ impl Murmur {
                     .ghost()
                     .small()
                     .label("Discard")
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(self.listen(cx, |v, _, _, cx| {
                         let _ = v.state.resolve_command(&v.slot(), false);
                         v.persist();
                         cx.notify();
@@ -448,7 +452,7 @@ impl Murmur {
             .when(
                 !self.completion.running.contains_key(&slot)
                     && self.state.unconfirmed_command(&slot).is_some(),
-                |d| d.child(Self::unconfirmed_controls(cx)),
+                |d| d.child(self.unconfirmed_controls(cx)),
             )
             .when_some(self.completion.replies.get(&slot), |d, reply| {
                 let url = reply.redirect.clone();
@@ -478,9 +482,9 @@ impl Murmur {
                                             .cursor_pointer()
                                             .text_color(cx.theme().link)
                                             .child(url.clone())
-                                            .on_click(
-                                                cx.listener(move |_, _, _, cx| cx.open_url(&url)),
-                                            ),
+                                            .on_click(self.listen(cx, move |_, _, _, cx| {
+                                                cx.open_url(&url);
+                                            })),
                                     )
                                 }),
                         )
@@ -489,7 +493,7 @@ impl Murmur {
                                 Button::new("post-as-text")
                                     .small()
                                     .label("Send as message")
-                                    .on_click(cx.listener(|v, _, w, cx| {
+                                    .on_click(self.listen(cx, |v, _, w, cx| {
                                         if v.completion
                                             .as_literal(&v.slot(), &v.composer.read(cx).value())
                                         {
@@ -502,7 +506,7 @@ impl Murmur {
                         .child(
                             icon("close-response", I::X, "Dismiss response")
                                 .small()
-                                .on_click(cx.listener(move |v, _, _, cx| {
+                                .on_click(self.listen(cx, move |v, _, _, cx| {
                                     v.completion.clear_failure(&slot);
                                     v.completion.replies.remove(&slot);
                                     cx.notify();

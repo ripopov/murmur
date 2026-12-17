@@ -1110,7 +1110,10 @@ impl Murmur {
         if self.voice_key(e, w, cx) {
             return true;
         }
-        if self.composer_shortcut(e, w, cx) || self.tab_key(e, w, cx) {
+        if self.pane_shortcut(e, w, cx)
+            || self.composer_shortcut(e, w, cx)
+            || self.tab_key(e, w, cx)
+        {
             cx.stop_propagation();
             w.prevent_default();
             cx.notify();

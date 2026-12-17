@@ -68,6 +68,7 @@ impl Murmur {
             self.save(cx);
         }
         if self.state.select_view(&target, &available) {
+            self.panes = crate::panes::Panes::default();
             self.tab_view = crate::navigation::View::default();
             self.tools.link = None;
             self.pending_link = None;

@@ -206,7 +206,7 @@ impl Murmur {
                             })),
                     )
                     .child(
-                        Self::act(p, title, Action::Save(!saved), cx)
+                        self.act(p, title, Action::Save(!saved), cx)
                             .ghost()
                             .icon(if saved { I::BookmarkMinus } else { I::Bookmark }),
                     ),

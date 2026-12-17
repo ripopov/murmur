@@ -98,7 +98,9 @@ impl Murmur {
                     .truncate()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(name)
-                    .on_click(cx.listener(move |v, _, _, cx| v.show_profile(author.clone(), cx))),
+                    .on_click(
+                        self.listen(cx, move |v, _, _, cx| v.show_profile(author.clone(), cx)),
+                    ),
             )
             .when_some(status, gpui_kit::ParentElement::child)
             .when_some(role, |d, r| {
@@ -153,7 +155,7 @@ impl Murmur {
                         .small()
                         .label("Retry")
                         .icon(I::RefreshCw)
-                        .on_click(cx.listener(move |v, _, _, cx| {
+                        .on_click(self.listen(cx, move |v, _, _, cx| {
                             v.retry(&post);
                             cx.notify();
                         })),
@@ -164,7 +166,7 @@ impl Murmur {
                 d.child(
                     icon(("react", i), I::FaceGrinning, "Add reaction")
                         .small()
-                        .on_click(cx.listener(move |v, _, w, cx| {
+                        .on_click(self.listen(cx, move |v, _, w, cx| {
                             v.open_picker(Some(target.clone()), w, cx);
                         })),
                 )
@@ -179,7 +181,7 @@ impl Murmur {
                     icon(("more", i), I::Ellipsis, "Message actions")
                         .small()
                         .when(menu, ButtonVariants::primary)
-                        .on_click(cx.listener(move |v, _, _, cx| {
+                        .on_click(self.listen(cx, move |v, _, _, cx| {
                             v.toggle_menu(&id);
                             cx.notify();
                         })),
@@ -227,7 +229,7 @@ impl Murmur {
                         }
                     ))
                     .when(reacted, ButtonVariants::primary)
-                    .on_click(cx.listener(move |v, _, _, _| {
+                    .on_click(self.listen(cx, move |v, _, _, _| {
                         v.react(&post, &name);
                     }))
             }))
@@ -249,7 +251,7 @@ impl Murmur {
             })
             .when(p.original.is_some(), |d| d.child(self.attribution(p, cx)))
             .when_some(p.quote.as_deref(), |d, q| {
-                d.child(Self::quote_card(q, p.key(), false, cx))
+                d.child(self.quote_card(q, p.key(), false, cx))
             })
             .when(!p.display_body().is_empty(), |d| {
                 d.child(self.selectable_body(p, cx))
@@ -318,7 +320,7 @@ impl Murmur {
                                 .id(("portrait", i))
                                 .cursor_pointer()
                                 .child(self.avatar(&author, 40., cx))
-                                .on_click(cx.listener(move |v, _, _, cx| {
+                                .on_click(self.listen(cx, move |v, _, _, cx| {
                                     v.show_profile(author.clone(), cx);
                                 })),
                         )
@@ -361,7 +363,7 @@ impl Murmur {
                         .cursor_pointer()
                         .child(self.avatar(&author, 30., cx))
                         .on_click(
-                            cx.listener(move |v, _, _, cx| v.show_profile(author.clone(), cx)),
+                            self.listen(cx, move |v, _, _, cx| v.show_profile(author.clone(), cx)),
                         ),
                 )
             })

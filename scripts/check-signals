@@ -61,7 +61,7 @@ with logged_in() as window:
     time.sleep(.9)
     click_in(window,520,158)
     time.sleep(.8)
-    click_in(window,460,727)
+    click_in(window,925,727)
     xdo('type','Private draft contents')
     expect_typing(root)
     assert reader.get(status,timeout=10).json()['status']=='dnd', 'Auto presence overrode manual status'

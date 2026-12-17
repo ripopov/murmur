@@ -56,24 +56,24 @@ impl Murmur {
         let id = SharedString::from(format!("body-{}", p.key()));
         self.markdown(id, p.display_body(), cx)
     }
-    pub fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
+    pub fn act(&self, p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
         Button::new(SharedString::from(format!("{}-{label}", p.id)))
             .small()
             .label(label)
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .on_click(self.listen(cx, move |this, _, _, cx| {
                 this.tools.menu.clear();
                 this.tools.deleting.clear();
                 this.request(Command::Action(post.clone(), action.clone()));
                 cx.notify();
             }))
     }
-    fn mark_unread(p: &Post, cx: &Context<Self>) -> Button {
+    fn mark_unread(&self, p: &Post, cx: &Context<Self>) -> Button {
         let unread = p.clone();
         Button::new("mark-unread")
             .small()
             .label("Mark unread")
-            .on_click(cx.listener(move |v, _, _, cx| {
+            .on_click(self.listen(cx, move |v, _, _, cx| {
                 v.tools.menu.clear();
                 let command = v.scroll.reading.mark_unread(&unread);
                 v.request(command);
@@ -100,7 +100,7 @@ impl Murmur {
                 Some(
                     crate::theme::icon(label, mark, label)
                         .small()
-                        .on_click(cx.listener(move |v, _, _, cx| {
+                        .on_click(self.listen(cx, move |v, _, _, cx| {
                             cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
                                 value.clone(),
                             ));
@@ -124,7 +124,7 @@ impl Murmur {
                     .child(self.glyph(key, 18.))
                     .tooltip(format!(":{name}:"))
                     .when(selected, ButtonVariants::primary)
-                    .on_click(cx.listener(move |v, _, _, cx| {
+                    .on_click(self.listen(cx, move |v, _, _, cx| {
                         v.react(&item, &name);
                         cx.notify();
                     })),
@@ -142,14 +142,14 @@ impl Murmur {
         let mut buttons = h_flex()
             .flex_wrap()
             .gap_1()
-            .child(Self::mark_unread(p, cx))
-            .child(Self::act(
+            .child(self.mark_unread(p, cx))
+            .child(self.act(
                 p,
                 if p.pinned { "Unpin" } else { "Pin" },
                 Action::Pin(!p.pinned),
                 cx,
             ))
-            .child(Self::act(
+            .child(self.act(
                 p,
                 if saved { "Unsave" } else { "Save" },
                 Action::Save(!saved),
@@ -159,13 +159,13 @@ impl Murmur {
                 Button::new("thread")
                     .small()
                     .label("Thread")
-                    .on_click(cx.listener(move |this, _, w, cx| {
+                    .on_click(self.listen(cx, move |this, _, w, cx| {
                         this.open_thread(root.clone(), w, cx);
                         cx.notify();
                     })),
             )
             .when(p.ordinary(), |d| {
-                d.child(Self::quote_button(p, None, cx))
+                d.child(self.quote_button(p, None, cx))
                     .child(Self::forward_button(p, cx))
             });
         buttons = buttons
@@ -178,14 +178,14 @@ impl Murmur {
                 Button::new("edit")
                     .small()
                     .label("Edit")
-                    .on_click(cx.listener(move |v, _, w, cx| v.edit_post(&post, w, cx))),
+                    .on_click(self.listen(cx, move |v, _, w, cx| v.edit_post(&post, w, cx))),
             );
             buttons =
                 if self.tools.deleting == p.id {
-                    buttons.child(Self::act(p, "Confirm delete", Action::Delete, cx))
+                    buttons.child(self.act(p, "Confirm delete", Action::Delete, cx))
                 } else {
                     buttons.child(Button::new("delete").small().label("Delete").on_click(
-                        cx.listener(move |this, _, _, cx| {
+                        self.listen(cx, move |this, _, _, cx| {
                             this.tools.deleting.clone_from(&id);
                             cx.notify();
                         }),
@@ -194,12 +194,12 @@ impl Murmur {
         }
         buttons
     }
-    pub fn load_older(cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn load_older(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         Button::new("older")
             .ghost()
             .small()
             .label("Load earlier messages")
-            .on_click(cx.listener(|this, _, _, _| {
+            .on_click(self.listen(cx, |this, _, _, _| {
                 if let Some(post) = this.timeline.rows.iter().find(|p| !p.id.is_empty()) {
                     this.scroll.pause();
                     this.load_history(murmur_core::Direction::Before(post.id.clone()));

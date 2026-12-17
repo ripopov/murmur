@@ -63,7 +63,7 @@ with feature_server(url, observe) as gui.url, logged_in() as window:
     exercise('channel', '')
     xdo('key', 'ctrl+shift+t')
     time.sleep(1)
-    click_in(window, 520, 158)
+    xdo('mousemove','--window',window,520,158,'click',2)  # independent thread tab
     time.sleep(.8)
     click_in(window, 442, 727)
     exercise('reply', root)

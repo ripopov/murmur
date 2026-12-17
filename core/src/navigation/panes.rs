@@ -186,7 +186,7 @@ impl Tabs {
         if surface == Surface::Tab {
             return self.visit(place, true);
         }
-        if self.surface(&place) == Some(surface) {
+        if self.surface(&place) == Some(surface) && !(surface == Surface::Dock && self.overlay()) {
             return false;
         }
         let book = Arc::make_mut(&mut self.0);

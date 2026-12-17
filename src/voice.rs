@@ -17,8 +17,8 @@ enum Mode {
 }
 
 pub struct Recorder {
-    slot: String,
-    id: Id,
+    pub slot: String,
+    pub id: Id,
     stop: SyncSender<()>,
     mode: Mode,
     time: Duration,
@@ -65,10 +65,14 @@ impl Murmur {
         self.notice = "";
         self.completion.clear();
         w.blur(cx);
+        let source = self.composer.entity_id();
         cx.spawn_in(w, async move |owner, cx| {
             while let Ok(update) = capture.updates.recv().await {
                 if owner
-                    .update_in(cx, |v, w, cx| v.recorded(id, update, w, cx))
+                    .update_in(cx, |v, w, cx| {
+                        v.in_chat(source, |v| v.recorded(id, update, w, cx))
+                            .unwrap_or_default()
+                    })
                     .ok()
                     != Some(true)
                 {

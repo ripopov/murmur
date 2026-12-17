@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Exercise real GPUI reparenting, contextual navigation and both read domains."""
+import time
+
+import gui
+from feature_server import feature_server
+from gui import click_in, data, history, logged_in, reader, url, wait_for, wait_for_editor, xdo
+
+root = data['root']
+thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
+reader.put(thread + '/following', timeout=10).raise_for_status()
+loads = []
+
+
+def observe(method, path, body, headers):
+    if method == 'GET' and 'posts/' + root + '/thread' in path:
+        loads.append(path)
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.45)
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+def draft(x, text):
+    click(x, 726)
+    wait_for_editor(text)
+
+
+def submitted(text, parent):
+    return [p['root_id'] for p in history() if p['message'] == text] == [parent]
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window:
+    click(448, 726)
+    xdo('type', 'Channel note')
+    key('ctrl+shift+t')
+    time.sleep(.5)
+    click(520, 158)
+    wait_for(lambda: loads, 'The dock did not load the thread')
+    xdo('type', 'Reply note')
+    draft(910, 'Reply note')
+    draft(450, 'Channel note')
+    count = len(loads)
+    click(1036, 28)  # dock to independent tab
+    draft(450, 'Reply note')
+    xdo('key', 'ctrl+a', 'ctrl+b')
+    time.sleep(.5)
+    draft(450, '**Reply note**')
+    click(960, 123)  # tab to dock
+    draft(910, '**Reply note**')
+    draft(450, 'Channel note')
+    assert len(loads) == count, 'Moving a thread reloaded its timeline'
+    click(78, 279)  # Engineering closes the contextual pane
+    xdo('type', 'Engineering note')
+    key('alt+Left')
+    draft(450, 'Channel note')
+    draft(910, '**Reply note**')
+    key('alt+Right')
+    draft(450, 'Engineering note')
+    key('alt+Left')
+    draft(910, '**Reply note**')
+    click(1007, 28)  # independent dock
+    click(78, 279)
+    draft(450, 'Engineering note')
+    draft(910, '**Reply note**')
+    key('Return')
+    wait_for(lambda: submitted('**Reply note**', root), 'Wrong destination for reply')
+    key('Escape')
+    click(80, 240)
+    draft(450, 'Channel note')
+    key('Return')
+    wait_for(lambda: submitted('Channel note', ''), 'Wrong destination for parent')
+print('Verified one live thread across dock, tab, history and independent navigation')

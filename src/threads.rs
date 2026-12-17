@@ -153,12 +153,11 @@ impl Murmur {
     }
     pub fn open_thread(&mut self, root: String, w: &mut Window, cx: &mut Context<Self>) {
         self.tools.menu.clear();
-        if self.reply != root {
-            self.inbox.origin = Origin::Channel;
-            self.open_conversation(self.channel.clone(), root, w, cx);
-        }
-        if !cfg!(target_os = "android") {
+        if self.reply == root {
             gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
+        } else {
+            self.inbox.origin = Origin::Channel;
+            self.show_thread(&self.thread_place(&self.channel, root), w, cx);
         }
     }
     pub fn leave_thread(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -237,16 +236,36 @@ impl Murmur {
             cx,
         )
     }
-    pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn follow_button(&self, cx: &Context<Self>) -> Button {
         let followed = self.inbox.active.is_some();
-        let parent = self.timeline.parent.clone();
-        let count = parent.as_ref().map_or_else(String::new, |p| {
+        Button::new("follow")
+            .small()
+            .ghost()
+            .icon(if followed { I::BellOff } else { I::Bell })
+            .tooltip(if followed {
+                "Unfollow this thread"
+            } else {
+                "Follow this thread"
+            })
+            .when(!self.panes.scoped, |b| {
+                b.label(if followed { "Unfollow" } else { "Follow" })
+            })
+            .on_click(self.listen(cx, move |v, _, _, _| {
+                v.threads_request(ThreadAction::Follow(v.reply.clone(), !followed));
+            }))
+    }
+    fn reply_count(parent: Option<&Post>) -> String {
+        parent.map_or_else(String::new, |p| {
             if p.replies == 1 {
                 "1 reply".into()
             } else {
                 format!("{} replies", p.replies)
             }
-        });
+        })
+    }
+    pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let parent = self.timeline.parent.clone();
+        let count = Self::reply_count(parent.as_ref());
         v_flex()
             .flex_shrink_0()
             .gap_1()
@@ -257,12 +276,7 @@ impl Murmur {
             .child(
                 h_flex()
                     .gap_2()
-                    .child(icon("close-thread", I::ArrowLeft, "Back").small().on_click(
-                        cx.listener(|v, _, w, cx| {
-                            v.leave_thread(w, cx);
-                            cx.notify();
-                        }),
-                    ))
+                    .child(self.thread_exit(cx))
                     .child(div().font_weight(FontWeight::SEMIBOLD).child("Thread"))
                     .child(
                         div()
@@ -271,23 +285,11 @@ impl Murmur {
                             .child(count),
                     )
                     .child(div().flex_1())
-                    .when(self.inbox.collapsed, |d| {
-                        d.child(
-                            Button::new("follow")
-                                .small()
-                                .ghost()
-                                .icon(if followed { I::BellOff } else { I::Bell })
-                                .label(if followed { "Unfollow" } else { "Follow" })
-                                .on_click(cx.listener(move |v, _, _, _| {
-                                    v.threads_request(ThreadAction::Follow(
-                                        v.reply.clone(),
-                                        !followed,
-                                    ));
-                                })),
-                        )
-                    }),
+                    .child(self.surface_controls(cx))
+                    .when(self.inbox.collapsed, |d| d.child(self.follow_button(cx))),
             )
             .when_some(parent, |d, p| {
+                let middle = p.clone();
                 let name = self
                     .contacts
                     .people
@@ -324,16 +326,34 @@ impl Murmur {
                                         .max_h(px(100.))
                                         .overflow_y_scroll()
                                         .when_some(p.quote.as_deref(), |d, q| {
-                                            d.child(Self::quote_card(q, p.key(), false, cx))
+                                            d.child(self.quote_card(q, p.key(), false, cx))
                                         })
                                         .child(self.body(&p, cx))
                                         .children(self.attachment_rows(&p.files, &p.id, cx)),
                                 ),
                         )
                         .child(
-                            icon("parent", I::ExternalLink, "Show in channel")
-                                .small()
-                                .on_click(cx.listener(move |v, _, w, cx| v.reveal(&p, w, cx))),
+                            icon(
+                                "parent",
+                                I::ExternalLink,
+                                "Show in channel · Middle-click for a tab",
+                            )
+                            .small()
+                            .on_mouse_down(
+                                gpui_kit::MouseButton::Middle,
+                                cx.listener(move |v, _, w, cx| {
+                                    v.append_tab();
+                                    v.reveal(&middle, w, cx);
+                                    cx.notify();
+                                }),
+                            )
+                            .on_click(cx.listener(
+                                move |v, e, w, cx| {
+                                    v.tab_click(e);
+                                    v.reveal(&p, w, cx);
+                                    cx.notify();
+                                },
+                            )),
                         ),
                 )
             })
@@ -540,7 +560,7 @@ impl Murmur {
             )
             .on_click(cx.listener(move |v, e, w, cx| {
                 v.tab_click(e);
-                v.open_conversation(channel.clone(), root.clone(), w, cx);
+                v.show_thread(&v.thread_place(&channel, root.clone()), w, cx);
                 v.inbox.origin = Origin::Threads;
                 v.navigation = false;
                 cx.notify();

@@ -57,6 +57,7 @@ impl Murmur {
         }
     }
     pub fn quote_card(
+        &self,
         q: &Quote,
         key: &str,
         draft: bool,
@@ -92,13 +93,13 @@ impl Murmur {
                             .child(div().truncate().child(q.author.clone())),
                     )
                     .child(div().text_sm().truncate().child(q.excerpt.clone()))
-                    .on_click(cx.listener(move |v, _, _, cx| v.locate(&id, cx))),
+                    .on_click(self.listen(cx, move |v, _, _, cx| v.locate(&id, cx))),
             )
             .when(draft, |d| {
                 d.child(
                     icon("cancel-quote", I::X, "Remove quote")
                         .small()
-                        .on_click(cx.listener(|v, _, w, cx| {
+                        .on_click(self.listen(cx, |v, _, w, cx| {
                             v.state.quotes.remove(&v.slot());
                             v.draft_changed(&v.slot(), cx);
                             v.composer.read(cx).focus_handle(cx).focus(w, cx);
@@ -107,14 +108,16 @@ impl Murmur {
                 )
             })
     }
-    pub fn quote_button(p: &Post, selected: Option<String>, cx: &Context<Self>) -> Button {
+    pub fn quote_button(&self, p: &Post, selected: Option<String>, cx: &Context<Self>) -> Button {
         let p = p.clone();
         let partial = selected.is_some();
         Button::new(if partial { "select-quote" } else { "quote" })
             .small()
             .label(if partial { "Quote selection" } else { "Quote" })
             .when(partial, ButtonVariants::primary)
-            .on_click(cx.listener(move |v, _, w, cx| v.quote_post(&p, selected.as_deref(), w, cx)))
+            .on_click(self.listen(cx, move |v, _, w, cx| {
+                v.quote_post(&p, selected.as_deref(), w, cx);
+            }))
     }
     fn quote_post(
         &mut self,
@@ -172,13 +175,13 @@ impl Murmur {
             .child(div().child(self.body(p, cx)).when(p.ordinary(), |d| {
                 d.on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(move |v, _, _, _| {
+                    self.listen(cx, move |v, _, _, _| {
                         v.tools.drag.clone_from(&start);
                     }),
                 )
                 .on_mouse_up(
                     MouseButton::Left,
-                    cx.listener(move |v, _, w, cx| {
+                    self.listen(cx, move |v, _, w, cx| {
                         let source = std::mem::take(&mut v.tools.drag);
                         // GPUI appends a paragraph delimiter to a partial run.
                         let mut text = TextSelection::selected_text(w, cx);
@@ -200,11 +203,11 @@ impl Murmur {
                     h_flex()
                         .gap_1()
                         .my_1()
-                        .child(Self::quote_button(p, Some(text.clone()), cx))
+                        .child(self.quote_button(p, Some(text.clone()), cx))
                         .child(
                             icon("close-selection", I::X, "Clear selection")
                                 .small()
-                                .on_click(cx.listener(|v, _, w, cx| {
+                                .on_click(self.listen(cx, |v, _, w, cx| {
                                     v.tools.selection = None;
                                     TextSelection::clear(w, cx);
                                     v.scroll.invalidate();

@@ -980,8 +980,8 @@ coldScrollbarSeekIsBoundedInLargeThread | tests/ThreadPostSourceIntegrationTest.
 islandsMergeAndPromoteWithoutMovingViewport | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
 widgetRandomSeeksMaterializeCorrectPosts | tests/ThreadPostSourceIntegrationTest.cpp | D+A | base | open | —
 disabledDoesNotChangeNavigation | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
-switchesParentForChannelsAndDirectConversations | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
-pinnedChannelNeverReceivesForeignThread | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
+switchesParentForChannelsAndDirectConversations | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | partial | [Thread pane](docs/checks/threads.md), scripts/check-dock
+pinnedChannelNeverReceivesForeignThread | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | partial | [Thread pane](docs/checks/threads.md), scripts/check-dock
 unpinnedCurrentChannelIsReusedBeforeCreatingTabs | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 pinnedActiveTabCanReuseAnotherUnpinnedTab | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 independentThreadTabsRemainIndependent | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
@@ -1008,7 +1008,7 @@ sessionRestoresTabOrderDockAndDetachedWindow | tests/ThreadTabsIntegrationTest.c
 replacingDockDisposesOldThreadView_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockDisposesOldThreadView | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockRetainsConfirmedPartialThreadHistory | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-startupOnlyMaterializesSelectedTabAndVisibleDock | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
+startupOnlyMaterializesSelectedTabAndVisibleDock | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs, [Thread pane](docs/checks/threads.md), scripts/check-dock
 coldChannelSessionRestoresPostRelativeViewport | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarSwitchAfterScrollingToNewestOverridesRestoredBookmark | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 semanticBookmarksSurviveRestartOnlyForOpenSurfaces | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1020,13 +1020,13 @@ invalidCategorySnapshotKeepsCachedSidebar | tests/ThreadTabsIntegrationTest.cpp 
 sidebarDropTransactionsDoNotDependOnAWidget | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 failedThreadSnapshotDoesNotDiscardUnreadState | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 threadTabAttentionIsIndependentFromParentChannel | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | scripts/check-thread on Linux, [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
-dockedThreadCoexistsWithActiveThreadTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+dockedThreadCoexistsWithActiveThreadTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Thread pane](docs/checks/threads.md), scripts/check-dock
 scrollingUpFromLiveEdgeRestoresMeasuredPositionAfterTabSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 openingSecondTabPreservesOutgoingBookmark_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 openingSecondTabPreservesOutgoingBookmark | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 unpinnedContextualThreadReusesCurrentTab | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 contextualThreadsRouteAwayFromPinnedAndIndependentTabs | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-historyBackAndForwardHonorContextualThreadPane | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+historyBackAndForwardHonorContextualThreadPane | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Thread pane](docs/checks/threads.md), scripts/check-dock
 backHistoryRestoresMeasuredPostCenter | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 coldThreadsOpenInSuccessiveTabs | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 missingRootFailureCanBeRetried | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —

@@ -222,7 +222,7 @@ impl Murmur {
         self.notice = "";
         self.apply_edit(Edit::replace(range, value), w, cx);
     }
-    fn link_form(link: &Link, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn link_form(&self, link: &Link, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .gap_1()
             .child(Input::new(&link.label))
@@ -232,7 +232,7 @@ impl Murmur {
                     .justify_end()
                     .gap_1()
                     .child(Button::new("cancel-link").label("Cancel").small().on_click(
-                        cx.listener(|v, _, w, cx| {
+                        self.listen(cx, |v, _, w, cx| {
                             v.formatting.link = None;
                             v.composer.read(cx).focus_handle(cx).focus(w, cx);
                             cx.notify();
@@ -243,7 +243,7 @@ impl Murmur {
                             .primary()
                             .label("Insert link")
                             .small()
-                            .on_click(cx.listener(|v, _, w, cx| v.insert_link(w, cx))),
+                            .on_click(self.listen(cx, |v, _, w, cx| v.insert_link(w, cx))),
                     ),
             )
     }
@@ -278,19 +278,19 @@ impl Murmur {
                     .map(|(i, (glyph, name, code))| {
                         icon(("format", i), glyph, name)
                             .small()
-                            .on_click(cx.listener(move |v, _, w, cx| v.format(code, w, cx)))
+                            .on_click(self.listen(cx, move |v, _, w, cx| v.format(code, w, cx)))
                     }),
             )
             .child(
                 icon("link", I::Link, "Insert link (Ctrl+Shift+K)")
                     .small()
-                    .on_click(cx.listener(|v, _, w, cx| v.prompt_link(w, cx))),
+                    .on_click(self.listen(cx, |v, _, w, cx| v.prompt_link(w, cx))),
             )
             .child(
                 icon("preview-compose", I::Eye, "Preview (Ctrl+Shift+P)")
                     .small()
                     .when(self.formatting.preview, ButtonVariants::primary)
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(self.listen(cx, |v, _, _, cx| {
                         v.formatting.preview = !v.formatting.preview;
                         v.formatting.link = None;
                         cx.notify();
@@ -301,7 +301,7 @@ impl Murmur {
                 icon("ctrl-enter", I::CornerDownLeft, "Toggle Ctrl+Enter to send")
                     .small()
                     .label(if ctrl { "Ctrl+Enter" } else { "Enter" })
-                    .on_click(cx.listener(|v, _, w, cx| {
+                    .on_click(self.listen(cx, |v, _, w, cx| {
                         let change = &mut v.state.compose.ctrl_enter;
                         *change = !*change;
                         v.composer.update(cx, |s, cx| {
@@ -316,7 +316,7 @@ impl Murmur {
                 icon("pin-toolbar", I::Pin, "Keep toolbar open after sending")
                     .small()
                     .when(pinned, ButtonVariants::primary)
-                    .on_click(cx.listener(|v, _, _, cx| {
+                    .on_click(self.listen(cx, |v, _, _, cx| {
                         v.state.compose.pinned = !v.state.compose.pinned;
                         v.persist();
                         cx.notify();
@@ -327,15 +327,16 @@ impl Murmur {
         let recording = self.can_record(cx);
         let ctrl = self.state.compose.ctrl_enter;
         let weak = cx.weak_entity();
+        let id = self.composer.entity_id();
         h_flex()
             .gap_1()
             .when(self.config.enabled(Feature::Uploads), |d| {
-                d.child(Self::attach(cx))
+                d.child(self.attach(cx))
             })
             .child(
                 icon("formatting", I::Type, "Formatting (Ctrl+Up)")
                     .when(self.state.compose.toolbar, ButtonVariants::primary)
-                    .on_click(cx.listener(|v, _, w, cx| {
+                    .on_click(self.listen(cx, |v, _, w, cx| {
                         v.toolbar_visible(!v.state.compose.toolbar);
                         v.composer.read(cx).focus_handle(cx).focus(w, cx);
                         cx.notify();
@@ -357,8 +358,10 @@ impl Murmur {
                             "Reply to thread"
                         })
                         .on_paste(move |item, w, cx| {
-                            weak.update(cx, |v, cx| v.paste(item, w, cx))
-                                .unwrap_or(false)
+                            weak.update(cx, |v, cx| {
+                                v.in_chat(id, |v| v.paste(item, w, cx)).unwrap_or_default()
+                            })
+                            .unwrap_or(false)
                         }),
                 ),
             )
@@ -369,7 +372,7 @@ impl Murmur {
                         I::FaceSlightlySmiling,
                         "Emoji (Ctrl+Shift+E)",
                     )
-                    .on_click(cx.listener(|v, _, w, cx| v.open_picker(None, w, cx))),
+                    .on_click(self.listen(cx, |v, _, w, cx| v.open_picker(None, w, cx))),
                 )
             })
             .when(self.config.enabled(Feature::Scheduled), |d| {
@@ -388,11 +391,12 @@ impl Murmur {
                         },
                     )
                     .primary()
-                    .on_click(cx.listener(|v, _, w, cx| v.submit(w, cx))),
+                    .on_click(self.listen(cx, |v, _, w, cx| v.submit(w, cx))),
                 )
             })
     }
     pub fn composer_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let recording = self.voice.as_ref().is_some_and(|r| r.slot == self.slot());
         let body = self.composer.read(cx).value();
         let length = self.draft_length(&body);
         let limit = self.config.post_limit;
@@ -408,7 +412,7 @@ impl Murmur {
             .border_color(cx.theme().input)
             .p_1()
             .when_some(self.state.quotes.get(&self.slot()), |d, q| {
-                d.child(Self::quote_card(q, "composing", true, cx))
+                d.child(self.quote_card(q, "composing", true, cx))
             })
             .when(self.tools.priority, |d| d.child(self.priority_bar(cx)))
             .when(!self.tools.priority && self.priority().active(), |d| {
@@ -420,7 +424,7 @@ impl Murmur {
                         .child(
                             icon("clear-priority", I::X, "Remove priority and notifications")
                                 .xsmall()
-                                .on_click(cx.listener(|v, _, w, cx| {
+                                .on_click(self.listen(cx, |v, _, w, cx| {
                                     v.set_priority(murmur_core::Priority::default(), true, w, cx);
                                 })),
                         ),
@@ -440,15 +444,15 @@ impl Murmur {
                 )
             })
             .when_some(self.formatting.link.as_ref(), |d, f| {
-                d.child(Self::link_form(f, cx))
+                d.child(self.link_form(f, cx))
             })
             .when(self.state.compose.toolbar, |d| {
                 d.child(self.format_toolbar(cx))
             })
             .child(self.command_result(cx))
             .child(self.completion_list(compact, cx))
-            .when(self.voice.is_some(), |d| d.child(self.recording_bar(cx)))
-            .when(self.voice.is_none(), |d| d.child(self.compose_line(cx)))
+            .when(recording, |d| d.child(self.recording_bar(cx)))
+            .when(!recording, |d| d.child(self.compose_line(cx)))
             .when(length.saturating_add(100) >= limit, |d| {
                 d.child(
                     div()
