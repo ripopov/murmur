@@ -118,7 +118,7 @@ retainedBodyDoesNotOwnAuthor | tests/BackendThreadSummaryTest.cpp | D+A | base |
 rootBodyCanBeEvictedWhileReplyRemainsResident | tests/BackendThreadSummaryTest.cpp | D+A | base | open | —
 missingSnapshotBoundaryKeepsConservativeLocalCounting | tests/BackendThreadSummaryTest.cpp | D+A | base | open | —
 parsesPictureVersion | tests/BackendUserTest.cpp | D+A | base | open | —
-profileUpdateChangesPictureVersionButNotLoadedAvatarVersion | tests/BackendUserTest.cpp | D+A | base | open | —
+profileUpdateChangesPictureVersionButNotLoadedAvatarVersion | tests/BackendUserTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 parsesStringAndBooleanNotificationFlags | tests/BackendUserTest.cpp | D+A | base | open | —
 recentMentionsUseQuotedPersonalMentionKeys | tests/BackendUserTest.cpp | D+A | base | open | —
 terminalPresentationDoesNotReserveCall | tests/CallsMessagePackTest.cpp | D+A | base | open | —
@@ -665,20 +665,20 @@ startActionCanBeDisabledWithoutAffectingEndAction | tests/OverlayScrollBarManage
 hoverStatusEmojiSharesSchedulerAndReleasesOnHide_data | tests/OwnStatusTest.cpp | D+A | base | open | —
 hoverStatusEmojiSharesSchedulerAndReleasesOnHide | tests/OwnStatusTest.cpp | D+A | base | open | —
 autoplayStatusEmojiResubscribesWhenParentRowScrollsBack | tests/OwnStatusTest.cpp | D+A | base | open | —
-emojiOnlyAndEmptyStatusContent | tests/OwnStatusTest.cpp | D+A | base | open | —
+emojiOnlyAndEmptyStatusContent | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 presetHistoryDeduplicationIsByText | tests/OwnStatusTest.cpp | D+A | base | open | —
-cachedCustomStatusEmojiAndExpiration | tests/OwnStatusTest.cpp | D+A | base | open | —
-profileDisplaysCustomStatusAndTracksEdits | tests/OwnStatusTest.cpp | D+A | base | open | —
+cachedCustomStatusEmojiAndExpiration | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
+profileDisplaysCustomStatusAndTracksEdits | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 statusEmojiPresentationSizes | tests/OwnStatusTest.cpp | D+A | base | open | —
-presetStatusPopulatesEditor_data | tests/OwnStatusTest.cpp | D+A | base | open | —
-presetStatusPopulatesEditor | tests/OwnStatusTest.cpp | D+A | base | open | —
-recentStatusesAreSelectableAndRemovable | tests/OwnStatusTest.cpp | D+A | base | open | —
+presetStatusPopulatesEditor_data | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
+presetStatusPopulatesEditor | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
+recentStatusesAreSelectableAndRemovable | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 inlineEmojiActionAndCompactScrollLayout | tests/OwnStatusTest.cpp | D+A | base | open | —
-recentStatusesUseMattermostPreferences | tests/OwnStatusTest.cpp | D+A | base | open | —
+recentStatusesUseMattermostPreferences | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 reconnectWithMultiplePendingReplies | tests/OwnStatusTest.cpp | D+A | base | open | —
 canceledStatusMutationIsSilent_data | tests/OwnStatusTest.cpp | D+A | base | open | —
 canceledStatusMutationIsSilent | tests/OwnStatusTest.cpp | D+A | base | open | —
-statusEndpointsAndFailedUpdate | tests/OwnStatusTest.cpp | D+A | base | open | —
+statusEndpointsAndFailedUpdate | tests/OwnStatusTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 supportsCallsProviderLifecycleAndMediaIndependentAbi | tests/PluginHostTest.cpp | D+A | base | open | —
 optionalVisibilityHostIsInjectedBeforeEnable | tests/PluginHostTest.cpp | D+A | base | open | —
 supportsEnableDisableAndReenableLifecycle | tests/PluginHostTest.cpp | D+A | base | open | —

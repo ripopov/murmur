@@ -204,7 +204,7 @@ impl Murmur {
                             .iter()
                             .find(|r| r.id == p.channel)
                             .map_or("Channel", |r| r.name.as_str());
-                        let author = self.names.get(&p.author).map_or("…", String::as_str);
+                        let author = self.contacts.people.username(&p.author);
                         v_flex()
                             .rounded_md()
                             .bg(cx.theme().muted)

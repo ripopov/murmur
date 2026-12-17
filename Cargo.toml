@@ -8,6 +8,7 @@ gpui-kit="=1.0.0"
 jiff="0.2"
 murmur-core={path="core"}
 async-channel="2"
+emojis="0.9"
 
 [profile.dev]
 debug=0

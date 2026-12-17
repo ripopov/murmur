@@ -40,7 +40,7 @@ MM-T2049 · Account Settings link own popover	e2e-tests/cypress/tests/integratio
 MM-T2081 · Password Save disabled blank	e2e-tests/cypress/tests/integration/channels/account_settings/account_settings_spec.ts:39	D+A	base	open	—
 MM-T2074 · New email not visible other users until has	e2e-tests/cypress/tests/integration/channels/account_settings/account_settings_spec.ts:58	D+A	base	open	—
 MM-T285 · Status Menu stays open	e2e-tests/cypress/tests/integration/channels/account_settings/main_menu_stays_open_spec.ts:36	D+A	base	open	—
-MM-T2063 · Position	e2e-tests/cypress/tests/integration/channels/account_settings/profile/account_settings_position_spec.ts:25	D+A	base	open	—
+MM-T2063 · Position	e2e-tests/cypress/tests/integration/channels/account_settings/profile/account_settings_position_spec.ts:25	D+A	base	partial	docs/checks/profiles.md
 MM-T2064 · Position 128 characters	e2e-tests/cypress/tests/integration/channels/account_settings/profile/account_settings_position_spec.ts:51	D+A	base	open	—
 MM-T2065 · Email change existing email address save	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:63	D+A	mail	open	—
 MM-T2066 · email address required	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:79	D+A	mail	open	—
@@ -48,7 +48,7 @@ MM-T2067 · email address already taken error	e2e-tests/cypress/tests/integratio
 MM-T2068 · email address confirmation don t match	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:106	D+A	mail	open	—
 MM-T2069 · Email update email address verify through email notification	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:122	D+A	mail	open	—
 MM-T2073 · - Verify email verification message after logout	e2e-tests/cypress/tests/integration/channels/account_settings/profile/email_spec.ts:177	D+A	mail	open	—
-MM-T2043 · Enter first name	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_edit_spec.ts:24	D+A	base	open	—
+MM-T2043 · Enter first name	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_edit_spec.ts:24	D+A	base	partial	docs/checks/profiles.md
 MM-T2042 · Full Name starting blank stays blank	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_edit_spec.ts:47	D+A	base	open	—
 MM-T2046 · Full Name - Truncated popover	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_truncate_spec.ts:34	D+A	base	open	—
 MM-T2047 · Truncated popover visual verification	e2e-tests/cypress/tests/integration/channels/account_settings/profile/fullname_truncate_spec.ts:57	D+A	base	open	—

@@ -103,7 +103,7 @@ impl Render for Accounts {
                         } else {
                             format!(
                                 "@{}  ·  {}",
-                                view.names.get(&view.me).map_or("…", String::as_str),
+                                view.contacts.people.username(&view.me),
                                 view.host
                             )
                         };

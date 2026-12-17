@@ -4,7 +4,9 @@ mod conversation;
 mod directory;
 mod files;
 mod history;
+mod profiles;
 mod search;
+mod status;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
     WindowOptions,
@@ -23,7 +25,7 @@ use history::History;
 use murmur_core::{
     Command, Event, Item, Login, Post, Timeline, Workspace, connect_with_notifications, outgoing,
 };
-use std::collections::HashMap;
+use profiles::Contacts;
 
 struct Murmur {
     preview_id: String,
@@ -48,7 +50,7 @@ struct Murmur {
     channels: Vec<Item>,
     team: String,
     channel: String,
-    names: HashMap<String, String>,
+    contacts: Contacts,
     timeline: Timeline,
     scroll: History,
     state: Workspace,
@@ -131,7 +133,7 @@ impl Murmur {
             channels: vec![],
             team: String::new(),
             channel: String::new(),
-            names: HashMap::new(),
+            contacts: Contacts::default(),
             timeline: Timeline::default(),
             scroll: History::default(),
             state: Workspace::default(),
@@ -197,6 +199,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.contacts.close();
         self.browser = directory::Browser::default();
         self.team = id;
         self.channels.clear();
@@ -222,6 +225,7 @@ impl Murmur {
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
         let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
         self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
+        self.contacts.close();
         self.preview_id.clear();
         self.preview = None;
         self.tools.query = None;
@@ -240,18 +244,14 @@ impl Murmur {
         self.reply.clear();
         self.refresh_history();
     }
-    fn author(&mut self, p: &Post) {
-        if !self.names.contains_key(&p.author) {
-            self.names.insert(p.author.clone(), "…".into());
-            self.request(Command::Author(p.author.clone()));
-        }
-    }
     fn merge(&mut self, channel: &str, posts: Vec<Post>) {
         let mut updated = false;
+        if channel == self.channel {
+            self.authors(&posts);
+        }
         for p in posts {
             updated |= self.state.reconcile(&p);
             if channel == self.channel {
-                self.author(&p);
                 self.timeline.merge(p);
             }
         }
@@ -264,9 +264,7 @@ impl Murmur {
         }
     }
     fn results_loaded(&mut self, query: &murmur_core::Collection, rows: Vec<Post>) {
-        for p in &rows {
-            self.author(p);
-        }
+        self.authors(&rows);
         if *query == murmur_core::Collection::Saved {
             self.tools.saved.extend(rows.iter().map(|p| p.id.clone()));
         }
@@ -288,7 +286,7 @@ impl Murmur {
                 self.state = *state;
                 self.saver = saver;
                 self.me = me;
-                self.request(Command::Author(self.me.clone()));
+                self.load_profiles([self.me.clone()], false);
                 cx.emit(AccountEvent::Label);
                 self.notice = "";
                 self.request(Command::Teams);
@@ -329,12 +327,13 @@ impl Murmur {
             | Event::Found(..)
             | Event::Updated(..)) => self.directory_event(e, w, cx),
             Event::Posts(channel, posts) => self.merge(&channel, posts),
-            Event::Author(row) => {
-                if row.id == self.me {
-                    cx.emit(AccountEvent::Label);
-                }
-                self.names.insert(row.id, row.name);
-            }
+            e @ (Event::Profiles(_)
+            | Event::ProfileChanged(_)
+            | Event::ProfileSaved(_)
+            | Event::Availability(..)
+            | Event::Picture(..)
+            | Event::Presence(..)
+            | Event::RecentStatuses(..)) => self.profile_event(e, cx),
             Event::History(q, page) => self.history_received(&q, page),
             Event::Reaction(id, emoji, user, add) => {
                 if self.timeline.react(&id, emoji, user, add) {
@@ -556,11 +555,7 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .child(div().truncate().text_sm().child(format!(
-                "@{}  ·  {}",
-                self.names.get(&self.me).map_or("…", String::as_str),
-                self.host
-            )))
+            .child(self.identity(cx))
             .child(
                 h_flex()
                     .justify_between()
@@ -581,13 +576,17 @@ impl Murmur {
                     ),
             )
     }
-    fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn post_header(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = p.id.clone();
         let mine = p.author == self.me;
+        let author = p.author.clone();
         let name = if mine {
             "You".into()
         } else {
-            self.names.get(&p.author).cloned().unwrap_or_default()
+            self.contacts
+                .people
+                .get(&p.author)
+                .map_or_else(|| "…".into(), murmur_core::Profile::display)
         };
         let root = if p.root.is_empty() {
             p.id.clone()
@@ -601,8 +600,53 @@ impl Murmur {
         } else {
             "Reply"
         };
-        let stamp = timestamp(p.time);
+
         let failed = p.failed.then(|| p.clone());
+        h_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .min_w_0()
+                    .gap_1()
+                    .id(("author", i))
+                    .cursor_pointer()
+                    .hover(gpui_kit::Styled::underline)
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.avatar(&author, 26., cx))
+                    .child(div().truncate().child(name))
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        v.show_profile(author.clone(), cx);
+                    })),
+            )
+            .when(!p.id.is_empty(), |d| {
+                d.child(
+                    Button::new(("more", i))
+                        .ghost()
+                        .label("•••")
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_menu(&id);
+                            cx.notify();
+                        })),
+                )
+            })
+            .child(
+                Button::new(("action", i))
+                    .ghost()
+                    .label(label)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(p) = &failed {
+                            this.send(p.clone());
+                        } else if !root.is_empty() {
+                            this.reply.clone_from(&root);
+                        }
+                        cx.notify();
+                    })),
+            )
+    }
+    fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let mine = p.author == self.me;
+        let stamp = timestamp(p.time);
         h_flex().w_full().when(mine, Styled::justify_end).child(
             v_flex()
                 .max_w(relative(0.82))
@@ -622,34 +666,7 @@ impl Murmur {
                 } else {
                     cx.theme().muted
                 })
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .child(
-                            div()
-                                .truncate()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(name),
-                        )
-                        .when(!p.id.is_empty(), |d| {
-                            d.child(Button::new(("more", i)).ghost().label("•••").on_click(
-                                cx.listener(move |this, _, _, cx| {
-                                    this.toggle_menu(&id);
-                                    cx.notify();
-                                }),
-                            ))
-                        })
-                        .child(Button::new(("action", i)).ghost().label(label).on_click(
-                            cx.listener(move |this, _, _, cx| {
-                                if let Some(p) = &failed {
-                                    this.send(p.clone());
-                                } else if !root.is_empty() {
-                                    this.reply.clone_from(&root);
-                                }
-                                cx.notify();
-                            }),
-                        )),
-                )
+                .child(self.post_header(p, i, cx))
                 .when(!p.root.is_empty(), |d| {
                     d.child(div().text_xs().child("Thread reply"))
                 })
@@ -783,7 +800,11 @@ impl Render for Murmur {
                 d.child(self.sidebar(compact, cx))
             })
             .when(!compact || !self.navigation, |d| {
-                d.child(self.chat(compact, cx))
+                if self.contacts.open() {
+                    d.child(self.profile(cx))
+                } else {
+                    d.child(self.chat(compact, cx))
+                }
             })
         }
     }

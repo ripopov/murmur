@@ -10,6 +10,8 @@ pub struct Membership {
     pub muted: bool,
     pub favorite: bool,
     pub kind: String,
+    pub peer: String,
+    pub slug: String,
     pub category: String,
 }
 pub type Memberships = HashMap<String, Membership>;
@@ -36,6 +38,16 @@ impl Session {
                 Membership {
                     unread: v["total_msg_count"].as_u64().unwrap_or_default(),
                     kind: field(v, "type"),
+                    slug: field(v, "name"),
+                    peer: if v["type"] == "D" {
+                        field(v, "name")
+                            .split("__")
+                            .find(|s| *s != self.me)
+                            .unwrap_or(&self.me)
+                            .into()
+                    } else {
+                        String::new()
+                    },
                     ..Membership::default()
                 },
             );

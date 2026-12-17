@@ -14,7 +14,7 @@ MM-T5104_1 · - match elements about screen	detox/e2e/test/products/channels/acc
 MM-T4988_1 · - match elements account screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:62	A	base	open	—
 MM-T4988_2 · - set user presence	detox/e2e/test/products/channels/account/account_menu.e2e.ts:76	A	base	open	—
 MM-T3251 · - set status account screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:129	A	base	open	—
-MM-T4988_3 · - go custom status screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:150	A	base	open	—
+MM-T4988_3 · - go custom status screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:150	A	base	partial	docs/checks/profiles.md
 MM-T4988_4 · - go edit profile screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:161	A	base	open	—
 MM-T4988_5 · - go settings screen	detox/e2e/test/products/channels/account/account_menu.e2e.ts:172	A	base	open	—
 MM-T3472 · - add Nickname	detox/e2e/test/products/channels/account/account_menu.e2e.ts:183	A	base	open	—
@@ -31,14 +31,14 @@ MM-T5112_1 · - match elements clock display settings screen	detox/e2e/test/prod
 MM-T5112_2 · - select clock display save by tapping navigation	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:64	A	base	open	—
 MM-T291_1 · - display time 12-hour format 12-hour clock selected	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:94	A	base	open	—
 MM-T292_1 · - display time 24-hour format 24-hour clock selected	detox/e2e/test/products/channels/account/clock_display_settings.e2e.ts:110	A	base	open	—
-MM-T4990_1 · - match elements custom status screen	detox/e2e/test/products/channels/account/custom_status.e2e.ts:132	A	custom status enabled	open	—
-MM-T4990_2 · - set status via suggestions	detox/e2e/test/products/channels/account/custom_status.e2e.ts:149	A	custom status enabled	open	—
+MM-T4990_1 · - match elements custom status screen	detox/e2e/test/products/channels/account/custom_status.e2e.ts:132	A	custom status enabled	partial	docs/checks/profiles.md
+MM-T4990_2 · - set status via suggestions	detox/e2e/test/products/channels/account/custom_status.e2e.ts:149	A	custom status enabled	partial	docs/checks/profiles.md
 MM-T4990_3 · - set status via emoji picker custom status	detox/e2e/test/products/channels/account/custom_status.e2e.ts:182	A	custom status enabled	open	—
 MM-T4990_4 · - clear custom status account	detox/e2e/test/products/channels/account/custom_status.e2e.ts:233	A	custom status enabled	open	—
 MM-T3890 · - select reselect suggested status	detox/e2e/test/products/channels/account/custom_status.e2e.ts:267	A	custom status enabled	open	—
 MM-T3891 · - set custom status emoji picker manage	detox/e2e/test/products/channels/account/custom_status.e2e.ts:315	A	custom status enabled	open	—
-MM-T3892 · - manage recent custom statuses correctly	detox/e2e/test/products/channels/account/custom_status.e2e.ts:391	A	custom status enabled	open	—
-MM-T4091 · - set custom status expiry time verify various	detox/e2e/test/products/channels/account/custom_status.e2e.ts:456	A	custom status enabled	open	—
+MM-T3892 · - manage recent custom statuses correctly	detox/e2e/test/products/channels/account/custom_status.e2e.ts:391	A	custom status enabled	partial	docs/checks/profiles.md
+MM-T4091 · - set custom status expiry time verify various	detox/e2e/test/products/channels/account/custom_status.e2e.ts:456	A	custom status enabled	partial	docs/checks/profiles.md
 MM-T5102_1 · - match elements display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:56	A	base	open	—
 MM-T5102_2 · - go theme display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:64	A	base	open	—
 MM-T5102_3 · - go clock display settings screen	detox/e2e/test/products/channels/account/display_settings.e2e.ts:75	A	base	open	—
@@ -587,7 +587,7 @@ MM-T5000_2 · - connect server preauth secret verify storage	detox/e2e/test/prod
 MM-T5000_3 · - connect server without preauth secret	detox/e2e/test/products/channels/server_login/preauth_secret_connection.e2e.ts:96	A	base	open	—
 MM-T4691_1 · - match elements server list screen	detox/e2e/test/products/channels/server_login/server_list.e2e.ts:66	A	base	open	—
 server url path fallback · MM-67557_1 - connect using full path URL by	detox/e2e/test/products/channels/server_login/server_url_path_fallback.e2e.ts:53	A	base	open	—
-MM-T5114_1 · - set user presence custom status	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:70	A	base	open	—
+MM-T5114_1 · - set user presence custom status	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:70	A	base	partial	docs/checks/profiles.md
 MM-T5114_2 · - edit profile	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:118	A	base	open	—
 MM-T5114_4 · - set display settings	detox/e2e/test/products/channels/smoke_test/account.e2e.ts:220	A	base	open	—
 MM-T4886_1 · - select post at-mention suggestion	detox/e2e/test/products/channels/smoke_test/autocomplete.e2e.ts:68	A	base	open	—

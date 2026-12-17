@@ -1461,6 +1461,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "emojis"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "589871e639330783bc20ad89d32ac1b049e02c273d96c907ca27478c8bc674a2"
+dependencies = [
+ "phf 0.13.1",
+]
+
+[[package]]
 name = "encoding_rs"
 version = "0.8.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4253,6 +4262,7 @@ name = "murmur"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "emojis",
  "gpui-kit",
  "jiff 0.2.46",
  "murmur-core",
@@ -4266,11 +4276,13 @@ dependencies = [
  "chacha20poly1305",
  "dirs 6.0.0",
  "image",
+ "jiff 0.2.46",
  "keyring",
  "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "sys-locale",
  "tempfile",
  "tungstenite",
  "uuid",

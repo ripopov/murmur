@@ -8,7 +8,11 @@ mod live;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
 pub use accounts::saved_sessions;
+mod people;
 mod posts;
+mod status;
+pub use people::{Batch, Details, People, Picture, Profile, Profiles, Role};
+pub use status::{ProfileChange, Status};
 mod storage;
 use async_channel::Sender;
 pub use posts::{Action, Collection};
@@ -137,7 +141,10 @@ pub enum Command {
     Channels(String),
     History(HistoryQuery),
     Send(Post),
-    Author(String),
+    Profiles(Batch),
+    Picture(Picture),
+    ChangeProfile(u64, ProfileChange),
+    RecentStatuses(u64),
     Logout,
 }
 pub enum Event {
@@ -161,7 +168,13 @@ pub enum Event {
     Posts(String, Vec<Post>),
     History(HistoryQuery, Result<Page>),
     Deleted(Post),
-    Author(Item),
+    Profiles(Profiles),
+    Picture(Picture, Option<Preview>),
+    Presence(String, String),
+    ProfileChanged(String),
+    ProfileSaved(u64),
+    Availability(u64, String),
+    RecentStatuses(u64, Vec<Status>),
     Notice(&'static str),
     Rejected(&'static str),
     Connected,
@@ -176,7 +189,9 @@ struct Session {
     http: Client,
 }
 fn response(request: RequestBuilder) -> Result<Value> {
-    let r = request.send().map_err(|_| "Cannot reach server")?;
+    decode_response(request.send().map_err(|_| "Cannot reach server")?)
+}
+fn decode_response(r: reqwest::blocking::Response) -> Result<Value> {
     if !r.status().is_success() {
         return Err(match r.status().as_u16() {
             401 | 403 => "Access denied. Check credentials or permissions.",
@@ -213,13 +228,13 @@ impl Session {
                 let page = self.history(&query);
                 Event::History(query, page)
             }
-            Command::Author(id) => {
-                let v = response(self.get(&format!("users/{id}")))?;
-                Event::Author(Item {
-                    id,
-                    name: field(&v, "username"),
-                })
+            Command::Profiles(batch) => self.profiles(batch),
+            Command::Picture(picture) => {
+                let view = self.picture(&picture);
+                Event::Picture(picture, view)
             }
+            Command::ChangeProfile(epoch, change) => return self.change_profile(epoch, change),
+            Command::RecentStatuses(epoch) => return self.recent_statuses(epoch),
             Command::Download(id, path) => return self.download(&id, &path),
             Command::Preview(id) => return self.preview(id),
             Command::Send(mut p) => {
@@ -383,7 +398,14 @@ pub fn connect_with_notifications(
                 thread::sleep(Duration::from_secs(3));
             }
         });
+        let background = profile_worker(session.clone(), tx.clone());
         while let Ok(cmd) = rx.recv_blocking() {
+            if matches!(cmd, Command::Profiles(_) | Command::Picture(_)) {
+                if background.send_blocking(cmd).is_err() {
+                    break;
+                }
+                continue;
+            }
             if matches!(cmd, Command::Logout) {
                 if persisted && session.forget().is_err() {
                     let _ = tx.send_blocking(Event::Notice("Unable to clear saved credentials"));
@@ -401,6 +423,22 @@ pub fn connect_with_notifications(
         }
     });
     (commands, events)
+}
+
+fn profile_worker(session: std::sync::Arc<Session>, tx: Sender<Event>) -> Sender<Command> {
+    let (queue, rx) = async_channel::unbounded();
+    thread::spawn(move || {
+        while let Ok(cmd) = rx.recv_blocking() {
+            if tx.is_closed()
+                || tx
+                    .send_blocking(session.execute(cmd).unwrap_or_else(Event::Notice))
+                    .is_err()
+            {
+                break;
+            }
+        }
+    });
+    queue
 }
 
 #[must_use]
@@ -553,11 +591,13 @@ mod tests {
         state.edit(channel, "recovered".into());
         save.send_blocking(*state)?;
         drop(save);
-        cmd.send_blocking(Command::Author(id.to_owned()))?;
+        let mut people = People::default();
+        cmd.send_blocking(people.queue([id], false).pop().ok_or("missing request")?)?;
         loop {
             match events.recv_blocking()? {
-                Event::Author(author) => {
-                    assert_eq!(author.id, id);
+                Event::Profiles(profiles) => {
+                    people.resolve(profiles)?;
+                    assert!(people.get(id).is_some());
                     break;
                 }
                 Event::Notice(e) => return Err(e.into()),
@@ -731,6 +771,7 @@ mod tests {
             _ => Err("unexpected collection"),
         };
         let channel = p.channel.clone();
+        status::tests::exercise(session)?;
         timeline::tests::exercise(session, p)?;
         timeline::tests::missing_page(session, p)?;
         assert!(

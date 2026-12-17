@@ -86,6 +86,15 @@ impl Stream {
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
                 Event::PreferencesChanged
             }
+            Some("status_change") => Event::Presence(field(data, "user_id"), field(data, "status")),
+            Some("user_updated") => {
+                let user = &data["user"];
+                let id = user
+                    .as_str()
+                    .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                    .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
+                Event::ProfileChanged(id)
+            }
             Some("reaction_added" | "reaction_removed") => {
                 let reaction = serde_json::from_str::<Value>(&field(data, "reaction"))
                     .map_err(|_| "Bad reaction")?;
@@ -321,6 +330,11 @@ mod tests {
         emit(json!({"event":"post_deleted","seq":3,"data":{"post":body}}))?;
         emit(json!({"event":"reaction_added","seq":4,"data":{"reaction":"{}"}}))?;
         emit(json!({"event":"preferences_changed","seq":5}))?;
+        emit(json!({"event":"status_change","seq":6,"data":{"status":"online","user_id":"peer"}}))?;
+        emit(json!({"event":"user_updated","seq":7,"data":{"user":{"id":"peer"}}}))?;
+        emit(
+            json!({"event":"user_updated","seq":8,"data":{"user":json!({"id":"peer"}).to_string()}}),
+        )?;
         let events: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
         assert!(matches!(
             &events[..],
@@ -331,8 +345,11 @@ mod tests {
                 Event::Posts(..),
                 Event::Deleted(_),
                 Event::Reaction(..),
-                Event::PreferencesChanged
-            ]
+                Event::PreferencesChanged,
+                Event::Presence(id,status),
+                Event::ProfileChanged(a),
+                Event::ProfileChanged(b)
+            ] if id=="peer" && status=="online" && a=="peer" && a==b
         ));
         Ok(())
     }

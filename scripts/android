@@ -36,7 +36,7 @@ mkdir -p "$out/lib/$abi" "$out/classes"
 llvm-strip -o "$out/lib/$abi/libmurmur_android.so" "$CARGO_TARGET_DIR/$target/debug/libmurmur_android.so"
 javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiPathPicker.java" android/GpuiNotifications.java android/MurmurVault.java
 d8 --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dev/gpui/mobile/*.class
-aapt2 link "${options[@]}" -I "$jar" --manifest android/AndroidManifest.xml -o "$out/base.apk"
+aapt2 link "${options[@]}" -I "$jar" -A "$platform/example/android/gradle/app/src/main/assets" -A android/assets --manifest android/AndroidManifest.xml -o "$out/base.apk"
 cd "$out"
 zip -q base.apk classes.dex "lib/$abi/libmurmur_android.so"
 zipalign -f 4 base.apk aligned.apk

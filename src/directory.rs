@@ -95,6 +95,13 @@ impl Murmur {
                 }
             }
             Event::Channels(team, mut rows, members) if team == self.team => {
+                self.load_profiles(
+                    members
+                        .values()
+                        .filter(|m| !m.peer.is_empty())
+                        .map(|m| m.peer.clone()),
+                    false,
+                );
                 self.browser.members = members;
                 rows.sort_by_key(|r| !self.browser.members.get(&r.id).is_some_and(|m| m.favorite));
                 let target = self
@@ -121,6 +128,9 @@ impl Murmur {
             Event::Found(team, action, rows)
                 if team == self.team && self.browser.query.as_ref() == Some(&action) =>
             {
+                if matches!(action, Directory::People(_)) {
+                    self.load_profiles(rows.iter().map(|r| r.id.clone()), false);
+                }
                 self.browser.results = rows;
                 self.notice = "";
             }
@@ -136,7 +146,7 @@ impl Murmur {
             _ => {}
         }
     }
-    fn directory(&mut self, action: Directory) {
+    pub fn directory(&mut self, action: Directory) {
         if matches!(action, Directory::Browse(_) | Directory::People(_)) {
             self.browser.results.clear();
             self.browser.query = Some(action.clone());

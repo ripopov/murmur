@@ -170,7 +170,7 @@ impl Session {
         decode_preview(id, bytes)
     }
 }
-fn decode_preview(id: String, bytes: Vec<u8>) -> Result<Event> {
+pub fn decode_preview(id: String, bytes: Vec<u8>) -> Result<Event> {
     if bytes.len() > 1_048_576 {
         return Err("Preview too large. Download the file instead.");
     }

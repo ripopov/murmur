@@ -126,6 +126,7 @@ impl Murmur {
         }
         if resumed {
             self.sync_preferences();
+            self.refresh_people();
             if !self.team.is_empty() {
                 self.request(Command::Channels(self.team.clone()));
             }
@@ -156,8 +157,8 @@ impl Murmur {
             return;
         }
         if let Ok(data) = &page {
+            self.authors(&data.posts);
             for p in &data.posts {
-                self.author(p);
                 self.state.reconcile(p);
             }
         }
