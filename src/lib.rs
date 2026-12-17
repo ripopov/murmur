@@ -39,6 +39,7 @@ mod sidebar;
 mod signals;
 mod signin;
 mod sound;
+mod spelling;
 mod status;
 mod teams;
 mod theme;
@@ -91,6 +92,7 @@ struct Murmur {
     config: murmur_core::Capabilities,
     formatting: composer::Formatting,
     completion: complete::Completion,
+    proof: spelling::Proof,
     picker: Option<picker::Picker>,
     art: art::Art,
     filter: Entity<InputState>,
@@ -151,6 +153,7 @@ impl Murmur {
                             this.typing_changed(w, cx);
                             this.save(cx);
                             this.complete(cx);
+                            this.proofread(true, cx);
                             cx.notify();
                         } else if let InputEvent::PressEnter { secondary, shift } = ev {
                             if *secondary && !this.state.compose.ctrl_enter {
@@ -224,6 +227,7 @@ impl Murmur {
             config: murmur_core::Capabilities::default(),
             formatting: composer::Formatting::default(),
             completion: complete::Completion::default(),
+            proof: spelling::Proof::default(),
             picker: None,
             art: art::Art::default(),
             filter,
@@ -438,10 +442,8 @@ impl Murmur {
         };
         self.composer.update(cx, |p, cx| {
             p.set_placeholder(placeholder, w, cx);
-            let end = draft.len();
-            p.set_value(draft, w, cx);
-            p.set_selected_range(end..end, cx);
         });
+        self.reset_composer(draft, w, cx);
         self.contacts.close();
         self.preview_id.clear();
         self.preview = None;
@@ -609,6 +611,8 @@ impl Murmur {
             v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
         });
         self.state = state;
+        self.proof = spelling::Proof::default();
+        self.proofread(false, cx);
         if let Some(writer) = &saver {
             let drain = writer.drain();
             gpui_kit::App::on_app_quit(cx, move |_| drain.clone().finish()).detach();
@@ -653,6 +657,7 @@ impl Murmur {
                 self.stop_playback();
                 self.gallery.clear();
                 self.integrations = integration::Interactions::default();
+                self.proof = spelling::Proof::default();
                 cx.emit(AccountEvent::Expired(account));
             }
             Event::SignedOut => {
@@ -660,6 +665,7 @@ impl Murmur {
                 self.stop_playback();
                 self.gallery.clear();
                 self.integrations = integration::Interactions::default();
+                self.proof = spelling::Proof::default();
                 cx.emit(AccountEvent::Remove);
             }
             Event::Rejected(e) => self.login_rejected(e, w, cx),
@@ -845,7 +851,7 @@ impl Murmur {
         self.state.submit(&mut p);
         self.delay_drafts(cx);
         self.dispatch(p);
-        self.composer.update(cx, |p, cx| p.set_value("", w, cx));
+        self.reset_composer(String::new(), w, cx);
         cx.notify();
     }
     fn retry(&mut self, key: &str) {
@@ -867,7 +873,7 @@ impl Murmur {
         self.drafts.close();
         self.inbox.open = false;
         if team {
-            self.composer.update(cx, |p, cx| p.set_value("", w, cx));
+            self.reset_composer(String::new(), w, cx);
         }
         if team {
             self.team(row.id.clone());

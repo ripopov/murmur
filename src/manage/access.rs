@@ -127,8 +127,7 @@ impl Murmur {
             self.channel.clear();
             self.burn = crate::burn::State::default();
             self.bookmarks = crate::bookmarks::Bar::default();
-            self.composer
-                .update(cx, |field, cx| field.set_value("", w, cx));
+            self.reset_composer(String::new(), w, cx);
             self.state.channel.clear();
             self.state.thread.clear();
             self.inbox.reset();

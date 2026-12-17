@@ -71,8 +71,7 @@ impl Murmur {
             if self.reply.is_empty() {
                 self.hide_direct(&self.channel.clone());
                 self.completion.clear();
-                self.composer
-                    .update(cx, |field, cx| field.set_value("", w, cx));
+                self.reset_composer(String::new(), w, cx);
                 self.save(cx);
             } else {
                 self.notice = "Close the conversation from its main view";

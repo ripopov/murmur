@@ -257,7 +257,7 @@ impl Murmur {
         self.access_revision = self.access_revision.wrapping_add(1);
         self.request(Command::Teams(self.access_revision));
         self.team(team);
-        self.composer.update(cx, |v, cx| v.set_value("", w, cx));
+        self.reset_composer(String::new(), w, cx);
         self.navigation = true;
         cx.notify();
     }

@@ -337,8 +337,7 @@ impl Murmur {
             }
             *self.completion.running.entry(slot.clone()).or_default() += 1;
             self.persist();
-            self.composer
-                .update(cx, |field, cx| field.set_value("", w, cx));
+            self.reset_composer(String::new(), w, cx);
             self.request(if let Some(p) = target {
                 Command::ReactTo(Box::new(p), job)
             } else {

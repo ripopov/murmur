@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Check the real GPUI composer with deterministic local Hunspell dictionaries."""
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+from av import region
+from gui import click_in, history, launch, sign_in, wait_for, wait_for_editor, xdo
+
+
+def underline():
+    line = region(window, 402, 732, 420, 10).convert("RGB")
+    return sum(n for n, (r, g, b) in line.getcolors(4200) if r > 154 and r > 1.65*g and r > 1.45*b) >= 5
+
+
+def choose(text):
+    xdo('key', 'ctrl+a')
+    xdo('type', text)
+    time.sleep(.62)
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+# Some Xvfb keymaps add Alt when asked for the F7 keysym. Use its X keycode.
+f7 = '73'
+
+with TemporaryDirectory() as work:
+    os.environ['MYSPELL_DICT_DIR'] = work
+    for name,words in [('en_US',['hello','world','review','meeting','today','their','team','the']),
+                       ('zz_Test',['murmurian'])]:
+        Path(work, name+'.aff').write_text('SET UTF-8\nTRY esiarntoludcgyphm\n')
+        Path(work, name+'.dic').write_text(str(len(words))+'\n'+'\n'.join(words)+'\n')
+    client, window = launch()
+    try:
+        sign_in(window)
+        click(459, 724)
+        choose('Hello wrold')
+        wait_for(underline, 'No spelling underline')
+        xdo('mousemove', '--window', window, 459, 724, 'click', 3)
+        time.sleep(.7)
+        click(498, 487)
+        wait_for_editor('Hello world')
+        wait_for(lambda: not underline(), 'Corrected word still highlighted')
+        xdo('key', 'ctrl+z')
+        wait_for_editor('Hello wrold')
+        wait_for(underline, 'Undo did not restore the mistake')
+        xdo('key', f7)
+        time.sleep(.58)
+        xdo('key', 'Return')
+        wait_for_editor('Hello world')
+        choose('Hello murmurian')
+        wait_for(underline, 'Personal dictionary fixture already recognized')
+        xdo('key', f7)
+        time.sleep(.51)
+        click(526, 674)
+        wait_for(lambda: not underline(), 'Added word was not accepted')
+        xdo('key', 'Escape')
+        choose('Hello murmurian wrold')
+        wait_for(underline, 'Second error absent')
+        xdo('key', f7)
+        time.sleep(.48)
+        click(357, 675)
+        wait_for(lambda: not underline(), 'Ignored word was still marked')
+        xdo('key', 'ctrl+'+f7)
+        time.sleep(.46)
+        assert not any('murmurian' in p['message'] for p in history()), 'Review sent the draft'
+        client.terminate()
+        client.wait(timeout=6)
+        client, window = launch()
+        click(440, 722)
+        wait_for_editor('Hello murmurian wrold')
+        wait_for(underline, 'Session ignore persisted after restart')
+        choose('Hello murmurian')
+        wait_for(lambda: not underline(), 'Learned word lost after restart')
+        xdo('key', 'ctrl+'+f7)
+        time.sleep(.63)
+        click(360, 675)
+        wait_for(underline, 'Forgetting dictionary word did not mark it')
+        xdo('key', 'Escape')
+        choose('Hello ~channel @contact :bad_emoji: `code` https://web.site')
+        wait_for(lambda: not underline(), 'Special tokens checked as prose')
+        choose('Hello wrold')
+        wait_for(underline, 'No mistake before final correction')
+        xdo('key', f7)
+        time.sleep(.58)
+        xdo('key', 'Return')
+        wait_for_editor('Hello world')
+        xdo('key', 'Return')
+        wait_for(lambda: any(p['message'] == 'Hello world' for p in history()), 'Did not submit corrected message')
+        print('Mouse and keyboard corrections, undo, dictionary, ignore, restored drafts and sending verified')
+    finally:
+        client.terminate()
+        client.wait(timeout=6)

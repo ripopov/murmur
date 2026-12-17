@@ -130,7 +130,7 @@ impl Murmur {
             if self.team != team.id {
                 let team = team.id.clone();
                 self.save(cx);
-                self.composer.update(cx, |v, cx| v.set_value("", w, cx));
+                self.reset_composer(String::new(), w, cx);
                 self.team(team);
                 return;
             }

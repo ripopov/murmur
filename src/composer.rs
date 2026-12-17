@@ -32,6 +32,17 @@ pub struct Formatting {
     link: Option<Link>,
 }
 impl Murmur {
+    // Kit intentionally omits InputEvent::Change on programmatic resets.
+    // Recheck the new buffer without sending typing events or saving it as an edit.
+    pub fn reset_composer(&mut self, text: String, w: &mut Window, cx: &mut Context<Self>) {
+        self.composer.update(cx, |field, cx| {
+            let end = text.len();
+            field.set_value(text, w, cx);
+            field.set_selected_range(end..end, cx);
+        });
+        self.proofread(true, cx);
+    }
+
     pub fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
         self.composer.update(cx, |v, cx| {
             v.set_selected_range(edit.remove, cx);
@@ -123,6 +134,7 @@ impl Murmur {
             return false;
         }
         if self.edit_key(e, w, cx)
+            || self.spelling_key(e, w, cx)
             || self.picker_key(e, w, cx)
             || self.completion_key(e, w, cx)
             || self.last_key(e, w, cx)
@@ -297,6 +309,11 @@ impl Murmur {
                         cx.notify();
                     })),
             )
+            .child(
+                icon("spelling", I::SpellCheck, "Check spelling (F7)")
+                    .small()
+                    .on_click(self.listen(cx, |v, _, w, cx| v.open_spelling(false, w, cx))),
+            )
             .child(div().flex_1())
             .child(
                 icon("ctrl-enter", I::CornerDownLeft, "Toggle Ctrl+Enter to send")
@@ -355,22 +372,27 @@ impl Murmur {
                 |d| d.child(self.priority_button(cx)),
             )
             .child(
-                div().flex_1().min_w_0().child(
-                    Textarea::new(&self.composer)
-                        .appearance(false)
-                        .bordered(false)
-                        .aria_label(if self.reply.is_empty() {
-                            "Write a message"
-                        } else {
-                            "Reply to thread"
-                        })
-                        .on_paste(move |item, w, cx| {
-                            weak.update(cx, |v, cx| {
-                                v.in_chat(id, |v| v.paste(item, w, cx)).unwrap_or_default()
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .on_action(self.listen(cx, Self::spelling_action))
+                    .child(
+                        Textarea::new(&self.composer)
+                            .context_menu(self.spelling_menu(cx))
+                            .appearance(false)
+                            .bordered(false)
+                            .aria_label(if self.reply.is_empty() {
+                                "Write a message"
+                            } else {
+                                "Reply to thread"
                             })
-                            .unwrap_or(false)
-                        }),
-                ),
+                            .on_paste(move |item, w, cx| {
+                                weak.update(cx, |v, cx| {
+                                    v.in_chat(id, |v| v.paste(item, w, cx)).unwrap_or_default()
+                                })
+                                .unwrap_or(false)
+                            }),
+                    ),
             )
             .when(self.config.enabled(Feature::EmojiPicker), |d| {
                 d.child(
@@ -456,6 +478,7 @@ impl Murmur {
             .when(self.state.compose.toolbar, |d| {
                 d.child(self.format_toolbar(cx))
             })
+            .children(self.spelling_panel(cx))
             .child(self.command_result(cx))
             .child(self.completion_list(compact, cx))
             .when(recording, |d| d.child(self.recording_bar(cx)))

@@ -23,6 +23,7 @@ struct Conversation {
     tools: crate::conversation::Tools,
     formatting: crate::composer::Formatting,
     completion: crate::complete::Completion,
+    proof: crate::spelling::Proof,
     picker: Option<crate::picker::Picker>,
     notice: &'static str,
 }
@@ -39,6 +40,7 @@ impl Conversation {
             tools: crate::conversation::Tools::default(),
             formatting: crate::composer::Formatting::default(),
             completion: crate::complete::Completion::default(),
+            proof: crate::spelling::Proof::default(),
             picker: None,
             notice: "",
         }
@@ -64,6 +66,7 @@ impl Conversation {
         swap(&mut self.tools.reminder, &mut v.tools.reminder);
         swap(&mut self.formatting, &mut v.formatting);
         swap(&mut self.completion, &mut v.completion);
+        swap(&mut self.proof, &mut v.proof);
         swap(&mut self.picker, &mut v.picker);
         swap(&mut self.notice, &mut v.notice);
     }
@@ -83,6 +86,9 @@ pub struct Panes {
 }
 
 impl Panes {
+    pub fn composers(&self) -> Vec<EntityId> {
+        self.live.iter().map(Conversation::id).collect()
+    }
     fn find(&self, place: &Place) -> Option<EntityId> {
         self.live
             .iter()

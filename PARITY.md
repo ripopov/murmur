@@ -896,9 +896,9 @@ incrementalMovesKeepIndexesAndRoles | tests/SidebarTreeModelTest.cpp | D+A | bas
 hiddenUntilAnUpdateIsFound | tests/SidebarUpdateBannerTest.cpp | D+A | base | open | —
 downloadingRemainsClickableAndShowsProgress | tests/SidebarUpdateBannerTest.cpp | D+A | base | open | —
 failedUpdateRemainsRetryable | tests/SidebarUpdateBannerTest.cpp | D+A | base | open | —
-wordsAreUnicodeAndKeepOffsets | tests/SpellCheckTest.cpp | D+A | base | open | —
-ignoresMarkdownCodeUrlsAndMentions | tests/SpellCheckTest.cpp | D+A | base | open | —
-fencedCodeHasNoFormatting | tests/SpellCheckTest.cpp | D+A | base | open | —
+wordsAreUnicodeAndKeepOffsets | tests/SpellCheckTest.cpp | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
+ignoresMarkdownCodeUrlsAndMentions | tests/SpellCheckTest.cpp | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
+fencedCodeHasNoFormatting | tests/SpellCheckTest.cpp | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
 narrowingTabsKeepsServersReachable | tests/TeamToolbarTest.cpp | D+A | base | open | —
 mergedToolbarUsesExplicitAccountAndTeam | tests/TeamToolbarTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 teamButtonsSwitchAndPersistThroughExistingController | tests/TeamToolbarTest.cpp | D+A | base | open | —
@@ -1227,9 +1227,9 @@ Setting composer/sendWithCtrlEnter | sources/Settings.h | D+A | base | partial |
 Setting chat/forwardWithPermalink | sources/Settings.h | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 Setting composer/formattingToolbarVisible | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 Setting composer/formattingToolbarPinned | sources/Settings.h | D+A | base | partial | [Linux composer](docs/checks/composer.md)
-Setting composer/spellCheckEnabled | sources/Settings.h | D+A | base | open | —
-Setting composer/spellLanguages | sources/Settings.h | D+A | base | open | —
-Setting composer/spellCustomWords | sources/Settings.h | D+A | base | open | —
+Setting composer/spellCheckEnabled | sources/Settings.h | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
+Setting composer/spellLanguages | sources/Settings.h | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
+Setting composer/spellCustomWords | sources/Settings.h | D+A | base | partial | [Spelling](docs/checks/spelling.md), scripts/check-spelling
 Setting notifications/channelRootMode | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
 Setting notifications/channelMentions | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)
 Setting notifications/channelFavorites | sources/Settings.h | D+A | base | partial | [Device and channel settings](docs/checks/notifications.md)

@@ -17,6 +17,10 @@ fn utf8_bytes_identify_unicode_words_and_hyphens() {
 }
 #[test]
 fn chat_syntax_and_code_do_not_become_misspellings() {
+    assert_eq!(
+        words("Hello ~channel @contact :bad_emoji: \u{60}code\u{60} https://web.site"),
+        ["Hello"]
+    );
     let source = "wrold \u{60}incorrect\u{60} https://example.org/incorrect @someone :custom_emoji: [label](https://example.org/wrong) finish";
     assert_eq!(words(source), ["wrold", "label", "finish"]);
     assert_eq!(

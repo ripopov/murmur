@@ -109,11 +109,7 @@ impl Murmur {
         }
         self.completion.clear();
         self.formatting = crate::composer::Formatting::default();
-        self.composer.update(cx, |v, cx| {
-            let end = text.len();
-            v.set_value(text, w, cx);
-            v.set_selected_range(end..end, cx);
-        });
+        self.reset_composer(text, w, cx);
     }
     pub fn draft_event(&mut self, e: Event, w: &mut Window, cx: &mut Context<Self>) {
         match e {

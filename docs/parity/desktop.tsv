@@ -160,8 +160,8 @@ MM-T1659 · not go Back or Forward popup window	e2e/specs/popup.test.ts:191	D	ba
 MM-T1308 · Check external links dont open app	e2e/specs/relative_url/relative_url.test.ts:12	D	base	open	—
 MM-T1307 · Right-click channel name LHS shows context menu	e2e/specs/right_click_menu_options/context_menu.test.ts:51	D	base	open	—
 MM-T1307_2 · Right-click team name LHS shows context menu	e2e/specs/right_click_menu_options/context_menu.test.ts:72	D	base	open	—
-MM-T829 · Desktop App shows spell check options you right	e2e/specs/right_click_menu_options/spellcheck.test.ts:28	D	base	open	—
-MM-T1320 · Use spell-check suggestion	e2e/specs/right_click_menu_options/spellcheck.test.ts:69	D	base	open	—
+MM-T829 · Desktop App shows spell check options you right	e2e/specs/right_click_menu_options/spellcheck.test.ts:28	D	base	partial	docs/checks/spelling.md, scripts/check-spelling
+MM-T1320 · Use spell-check suggestion	e2e/specs/right_click_menu_options/spellcheck.test.ts:69	D	base	partial	docs/checks/spelling.md, scripts/check-spelling
 MM-T1309 · Type some text search box	e2e/specs/search_box/search_box.test.ts:22	D	base	open	—
 MM-T1312 · focus first text input	e2e/specs/server_management/add_server_modal.test.ts:63	D	base	open	—
 MM-T4388 · close window after clicking cancel	e2e/specs/server_management/add_server_modal.test.ts:73	D	base	open	—
