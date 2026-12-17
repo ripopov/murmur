@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Exercise a licensed directory and real Preview membership writes together."""
+from collections import Counter
+import json
+import time
+import gui
+from feature_server import feature_server
+from group_server import Groups
+from gui import channel, click_in, data, logged_in, reader, url, wait_for, xdo
+
+groups = Groups()
+people = reader.get(url+'users',params={'in_team':data['team']},timeout=6).json()
+peers = {p['id']:p for p in people if p['id']!=groups.me['id']}
+assert len(peers)==2
+groups.profiles.update(peers)
+groups.add('publish','editors','Release editors',people)
+path = f'channels/{channel}/members'
+writes, checks, commands = Counter(), [], []
+
+
+def remove_peers():
+    for peer in peers:
+        reader.delete(url+path+'/'+peer,timeout=8).raise_for_status()
+
+
+def joined():
+    return all(reader.get(url+path+'/'+uid,timeout=6).ok for uid in peers)
+
+
+def service(method, resource, body, headers):
+    if method == 'POST':
+        if resource == path+'/ids':
+            checks.append(json.loads(body))
+        if resource == path:
+            writes[json.loads(body)['user_id']] += 1
+        if resource == 'commands/execute':
+            # Preview has no licensed groups. Act on its real channel with this
+            # test user's permissions only after checking the exact command.
+            job = json.loads(body)
+            assert job['command'].strip()=='/invite @editors'
+            assert job['channel_id']==channel and job['team_id']==data['team'] and not job['root_id']
+            commands.append(job['command'])
+            for uid in peers:
+                reader.post(url+path,json={'user_id':uid},timeout=6).raise_for_status()
+            return 200, {'text':'Already in the channel','response_type':'ephemeral'}
+    return groups(method,resource,body,headers)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.62)
+
+
+remove_peers()
+with feature_server(url,service) as gui.url, logged_in() as window:
+    key('ctrl+shift+g')
+    wait_for(lambda: groups.lookups, 'Missing initial directory')
+    key('Escape')
+    key('ctrl+shift+i')
+    click_in(window,370,80)
+    time.sleep(.66)
+    key('ctrl+f')
+    xdo('type','@editors')
+    key('Return')
+    wait_for(lambda: checks and 'publish' in groups.visits,'No group preview')
+    time.sleep(.61)
+    assert not writes and set(checks[0])==set(peers)
+    click_in(window,866,196)
+    time.sleep(.71)
+    assert not writes
+    key('ctrl+Return')
+    wait_for(joined, 'Picker failed to add both people')
+    assert writes==Counter({uid:1 for uid in peers})
+    wait_for(lambda: groups.visits.count('publish')>=2,'No refresh after adding the group')
+    key('Escape')
+    remove_peers()
+    click_in(window,470,721)
+    xdo('type','/invite @editors ')
+    time.sleep(.65)
+    key('Return')
+    wait_for(lambda: commands and joined(), 'Slash invitation missing')
+    assert len(commands)==1
+    print('Group search, channel roster checks, selected invitations and /invite @group verified')

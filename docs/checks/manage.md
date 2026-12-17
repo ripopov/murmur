@@ -16,8 +16,16 @@ Reconnecting refreshes the account's teams and channels. Losing access invalidat
 
 ## Inviting multiple people
 
-Choose **Select** to [keep people from different searches](invite-selection.png) in the same selection. Remove a name with its cross, clear the whole list, or press Ctrl+Enter to submit up to 32 invitations. **Add** remains a shortcut for one person. The client looks up the assigned system, team and channel roles before presenting actions. Missing or incomplete permission data disables administrative controls. An administrator badge alone grants no permission.
+Choose **Select** to [keep people from different searches](invite-selection.png) in the same selection. Remove a name with its cross, clear the whole list, or press Ctrl+Enter to send invitations in batches of up to 32. **Add** remains a shortcut for one person. The client looks up the assigned system, team and channel roles before presenting actions. Missing or incomplete permission data disables administrative controls. An administrator badge alone grants no permission.
 
 The client checks permissions and the roster again on each submission. Verified successes and existing members leave the selection. [Retry selected](invite-retry.png) operates only on the remaining people. Hover over a name for the reason. A connection failure or rate limit stops further attempts in that batch. The next check catches a membership created even if the original response could not be verified.
 
 `scripts/check-invite` uses real role and membership APIs and a relay that denies one person once. It checks the final roster, each recipient’s request count and repeated role checks. Core tests include grants from custom roles, missing assignments, deletion, a changed identity, a malformed success, loss of permission on retry, rate limiting, and the same user selected twice.
+
+## Invite a group
+
+When the server supports [user groups](groups.md), search Add people for a name or [@mention](group-invite.png). An exact handle opens the preview. For a partial match, use **Review members**. Hover over the count to see names. Each page shows who is already present and how many people are outside the team. Select eligible people on each page and [review the selection](group-picked.png) before pressing Ctrl+Enter. Overlapping groups and individuals are deduplicated.
+
+Each batch checks membership and permissions again. Stop after a batch to retain the remaining selection, or retry after a partial failure. The server also handles `/invite @group` when enabled.
+
+`scripts/check-group-invite` opens User groups first, searches by handle, selects the eligible members of a group and checks both real memberships after submitting. It also checks the scope and text of the slash command. The licensed lookup and command are simulated locally. Preview handles authentication, team and channel membership, search, permissions and writes. The shared tests cover overlapping groups, pagination, stopping, partial retry and directory failures.

@@ -2,6 +2,10 @@
 //! original scope. A server permission change is authoritative on every request.
 mod changes;
 mod invite;
+mod selection;
+mod targets;
+pub use selection::{Pick, Selection};
+pub use targets::{Candidates, Target};
 mod members;
 pub use invite::{Invitations, SELECTION_LIMIT};
 mod permissions;
@@ -145,6 +149,11 @@ pub enum Request {
         fields: Box<Fields>,
     },
     Members(Query),
+    Roster {
+        group: String,
+        team: String,
+        page: u32,
+    },
     Archives(u32),
     Add(Vec<String>),
     Remove(String),
@@ -163,6 +172,7 @@ pub enum Request {
 pub enum Reply {
     Info(Box<Info>),
     Members(Page),
+    Roster(String, Candidates),
     Archives(Vec<crate::Item>, bool),
     Changed,
     NewInvite(String),
@@ -280,6 +290,10 @@ impl Session {
                 return self
                     .managed_members(scope, &path, query)
                     .map(Reply::Members);
+            }
+            Request::Roster { group, team, page } => {
+                let roster = self.invite_roster(scope, team, group, *page)?;
+                return Ok(Reply::Roster(group.clone(), roster));
             }
             Request::Add(users) => return self.invite_people(&path, scope, users),
             Request::Remove(user) if safe_id(user) && *user != self.me => {

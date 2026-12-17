@@ -2,6 +2,7 @@
 //! including the server snapshot on which an edit was based.
 mod actions;
 mod view;
+pub use view::identity;
 
 use crate::{Murmur, input};
 use gpui_kit::{

@@ -1,4 +1,4 @@
-use super::Scope;
+use super::{Scope, Target};
 use crate::{Profile, Result, Session, field, quote::safe_id, response};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -20,6 +20,8 @@ pub struct Member {
 #[derive(Default)]
 pub struct Page {
     pub rows: Vec<Member>,
+    pub groups: Vec<Target>,
+    pub warning: Option<&'static str>,
     pub more: bool,
     pub truncated: bool,
 }
@@ -29,7 +31,7 @@ impl Query {
         if self.invite && !scope.team() && !safe_id(&self.team) {
             return Err("Choose a team to invite from");
         }
-        let term = self.term.trim();
+        let term = self.term.trim().trim_start_matches(['@', '＠']);
         let key = match (scope.team(), self.invite) {
             (true, true) => "not_in_team",
             (true, false) => "in_team",
@@ -122,8 +124,11 @@ impl Session {
                 })
             })
             .collect();
+        let (groups, warning) = self.invite_groups(scope, q);
         Ok(Page {
             rows: entries,
+            groups,
+            warning,
             more: q.term.trim().is_empty() && rows.len() == PAGE,
             truncated: !q.term.trim().is_empty() && rows.len() >= 100,
         })

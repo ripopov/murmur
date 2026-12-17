@@ -25,6 +25,27 @@ fn in_scope(row: &Value, scope: &Scope) -> bool {
 }
 
 impl Session {
+    pub(super) fn invite_members(
+        &self,
+        scope: &Scope,
+        users: &BTreeSet<&String>,
+    ) -> Result<BTreeSet<String>> {
+        let path = scope.path()?;
+        if users.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let data = response(
+            self.request(Method::POST, &format!("{path}/members/ids"))
+                .json(&users),
+        )?;
+        Ok(data
+            .as_array()
+            .ok_or("Malformed membership check")?
+            .iter()
+            .filter(|m| in_scope(m, scope))
+            .map(|m| field(m, "user_id"))
+            .collect())
+    }
     fn add_person(&self, path: &str, scope: &Scope, user: &str) -> Result<()> {
         let mut body = json!({"user_id":user});
         if scope.team() {
@@ -51,17 +72,7 @@ impl Session {
             return Err("Could not verify invitation permissions. Reload to review access.");
         }
         let users: BTreeSet<_> = ids.iter().collect();
-        let data = response(
-            self.request(Method::POST, &format!("{path}/members/ids"))
-                .json(&users),
-        )?;
-        let already: BTreeSet<_> = data
-            .as_array()
-            .ok_or("Malformed membership check")?
-            .iter()
-            .filter(|m| in_scope(m, scope))
-            .map(|m| field(m, "user_id"))
-            .collect();
+        let already = self.invite_members(scope, &users)?;
         let mut result = Invitations::default();
         let mut stopped = None;
         for id in users {

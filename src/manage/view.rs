@@ -357,6 +357,23 @@ impl Panel {
                 )
             })
     }
+    fn people_search(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let busy = self.pending.is_some();
+        h_flex()
+            .gap_2()
+            .child(
+                Input::new(&self.filter)
+                    .disabled(self.writing())
+                    .aria_label("Find people")
+                    .cleanable(true),
+            )
+            .child(
+                Button::new("search")
+                    .label("Search")
+                    .disabled(busy)
+                    .on_click(cx.listener(|v, _, _, cx| v.manage_page(0, cx))),
+            )
+    }
     fn directory(
         &self,
         info: &Info,
@@ -368,39 +385,32 @@ impl Panel {
         let empty = if self.tab == Tab::Archives {
             self.archives.is_empty()
         } else {
-            self.people.rows.is_empty()
+            self.people.rows.is_empty() && self.people.groups.is_empty()
         };
         v_flex()
             .gap_2()
             .when(self.tab.directory(), |d| {
-                d.child(
-                    h_flex()
-                        .gap_2()
-                        .child(
-                            Input::new(&self.filter)
-                                .disabled(self.writing())
-                                .aria_label("Find people")
-                                .cleanable(true),
-                        )
-                        .child(
-                            Button::new("search")
-                                .label("Search")
-                                .disabled(busy)
-                                .on_click(cx.listener(|v, _, _, cx| v.manage_page(0, cx))),
-                        ),
-                )
-                .when(self.people.truncated, |d| {
-                    d.child(note(
-                        "Showing the first 100 matches. Refine your search to see others.",
-                        cx,
-                    ))
-                })
-                .children(
-                    self.people
-                        .rows
-                        .iter()
-                        .map(|r| self.person(r, info, app, cx)),
-                )
+                d.child(self.people_search(cx))
+                    .when_some(self.people.warning, |d, s| d.child(note(s, cx)))
+                    .children(
+                        self.people
+                            .groups
+                            .iter()
+                            .enumerate()
+                            .map(|(i, g)| self.invite_target(i, g, cx)),
+                    )
+                    .when(self.people.truncated, |d| {
+                        d.child(note(
+                            "Showing the first 100 matches. Refine your search to see others.",
+                            cx,
+                        ))
+                    })
+                    .children(
+                        self.people
+                            .rows
+                            .iter()
+                            .map(|r| self.person(r, info, app, cx)),
+                    )
             })
             .when(self.tab == Tab::Archives, |d| {
                 d.children(self.archives.iter().enumerate().map(|(i, r)| {
@@ -562,9 +572,10 @@ impl Panel {
                         _ => d.child(self.directory(i, app, cx)),
                     }),
             )
-            .when(self.tab == Tab::Invite && !self.selection.is_empty(), |d| {
-                d.child(self.review_selection(cx))
-            })
+            .when(
+                self.tab == Tab::Invite && !self.selection.people().is_empty(),
+                |d| d.child(self.review_selection(cx)),
+            )
             .when(!label.is_empty(), |d| {
                 d.child(
                     div()

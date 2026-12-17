@@ -2,6 +2,7 @@
 //! account and one explicit scope even when the sidebar changes underneath.
 mod access;
 mod invite;
+mod targets;
 mod view;
 use crate::{Murmur, input};
 use gpui_kit::{
@@ -45,7 +46,7 @@ pub struct Panel {
     purpose: Entity<TextareaState>,
     filter: Entity<InputState>,
     people: Page,
-    selection: std::collections::BTreeMap<String, invite::Pick>,
+    selection: murmur_core::manage::Selection,
     archives: Vec<Item>,
     page: u32,
     preview: bool,
@@ -80,7 +81,7 @@ impl Panel {
             purpose,
             filter,
             people: Page::default(),
-            selection: std::collections::BTreeMap::new(),
+            selection: murmur_core::manage::Selection::default(),
             archives: vec![],
             page: 0,
             preview: false,
@@ -91,7 +92,10 @@ impl Panel {
         self.pending.as_ref().is_some_and(|(_, r)| {
             !matches!(
                 r,
-                Request::Inspect | Request::Members(_) | Request::Archives(_)
+                Request::Inspect
+                    | Request::Members(_)
+                    | Request::Archives(_)
+                    | Request::Roster { .. }
             )
         })
     }
@@ -188,7 +192,16 @@ impl Murmur {
         form.tab = tab;
         form.message.clear();
         form.pending = None;
-        form.filter.update(cx, |f, cx| f.set_value("", w, cx));
+        let hint = if tab == Tab::Invite && self.config.enabled(murmur_core::Feature::GroupMentions)
+        {
+            "Search people or @group"
+        } else {
+            "Search by username or name"
+        };
+        form.filter.update(cx, |f, cx| {
+            f.set_value("", w, cx);
+            f.set_placeholder(hint, w, cx);
+        });
         w.blur(cx);
         if tab.directory() {
             form.filter.read(cx).focus_handle(cx).focus(w, cx);
@@ -307,6 +320,11 @@ impl Murmur {
                 }
                 self.manage_page(0, cx);
             }
+            Ok(Reply::Roster(id, roster)) => {
+                if let Some(target) = form.people.groups.iter_mut().find(|r| r.group.id == id) {
+                    target.roster = Some(roster);
+                }
+            }
             Ok(Reply::Members(page)) => {
                 form.people = page;
             }
@@ -320,7 +338,7 @@ impl Murmur {
                 }
                 form.message = "Invitation link replaced. Copy the new link to share it.".into();
             }
-            Ok(Reply::Invited(outcome)) => self.invited(&outcome, cx),
+            Ok(Reply::Invited(outcome)) => self.invited(&request, &outcome, cx),
             Ok(Reply::Changed) => {
                 let details = form.tab == Tab::Details;
                 if matches!(request, Request::Remove(_))
