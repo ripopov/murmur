@@ -2,11 +2,19 @@
 
 Build Murmur, a complete native Rust rewrite of [MatterLeast](https://github.com/Ri0n/matterleast/tree/a6ca36e7) for Mattermost. Preserve its low resource use, fast navigation and platform-specific workflows. A user should be able to switch to Murmur for their daily work without losing drafts, account separation or functionality.
 
+## Completion mandate
+
+**Do not stop until Murmur has verified feature parity with Mattermost on Linux, Windows and Android ARM64, preserves MatterLeast-specific workflows, and delivers a better, modern UI and UX.**
+
+At each milestone, report progress and continue directly to the next unmet requirement. A runnable build, passing CI or a completed milestone is an intermediate checkpoint. If a blocker affects one workflow, continue all other available work. Pause only if the user requests it or a concrete blocker prevents all further progress. In that case, document the blocker, what remains and what is needed to resume. Never declare completion while any applicable requirement remains unverified without an explicit user-approved exception.
+
 ## Scope and evidence
 
-The target is a feature-complete clone of MatterLeast. Use the sibling checkout at `../matterleast` (baseline `a6ca36e7`) as the read-only reference for feature scope and workflows. Inspect its README, docs, screenshots, source, tests, plugins and release workflows. Run the existing client to resolve ambiguities. Track later upstream changes separately.
+Cover the full set of user-facing Mattermost client features, including those absent from MatterLeast. Use the official Mattermost desktop, web and Android clients as functional references for their applicable platforms. Record the reference versions, server configuration, license and plugin prerequisites for each comparison. The official [Mattermost Desktop](https://github.com/mattermost/desktop) checkout is at `../desktop`.
 
-Use the official [Mattermost Desktop](https://github.com/mattermost/desktop) client at `../desktop` as a secondary reference for features. When investigating a suspected functional bug in shared behavior, give the official client’s behavior more weight than MatterLeast’s. Preserve intentional MatterLeast-specific workflows.
+Also use the sibling checkout at `../matterleast` (baseline `a6ca36e7`) as the read-only reference for MatterLeast features and workflows. Inspect its README, docs, screenshots, source, tests, plugins and release workflows. Run the existing client to resolve ambiguities. Track later upstream changes separately. When investigating a suspected functional bug in shared behavior, give the official client’s behavior more weight than MatterLeast’s. Preserve intentional MatterLeast-specific workflows.
+
+Design the GPUI and Kit interface around clear visual hierarchy, readable typography, responsive layouts, accessible controls and efficient keyboard and touch navigation. Compare common tasks against the reference clients using the same accounts and data. Record task steps, completion times, errors and screenshots for switching conversations, finding unread messages, replying in threads, sharing files and recovering drafts.
 
 Before implementation, create a parity checklist with one row per behavior, reference path, applicable platforms, server or plugin prerequisites, status and verification evidence. Include settings, shortcuts, error states and optional builds. Distinguish implemented features from roadmap items. Record discrepancies and obtain agreement before removing scope.
 
@@ -40,6 +48,7 @@ Each milestone should produce a runnable build with tests. Expand these mileston
 
 ## Definition of done
 
+- The parity checklist covers both Mattermost and MatterLeast on every target. Documented side-by-side workflow tests demonstrate UI and UX improvements on desktop and Android without sacrificing functionality, accessibility or performance.
 - Every applicable checklist row has passing evidence or an explicitly approved exception. A desktop preview alone is an intermediate milestone.
 - CI checks formatting, Clippy, unit and integration tests, platform builds and UI smoke tests. Exercise real Mattermost servers with optional capabilities enabled and absent.
 - Regression tests cover account isolation, stale responses after switching accounts, reconnect gaps, duplicate events, thread unread counts, pagination during live traffic, draft recovery and credential redaction.
