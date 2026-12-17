@@ -260,6 +260,19 @@ impl Murmur {
                         })),
                 )
             })
+            .when(
+                self.config.enabled(murmur_core::Feature::GroupMentions),
+                |d| {
+                    d.child(
+                        Button::new("user-groups")
+                            .small()
+                            .icon(I::Users)
+                            .label("User groups")
+                            .tooltip("User groups (Ctrl+Shift+G)")
+                            .on_click(cx.listener(|v, _, w, cx| v.open_groups(w, cx))),
+                    )
+                },
+            )
             .children(self.teams.iter().enumerate().map(|(i, row)| {
                 let target = row.clone();
                 Button::new(("team", i))
@@ -1137,6 +1150,10 @@ impl Murmur {
             self.bookmark_key(e, w, cx);
             return true;
         }
+        if self.groups.is_some() {
+            self.group_key(e, w, cx);
+            return true;
+        }
         if self.team_picker.is_some() {
             self.team_key(e, w, cx);
             return true;
@@ -1198,6 +1215,7 @@ impl Murmur {
                 self.schedule_new(&self.slot(), w, cx);
             }
             "f5" if self.drafts.open => self.sync_drafts(),
+            "g" if m.control && m.shift && self.groups_enabled() => self.open_groups(w, cx),
             "j" if m.control && m.shift => self.choose_team(w, cx),
             "j" if m.control => self.toggle_transfers(cx),
             "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),

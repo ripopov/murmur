@@ -15,6 +15,7 @@ mod edit;
 mod files;
 mod forward;
 mod gallery;
+mod groups;
 mod history;
 mod idle;
 mod integration;
@@ -82,6 +83,7 @@ struct Murmur {
     signals: signals::Session,
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
+    groups: Option<groups::Panel>,
     notifications: Option<notifications::Form>,
     waiting_alerts: std::collections::VecDeque<murmur_core::alerts::Incoming>,
     access_revision: u64,
@@ -217,6 +219,7 @@ impl Murmur {
             signals: signals::Session::default(),
             manage: None,
             team_picker: None,
+            groups: None,
             notifications: None,
             waiting_alerts: std::collections::VecDeque::new(),
             access_revision: 0,
@@ -537,7 +540,10 @@ impl Murmur {
                 | Event::BurnChanged(_)
         );
         match &event {
-            Event::SignedOut | Event::Expired(_) => self.burn = burn::State::default(),
+            Event::SignedOut | Event::Expired(_) => {
+                self.burn = burn::State::default();
+                self.groups = None;
+            }
             Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
             _ => {}
         }
@@ -650,7 +656,8 @@ impl Murmur {
             Event::ScheduleChanged => self.refresh_scheduled(),
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
-            Event::GroupsChanged => {}
+            Event::GroupsChanged => self.group_refresh(cx),
+            Event::Groups(id, reply) => self.group_response(id, reply, w, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
@@ -928,6 +935,8 @@ impl Render for Murmur {
             root.child(self.gallery_view(window, cx))
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))
+        } else if let Some(form) = &self.groups {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.team_picker {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.manage {

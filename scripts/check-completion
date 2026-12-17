@@ -4,6 +4,7 @@ from threading import Event
 import time
 from urllib.parse import parse_qs, urlsplit
 import gui
+from av import region
 from feature_server import feature_server
 from gui import channel, click_in, data, history, logged_in, reader, url, wait_for, wait_for_editor, xdo
 
@@ -55,6 +56,14 @@ def type_text(text):
     time.sleep(.62)
 
 
+def selected_row(index):
+    # A REST response may precede the layout that can receive wheel events.
+    # Sample the full-width selection stripe away from the row label and counter.
+    box = region(window, 830, 485+40*index, 40, 56).convert('RGB')
+    return sum(count for count, (r,g,b) in box.getcolors(2500)
+               if g > r+30 and b > r+30) > 1000
+
+
 def choose(expected, *keys):
     xdo('key', *keys, 'Tab')
     wait_for_editor(expected)
@@ -64,11 +73,14 @@ with feature_server(url, service) as gui.url, logged_in() as window:
     click_in(window, 479, 725)
     type_text('Review with @ops')
     wait_for(lambda: 'ops' in lookups, 'No group lookup')
-    time.sleep(.6)
+    wait_for(lambda: selected_row(0), 'First group row was not displayed')
     choose('Review with @ops-eu ', 'Page_Down')
     type_text('Review with @ops')
-    xdo('mousemove', '--window', window, 580, 621, 'click', '5')
-    time.sleep(.38)
+    wait_for(lambda: lookups.count('ops') >= 2 and selected_row(0), 'Group menu did not reopen')
+    xdo('mousemove', '--window', window, 580, 621)
+    time.sleep(.2)
+    xdo('click', '5')
+    wait_for(lambda: selected_row(1), 'Wheel did not select the next group')
     choose('Review with @ops-data ')
     type_text('Hello @Alex H')
     choose('Hello @'+data['author']+' ')

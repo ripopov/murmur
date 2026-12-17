@@ -2354,7 +2354,7 @@ cross team flag reports global reviewers · Verify reviewer another team receive
 multiple reviewers receive same flag · Verify multiple reviewers receive same flagged post	e2e-tests/playwright/specs/functional/channels/content_flagging/reviewer-reports/multiple-reviewers-receive-same-flag.spec.ts:17	D+A	base	open	—
 convert gm required attribute · asks for required value converts	e2e-tests/playwright/specs/functional/channels/convert_gm_to_channel/convert_gm_required_attribute.spec.ts:43	D+A	base	open	—
 convert gm required attribute · refuses API conversion without required value	e2e-tests/playwright/specs/functional/channels/convert_gm_to_channel/convert_gm_required_attribute.spec.ts:98	D+A	base	open	—
-MM-T5584 · views unarchives custom group	e2e-tests/playwright/specs/functional/channels/custom_groups/custom_group_management.spec.ts:9	D+A	base	open	—
+MM-T5584 · views unarchives custom group	e2e-tests/playwright/specs/functional/channels/custom_groups/custom_group_management.spec.ts:9	D+A	base	partial	scripts/check-groups, docs/checks/groups.md (Linux, simulated licensed endpoints)
 MM-T5598 · invites custom group channel	e2e-tests/playwright/specs/functional/channels/custom_groups/custom_group_management.spec.ts:50	D+A	base	open	—
 custom group management · MM-70052 adds every member custom group searched by	e2e-tests/playwright/specs/functional/channels/custom_groups/custom_group_management.spec.ts:87	D+A	base	open	—
 MM-T5747 · keeps attribute order consistent profile settings profile popover	e2e-tests/playwright/specs/functional/channels/custom_profile_attributes/attribute_order_and_popover.spec.ts:21	D+A	base	open	—

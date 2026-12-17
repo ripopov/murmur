@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Exercise real GPUI group forms, search, role gates and membership confirmations."""
+import time
+import gui
+from feature_server import feature_server
+from group_server import Groups
+from gui import click_in, data, logged_in, url, wait_for, wait_for_editor, xdo
+
+groups = Groups()
+
+
+def key(*keys):
+    xdo('key', *keys)
+    time.sleep(.45)
+
+
+def step(predicate, what):
+    wait_for(predicate, what)
+    time.sleep(.58)
+
+
+def type_text(text):
+    xdo('type', text)
+    time.sleep(.3)
+
+
+with feature_server(url, groups) as gui.url, logged_in() as window:
+    def click(x, y):
+        click_in(window, x, y)
+
+    key('ctrl+shift+g')
+    step(lambda: groups.lookups, 'No directory request')
+    key('alt+2')
+    step(lambda: any(who == groups.me['id'] for _,who,_ in groups.lookups), 'My groups missing')
+    key('ctrl+n')
+    type_text('Launch editors')
+    key('Tab')
+    type_text('design')
+    key('Tab')
+    type_text('Final review before launch')
+    key('ctrl+s')
+    step(lambda: len(groups.writes)==1, 'No create request')
+    assert 'created' not in groups.rows
+    wait_for_editor('Final review before launch')
+    click(380,225)
+    wait_for_editor('design')
+    key('ctrl+a')
+    type_text('launch-editors')
+    key('ctrl+s')
+    step(lambda: groups.visits == ['created'], 'Creation failed')
+    created = groups.rows['created']
+    assert created['member_ids'] == [groups.me['id']] and created['name'] == 'launch-editors'
+    key('ctrl+e')
+    wait_for_editor('Launch editors')
+    key('ctrl+a')
+    type_text('Release editors')
+    key('ctrl+s')
+    step(lambda: len(groups.visits) == 2, 'Edit failed')
+    assert groups.writes[-1] == ('PUT','groups/created/patch',{'display_name':'Release editors'})
+    click(263,202)
+    type_text(data['author'])
+    step(lambda: ('not_in_group_id',data['author']) in groups.searches, 'Lookup failed')
+    click(863,265)
+    key('ctrl+s')
+    step(lambda: len(groups.visits) == 3, 'Add failed')
+    assert set(created['member_ids']) == set(groups.profiles)
+    key('ctrl+f')
+    type_text(data['author'])
+    step(lambda: ('in_group_id',data['author']) in groups.searches, 'Member search failed')
+    click(860,336)
+    key('Escape')
+    assert created['member_count']==2
+    click(860,336)
+    key('Return')
+    step(lambda: len(groups.visits)==4, 'Removal failed')
+    assert created['member_ids']==[groups.me['id']]
+    click(367,202)
+    key('Return')
+    step(lambda: len(groups.visits)==5, 'Leave failed')
+    assert not created['member_ids']
+    click(367,202)
+    step(lambda: len(groups.visits)==6, 'Rejoin failed')
+    assert created['member_ids']==[groups.me['id']]
+    click(510,201)
+    key('Return')
+    step(lambda: created['delete_at'], 'Archive failed')
+    key('Escape')
+    key('alt+3')
+    step(lambda: any(old for _,_,old in groups.lookups), 'No archived groups')
+    n=len(groups.inspections)
+    click(869,198)
+    step(lambda: len(groups.inspections)>n, 'Archive details missing')
+    click(257,246)
+    key('Return')
+    step(lambda: len(groups.visits)==7, 'Restore failed')
+    assert not created['delete_at']
+    print('Verified custom group directory, conflict recovery, edits, members, leave, join and restore')
