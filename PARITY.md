@@ -1357,3 +1357,8 @@ Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage 
 Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | partial | prepend_and_append_preserve_reader, page_during_live_traffic
 Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch
 Android custom GPUI backend | docs/android-architecture-plan.md | A | base | partial | CI 50028865565 Android build and local scripts/android-smoke
+Search for people | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
+Create public/private channels | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
+Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories API | partial | directory::tests::exercise
+Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise
+Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise

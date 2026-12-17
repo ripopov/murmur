@@ -38,3 +38,5 @@ Mobile limitations include temporary sessions and drafts, generic background not
 ## Conversation controls
 
 Use Find or Enter in the message search field to search the current team. Saved lists flagged posts. Pins lists pinned messages in the active channel. Open the ••• menu on a confirmed message for thread history, quoting, pinning, saving, three quick reactions and editing or deleting your own posts. Delete needs a second click. Load earlier messages moves a 500-row window backwards. Jump to latest rejoins live history. Search and collection results show a single page. Switching away closes the editor. Theme selection applies to the current run.
+
+Use the Channels heading to filter to unread conversations. Under + Manage, use the sidebar text field with Channels or People to search. Select several people for group chat. Create public or private channels by entering a name and choosing the visibility. The panel includes favorite, mute and explicit read actions. Channel discovery currently returns one page. Mute updates server preferences and the unread filter. The generic Android notification bridge does not yet filter by mute.

@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod directory;
+pub use directory::{Directory, Membership, Memberships};
 mod accounts;
 pub use accounts::saved_sessions;
 mod posts;
@@ -214,6 +216,8 @@ impl Timeline {
 }
 
 pub enum Command {
+    Unread(String),
+    Directory(String, Directory),
     Teams,
     Before(String, String),
     Collection(Collection),
@@ -225,6 +229,8 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Counts(String, u64, u64),
+    Activity(String),
     SignedOut,
     SignedIn(String, Workspace, Option<Sender<Workspace>>),
     Teams(Vec<Item>),
@@ -232,7 +238,10 @@ pub enum Event {
     Edited(Post),
     Changed(Post, &'static str),
     Saved(String, bool),
-    Channels(String, Vec<Item>),
+    Channels(String, Vec<Item>, Memberships),
+    Found(String, Directory, Vec<Item>),
+    Updated(String, Directory),
+    Opened(String, String),
     Posts(String, Vec<Post>),
     Recent(String, Vec<Post>),
     Earlier(String, String, Vec<Post>),
@@ -268,6 +277,15 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Directory(team, action) => return self.directory(team, action),
+            Command::Unread(channel) => {
+                let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
+                Event::Counts(
+                    channel,
+                    v["msg_count"].as_u64().unwrap_or_default(),
+                    v["mention_count"].as_u64().unwrap_or_default(),
+                )
+            }
             Command::Teams => Event::Teams(items(&response(self.get("users/me/teams"))?)),
             Command::Channels(team) => return self.channels(team),
             Command::Collection(q) => return self.collection(q),
@@ -313,6 +331,7 @@ impl Session {
                     .to_string(),
             ))
             .map_err(|_| "Offline")?;
+        let mut seen = std::collections::VecDeque::new();
         while !tx.is_closed() {
             let msg = socket.read().map_err(|_| "Offline")?;
             let Message::Text(s) = msg else { continue };
@@ -325,8 +344,18 @@ impl Session {
                         &serde_json::from_str(&field(&v["data"], "post"))
                             .map_err(|_| "Bad event")?,
                     );
-                    if v["event"] == "posted" && p.author != me && !tx.is_closed() {
+                    if v["event"] == "posted"
+                        && p.author != me
+                        && !tx.is_closed()
+                        && !seen.contains(&p.id)
+                    {
+                        if seen.len() >= 512 {
+                            seen.pop_front();
+                        }
+                        seen.push_back(p.id.clone());
                         notify();
+                        tx.send_blocking(Event::Activity(p.channel.clone()))
+                            .map_err(|_| "Closed")?;
                     }
                     if v["event"] == "post_deleted" {
                         Event::Deleted(p)
@@ -701,16 +730,19 @@ mod tests {
             return Err("teams".into());
         };
         assert!(teams.iter().any(|t| t.id == team["id"]));
-        let Event::Channels(_, channels) = s.execute(Command::Channels(field(&team, "id")))? else {
+        let Event::Channels(_, channels, _) = s.execute(Command::Channels(field(&team, "id")))?
+        else {
             return Err("channels".into());
         };
         let channel = channels.first().ok_or("empty team")?.id.clone();
+        directory::tests::exercise(&s, &field(&team, "id"), &name)?;
         let direct = response(
             http.post(format!("{base}/api/v4/channels/direct"))
                 .bearer_auth(&s.token)
                 .json(&json!([id, id])),
         )?;
-        let Event::Channels(_, with_direct) = s.execute(Command::Channels(field(&team, "id")))?
+        let Event::Channels(_, with_direct, _) =
+            s.execute(Command::Channels(field(&team, "id")))?
         else {
             return Err("channels".into());
         };
@@ -736,6 +768,7 @@ mod tests {
         let Event::Posts(_, sent) = live.execute(Command::Send(p))? else {
             return Err("send".into());
         };
+        assert!(matches!(next(&rx)?,Event::Activity(c) if c==channel));
         let Event::Posts(_, events) = next(&rx)? else {
             return Err("event".into());
         };

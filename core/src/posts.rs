@@ -31,7 +31,7 @@ pub fn posts(v: &Value) -> Result<Vec<Post>> {
 }
 
 impl Session {
-    fn request(&self, method: Method, path: &str) -> RequestBuilder {
+    pub(super) fn request(&self, method: Method, path: &str) -> RequestBuilder {
         self.http
             .request(method, format!("{}/api/v4/{path}", self.base))
             .bearer_auth(&self.token)
@@ -122,6 +122,7 @@ impl Session {
                 ));
             }
         }
-        Ok(Event::Channels(team, crate::items(&data)))
+        let members = self.memberships(&team, &data)?;
+        Ok(Event::Channels(team, crate::items(&data), members))
     }
 }

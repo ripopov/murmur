@@ -1,6 +1,7 @@
 mod accounts;
 use accounts::AccountEvent;
 mod conversation;
+mod directory;
 mod history;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
@@ -23,6 +24,7 @@ use murmur_core::{
 use std::collections::HashMap;
 
 struct Murmur {
+    browser: directory::Browser,
     search: Entity<InputState>,
     tools: conversation::Tools,
     server: Entity<InputState>,
@@ -93,6 +95,7 @@ impl Murmur {
         })
         .detach();
         let mut view = Self {
+            browser: directory::Browser::default(),
             search,
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
@@ -173,6 +176,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.browser = directory::Browser::default();
         self.team = id;
         self.channels.clear();
         self.channel.clear();
@@ -292,16 +296,12 @@ impl Murmur {
                 }
                 self.teams = rows;
             }
-            Event::Channels(team, rows) if team == self.team => {
-                if let Some(row) = rows
-                    .iter()
-                    .find(|r| r.id == self.state.channel)
-                    .or_else(|| rows.first())
-                {
-                    self.channel(row.id.clone(), w, cx);
-                }
-                self.channels = rows;
-            }
+            e @ (Event::Activity(..)
+            | Event::Counts(..)
+            | Event::Channels(..)
+            | Event::Opened(..)
+            | Event::Found(..)
+            | Event::Updated(..)) => self.directory_event(e, w, cx),
             Event::Posts(channel, posts) => self.merge(&channel, posts),
             Event::Author(row) => {
                 if row.id == self.me {
@@ -441,7 +441,9 @@ impl Murmur {
         v_flex().gap_1().children(
             items
                 .iter()
-                .filter(|r| teams || r.name.to_lowercase().contains(&query))
+                .filter(|r| {
+                    teams || self.browser.visible(&r.id) && r.name.to_lowercase().contains(&query)
+                })
                 .map(|r| {
                     let row = r.clone();
                     div()
@@ -459,11 +461,14 @@ impl Murmur {
                             d.bg(cx.theme().accent)
                                 .text_color(cx.theme().accent_foreground)
                         })
-                        .child(if teams || r.name.starts_with('@') {
-                            r.name.clone()
-                        } else {
-                            format!("#   {}", r.name)
-                        })
+                        .when(
+                            self.browser
+                                .members
+                                .get(&r.id)
+                                .is_some_and(|m| m.unread > 0),
+                            |d| d.font_weight(FontWeight::BOLD),
+                        )
+                        .child(self.browser.label(r))
                         .on_click(
                             cx.listener(move |this, _, w, cx| this.navigate(&row, teams, w, cx)),
                         )
@@ -494,8 +499,9 @@ impl Murmur {
                     .gap_2()
                     .child("Teams")
                     .child(self.choices(true, cx))
-                    .child("Channels")
-                    .child(self.choices(false, cx)),
+                    .child(self.channel_bar(cx))
+                    .when(self.browser.panel, |d| d.child(self.directory_panel(cx)))
+                    .when(!self.browser.panel, |d| d.child(self.choices(false, cx))),
             )
             .child(
                 Button::new("theme")
