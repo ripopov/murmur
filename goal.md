@@ -37,6 +37,7 @@ Before implementation, create a parity checklist with one row per behavior, refe
 ## Technology
 
 - Use stable Rust and Cargo. Build the desktop UI with the latest mutually compatible [GPUI](https://gpui.rs/) and [GPUI Kit](https://gpui-kit.com/). Verify upstream installation instructions at project creation, prefer stable releases, pin any required Git revisions and commit Cargo.lock. Confirm both libraries use the same GPUI source and version.
+- Prefer established, well-maintained crates for media, desktop integration and other shared functionality. Check compatibility, licensing and resource cost before adding dependencies. Keep custom code focused on behavior the available crates do not cover.
 - Use Kit controls, themes and layout primitives where possible. Use custom GPUI elements for specialized chat rendering. Replace Qt, QML and C++ application code. Isolate native OS and media bindings behind Rust interfaces.
 - Keep account state, Mattermost REST and WebSocket handling, synchronization, storage and messaging logic independent of the UI. Scope identifiers, credentials, caches and pending work by account. Keep blocking work off the UI thread.
 - Target Linux and Windows desktops. Test native window management, keyboard, mouse, notifications and operating system integration on both.

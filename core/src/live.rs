@@ -84,21 +84,26 @@ impl Stream {
         tx: &Sender<Event>,
         notify: fn(),
     ) -> Result<Event> {
-        let p = Post::parse(
-            &serde_json::from_str(&field(&v["data"], "post")).map_err(|_| "Bad event")?,
-        );
+        let raw: Value =
+            serde_json::from_str(&field(&v["data"], "post")).map_err(|_| "Bad event")?;
+        let p = Post::parse(&raw);
         if p.id.is_empty() || p.channel.is_empty() {
             return Err("Missing post identifiers");
         }
-        if v["event"] == "posted" && p.author != me && !tx.is_closed() && !self.seen.contains(&p.id)
+        if v["event"] == "posted"
+            && (p.author != me || raw["props"]["from_webhook"] == "true")
+            && !tx.is_closed()
+            && !self.seen.contains(&p.id)
         {
             if self.seen.len() >= 512 {
                 self.seen.pop_front();
             }
             self.seen.push_back(p.id.clone());
             notify();
-            tx.send_blocking(Event::Activity(p.channel.clone()))
-                .map_err(|_| "Closed")?;
+            tx.send_blocking(Event::Activity(Box::new(crate::alerts::Incoming::parse(
+                &v["data"], &raw, &p, me,
+            ))))
+            .map_err(|_| "Closed")?;
         }
         Ok(if v["event"] == "post_deleted" {
             Event::Deleted(p)
@@ -138,6 +143,7 @@ impl Stream {
                     field(&member, "channel_id"),
                     member["notify_props"]["mark_unread"] == "mention",
                     member["last_viewed_at"].as_i64(),
+                    crate::alerts::Override::parse(&member["notify_props"]),
                 )
             }
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
@@ -528,7 +534,7 @@ mod tests {
                 Event::PreferencesChanged,
                 Event::Presence(id,status),
                 Event::ProfileChanged(a),
-                Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None)
+                Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None,_)
             ] if id=="peer" && status=="online" && a=="peer" && a==b
         ));
         Ok(())

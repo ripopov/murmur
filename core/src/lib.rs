@@ -1,5 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
 pub mod activity;
+pub mod alerts;
 mod attention;
 pub mod auth;
 pub mod drafts;
@@ -198,6 +199,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    AlertContext(u64, Box<alerts::Incoming>),
     CheckSession,
     Manage(u64, manage::Scope, manage::Request),
     MemberCount(String),
@@ -242,6 +244,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    AlertContext(u64, Option<Box<alerts::Resolved>>),
     Expired(Account),
     Transfer(transfer::Update),
     Managed(u64, manage::Scope, Result<manage::Reply>),
@@ -272,8 +275,8 @@ pub enum Event {
     Counts(String, u64, u64),
     Marked(Mark, Result<i64>),
     UnreadFrom(String, i64),
-    Member(String, bool, Option<i64>),
-    Activity(String),
+    Member(String, bool, Option<i64>, alerts::Override),
+    Activity(Box<alerts::Incoming>),
     SignedOut,
     SignedIn(
         String,
@@ -346,8 +349,19 @@ impl Session {
             .get(format!("{}/api/v4/{path}", self.base))
             .bearer_auth(&self.token)
     }
+    fn unread_counts(&self, channel: String) -> Result<Event> {
+        let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
+        Ok(Event::Counts(
+            channel,
+            self.counter(&v, "msg_count"),
+            self.counter(&v, "mention_count"),
+        ))
+    }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::AlertContext(revision, post) => {
+                Event::AlertContext(revision, self.alert_context(post).ok().map(Box::new))
+            }
             Command::Enroll(ticket, request) => Event::Enrolled(ticket, self.enroll(&request)),
             Command::Manage(ticket, scope, request) => {
                 let result = self.manage(&scope, &request);
@@ -388,14 +402,7 @@ impl Session {
                 let response = self.mark(&mark);
                 Event::Marked(mark, response)
             }
-            Command::Unread(channel) => {
-                let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
-                Event::Counts(
-                    channel,
-                    self.counter(&v, "msg_count"),
-                    self.counter(&v, "mention_count"),
-                )
-            }
+            Command::Unread(channel) => return self.unread_counts(channel),
             Command::Teams(revision) => {
                 let list = response(self.get("users/me/teams"))?;
                 list.as_array().ok_or("Malformed team list")?;
@@ -677,7 +684,8 @@ fn command_worker(
             Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) => Some(&art),
             Command::Complete(_) => Some(&complete),
-            Command::Profiles(_)
+            Command::AlertContext(..)
+            | Command::Profiles(_)
             | Command::Picture(_)
             | Command::Overview(..)
             | Command::MemberCount(_) => Some(&background),
@@ -1092,7 +1100,7 @@ mod tests {
         else {
             return Err("send".into());
         };
-        assert!(matches!(next(&rx)?,Event::Activity(c) if c==channel));
+        assert!(matches!(next(&rx)?,Event::Activity(c) if c.channel==channel));
         let Event::Posts(_, events) = next(&rx)? else {
             return Err("event".into());
         };

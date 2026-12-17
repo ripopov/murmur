@@ -19,6 +19,7 @@ pub struct ComposerOptions {
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
+    pub alerts: crate::alerts::Settings,
     #[serde(default)]
     pub sources: crate::activity::Sources,
     #[serde(default)]

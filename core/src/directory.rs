@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Default, Clone)]
 pub struct Membership {
+    pub alerts: crate::alerts::Override,
     pub unread: u64,
     pub mentions: u64,
     pub muted: bool,
@@ -93,6 +94,7 @@ impl Session {
                 row.last_viewed = member["last_viewed_at"].as_i64().unwrap_or_default();
                 row.mentions = self.counter(member, "mention_count");
                 row.muted = member["notify_props"]["mark_unread"] == "mention";
+                row.alerts = crate::alerts::Override::parse(&member["notify_props"]);
             }
         }
         Ok(map)

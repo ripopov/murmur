@@ -22,6 +22,7 @@ pub enum Role {
 }
 #[derive(Default, Clone)]
 pub struct Profile {
+    pub alerts: crate::alerts::Preferences,
     pub id: String,
     pub username: String,
     pub details: Details,
@@ -41,6 +42,7 @@ impl Profile {
         let auto = tz["useAutomaticTimezone"] != "false" && tz["useAutomaticTimezone"] != false;
         let props = &row["notify_props"];
         Self {
+            alerts: crate::alerts::Preferences::parse(props),
             id: field(row, "id"),
             username: field(row, "username"),
             details: Details {
@@ -210,8 +212,28 @@ impl People {
 }
 
 impl Session {
-    fn users(&self, ids: &[String]) -> Result<Vec<Profile>> {
-        let users = response(self.request(Method::POST, "users/ids").json(ids))?;
+    pub(super) fn users(&self, ids: &[String]) -> Result<Vec<Profile>> {
+        // Bulk profile results omit even our own notification preferences.
+        // Do not infer the user's rules from another account's public profile.
+        let others: Vec<_> = ids.iter().filter(|id| *id != &self.me).collect();
+        let mut users = if others.is_empty() {
+            vec![]
+        } else {
+            let Value::Array(rows) =
+                response(self.request(Method::POST, "users/ids").json(&others))?
+            else {
+                return Err("Malformed profiles");
+            };
+            rows
+        };
+        if others.len() != ids.len() {
+            let private = response(self.get("users/me"))?;
+            if private["id"] != self.me {
+                return Err("Profile does not match this account");
+            }
+            users.retain(|row| row["id"] != self.me);
+            users.push(private);
+        }
         let statuses =
             response(self.request(Method::POST, "users/status/ids").json(ids)).unwrap_or_default();
         let statuses: HashMap<_, _> = statuses
@@ -221,7 +243,7 @@ impl Session {
             .map(|u| (field(u, "user_id"), field(u, "status")))
             .collect();
         let mut rows = Vec::new();
-        for user in users.as_array().ok_or("Malformed profiles")? {
+        for user in &users {
             let mut row = Profile::parse(user);
             if let Some(s) = statuses.get(&row.id) {
                 row.presence.clone_from(s);

@@ -49,15 +49,17 @@ impl Browser {
 impl Murmur {
     fn membership_event(&mut self, event: Event) {
         match event {
-            Event::Activity(channel) if !self.team.is_empty() => {
+            Event::Activity(post) if !self.team.is_empty() => {
+                let channel = post.channel;
                 if self.browser.members.contains_key(&channel) {
                     self.request(Command::Unread(channel));
                 } else {
                     self.request(Command::Channels(self.access_revision, self.team.clone()));
                 }
             }
-            Event::Member(id, muted, at) => {
+            Event::Member(id, muted, at, alerts) => {
                 if let Some(m) = self.browser.members.get_mut(&id) {
+                    m.alerts = alerts;
                     m.muted = muted;
                     if let Some(at) = at
                         && at > m.last_viewed

@@ -272,11 +272,11 @@ conversionPreservesChannelIdentityAndUpdatesPersistentMenu | tests/ConversationA
 conversionUsesCommonTeamsAndPreservesStateOnRejectedRequest | tests/ConversationActionsMenuTest.cpp | D+A | base | open | —
 openInNewTabRequestsTheClickedConversation | tests/ConversationActionsMenuTest.cpp | D+A | base | open | —
 favoritesStatusAndIconUpdateInBothMenus | tests/ConversationActionsMenuTest.cpp | D+A | base | open | —
-historyIsNotANewDesktopNotification | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-freshAndSlightlyDelayedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | partial | [Read checks](docs/checks/read.md)
-crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
+historyIsNotANewDesktopNotification | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | pass | core/src/alerts/tests.rs
+freshAndSlightlyDelayedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | pass | core/src/alerts/tests.rs
+malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | pass | core/src/alerts/tests.rs
+channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | pass | [Read checks](docs/checks/read.md), core/src/alerts/tests.rs
+crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | pass | core/src/alerts/tests.rs
 roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | partial | scripts/check-thread on Linux, core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
 roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | partial | [Attachment checks](docs/checks/files.md), files::intake, storage::tests::encrypted_capture_survives_draft_restart_and_pending_retry
 roundTripsMultipleRecoveredDraftsForOneConversation | tests/DraftStoreTest.cpp | D+A | base | open | —
@@ -812,15 +812,15 @@ stripsOnlyOurGeneratedFallback | tests/QuotedReplyFormatTest.cpp | D+A | base | 
 fallbackRequiresMatchingReplyIdentity | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
 partialSelectionPreservesLinesAndDraft | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
 compactsLongQuotedText | tests/QuotedReplyFormatTest.cpp | D+A | base | pass | core/src/quote.rs tests matching QuotedReplyFormatTest, scripts/check-quotes
-soundEventPrecedenceAndServerEvidence | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+soundEventPrecedenceAndServerEvidence | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs (calls deferred)
 soundOverridesAndInheritance | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
-defaultsToMentionsOrFavorites | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
-policyMatrix_data | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
-policyMatrix | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
-followedThreadNotifications | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+defaultsToMentionsOrFavorites | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
+policyMatrix_data | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
+policyMatrix | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
+followedThreadNotifications | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
 verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
-directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | open | —
+directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
 connectionProgressAppearsInsideServersTreeWithoutReset | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
 addingServerSubmitsCredentialsWithoutOwningBackend | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
