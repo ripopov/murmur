@@ -1682,25 +1682,25 @@ MM-T183 · Filtering by first name Korean characters	e2e-tests/cypress/tests/int
 MM-T406 · Sign Forgot password - Email address not server	e2e-tests/cypress/tests/integration/channels/signin_authentication/authentication_spec.js:45	D+A	base	open	—
 MM-T409 · Logging out clears currently logged user store	e2e-tests/cypress/tests/integration/channels/signin_authentication/authentication_spec.js:77	D+A	base	open	—
 MM-T419 · Desktop session expires focus tab	e2e-tests/cypress/tests/integration/channels/signin_authentication/desktop_session_expire_spec.js:29	D+A	base	open	—
-MM-T407 · - Sign Forgot password - Email address has	e2e-tests/cypress/tests/integration/channels/signin_authentication/forgot_password_spec.js:37	D+A	base	open	—
+MM-T407 · - Sign Forgot password - Email address has	e2e-tests/cypress/tests/integration/channels/signin_authentication/forgot_password_spec.js:37	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 login close server · MM-47222 verify signup link not visible	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_close_server_spec.js:39	D+A	base	open	—
-MM-T3080 · Sign email pwd account	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_logout_smoke_spec.js:29	D+A	base	open	—
+MM-T3080 · Sign email pwd account	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_logout_smoke_spec.js:29	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T3306_2 · autofocus email field page load	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:37	D+A	base	open	—
-MM-T3306_1 · render all elements page	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:42	D+A	base	open	—
+MM-T3306_1 · render all elements page	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:42	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T3306_3 · keep enable Log button empty email username password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:100	D+A	base	open	—
 MM-T3306_4 · keep enable Log button empty email username field	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:111	D+A	base	open	—
 MM-T3306_5 · keep enable Log button empty password field	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:122	D+A	base	open	—
-MM-T3306_6 · show error invalid email username password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:133	D+A	base	open	—
-MM-T3306_7 · show error invalid password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:156	D+A	base	open	—
+MM-T3306_6 · show error invalid email username password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:133	D+A	base	partial	scripts/check-login, docs/checks/signin.md
+MM-T3306_7 · show error invalid password	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:156	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T3306_8 · login valid email password logout	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:178	D+A	base	open	—
-login open server · MM-42489 login valid email password using enter key	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:201	D+A	base	open	—
-MM-T404 · Set up Multi-factor Authentication Email login - Enabled	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:46	D+A	MFA	open	—
+login open server · MM-42489 login valid email password using enter key	e2e-tests/cypress/tests/integration/channels/signin_authentication/login_open_server_spec.js:201	D+A	base	partial	scripts/check-login, docs/checks/signin.md
+MM-T404 · Set up Multi-factor Authentication Email login - Enabled	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:46	D+A	MFA	partial	scripts/check-login, docs/checks/signin.md
 MM-T405 · MFA - Remove	e2e-tests/cypress/tests/integration/channels/signin_authentication/mfa_authentication_spec.js:87	D+A	MFA	open	—
-signup · render	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:35	D+A	base	open	—
-signup · match elements back button	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:46	D+A	base	open	—
-signup · match elements body	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:56	D+A	base	open	—
+signup · render	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:35	D+A	base	partial	scripts/check-login, docs/checks/signin.md
+signup · match elements back button	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:46	D+A	base	partial	scripts/check-login, docs/checks/signin.md
+signup · match elements body	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:56	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 signup · match elements footer	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:94	D+A	base	open	—
-signup · enable submit button terms checkbox checked	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:127	D+A	base	open	—
+signup · enable submit button terms checkbox checked	e2e-tests/cypress/tests/integration/channels/signin_authentication/signup_spec.js:127	D+A	base	partial	scripts/check-login, docs/checks/signin.md
 MM-T2829 · Test example plugin uses sub commands	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:28	D+A	base	deferred	Scope decision, 2026-12-17
 MM-T2830 · Test example plugin using static list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:56	D+A	base	deferred	Scope decision, 2026-12-17
 MM-T2831 · Test example plugin using dynamic list	e2e-tests/cypress/tests/integration/channels/slash_commands/autocomplete_spec.js:101	D+A	base	deferred	Scope decision, 2026-12-17

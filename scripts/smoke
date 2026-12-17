@@ -40,11 +40,11 @@ finish(){
 }
 trap finish EXIT
 launch
-click 470 332
+click 734 265
 xdotool type "http://127.0.0.1:$MURMUR_TEST_PORT"
-click 470 415
+xdotool key Tab
 xdotool type "$user"
-click 470 457
+xdotool key Tab
 xdotool type 'Test47Example!'
 xdotool key Return
 sleep 2
@@ -66,11 +66,11 @@ click 244 728
 sleep .3
 click 120 620
 sleep .5
-click 470 352
+click 734 285
 xdotool type "http://127.0.0.1:$MURMUR_TEST_PORT"
-click 470 435
+xdotool key Tab
 xdotool type "$other"
-click 470 477
+xdotool key Tab
 xdotool type 'Test47Example!'
 xdotool key Return
 sleep 2

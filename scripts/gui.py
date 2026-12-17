@@ -45,10 +45,13 @@ def click_in(window, x, y):
     time.sleep(.35)
 
 
-def sign_in(window):
-    for y, value in [(332, url.removesuffix('/api/v4/')), (415, data['user']), (457, password)]:
-        click_in(window, 470, y)
-        xdo('type', value)
+def sign_in(window, user=data["user"], *, second=False):
+    click_in(window, 734, 285 if second else 265)
+    xdo('type', url.removesuffix('/api/v4/'))
+    xdo('key', 'Tab')
+    xdo('type', user)
+    xdo('key', 'Tab')
+    xdo('type', password)
     xdo('key', 'Return')
     time.sleep(3)
 

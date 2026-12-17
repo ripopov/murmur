@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Exercise public discovery, account recovery and a server MFA challenge."""
+from contextlib import contextmanager
+import json
+import time
+import uuid
+from feature_server import feature_server
+from gui import click_in, data, history, launch, login, password, reader, url, wait_for, xdo
+
+config = reader.get(url+'config/client?format=old', timeout=6).json()
+config.update(TermsOfServiceLink="https://example.invalid/terms", ForgotPasswordLink="")
+code = 'ab' * 32
+email = 'reader@example.invalid'
+signup = "demo" + uuid.uuid4().hex[:12]
+created = []
+recovery = []
+attempts = []
+views = []
+
+
+def observe(method, path, body, headers):
+    if path == 'config/client?format=old':
+        return 200, config
+    if path.startswith(('users/password/reset', 'users/email/verify')):
+        assert method == 'POST' and 'Authorization' not in headers
+        recovery.append((path, json.loads(body)))
+        return 200, {'status':'OK'}
+    if path == 'users' and method == 'POST':
+        created.append(json.loads(body))
+    if path == 'users/login' and method == 'POST':
+        entry = json.loads(body)
+        attempts.append(entry)
+        if entry['password'] == password and entry.get('token') != '012345':
+            return 401, {'id':'api.user.check_user_mfa.bad_code.app_error'}
+    if path == 'users/me':
+        views.append('Authorization' in headers)
+    return None
+
+
+@contextmanager
+def signin():
+    client, window = launch()
+    try:
+        xdo('type', base)
+        xdo('key', 'Tab')
+        time.sleep(.8)
+        yield window
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def enter(value):
+    xdo('type',value)
+    xdo('key','Return')
+    time.sleep(.85)
+
+
+with feature_server(url, observe) as proxy:
+    base = proxy.removesuffix('/api/v4/')
+    with signin() as window:
+        # Credentials must never migrate between sign-in methods or servers.
+        xdo('type', data['user'])
+        xdo('key','Tab')
+        xdo('type','dummysecret')
+        click(889,315)
+        xdo('key','Return')
+        time.sleep(.5)
+        assert not attempts and not views
+        enter('invalidtoken')
+        assert not attempts and views == [True]
+        views.clear()
+        xdo('key','Escape')
+        time.sleep(.45)
+        click(905,420)
+        enter(email)
+        assert recovery == [('users/password/reset/send', {'email':email})]
+        xdo('type',base+'/reset_password_complete?token='+code)
+        xdo('key','Tab')
+        xdo('type',password)
+        xdo('key','Tab')
+        enter('different')
+        assert len(recovery) == 1
+        xdo('key','ctrl+a')
+        enter(password)
+        assert recovery[-1] == ('users/password/reset',{'token':code,'new_password':password})
+        click(924,540)
+        xdo('key','Return')
+        time.sleep(.8)
+        assert recovery[-1] == ('users/email/verify/send',{'email':email})
+        enter(code)
+        assert recovery[-1] == ('users/email/verify',{'token':code})
+        click(650,540)
+        xdo('key','ctrl+a')
+        xdo('type',signup+'@example.invalid')
+        xdo('key','Tab')
+        xdo('type',signup)
+        xdo('key','Tab')
+        enter(password)
+        assert not created
+        click(686,570)
+        click(765,613)
+        time.sleep(.8)
+        assert created == [dict(username=signup,email=signup+'@example.invalid',password=password)]
+        assert login(signup).get(url+'users/me', timeout=6).json()['username'] == signup
+    with signin() as window:
+        xdo('type',data['user'])
+        xdo('key','Tab')
+        enter('incorrect')
+        assert len(attempts) == 1
+        enter(password)
+        assert len(attempts) == 2 and 'token' not in attempts[-1]
+        enter('000000')
+        assert attempts[-1].get('token') == '000000'
+        enter('012345')
+        assert attempts[-1] == dict(login_id=data['user'],password=password,token='012345')
+        wait_for(lambda: any(views), 'Second factor did not open a session')
+        time.sleep(2)
+        click(450,725)
+        enter('MFA sign-in succeeded')
+        wait_for(lambda: history()[0]['message']=='MFA sign-in succeeded','No post from authenticated user')

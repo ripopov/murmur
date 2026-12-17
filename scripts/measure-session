@@ -96,12 +96,12 @@ def login(pid, reference, url, user):
     else:
         def field(x, y, value):
             xdo('mousemove', '--window', windows[0], x, y, 'click', 1, 'type', value)
-        field(470, 332, url)
-        field(470, 415, user)
-        field(470, 457, 'Test47Example!')
+        field(734, 265, url)
+        field(734, 384, user)
+        field(734, 455, 'Test47Example!')
         xdo('key', 'Return')
         time.sleep(2)
-        click(168, 255)
+        click(169, 312)
     time.sleep(1)
 
 

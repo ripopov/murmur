@@ -28,21 +28,18 @@ mod schedule;
 mod search;
 mod sidebar;
 mod signals;
+mod signin;
 mod status;
 mod teams;
 mod theme;
 mod threads;
 mod transfers;
 use gpui_kit::{
-    AppContext, Bounds, Entity, FontWeight, Task, TaskExt, Window, WindowBounds, WindowOptions,
+    AppContext, Bounds, Entity, Task, TaskExt, Window, WindowBounds, WindowOptions,
     component::{
-        ActiveTheme,
-        button::{Button, ButtonVariants},
-        h_flex,
-        input::{Input, InputEvent, InputState, TextareaState},
-        v_flex,
+        ActiveTheme, h_flex,
+        input::{InputEvent, InputState, TextareaState},
     },
-    div,
     prelude::*,
     px, size,
 };
@@ -68,11 +65,7 @@ struct Murmur {
     team_picker: Option<teams::Picker>,
     access_revision: u64,
     tools: conversation::Tools,
-    server: Entity<InputState>,
-    user: Entity<InputState>,
-    code: Entity<InputState>,
-    challenge: bool,
-    password: Entity<InputState>,
+    auth: signin::Form,
     composer: Entity<TextareaState>,
     shelf: chat::Shelf,
     config: murmur_core::Capabilities,
@@ -136,24 +129,6 @@ impl Murmur {
         .detach();
         composer
     }
-    fn login_secret(
-        placeholder: &'static str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<InputState> {
-        let input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder(placeholder)
-                .masked(true)
-        });
-        cx.subscribe_in(&input, window, |this, _, ev: &InputEvent, w, cx| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
-                this.login(w, cx);
-            }
-        })
-        .detach();
-        input
-    }
     fn new(
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -174,8 +149,6 @@ impl Murmur {
         let category = input("Category name", window, cx);
         cx.subscribe(&category, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
-        let password = Self::login_secret("Password or access token", window, cx);
-        let code = Self::login_secret("Authentication code", window, cx);
         let search = input("Search messages", window, cx);
         cx.subscribe(&search, |this, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
@@ -199,11 +172,7 @@ impl Murmur {
             team_picker: None,
             access_revision: 0,
             tools: conversation::Tools::default(),
-            server: input("https://chat.example.org", window, cx),
-            user: input("Email or username", window, cx),
-            password,
-            code,
-            challenge: false,
+            auth: signin::Form::new(window, cx),
             composer,
             shelf: chat::Shelf::None,
             config: murmur_core::Capabilities::default(),
@@ -241,10 +210,9 @@ impl Murmur {
         })
         .detach();
         if let Some(login) = login {
-            view.notice = "Restoring session…";
-            view.server
-                .update(cx, |p, cx| p.set_value(login.server.clone(), window, cx));
-            view.start(Some(login), window, cx);
+            view.restore_login(login, window, cx);
+        } else {
+            gpui_kit::Focusable::focus_handle(view.auth.server.read(cx), cx).focus(window, cx);
         }
         view
     }
@@ -272,25 +240,6 @@ impl Murmur {
                 }
             }
         }));
-    }
-    fn login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        if self.commands.is_some() {
-            return;
-        }
-        self.notice = "Signing in…";
-        self.start(
-            Some(Login {
-                server: self.server.read(cx).value().to_string(),
-                user: self.user.read(cx).value().to_string(),
-                code: self.code.read(cx).value().to_string(),
-                secret: self.password.read(cx).value().to_string(),
-            }),
-            w,
-            cx,
-        );
-        self.code.update(cx, |p, cx| p.set_value("", w, cx));
-        self.password.update(cx, |p, cx| p.set_value("", w, cx));
-        cx.notify();
     }
     fn request(&self, cmd: Command) {
         if let Some(tx) = &self.commands {
@@ -485,6 +434,7 @@ impl Murmur {
     fn apply_account(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::SignedIn(me, state, saver, config) => {
+                self.auth.accepted(w, cx);
                 self.inbox.collapsed = config.collapsed;
                 self.config = config;
                 self.composer.update(cx, |v, cx| {
@@ -520,11 +470,7 @@ impl Murmur {
                 self.scroll.invalidate();
             }
             Event::SignedOut => cx.emit(AccountEvent::Remove),
-            Event::Rejected(e) => {
-                self.challenge |= e == murmur_core::MFA_REQUIRED;
-                self.commands = None;
-                self.notice = e;
-            }
+            Event::Rejected(e) => self.login_rejected(e, w, cx),
             Event::Notice(e) => self.notice = e,
             Event::Connected => self.connected(false),
             Event::Reconnected(_) => self.connected(true),
@@ -739,48 +685,6 @@ impl Murmur {
         }
         cx.notify();
     }
-    fn sign_in(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        v_flex().size_full().justify_center().items_center().child(
-            v_flex()
-                .w(px(400.))
-                .max_w_full()
-                .p_8()
-                .gap_3()
-                .rounded_xl()
-                .bg(cx.theme().muted)
-                .child(
-                    div()
-                        .text_3xl()
-                        .font_weight(FontWeight::BOLD)
-                        .child("Murmur"),
-                )
-                .child(
-                    div()
-                        .mb_3()
-                        .text_color(cx.theme().muted_foreground)
-                        .child("Sign in to your Mattermost server"),
-                )
-                .child("Server address")
-                .child(Input::new(&self.server))
-                .child("Account")
-                .child(Input::new(&self.user))
-                .child(Input::new(&self.password))
-                .when(self.challenge, |form| form.child(Input::new(&self.code)))
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(cx.theme().muted_foreground)
-                        .child("For token sign-in, leave the username blank."),
-                )
-                .child(
-                    Button::new("sign-in")
-                        .primary()
-                        .label("Sign in")
-                        .on_click(cx.listener(|this, _, w, cx| this.login(w, cx))),
-                )
-                .child(self.notice),
-        )
-    }
 }
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -802,7 +706,7 @@ impl Render for Murmur {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground);
         if self.me.is_empty() {
-            root.child(self.sign_in(cx))
+            root.child(self.sign_in(window, cx))
         } else if self.gallery.open() {
             root.child(self.gallery_view(window, cx))
         } else if let Some(form) = &self.team_picker {

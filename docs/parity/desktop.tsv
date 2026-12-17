@@ -251,7 +251,7 @@ MM-T4402 · upgrade v0 config file	e2e/specs/startup/config.test.ts:35	D	base	op
 MM-T6191 · config json valid JSON after app closes normally	e2e/specs/startup/config_integrity.test.ts:11	D	base	open	—
 MM-T6192 · malformed config json at startup does not crash	e2e/specs/startup/config_integrity.test.ts:53	D	base	open	—
 MM-T4022 · app process metrics stay within expected bounds after	e2e/specs/startup/process_metrics.test.ts:18	D	base	open	—
-MM-T6193 · session preserved across app restart no re-login required	e2e/specs/startup/session_persistence.test.ts:16	D	base	open	—
+MM-T6193 · session preserved across app restart no re-login required	e2e/specs/startup/session_persistence.test.ts:16	D	base	partial	scripts/smoke, docs/checks/signin.md
 MM-T4976 · show slides expected order	e2e/specs/startup/welcome_screen_modal.test.ts:21	D	base	open	—
 MM-T4977 · move through slides clicking navigation buttons	e2e/specs/startup/welcome_screen_modal.test.ts:51	D	base	open	—
 MM-T4983 · click Get Started open new server modal	e2e/specs/startup/welcome_screen_modal.test.ts:84	D	base	open	—

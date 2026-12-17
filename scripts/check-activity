@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise Activity against independent live accounts, hidden updates and CRT."""
 import time
-from gui import channel, click_in, data, logged_in, password, post, reader, url, wait_for, writer, xdo
+from gui import channel, click_in, data, logged_in, sign_in, post, reader, url, wait_for, writer, xdo
 
 root = data['root']
 thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
@@ -54,11 +54,7 @@ with logged_in() as window:
     key('Escape')
     click(240,728)
     click(120,621)
-    for y, value in [(352,url.removesuffix('/api/v4/')),(435,data['author']),(477,password)]:
-        click(470,y)
-        xdo('type', value)
-    xdo('key','Return')
-    time.sleep(3)
+    sign_in(window,data['author'],second=True)
     post(reader,'posts',dict(channel_id=research,message='For Alex'))
     post(writer,'posts',dict(channel_id=launch,message='For Jamie'))
     time.sleep(.8)

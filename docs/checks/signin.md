@@ -1,0 +1,29 @@
+# Account access
+
+Enter your server address and press Tab or Enter. Murmur adds HTTPS when you enter a hostname. Include any path used by your installation. Only local loopback addresses can use unencrypted HTTP. The server name, available providers, directory login label and password rules come from its public configuration.
+
+![Password sign-in](sign-in.png)
+
+Choose **Password** for an email address, username or directory login. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. Use Escape to go back.
+
+![Second factor after a rejected password and retry](mfa.png)
+
+Select a provider to sign in through the browser. Paste the complete desktop return link into Murmur. Treat it as a credential. The server, installation path and one-time challenge must match the attempt in this window. A guest can request a sign-in link on servers that offer guest links.
+
+For password recovery, select **Forgot password?**. Your server may provide its own reset site. Otherwise request an email or choose **I already have a link**. Paste the complete link or its code and enter the new password twice. **Verify email** follows the same steps without changing the password.
+
+![Reset form with confirmation check](password-reset.png)
+
+If your server allows registration, enter your email, username and password. Include the invitation if your server requires it. Review any linked terms before continuing.
+
+![Account registration and consent](registration.png)
+
+## Verification
+
+Run the following command after the [local test setup](../../README.md#verification).
+
+```sh
+xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-login
+```
+
+The Linux test uses keyboard navigation and a disposable Mattermost Preview server with email registration enabled. It checks access-token isolation, authentication failure, retry, a repeated MFA challenge, the confirmation and consent guards, creating a user and posting as the signed-in user. A loopback proxy supplies the email endpoints, site terms and MFA challenge. The registration, login and post go to Preview. The smoke and Activity tests exercise additional accounts and restart recovery. Core tests in `core/src/auth/tests.rs` check provider URL construction, origin and replay rejection, site restrictions, guest links and gateway responses. Live email, external identity providers, actual MFA enrollment and Windows UI coverage remain separate checks.

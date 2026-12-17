@@ -1,0 +1,519 @@
+use super::Page;
+use crate::Murmur;
+use gpui_kit::{
+    Entity, FontWeight, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Disableable, Icon, Sizable,
+        button::{Button, ButtonVariants},
+        checkbox::Checkbox,
+        h_flex,
+        input::{Input, InputState},
+        v_flex,
+    },
+    div, linear_color_stop, linear_gradient,
+    prelude::*,
+    px, relative, rgb, rgba,
+};
+use murmur_core::auth::{Signup, Topic};
+
+impl Page {
+    const fn title(self) -> &'static str {
+        match self {
+            Self::Password | Self::Token => "Sign in",
+            Self::Create => "Create your account",
+            Self::Request(Topic::Password) => "Forgot password?",
+            Self::Confirm(Topic::Password) => "Reset password",
+            Self::Request(Topic::Email) => "Request verification",
+            Self::Confirm(Topic::Email) => "Verify your email",
+            Self::Request(Topic::Guest) => "Guest sign-in",
+            Self::Confirm(Topic::Guest) => "Use your guest link",
+            Self::Browser => "Finish browser sign-in",
+        }
+    }
+    const fn submit(self) -> &'static str {
+        match self {
+            Self::Password | Self::Token | Self::Confirm(Topic::Guest) | Self::Browser => "Sign in",
+            Self::Create => "Create account",
+            Self::Request(Topic::Password) => "Send reset link",
+            Self::Request(Topic::Email) => "Send verification email",
+            Self::Request(Topic::Guest) => "Email me a guest link",
+            Self::Confirm(Topic::Password) => "Set new password",
+            Self::Confirm(Topic::Email) => "Verify email",
+        }
+    }
+}
+
+fn brand() -> impl IntoElement {
+    h_flex()
+        .gap_3()
+        .child(
+            h_flex()
+                .justify_center()
+                .rounded_xl()
+                .size(px(44.))
+                .bg(rgb(0x005e_e1cd))
+                .text_color(rgb(0x000b_2730))
+                .child(Icon::new(I::AudioLines).with_size(px(29.))),
+        )
+        .child(
+            div()
+                .text_color(rgb(0x00ed_f2fa))
+                .text_2xl()
+                .font_weight(FontWeight::BOLD)
+                .child("Murmur"),
+        )
+}
+fn cover() -> impl IntoElement {
+    // Match the audio-lines mark at every scale without embedded artwork.
+    v_flex()
+        .relative()
+        .h_full()
+        .w(relative(0.42))
+        .max_w(px(580.))
+        .overflow_hidden()
+        .bg(linear_gradient(
+            152.,
+            linear_color_stop(rgb(0x000d_1727), 0.),
+            linear_color_stop(rgb(0x000d_3841), 1.),
+        ))
+        .p_10()
+        .justify_between()
+        .child(brand())
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .justify_center()
+                .items_center()
+                .children([190., 282., 387., 503., 638.].into_iter().map(|d| {
+                    div()
+                        .absolute()
+                        .left(relative(0.5))
+                        .top(relative(0.5))
+                        .ml(px(-d / 2.))
+                        .mt(px(-d / 2.))
+                        .size(px(d))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(rgba(0x68de_cc22))
+                }))
+                .child(h_flex().gap(px(5.)).children((-25_i16..=25).map(|i| {
+                    let x = f32::from(i);
+                    let height = (x * 0.52).cos().abs().mul_add(82., 10.) * (1. - x.abs() / 29.);
+                    div()
+                        .flex_shrink_0()
+                        .w(px(5.))
+                        .h(px(height.max(4.)))
+                        .rounded_full()
+                        .bg(if i.abs() <= 5 {
+                            rgb(0x00a2_f7dd)
+                        } else {
+                            rgb(0x005e_e1cd)
+                        })
+                        .opacity((1. - x.abs() / 26.).max(0.12))
+                }))),
+        )
+        .child(
+            v_flex()
+                .gap_1()
+                .text_color(rgb(0x00d9_eaf2))
+                .child(
+                    div()
+                        .text_lg()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("Mattermost for desktop"),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(0x00a2_bfc7))
+                        .child(concat!("Murmur ", env!("CARGO_PKG_VERSION"))),
+                ),
+        )
+}
+
+fn field(text: impl Into<String>, input: Input) -> impl IntoElement {
+    let label = text.into();
+    v_flex()
+        .gap_1()
+        .child(
+            div()
+                .text_sm()
+                .font_weight(FontWeight::MEDIUM)
+                .child(label.clone()),
+        )
+        .child(input.aria_label(label))
+}
+fn help<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
+    div()
+        .text_sm()
+        .text_color(cx.theme().muted_foreground)
+        .child(text.into())
+}
+impl Murmur {
+    fn auth_input(&self, field: &Entity<InputState>) -> Input {
+        Input::new(field).disabled(self.signing_in())
+    }
+    fn page_link(&self, label: &'static str, page: Page, cx: &Context<Self>) -> Button {
+        Button::new(label)
+            .tab_index(7)
+            .small()
+            .link()
+            .label(label)
+            .disabled(self.signing_in())
+            .on_click(cx.listener(move |v, _, w, cx| v.auth_page(page, w, cx)))
+    }
+    fn auth_methods(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        h_flex()
+            .w_full()
+            .rounded_lg()
+            .bg(cx.theme().sidebar)
+            .p_1()
+            .gap_1()
+            .children(
+                [("Password", Page::Password), ("Access token", Page::Token)]
+                    .into_iter()
+                    .map(|(label, page)| {
+                        Button::new(label)
+                            .tab_index(6)
+                            .label(label)
+                            .small()
+                            .ghost()
+                            .flex_1()
+                            .disabled(self.signing_in())
+                            .when(form.page == page, |b| {
+                                b.bg(cx.theme().secondary)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().primary)
+                            })
+                            .on_click(cx.listener(move |v, _, w, cx| {
+                                v.auth_page(page, w, cx);
+                            }))
+                    }),
+            )
+    }
+    fn access_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        let server = form.address(cx).unwrap_or_default();
+        let site = form
+            .site
+            .as_ref()
+            .map_or_else(String::new, |s| s.name.clone());
+        v_flex()
+            .gap_3()
+            .when(!form.page.main(), |d| {
+                d.child(
+                    h_flex().child(
+                        Button::new("auth-back")
+                            .ghost()
+                            .small()
+                            .icon(I::ArrowLeft)
+                            .label("Back to sign in")
+                            .disabled(self.signing_in())
+                            .on_click(
+                                cx.listener(|v, _, w, cx| v.auth_page(Page::Password, w, cx)),
+                            ),
+                    ),
+                )
+            })
+            .child(
+                div()
+                    .text_3xl()
+                    .font_weight(FontWeight::BOLD)
+                    .child(form.page.title()),
+            )
+            .map(|d| {
+                if form.page.main() {
+                    d.child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                h_flex()
+                                    .justify_between()
+                                    .child(
+                                        div()
+                                            .text_sm()
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .child("Server address"),
+                                    )
+                                    .child(
+                                        div()
+                                            .max_w(relative(0.6))
+                                            .truncate()
+                                            .text_sm()
+                                            .text_color(cx.theme().muted_foreground)
+                                            .child(if form.lookup.is_some() {
+                                                "Checking…".to_owned()
+                                            } else {
+                                                site
+                                            }),
+                                    ),
+                            )
+                            .child(
+                                self.auth_input(&form.server)
+                                    .aria_label("Server address")
+                                    .prefix(Icon::new(I::Globe).small())
+                                    .tab_index(1),
+                            ),
+                    )
+                    .child(self.auth_methods(cx))
+                } else {
+                    d.child(
+                        div()
+                            .text_sm()
+                            .truncate()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(server),
+                    )
+                }
+            })
+    }
+    fn password_fields(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        let hint = form
+            .site
+            .as_ref()
+            .map_or_else(|| "Username or email".into(), |s| s.hint.clone());
+        let reset = form.site.as_ref().is_none_or(|s| s.reset);
+        let reset_url = form.site.as_ref().and_then(|s| s.reset_url.clone());
+        v_flex()
+            .gap_3()
+            .child(field(
+                hint,
+                self.auth_input(&form.user)
+                    .prefix(Icon::new(I::UserRound).small())
+                    .tab_index(2),
+            ))
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .justify_between()
+                            .h(px(22.))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child("Password"),
+                            )
+                            .when(reset, |b| {
+                                b.child(reset_url.map_or_else(
+                                    || {
+                                        self.page_link(
+                                            "Forgot password?",
+                                            Page::Request(Topic::Password),
+                                            cx,
+                                        )
+                                    },
+                                    |url| {
+                                        Button::new("reset-external")
+                                            .tab_index(7)
+                                            .link()
+                                            .small()
+                                            .label("Forgot password?")
+                                            .icon(I::ArrowUpRight)
+                                            .on_click(move |_, _, cx| cx.open_url(&url))
+                                    },
+                                ))
+                            }),
+                    )
+                    .child(
+                        self.auth_input(&form.password)
+                            .aria_label("Password")
+                            .mask_toggle()
+                            .prefix(Icon::new(I::LockKeyhole).small())
+                            .tab_index(3),
+                    ),
+            )
+            .when(form.challenge, |b| {
+                b.child(field(
+                    "Authentication code",
+                    self.auth_input(&form.code).tab_index(4),
+                ))
+            })
+    }
+    fn account_creation(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        v_flex()
+            .gap_3()
+            .child(field("Email", self.auth_input(&form.email).tab_index(1)))
+            .child(field("Username", self.auth_input(&form.user).tab_index(2)))
+            .child(field(
+                "Password",
+                self.auth_input(&form.password).mask_toggle().tab_index(3),
+            ))
+            .when_some(form.site.as_ref(), |d, site| {
+                d.child(help(&site.password_hint, cx))
+                    .child(field(
+                        if site.signup == Signup::Invitation {
+                            "Invitation link"
+                        } else {
+                            "Invitation link (optional)"
+                        },
+                        self.auth_input(&form.link).tab_index(4),
+                    ))
+                    .when(site.terms.is_some() || site.privacy.is_some(), |b| {
+                        b.child(
+                            h_flex().flex_wrap().gap_2().children(
+                                [
+                                    ("Terms of service", site.terms.clone()),
+                                    ("Privacy policy", site.privacy.clone()),
+                                ]
+                                .into_iter()
+                                .filter_map(|(label, url)| {
+                                    url.map(|link| {
+                                        Button::new(label)
+                                            .link()
+                                            .small()
+                                            .label(label)
+                                            .icon(I::ArrowUpRight)
+                                            .on_click(move |_, _, cx| cx.open_url(&link))
+                                    })
+                                }),
+                            ),
+                        )
+                        .child(
+                            Checkbox::new("accept-legal")
+                                .checked(form.consent)
+                                .label("I agree to the server’s terms and policies")
+                                .tab_stop(true)
+                                .on_change(cx.listener(|v, state: &bool, _, cx| {
+                                    v.auth.consent = *state;
+                                    cx.notify();
+                                })),
+                        )
+                    })
+            })
+    }
+    fn recovery(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        v_flex().gap_3().map(|d|match form.page{
+            Page::Request(topic)=>d
+                .child(field("Email",self.auth_input(&form.email).prefix(Icon::new(I::Mail).small())))
+                .child(h_flex().child(self.page_link("I already have a link",Page::Confirm(topic),cx))),
+            Page::Confirm(topic)=>d
+                .child(field("Link or code from your email",self.auth_input(&form.link).tab_index(1)))
+                .when(topic==Topic::Password,|d|d
+                    .child(field("New password",self.auth_input(&form.password).mask_toggle().tab_index(2)))
+                    .when_some(form.site.as_ref(),|b,s|b.child(help(&s.password_hint,cx)))
+                    .child(field("Confirm password",self.auth_input(&form.repeat).mask_toggle().tab_index(3))))
+                .child(h_flex().child(self.page_link("Request another link",Page::Request(topic),cx))),
+            Page::Browser=>d.when_some(form.browser.as_ref(),|d,browser|{
+                let url=browser.url.clone();
+                d.child(help(format!("Continue with {} in your browser. If the app doesn’t open, paste the return URL here.",browser.provider),cx))
+                    .child(field("Return link",self.auth_input(&form.link)))
+                    .child(h_flex().child(Button::new("reopen-browser").small().link().label("Reopen sign-in").icon(I::ExternalLink)
+                        .on_click(move|_,_,cx|cx.open_url(&url))))
+            }),
+            _=>d,
+        })
+    }
+    fn auth_footer(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        let register = form.site.as_ref().map_or(Signup::Disabled, |s| s.signup);
+        let password = form.site.as_ref().is_none_or(|s| s.password);
+        let busy = self.signing_in();
+        let issue = if self.notice.is_empty() {
+            form.issue.unwrap_or_default()
+        } else {
+            self.notice
+        };
+        v_flex()
+            .gap_2()
+            .when(form.page != Page::Password || password, |d| {
+                d.child(
+                    Button::new("sign-in")
+                        .tab_index(5)
+                        .primary()
+                        .label(form.page.submit())
+                        .w_full()
+                        .h(px(38.))
+                        .loading(busy)
+                        .disabled(busy)
+                        .on_click(cx.listener(|v, _, w, cx| v.auth_submit(w, cx))),
+                )
+            })
+            .when(form.page == Page::Password, |d| {
+                d.when_some(form.site.as_ref(), |d, site| {
+                    d.when(!site.providers.is_empty(), |d| {
+                        d.child(h_flex().gap_1().flex_wrap().children(
+                            site.providers.iter().enumerate().map(|(index, provider)| {
+                                Button::new(("provider", index))
+                                    .outline()
+                                    .icon(I::ExternalLink)
+                                    .label(provider.title.clone())
+                                    .disabled(busy)
+                                    .on_click(cx.listener(move |v, _, w, cx| {
+                                        v.provider_login(index, w, cx);
+                                    }))
+                            }),
+                        ))
+                    })
+                    .when(site.magic, |d| {
+                        d.child(self.page_link(
+                            "Sign in as a guest",
+                            Page::Request(Topic::Guest),
+                            cx,
+                        ))
+                    })
+                })
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .justify_between()
+                        .gap_1()
+                        .when(register != Signup::Disabled, |b| {
+                            b.child(self.page_link(
+                                if register == Signup::Open {
+                                    "Create account"
+                                } else {
+                                    "Use an invitation"
+                                },
+                                Page::Create,
+                                cx,
+                            ))
+                        })
+                        .child(self.page_link("Verify email", Page::Request(Topic::Email), cx)),
+                )
+            })
+            .when(form.restored.is_some() && !busy, |d| {
+                d.child(
+                    Button::new("retry-session")
+                        .icon(I::RotateCcw)
+                        .label("Retry saved session")
+                        .on_click(cx.listener(|v, _, w, cx| v.retry_session(w, cx))),
+                )
+            })
+            .child(
+                div()
+                    .min_h(px(42.))
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(issue),
+            )
+    }
+    pub fn sign_in(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let narrow = w.viewport_size().width < px(860.);
+        let form = &self.auth;
+        h_flex().size_full()
+            .when(!narrow,|d|d.child(cover()))
+            .child(v_flex().id("auth-form").h_full().flex_1().min_w_0().overflow_y_scroll()
+                .child(v_flex().w_full().min_h_full().items_center().justify_center().p_6().flex_shrink_0()
+                    .child(v_flex().w(px(370.)).max_w_full().gap_4()
+                        .when(narrow,|d|d.child(brand()))
+                        .child(self.access_header(cx))
+                        .map(|d|match form.page{
+                            Page::Password=>d.when(form.site.as_ref().is_none_or(|s|s.password),|d|d.child(self.password_fields(cx))),
+                            Page::Token=>d.child(field("Personal access token",self.auth_input(&form.password).aria_label("Access token")
+                                .prefix(Icon::new(I::KeyRound).small()).mask_toggle().tab_index(2)))
+                                .child(help("Use a token generated in your Mattermost account settings.",cx)),
+                            Page::Create=>d.child(self.account_creation(cx)),
+                            _=>d.child(self.recovery(cx)),
+                        })
+                        .child(self.auth_footer(cx)))))
+    }
+}

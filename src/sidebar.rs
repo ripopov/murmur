@@ -932,6 +932,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) -> bool {
         if self.me.is_empty() {
+            self.auth_key(e, w, cx);
             return true;
         }
         if self.gallery.open() {

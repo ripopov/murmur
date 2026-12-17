@@ -379,13 +379,13 @@ failedDeleteClearsOnlyItsOwnAccount | tests/LocalPostDeleteTrackerTest.cpp | D+A
 routineDiagnosticsAreOptIn | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 commandLineEnablesDiagnostics | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 allQtCategoriesGetMonotonicMillisecondTimestamps | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
-signInTabOrderMatchesVisibleFields | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+signInTabOrderMatchesVisibleFields | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
+rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
+corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 reauthenticationEditorIsBoundToSavedAccount | tests/LoginBootstrapTest.cpp | D+A | base | open | —
-accountLoginValidatesAndRetries | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+accountLoginValidatesAndRetries | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 accountLoginCancelsBeforeRetry | tests/LoginBootstrapTest.cpp | D+A | base | open | —
 canCancelInFlightSavedSessionAndConnectToAnotherServer | tests/LoginBootstrapTest.cpp | D+A | base | open | —
 doesNotEnterMainWindowWithEmptyProfileAndRecoversOnRetry | tests/LoginBootstrapTest.cpp | D+A | base | open | —

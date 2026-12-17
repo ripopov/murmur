@@ -23,7 +23,7 @@ pub const EXPIRED: &str = "Your session expired. Sign in again to continue.";
 pub const INTERRUPTED: &str =
     "Cannot verify this session right now. Check the server or VPN, then retry.";
 pub const VERIFY: &str = "Verify your email address before signing in.";
-pub const MFA: &str = "Enter your password again with a current authentication code.";
+pub const MFA: &str = "Enter a current authentication code to continue.";
 
 /// Accept a hostname or a full server URL, preserving installation subpaths.
 ///
