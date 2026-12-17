@@ -1,8 +1,8 @@
 # Remaining desktop work
 
-This snapshot covers [4b86b66](https://github.com/ripopov/murmur/tree/4b86b66) on 17 December 2026. For later changes see [MatterLeast](../../PARITY.md), the [official client comparisons](README.md) and [workflow notes](../checks). Run `scripts/remaining > remaining.tsv` from the repository root for the current searchable list.
+This snapshot covers [07ff46b](https://github.com/ripopov/murmur/tree/07ff46b) on 17 December 2026. For later changes see [MatterLeast](../../PARITY.md), the [official client comparisons](README.md) and [workflow notes](../checks). Run `scripts/remaining > remaining.tsv` from the repository root for the current searchable list.
 
-There were **3,421 open and 455 partial checks** at this revision. The total includes 1,200 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
+There were **3,308 open and 568 partial checks** at this revision. The total includes 1,200 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
 
 ## Implementation gaps
 
@@ -11,8 +11,8 @@ Area | Remaining work
 Account and server settings | Change credentials and email, enroll and recover MFA, accept terms, inspect and revoke sessions, connected application authorization, remaining onboarding, privacy, server certificates and managed settings
 Teams and channels | Team icon, complete guest and member controls, paged discovery, drag and drop, remaining permission and invitation cases, channel moderation and user directory
 Groups | Custom group creation, membership, management, autocomplete and mention restrictions
-Writing | Spell checking, language and dictionaries, rich clipboard cases, more autocomplete sources and formatting controls, GIF provider where supported
-Message content | Rich bot and webhook attachments, actions, menus, forms and dialogs, reporting, protected and disappearing messages, translation display, classification warnings and policy-driven visibility
+Writing | Rich clipboard cases, more autocomplete sources and formatting controls, GIF provider where supported
+Message content | Reporting, translation display, classification warnings and policy-driven visibility
 Search | Modifier suggestions, date picker, deeper paging, archived and cross-team cases
 Files | More document previews and extraction, open in another application, share, download manager, remembered locations, managed disk budget, cleanup and reusable authenticated downloads
 Appearance and language | Fonts, backgrounds, sizes, custom and system-following themes, interface translations, time formats, timezone, emoji defaults and animation controls
@@ -31,14 +31,16 @@ Area | Available in Murmur | Further checks
 [Search](../checks/search.md) and [bookmarks](../checks/bookmarks.md) | Team and all-team queries, named and recent queries, files by type, Saved, pins, jump to post, link and file bookmarks | Live updates, result paging, keyboard overflow, licensed bookmark server
 [History](../checks/read.md) and [signals](../checks/signals.md) | Virtual list, context jumps, read checkpoints, mark unread, follow, typing and idle presence | Deep gaps, stable anchors under deletion and reconnect, controlled prefetch, large histories and concurrent clients
 [People](../checks/profiles.md) and [notifications](../checks/notifications.md) | Profile editing, pictures, status, account, channel and device alerts, keyword rules, sounds and [tray controls](../checks/tray.md) | OS-specific integrations, multi-account delivery, privacy, profile and status refresh
-[Messaging](../checks/composer.md) | Markdown, highlighted code, commands, reactions, classic and bubble layouts, encrypted drafts, sync conflicts, scheduling, priority, reminders, edits, quotes and forwarding | Remaining Markdown cases, multi-message selection, server restrictions, draft transfers, ambiguous delivery, licensed schedules and acknowledgements
+[Messaging](../checks/composer.md) and [spelling](../checks/spelling.md) | Offline dictionaries and corrections, Markdown, highlighted code, commands, reactions, classic and bubble layouts, encrypted drafts, sync conflicts, scheduling, priority, reminders, edits, quotes and forwarding | Remaining Markdown cases, multi-message selection, server restrictions, draft transfers, ambiguous delivery, licensed schedules and acknowledgements
+[Interactive messages](../checks/integration.md) | Cards, fields, actions, searchable choices, Markdown images, preview controls, nested forms, validation and uploads | Production callbacks, failure recovery, server formats and keyboard interaction
+[Protected messages](../checks/burn.md) | Restricted previews, storage safeguards, temporary editor, consent, reveal, countdown and manual destruction | Licensed server behavior, policy and permission changes, concurrent recipients and offline expiry
 [Attachments](../checks/files.md) and [playback](../checks/playback.md) | Native picker, drop and paste, progress, cancel and retry, image grids and gallery, text preview, audio, video, voice recording and Save as | Error recovery, unsupported codecs, device changes, server policies and Windows interaction
 
 ## Release evidence still required
 
 - Compare channel switching, unread discovery, replies, sharing and draft recovery using the same accounts and data on each applicable client. Record steps, time, mistakes and screenshots.
 - Run the happy paths and recovery cases on Windows and Linux. Include keyboard-only and screen-reader testing, resizing and mouse navigation, multiple languages and real device performance.
-- Validate gated workflows on real licensed and free servers. The scheduled-message and bookmark tests currently use local substitutes for gated API responses.
+- Validate gated workflows on real licensed and free servers. The scheduled-message, bookmark and disappearing-message tests currently use local substitutes for gated API responses. Integration tests simulate external callbacks.
 - Repeat startup, memory, scroll and reconnect measurements. Verify the 40% budget and bounded history under sustained use. The original default Linux GPU configuration exceeded the memory target.
 - Complete clean-install, upgrade, migration, rollback and uninstall tests. Verify release artifacts, compatibility documentation and license notices.
 
