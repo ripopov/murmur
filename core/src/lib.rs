@@ -216,14 +216,14 @@ pub enum Command {
     Mark(Mark),
     Directory(String, Directory),
     Organize(String, Organize),
-    Teams,
+    Teams(u64),
 
     Collection(collections::Load),
     Destinations(u64),
     Threads(String, ThreadAction),
     Parent(String),
     Action(Post, Action),
-    Channels(String),
+    Channels(u64, String),
     History(HistoryQuery),
     Send(Post),
     Profiles(Batch),
@@ -268,7 +268,8 @@ pub enum Event {
         Option<Sender<Workspace>>,
         Capabilities,
     ),
-    Teams(Vec<Item>),
+    Access(manage::Change),
+    Teams(u64, Vec<Item>),
     Collection(collections::Load, Result<collections::Batch>),
     Destinations(u64, Result<Vec<forward::Destination>>),
     Threads(String, Threads),
@@ -279,7 +280,7 @@ pub enum Event {
     Revised(u64, Result<RevisionResult>),
     Changed(Post, &'static str),
     Saved(String, bool),
-    Channels(String, Vec<Item>, Memberships, Vec<Category>),
+    Channels(u64, String, Vec<Item>, Memberships, Vec<Category>),
     Categories(String, Vec<Category>),
     CategoriesChanged(String),
     Found(String, Directory, Vec<Item>),
@@ -378,8 +379,12 @@ impl Session {
                     self.counter(&v, "mention_count"),
                 )
             }
-            Command::Teams => Event::Teams(items(&response(self.get("users/me/teams"))?)),
-            Command::Channels(team) => return self.channels(team),
+            Command::Teams(revision) => {
+                let list = response(self.get("users/me/teams"))?;
+                list.as_array().ok_or("Malformed team list")?;
+                Event::Teams(revision, items(&list))
+            }
+            Command::Channels(revision, team) => return self.channels(revision, team),
             Command::Parent(root) => {
                 let v = response(self.get(&format!(
                     "posts/{root}/thread?perPage=1&collapsedThreads=true"
@@ -829,7 +834,7 @@ mod tests {
                 .ok_or("invalid prefix")?
                 .request(91, "", channel, ""),
         )?;
-        cmd.send_blocking(Command::Teams)?;
+        cmd.send_blocking(Command::Teams(0))?;
         let mut received = [false; 3];
         while received.contains(&false) {
             match events.recv_blocking()? {
@@ -838,7 +843,7 @@ mod tests {
                     received[0] = true;
                 }
                 Event::Suggestions(91, _) => received[1] = true,
-                Event::Teams(teams) => {
+                Event::Teams(_, teams) => {
                     assert!(teams.iter().any(|r| !r.name.is_empty()));
                     received[2] = true;
                 }
@@ -939,12 +944,12 @@ mod tests {
                 .bearer_auth(&s.token)
                 .json(&json!({"name":name,"display_name":"Example","type":"O"})),
         )?;
-        let Event::Teams(teams) = s.execute(Command::Teams)? else {
+        let Event::Teams(_, teams) = s.execute(Command::Teams(0))? else {
             return Err("teams".into());
         };
         assert!(teams.iter().any(|t| t.id == team["id"]));
-        let Event::Channels(_, channels, _, _) =
-            s.execute(Command::Channels(field(&team, "id")))?
+        let Event::Channels(_, _, channels, _, _) =
+            s.execute(Command::Channels(0, field(&team, "id")))?
         else {
             return Err("channels".into());
         };
@@ -957,8 +962,8 @@ mod tests {
                 .bearer_auth(&s.token)
                 .json(&json!([id, id])),
         )?;
-        let Event::Channels(_, with_direct, _, _) =
-            s.execute(Command::Channels(field(&team, "id")))?
+        let Event::Channels(_, _, with_direct, _, _) =
+            s.execute(Command::Channels(0, field(&team, "id")))?
         else {
             return Err("channels".into());
         };

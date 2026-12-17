@@ -59,6 +59,7 @@ struct Murmur {
     overview: overview::Overview,
     signals: signals::Session,
     manage: Option<manage::Panel>,
+    access_revision: u64,
     tools: conversation::Tools,
     server: Entity<InputState>,
     user: Entity<InputState>,
@@ -183,6 +184,7 @@ impl Murmur {
             overview: overview::Overview::default(),
             signals: signals::Session::default(),
             manage: None,
+            access_revision: 0,
             tools: conversation::Tools::default(),
             server: input("https://chat.example.org", window, cx),
             user: input("Email or username", window, cx),
@@ -292,7 +294,7 @@ impl Murmur {
         self.refresh_scheduled();
         self.refresh_threads();
         self.timeline = Timeline::default();
-        self.request(Command::Channels(self.team.clone()));
+        self.request(Command::Channels(self.access_revision, self.team.clone()));
     }
     fn save(&mut self, cx: &Context<Self>) {
         if self.channel.is_empty() {
@@ -336,6 +338,10 @@ impl Murmur {
         }
         let slot = Workspace::slot(&id, &root);
         self.drafts.close();
+        if let Some(member) = self.browser.members.get(&id) {
+            self.state
+                .remember_room(&id, if member.direct() { "" } else { &self.team });
+        }
         self.channel = id;
         self.reply = root;
         self.inbox.open = false;
@@ -439,6 +445,7 @@ impl Murmur {
         let before = self.badge_count();
         self.observe_overview(&event);
         match event {
+            Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
             other => self.apply_account(other, w, cx),
@@ -461,7 +468,7 @@ impl Murmur {
                 self.load_profiles([self.me.clone()], false);
                 cx.emit(AccountEvent::Label);
                 self.notice = "";
-                self.request(Command::Teams);
+                self.request(Command::Teams(self.access_revision));
                 self.sync_preferences();
             }
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
@@ -491,18 +498,7 @@ impl Murmur {
             Event::Notice(e) => self.notice = e,
             Event::Connected => self.connected(false),
             Event::Reconnected(_) => self.connected(true),
-            Event::Teams(rows) => {
-                if let Some(row) = rows
-                    .iter()
-                    .find(|r| r.id == self.state.team)
-                    .or_else(|| rows.first())
-                {
-                    self.team(row.id.clone());
-                } else {
-                    self.notice = "No teams available";
-                }
-                self.teams = rows;
-            }
+            Event::Teams(rev, rows) if rev == self.access_revision => self.team_list(rows, w, cx),
             e @ (Event::Activity(..)
             | Event::Counts(..)
             | Event::Member(..)

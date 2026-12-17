@@ -431,7 +431,7 @@ pub mod tests {
             Sort::Alphabetical
         );
         assert!(edit(Organize::Mute(id.clone(), true))?.muted);
-        let Event::Channels(_, _, members, _) = s.channels(team.into())? else {
+        let Event::Channels(_, _, _, members, _) = s.channels(0, team.into())? else {
             return Err(MISSING);
         };
         assert!(members[channel].muted);

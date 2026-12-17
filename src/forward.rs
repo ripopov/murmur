@@ -46,6 +46,9 @@ pub struct Form {
 }
 
 impl Form {
+    pub fn source_channel(&self) -> &str {
+        &self.post.channel
+    }
     fn filter(&mut self, me: &str, cx: &Context<Murmur>) {
         let term = search(&self.field.read(cx).value());
         let mut existing = HashSet::new();
@@ -275,7 +278,10 @@ impl Murmur {
                         self.close_forward(w, cx);
                         self.merge(&channel, vec![*p]);
                         if !self.browser.members.contains_key(&channel) {
-                            self.request(Command::Channels(self.team.clone()));
+                            self.request(Command::Channels(
+                                self.access_revision,
+                                self.team.clone(),
+                            ));
                         }
                         self.notice = "Message forwarded";
                     }

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Verify cross-client revocation, redirection and restoration of a private draft."""
+import json
+import time
+from threading import Event
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, history, logged_in, post, reader, url, wait_for, writer, xdo
+
+me = reader.get(url+'users/me', timeout=5).json()['id']
+peer = writer.get(url+'users/me', timeout=5).json()['id']
+members = f'channels/{channel}/members'
+reader.put(url+members+'/'+peer+'/schemeRoles', timeout=5,
+           json=dict(scheme_user=True, scheme_admin=True, scheme_guest=False)).raise_for_status()
+hold, captured, release = Event(), Event(), Event()
+requests = []
+sent = []
+draft = 'Do not send this to Engineering'
+directory = 'users/me/teams/'+data['team']+'/channels'
+
+
+def observe(method, path, body, _headers):
+    if method == 'GET' and path == directory and hold.is_set():
+        # Return a real list taken before the membership change, after it was revoked.
+        hold.clear()
+        stale = reader.get(url+directory, timeout=5)
+        stale.raise_for_status()
+        captured.set()
+        assert release.wait(12)
+        return 200, stale.json()
+    requests.append(path.split('?')[0])
+    if method == 'POST' and path == 'posts':
+        sent.append(json.loads(body))
+    return None
+
+
+def loaded(room):
+    return any('/'+room+'/posts' in path for path in requests)
+
+
+with feature_server(url, observe) as gui.url, logged_in() as window:
+    assert loaded(channel)
+    click_in(window, 442, 727)
+    xdo('type', draft)
+    time.sleep(.8)
+    xdo('key', 'ctrl+shift+i')
+    time.sleep(.8)
+    hold.set()
+    writer.put(url+f'channels/{channel}/patch', json={'header':'A live edit'}, timeout=5).raise_for_status()
+    assert captured.wait(8), 'Live edit did not invalidate channel details'
+    requests.clear()
+    writer.delete(url+members+'/'+me, timeout=5).raise_for_status()
+    time.sleep(.8)
+    release.set()
+    wait_for(lambda: loaded(data['channels'][1]), 'Did not move out of the removed channel')
+    time.sleep(.8)
+    assert not loaded(channel) and not sent
+    requests.clear()
+    post(writer, members, dict(user_id=me))
+    wait_for(lambda: directory in requests, 'Channel not rediscovered after invite')
+    time.sleep(1)
+    click_in(window, 72, 242)
+    wait_for(lambda: loaded(channel), 'Did not reopen the invited channel')
+    time.sleep(.8)
+    click_in(window, 442, 727)
+    xdo('key', 'Return')
+    wait_for(lambda: sent, 'Missing original local draft')
+    assert len(sent) == 1 and sent[0]['message'] == draft and sent[0]['channel_id'] == channel
+    wait_for(lambda: any(p['message'] == draft for p in history()), 'Draft was not delivered')
+
+    # Removing a team while viewing its settings closes the old account view.
+    team = 'teams/'+data['team']+'/members'
+    reader.put(url+team+'/'+peer+'/schemeRoles', timeout=5,
+               json=dict(scheme_user=True, scheme_admin=True, scheme_guest=False)).raise_for_status()
+    xdo('key', 'ctrl+alt+i')
+    time.sleep(.8)
+    requests.clear()
+    writer.delete(url+team+'/'+me, timeout=5).raise_for_status()
+    wait_for(lambda: 'users/me/teams' in requests, 'Team removal ignored')
+    time.sleep(.8)
+    requests.clear()
+    post(writer, team, dict(user_id=me, team_id=data['team']))
+    wait_for(lambda: directory in requests, 'Team was not reopened after rejoining')

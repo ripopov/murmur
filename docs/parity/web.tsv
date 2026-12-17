@@ -323,8 +323,8 @@ convert group message to private · users have no common team	e2e-tests/cypress/
 convert group message to private · websocket event update channel category correctly channel	e2e-tests/cypress/tests/integration/channels/channel/convert_group_message_to_private_spec.ts:154	D+A	base	open	—
 MM-T4943_1 · Leave Archive channel actions display as destructive channel	e2e-tests/cypress/tests/integration/channels/channel/leave_and_archive_channel_destructive_spec.ts:32	D+A	base	open	—
 MM-T4943_2 · Leave channel actions display as destructive Edit Channel	e2e-tests/cypress/tests/integration/channels/channel/leave_and_archive_channel_destructive_spec.ts:71	D+A	base	open	—
-MM-T4429_1 · Leave channel while RHS open	e2e-tests/cypress/tests/integration/channels/channel/leave_channel_spec.ts:55	D+A	base	open	—
-MM-T4429_2 · Leave channel while RHS open CRT	e2e-tests/cypress/tests/integration/channels/channel/leave_channel_spec.ts:84	D+A	base	open	—
+MM-T4429_1 · Leave channel while RHS open	e2e-tests/cypress/tests/integration/channels/channel/leave_channel_spec.ts:55	D+A	base	partial	docs/checks/manage.md, scripts/check-access
+MM-T4429_2 · Leave channel while RHS open CRT	e2e-tests/cypress/tests/integration/channels/channel/leave_channel_spec.ts:84	D+A	base	partial	docs/checks/manage.md, scripts/check-access
 open rhs coming from system console · MM-44435 - open channel info visit system console	e2e-tests/cypress/tests/integration/channels/channel/open_rhs_coming_from_system_console_spec.ts:46	D+A	admin	deferred	Server administration, 2026-12-17
 MM-T5311 · - open recent mentions visit system console come	e2e-tests/cypress/tests/integration/channels/channel/open_rhs_coming_from_system_console_spec.ts:60	D+A	admin	deferred	Server administration, 2026-12-17
 MM-T5312 · - open saved messages visit system console come	e2e-tests/cypress/tests/integration/channels/channel/open_rhs_coming_from_system_console_spec.ts:74	D+A	admin	deferred	Server administration, 2026-12-17
@@ -728,7 +728,7 @@ MM-T6 · Add User - Channel Admins Public only	e2e-tests/cypress/tests/integrati
 MM-T7 · Add User Team admins Private only	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec.ts:221	D+A	licensed feature	open	—
 MM-T9 · Add User - Any user add users	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec.ts:295	D+A	licensed feature	open	—
 MM-T1 · Add User - System Admin only	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec.ts:357	D+A	licensed feature	open	—
-MM-T5 · User User B removed team	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec_user_a_b_spec.ts:39	D+A	licensed feature	open	—
+MM-T5 · User User B removed team	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec_user_a_b_spec.ts:39	D+A	licensed feature	partial	docs/checks/manage.md, scripts/check-access
 MM-T8 · Add User - UserA UserB not team	e2e-tests/cypress/tests/integration/channels/enterprise/profile_popover/profile_popover_spec_user_a_b_spec.ts:59	D+A	licensed feature	open	—
 okta login · Saml login new existing MM regular user	e2e-tests/cypress/tests/integration/channels/enterprise/saml/okta_login_spec.ts:105	D+A	SAML, licensed feature	open	—
 okta login · Saml login new existing MM guest user userType	e2e-tests/cypress/tests/integration/channels/enterprise/saml/okta_login_spec.ts:137	D+A	SAML, licensed feature	open	—

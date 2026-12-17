@@ -52,7 +52,7 @@ impl Murmur {
                 if self.browser.members.contains_key(&channel) {
                     self.request(Command::Unread(channel));
                 } else {
-                    self.request(Command::Channels(self.team.clone()));
+                    self.request(Command::Channels(self.access_revision, self.team.clone()));
                 }
             }
             Event::Member(id, muted, at) => {
@@ -91,6 +91,72 @@ impl Murmur {
             _ => {}
         }
     }
+    fn install_channels(
+        &mut self,
+        team: &str,
+        rows: Vec<Item>,
+        members: Memberships,
+        groups: Vec<Category>,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.browser.members.contains_key(&self.channel) && !members.contains_key(&self.channel)
+        {
+            self.drop_access(
+                &murmur_core::manage::Scope::Channel(self.channel.clone()),
+                w,
+                cx,
+            );
+        }
+        self.state.retain_rooms(team, &members);
+        self.browser.groups = groups;
+        self.load_profiles(
+            members
+                .values()
+                .filter(|m| !m.peer.is_empty())
+                .map(|m| m.peer.clone()),
+            false,
+        );
+        self.state.rewound.retain(|id| {
+            members
+                .get(id)
+                .is_none_or(|m| m.unread > 0 || m.mentions > 0)
+        });
+        self.browser.members = members;
+
+        let target = self
+            .browser
+            .opening
+            .take()
+            .unwrap_or_else(|| self.state.channel.clone());
+        if let Some(row) = rows
+            .iter()
+            .find(|r| r.id == target)
+            .or_else(|| {
+                Category::sections(
+                    &self.browser.groups,
+                    &rows,
+                    &self.browser.members,
+                    "",
+                    false,
+                    "",
+                )
+                .into_iter()
+                .flat_map(|s| s.rows)
+                .next()
+            })
+            .or_else(|| rows.first())
+            && row.id != self.channel
+        {
+            if self.channel.is_empty() && row.id == self.state.channel && team == self.state.team {
+                self.open_conversation(row.id.clone(), self.state.thread.clone(), w, cx);
+            } else {
+                self.channel(row.id.clone(), w, cx);
+            }
+        }
+        self.channels = rows;
+        self.sync_drafts();
+    }
     pub fn directory_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             e @ (Event::Activity(_)
@@ -106,57 +172,10 @@ impl Murmur {
             {
                 self.organize(Organize::Refresh);
             }
-            Event::Channels(team, rows, members, groups) if team == self.team => {
-                self.browser.groups = groups;
-                self.load_profiles(
-                    members
-                        .values()
-                        .filter(|m| !m.peer.is_empty())
-                        .map(|m| m.peer.clone()),
-                    false,
-                );
-                self.state.rewound.retain(|id| {
-                    members
-                        .get(id)
-                        .is_none_or(|m| m.unread > 0 || m.mentions > 0)
-                });
-                self.browser.members = members;
-
-                let target = self
-                    .browser
-                    .opening
-                    .take()
-                    .unwrap_or_else(|| self.state.channel.clone());
-                if let Some(row) = rows
-                    .iter()
-                    .find(|r| r.id == target)
-                    .or_else(|| {
-                        Category::sections(
-                            &self.browser.groups,
-                            &rows,
-                            &self.browser.members,
-                            "",
-                            false,
-                            "",
-                        )
-                        .into_iter()
-                        .flat_map(|s| s.rows)
-                        .next()
-                    })
-                    .or_else(|| rows.first())
-                    && row.id != self.channel
-                {
-                    if self.channel.is_empty()
-                        && row.id == self.state.channel
-                        && team == self.state.team
-                    {
-                        self.open_conversation(row.id.clone(), self.state.thread.clone(), w, cx);
-                    } else {
-                        self.channel(row.id.clone(), w, cx);
-                    }
-                }
-                self.channels = rows;
-                self.sync_drafts();
+            Event::Channels(rev, team, rows, members, groups)
+                if rev == self.access_revision && team == self.team =>
+            {
+                self.install_channels(&team, rows, members, groups, w, cx);
             }
             Event::Updated(team, action) if team == self.team => {
                 if matches!(action, Directory::Favorite(..)) {
@@ -182,7 +201,7 @@ impl Murmur {
                 self.navigation = false;
                 self.filter.update(cx, |v, cx| v.set_value("", w, cx));
                 self.browser.selected.clear();
-                self.request(Command::Channels(team));
+                self.request(Command::Channels(self.access_revision, team));
             }
             _ => {}
         }

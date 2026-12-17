@@ -56,6 +56,9 @@ pub struct Workspace {
     pending: HashMap<String, Post>,
     #[serde(default)]
     recent: Vec<(String, std::sync::Arc<Vec<Post>>)>,
+    // Only opened rooms need a team association. Empty means a cross-team DM.
+    #[serde(default)]
+    owners: HashMap<String, String>,
 }
 
 impl Workspace {
@@ -107,9 +110,55 @@ impl Workspace {
             .find(|(id, _)| id == channel)
             .map_or(&[], |(_, rows)| rows.as_slice())
     }
+    pub fn remember_room(&mut self, channel: &str, team: &str) {
+        self.owners.insert(channel.to_owned(), team.to_owned());
+    }
+    /// Reconcile directories after reconnect, including a team that was removed
+    /// while the user was reading a different team or while Murmur was offline.
+    pub fn retain_teams(&mut self, items: &[crate::Item]) {
+        let available: std::collections::HashSet<_> = items.iter().map(|t| t.id.as_str()).collect();
+        let revoked: Vec<_> = self
+            .owners
+            .iter()
+            .filter(|(_, team)| !team.is_empty() && !available.contains(team.as_str()))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for room in revoked {
+            self.evict_room(&room);
+        }
+        // Legacy snapshots did not record which team granted access. Do not
+        // seed the timeline from them without an established association.
+        self.recent.retain(|(slot, _)| {
+            self.owners
+                .contains_key(slot.split(':').next().unwrap_or_default())
+        });
+    }
+    pub fn retain_rooms(&mut self, team: &str, items: &crate::Memberships) {
+        let revoked: Vec<_> = self
+            .owners
+            .iter()
+            .filter(|(id, owner)| owner.as_str() == team && !items.contains_key(*id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for room in revoked {
+            self.evict_room(&room);
+        }
+    }
+    pub fn evict_team(&mut self, team: &str) {
+        let revoked: Vec<_> = self
+            .owners
+            .iter()
+            .filter(|(_, owner)| owner.as_str() == team)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for room in revoked {
+            self.evict_room(&room);
+        }
+    }
     /// Purge downloaded history and server references after losing access.
     /// Keep a user's own draft text and locally selected attachments.
     pub fn evict_room(&mut self, channel: &str) {
+        self.owners.remove(channel);
         let related =
             |s: &str| s == channel || s.split_once(':').is_some_and(|(id, _)| id == channel);
         self.recent.retain(|(slot, _)| !related(slot));
@@ -329,6 +378,29 @@ mod tests {
         assert_eq!(state.cached("a").len(), 1);
         assert_eq!(state.cached("a:other").len(), 1);
     }
+    #[test]
+    fn offline_removal_purges_only_the_affected_team() {
+        let mut state = Workspace::default();
+        for (id, team) in [("design", "A"), ("launch", "B"), ("peer", "")] {
+            state.remember_room(id, team);
+            state.cache(id, &[]);
+        }
+        state.cache("legacy", &[]);
+        state.retain_teams(&[crate::Item {
+            id: "B".into(),
+            slug: "b".into(),
+            name: "Beta".into(),
+        }]);
+        assert_eq!(state.recent.len(), 2);
+        assert!(state.owners.contains_key("peer") && state.owners.contains_key("launch"));
+        state.retain_rooms("B", &crate::Memberships::default());
+        assert_eq!(state.recent.len(), 1);
+        state.remember_room("design", "A");
+        state.evict_team("A");
+        assert_eq!(state.owners.len(), 1);
+        assert!(state.owners.contains_key("peer"));
+    }
+
     #[test]
     fn lost_membership_invalidates_the_room_and_threads_only() {
         let mut state = Workspace::default();

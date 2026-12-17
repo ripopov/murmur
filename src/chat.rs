@@ -28,7 +28,7 @@ impl Murmur {
         if let Some(q) = self.tools.feed.query.clone() {
             self.collect(q);
         } else if self.channel.is_empty() {
-            self.request(Command::Teams);
+            self.request(Command::Teams(self.access_revision));
         } else {
             self.refresh_history();
             self.inspect_thread();

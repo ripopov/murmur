@@ -247,7 +247,7 @@ watchedQueueAccountRetainsOfflineUserSubscriptions | tests/ChannelTreeAccountIde
 accountSourcesReconcileCanonicalStorageWithoutAWidget | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 sidebarEventsAffectOnlyTheirOriginatingAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 accountRootsSynchronizeLoadedTeamsWithoutExtraModel | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-removedTeamIsDetachedBeforeItemDestruction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+removedTeamIsDetachedBeforeItemDestruction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-access
 mergedViewReusesOriginalTreeAndRoutesByAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 mergedVirtualDestinationsRetainTheirOwningAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 mergedConversationsReuseChannelTreeRowsAndViewLocalSorting | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —

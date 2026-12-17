@@ -1,7 +1,9 @@
 //! Ordinary member-facing team and channel controls. All writes address the
 //! original scope. A server permission change is authoritative on every request.
+mod changes;
 mod members;
 use crate::{Result, Session, field, quote::safe_id, response};
+pub use changes::Change;
 pub use members::{Member, Page, Query};
 use reqwest::Method;
 use serde_json::{Value, json};

@@ -98,7 +98,7 @@ impl Murmur {
                 };
                 self.overview.dirty = true;
                 if !self.team.is_empty() {
-                    self.request(Command::Channels(self.team.clone()));
+                    self.request(Command::Channels(self.access_revision, self.team.clone()));
                     self.refresh_threads();
                     self.inspect_thread();
                 }
@@ -108,6 +108,18 @@ impl Murmur {
         if self.overview.dirty {
             self.reload_overview(false);
         }
+    }
+    pub fn invalidate_overview(&mut self, scope: &murmur_core::manage::Scope) {
+        let snapshot = &mut self.overview.snapshot;
+        snapshot.rows.retain(|key, row| {
+            if scope.team() {
+                row.target.team != scope.id()
+            } else {
+                key.channel != scope.id()
+            }
+        });
+        self.overview.listing = None;
+        self.reload_overview(false);
     }
     pub fn observe_overview(&mut self, event: &Event) {
         if !self.overview.open {

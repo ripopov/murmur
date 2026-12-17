@@ -1,5 +1,6 @@
 //! Team and conversation controls. Inputs and network tickets stay with one
 //! account and one explicit scope even when the sidebar changes underneath.
+mod access;
 mod view;
 use crate::{Murmur, input};
 use gpui_kit::{
@@ -316,7 +317,7 @@ impl Murmur {
                     }
                 }
                 if !scope.team() && !self.team.is_empty() {
-                    self.request(Command::Channels(self.team.clone()));
+                    self.request(Command::Channels(self.access_revision, self.team.clone()));
                     self.request(Command::MemberCount(self.channel.clone()));
                 }
                 if details {
@@ -350,54 +351,10 @@ impl Murmur {
             Ok(Reply::Converted(id)) => {
                 self.manage_close(w, cx);
                 self.browser.opening = Some(id);
-                self.request(Command::Channels(self.team.clone()));
+                self.request(Command::Channels(self.access_revision, self.team.clone()));
                 self.notice = "Converted to a private channel";
             }
         }
         cx.notify();
-    }
-    pub fn forget_scope(&mut self, scope: &Scope, w: &mut Window, cx: &mut Context<Self>) {
-        if scope.team() && scope.id() != self.team {
-            self.teams.retain(|t| t.id != scope.id());
-            return;
-        }
-        self.save(cx);
-        if scope.team() {
-            for (id, m) in &self.browser.members {
-                if !m.direct() {
-                    self.state.evict_room(id);
-                }
-            }
-            self.teams.retain(|t| t.id != scope.id());
-            self.state.team.clear();
-        } else {
-            self.state.evict_room(scope.id());
-            self.browser.members.remove(scope.id());
-            self.channels.retain(|c| c.id != scope.id());
-        }
-        if scope.team() || scope.id() == self.channel {
-            self.leave_typing();
-            self.tools.feed.close();
-            self.tools.edit = None;
-            self.timeline = murmur_core::Timeline::default();
-            self.preview_id.clear();
-            self.preview = None;
-            self.reply.clear();
-            self.channel.clear();
-            self.composer
-                .update(cx, |field, cx| field.set_value("", w, cx));
-            self.state.channel.clear();
-            self.state.thread.clear();
-            self.inbox.reset();
-        }
-        if scope.team() {
-            self.browser = crate::directory::Browser::default();
-            self.channels.clear();
-            self.team.clear();
-            self.request(Command::Teams);
-        } else if !self.team.is_empty() {
-            self.request(Command::Channels(self.team.clone()));
-        }
-        self.persist();
     }
 }

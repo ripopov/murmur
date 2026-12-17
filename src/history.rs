@@ -130,13 +130,14 @@ impl Murmur {
             self.notice = "";
         }
         if resumed {
+            self.request(Command::Teams(self.access_revision));
             self.sync_preferences();
             self.refresh_people();
             self.refresh_threads();
             self.refresh_scheduled();
             self.inspect_thread();
             if !self.team.is_empty() {
-                self.request(Command::Channels(self.team.clone()));
+                self.request(Command::Channels(self.access_revision, self.team.clone()));
             }
             if let Some(query) = self.tools.feed.query.clone() {
                 self.collect(query);

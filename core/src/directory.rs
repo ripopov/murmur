@@ -216,7 +216,7 @@ pub mod tests {
         run(Directory::Create("Other topic".into(), true))?;
         run(Directory::Favorite(channel.clone(), true, false))?;
         run(Directory::Mute(channel.clone(), true))?;
-        let Event::Channels(_, _, members, _) = s.channels(team.into())? else {
+        let Event::Channels(_, _, _, members, _) = s.channels(0, team.into())? else {
             return Err("channels");
         };
         assert!(members[&channel].favorite && members[&channel].muted);

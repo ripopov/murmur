@@ -92,7 +92,7 @@ impl Session {
         }
         Ok(())
     }
-    pub(super) fn channels(&self, team: String) -> Result<Event> {
+    pub(super) fn channels(&self, revision: u64, team: String) -> Result<Event> {
         let mut data = response(self.get(&format!("users/me/teams/{team}/channels")))?;
         self.name_directs(&mut data)?;
         let mut members = self.memberships(&team, &data)?;
@@ -101,6 +101,7 @@ impl Session {
             .unwrap_or_else(|_| crate::Category::fallback());
         crate::Category::apply(&categories, &mut members);
         Ok(Event::Channels(
+            revision,
             team,
             crate::items(&data),
             members,

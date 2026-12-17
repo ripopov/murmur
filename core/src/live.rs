@@ -195,7 +195,10 @@ impl Stream {
             Some("posted" | "post_edited" | "post_deleted") => {
                 self.post_event(v, me, tx, notify)?
             }
-            _ => return Ok(()),
+            _ => match crate::manage::Change::parse(v, me) {
+                Some(change) => Event::Access(change),
+                None => return Ok(()),
+            },
         };
         tx.send_blocking(event).map_err(|_| "Closed")
     }
