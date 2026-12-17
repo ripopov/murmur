@@ -347,7 +347,7 @@ impl Murmur {
                         .bg(cx.theme().background)
                         .max_h(px(if compact { 108. } else { 190. }))
                         .overflow_y_scroll()
-                        .child(crate::markdown::view("preview-text", &body)),
+                        .child(self.markdown("preview-text", &body)),
                 )
             })
             .when_some(self.formatting.link.as_ref(), |d, f| {

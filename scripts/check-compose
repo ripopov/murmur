@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Exercise capture order, active selection, server commands and rejection recovery."""
+import json
+from pathlib import Path
 import time
 from gui import channel, click_in, data, history, logged_in, post, reader, url, wait_for, writer, xdo
 
@@ -56,6 +58,22 @@ with logged_in() as window:
     time.sleep(.4)
     xdo('key', 'Return')
     wait_for(lambda: 'Hi :rolling_on_the_floor_laughing:' in messages(), 'Picker replaced wrong text')
+    # A custom emoji must be discoverable without restarting the account.
+    name = 'qa-' + data['author']
+    creator = reader.get(url+'users/me', timeout=5).json()['id']
+    created = reader.post(url+'emoji', data={'emoji': json.dumps(dict(name=name, creator_id=creator))},
+                          files={'image': ('review.png', Path('scripts/review.png').read_bytes(), 'image/png')},
+                          timeout=5)
+    created.raise_for_status()
+    xdo('key', 'ctrl+shift+e')
+    time.sleep(.5)
+    xdo('type', name.upper())
+    time.sleep(.6)
+    xdo('key', 'Return')
+    time.sleep(.3)
+    xdo('key', 'Return')
+    wait_for(lambda: f':{name}:' in messages(), 'Server emoji lost or sent with wrong name')
+    reader.delete(url + 'emoji/' + created.json()['id'], timeout=5).raise_for_status()
     target = post(writer, 'posts', dict(channel_id=channel, message='Choose a reaction'))
     time.sleep(1.2)
     xdo("mousemove", "--window", window, 1014, 642)

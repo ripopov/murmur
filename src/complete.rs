@@ -229,7 +229,7 @@ impl Murmur {
                     div()
                         .w(px(25.))
                         .truncate()
-                        .child(crate::picker::glyph(&row.value)),
+                        .child(self.glyph(&row.value, 21.)),
                 ),
                 _ => d.child(
                     Icon::new(match kind {
@@ -362,7 +362,7 @@ impl Murmur {
                                         .text_color(cx.theme().muted_foreground)
                                         .child("Only visible to you"),
                                 )
-                                .child(crate::markdown::view("command-reply", &reply.message))
+                                .child(self.markdown("command-reply", &reply.message))
                                 .when(!url.is_empty(), |d| {
                                     d.child(
                                         div()

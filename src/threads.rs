@@ -294,7 +294,7 @@ impl Murmur {
                                         .id("parent-body")
                                         .max_h(px(100.))
                                         .overflow_y_scroll()
-                                        .child(Self::body(&p))
+                                        .child(self.body(&p))
                                         .children(p.files.iter().map(|a| self.attachment(a, cx))),
                                 ),
                         )

@@ -32,9 +32,9 @@ impl Murmur {
         self.tools.query = Some(query.clone());
         self.request(Command::Collection(query));
     }
-    pub fn body(p: &Post) -> impl IntoElement + use<> {
+    pub fn body(&self, p: &Post) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
-        crate::markdown::view(id, &p.body)
+        self.markdown(id, &p.body)
     }
     fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
@@ -70,7 +70,7 @@ impl Murmur {
             buttons = buttons.child(
                 Button::new(("quick-emoji", i))
                     .small()
-                    .child(crate::picker::glyph(key))
+                    .child(self.glyph(key, 18.))
                     .tooltip(format!(":{name}:"))
                     .when(selected, ButtonVariants::primary)
                     .on_click(cx.listener(move |v, _, _, cx| {
@@ -238,7 +238,7 @@ impl Murmur {
                             .p_3()
                             .gap_2()
                             .child(div().text_sm().child(format!("{channel}   ·   {author}")))
-                            .child(Self::body(p))
+                            .child(self.body(p))
                             .child(
                                 h_flex()
                                     .gap_1()

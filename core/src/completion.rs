@@ -318,6 +318,8 @@ pub mod tests {
             assert!(Token::at(invalid, invalid.len()).is_none(), "{invalid}");
         }
         assert!(Token::at("🙂", 1).is_none());
+        assert_eq!(Token::at(":+1", 3).ok_or("thumb")?.term, "+1");
+        assert_eq!(Token::at("@alex.s.", 3).ok_or("name")?.range, 0..7);
         let ch = Token::at("~town", 5).ok_or("channel")?;
         assert_eq!(ch.replacement("~town", "town-square"), "~town-square ");
         let slash = Token::at("/sh", 3).ok_or("command")?;

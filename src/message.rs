@@ -206,7 +206,7 @@ impl Murmur {
                     .join(", ");
                 let label = h_flex()
                     .gap_1()
-                    .child(crate::picker::glyph(name))
+                    .child(self.glyph(name, 18.))
                     .child(users.len().to_string());
                 let id = SharedString::from(format!("reaction-{}-{name}", p.id));
                 let name = name.to_owned();
@@ -241,7 +241,7 @@ impl Murmur {
                         .child("Thread reply"),
                 )
             })
-            .when(!p.body.is_empty(), |d| d.child(Self::body(p)))
+            .when(!p.body.is_empty(), |d| d.child(self.body(p)))
             .children(p.files.iter().map(|f| self.attachment(f, cx)))
             .when(!p.reactions.is_empty(), |d| {
                 d.child(self.reaction_buttons(p, cx))
@@ -383,7 +383,7 @@ impl Murmur {
                     h_flex()
                         .gap_2()
                         .child(Icon::new(I::Info).small())
-                        .child(div().flex_1().min_w_0().child(Self::body(p)))
+                        .child(div().flex_1().min_w_0().child(self.body(p)))
                         .child(self.post_actions(p, i, cx)),
                 )
                 .when(!p.id.is_empty() && self.tools.menu == p.id, |d| {

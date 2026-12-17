@@ -21,3 +21,9 @@ Run `scripts/check-compose` under the same Xvfb setup. The test types a partial 
 - Run `scripts/check-compose` to replace a selected word using Ctrl+Shift+E, search for “rolling floor”, verify the stored shortcode, hover the most recent incoming message and add a rocket reaction. The script checks the exact target through the reactions API.
 - On the ARM64 emulator, hold the first picker item. [The choice of skin tones](emoji-android.png) appears above the grid. `scripts/android-smoke` selects medium, sends and verifies exactly one message with the corresponding wire name. This catches accidental default selection on touch release.
 - The core tests cover the supported tone and gender identifiers and the ranking model. Picker tests check alias priority and variant deduplication.
+
+## Custom emoji
+
+[Linux server picker and message](emoji-custom.png) shows an authenticated server icon next to a text run, its literal name inside code, and a reaction chip for that icon. A second PNG was added with the portal chooser. The server returned both names. Selecting Remove and the second icon presented its name and server-wide scope. Confirming removed only the second name.
+
+`scripts/check-compose` registers a unique custom icon on the fly, searches in uppercase and checks the lowercase alias of the resulting message. The core integration test covers the multipart upload, duplicate rejection, list, search, retrieval and deletion. The renderer accepts only account-local images resolved through the emoji API. The cache keeps up to 160 custom images per account in memory. Loading a new identifier with an existing name discards the old image. Calls to the emoji endpoints require a server that enables custom emoji and allows the test account to create them.

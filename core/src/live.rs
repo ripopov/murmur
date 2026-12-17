@@ -120,6 +120,7 @@ impl Stream {
                     .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
                 Event::ProfileChanged(id)
             }
+            Some("emoji_added") => Event::Custom(crate::custom::Reply::Added),
             Some("reaction_added" | "reaction_removed") => {
                 let reaction = serde_json::from_str::<Value>(&field(data, "reaction"))
                     .map_err(|_| "Bad reaction")?;

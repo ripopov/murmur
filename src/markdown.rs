@@ -6,29 +6,94 @@ use gpui_kit::{
     component::{Sizable, text::TextView},
 };
 
-pub fn view(id: impl Into<ElementId>, source: &str) -> TextView {
-    TextView::markdown(id, display(source))
-        .selectable(true)
-        .code_block_actions(|block, _, _| {
-            let text = block.code().to_string();
-            let id = SharedString::from(format!(
-                "copy-code-{}",
-                block.span.as_ref().map_or(0, |s| s.start)
-            ));
-            icon(id, I::Copy, "Copy code")
-                .small()
-                .on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                })
-        })
-        .on_link_click(|url, _, _, cx| {
-            if url.starts_with("https://") || url.starts_with("http://") {
-                cx.open_url(url);
-            }
-        })
+use crate::Murmur;
+use gpui_kit::component::text::{
+    InlineElement, InlineRenderContext, MarkdownExtensions, MarkdownNode, MarkdownParseContext,
+    MarkdownPlugin, markdown_ast::Node,
+};
+use gpui_kit::{App, Image, ObjectFit, Window, img, prelude::*};
+use std::{collections::HashMap, fmt::Write as _, sync::Arc};
+#[derive(Default)]
+struct EmojiMarks(HashMap<String, Arc<Image>>);
+impl MarkdownPlugin for EmojiMarks {
+    fn name(&self) -> &'static str {
+        "server-emoji"
+    }
+    fn parse(&self, node: &Node, _: &MarkdownParseContext<'_>) -> Option<MarkdownNode> {
+        let Node::Image(raw) = node else { return None };
+        let name = raw.url.strip_prefix("murmur-emoji:")?;
+        if !self.0.contains_key(name) {
+            return None;
+        }
+        let alias = format!(":{name}:");
+        Some(
+            MarkdownNode::new(self.name(), name.to_owned())
+                .text(alias.clone())
+                .markdown(alias),
+        )
+    }
+    fn render_inline(
+        &self,
+        node: &MarkdownNode,
+        style: &InlineRenderContext,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Option<InlineElement> {
+        let key = node.data::<String>()?;
+        let image = self.0.get(key)?;
+        let size = style.font_size() * 1.25;
+        Some(
+            InlineElement::new(img(image.clone()).size(size).object_fit(ObjectFit::Contain))
+                .with_baseline(style.font_size()),
+        )
+    }
 }
 
+impl Murmur {
+    pub fn markdown(&self, id: impl Into<ElementId>, source: &str) -> TextView {
+        let mut marks = EmojiMarks::default();
+        let text = prepare(source, &mut |name| {
+            if let Some(image) = self.picture(name) {
+                marks.0.insert(name.into(), image);
+                return true;
+            }
+            false
+        });
+        let view = TextView::markdown(id, text);
+        let view = if marks.0.is_empty() {
+            view
+        } else {
+            view.markdown_extensions(
+                MarkdownExtensions::default()
+                    .plugin(marks)
+                    .parser_revision(1),
+            )
+        };
+        view.selectable(true)
+            .code_block_actions(|block, _, _| {
+                let text = block.code().to_string();
+                let id = SharedString::from(format!(
+                    "copy-code-{}",
+                    block.span.as_ref().map_or(0, |s| s.start)
+                ));
+                icon(id, I::Copy, "Copy code")
+                    .small()
+                    .on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                    })
+            })
+            .on_link_click(|url, _, _, cx| {
+                if url.starts_with("https://") || url.starts_with("http://") {
+                    cx.open_url(url);
+                }
+            })
+    }
+}
+#[cfg(test)]
 fn display(source: &str) -> String {
+    prepare(source, &mut |_| false)
+}
+fn prepare(source: &str, custom: &mut impl FnMut(&str) -> bool) -> String {
     let mut result = String::with_capacity(source.len());
     let mut fence = None;
     let mut code = 0;
@@ -58,7 +123,7 @@ fn display(source: &str) -> String {
             if start.is_empty() {
                 code = 0;
             }
-            inline(line, &mut result, &mut code);
+            inline(line, &mut result, &mut code, custom);
             if segment.ends_with('\n')
                 && !start.is_empty()
                 && code == 0
@@ -74,7 +139,12 @@ fn display(source: &str) -> String {
     }
     result
 }
-fn inline(mut text: &str, out: &mut String, code: &mut usize) {
+fn inline(
+    mut text: &str,
+    out: &mut String,
+    code: &mut usize,
+    custom: &mut impl FnMut(&str) -> bool,
+) {
     while !text.is_empty() {
         let n = text.find(['`', ':', '\\', ']']).unwrap_or(text.len());
         out.push_str(&text[..n]);
@@ -105,29 +175,44 @@ fn inline(mut text: &str, out: &mut String, code: &mut usize) {
             text = &text[end + 1..];
         } else if *code == 0
             && text.starts_with(':')
-            && let Some((glyph, used)) = alias(&text[1..])
+            && let Some(name) = alias(&text[1..])
         {
-            out.push_str(glyph);
-            text = &text[used + 1..];
+            if let Some(symbol) = murmur_core::emoji::lookup(name) {
+                out.push_str(symbol.glyph);
+            } else if murmur_core::custom::allowed(name) && custom(name) {
+                let _ = write!(out, "![{name}](murmur-emoji:{name})");
+            } else {
+                out.push(':');
+                text = &text[1..];
+                continue;
+            }
+            text = &text[name.len() + 2..];
         } else {
             out.push_str(&text[..1]);
             text = &text[1..];
         }
     }
 }
-fn alias(after: &str) -> Option<(&'static str, usize)> {
+fn alias(after: &str) -> Option<&str> {
     let end = after
         .bytes()
         .take(80)
         .position(|c| !c.is_ascii_alphanumeric() && !matches!(c, b'+' | b'-' | b'_' | b'.'))?;
-    if end == 0 || after.as_bytes()[end] != b':' {
-        return None;
-    }
-    Some((murmur_core::emoji::lookup(&after[..end])?.glyph, end + 1))
+    (end > 0 && after.as_bytes()[end] == b':').then_some(&after[..end])
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn custom_images_use_exact_identifiers_outside_code_only() {
+        let text = prepare("hello :orbit-ok: `:orbit-ok:` :other: :wave:", &mut |n| {
+            n == "orbit-ok"
+        });
+        assert_eq!(
+            text,
+            "hello ![orbit-ok](murmur-emoji:orbit-ok) `:orbit-ok:` :other: 👋"
+        );
+    }
     #[test]
     fn aliases_hard_breaks_and_verbatim_spans() {
         assert_eq!(display("hi :wave:\n🙂"), "hi 👋  \n🙂");

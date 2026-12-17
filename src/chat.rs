@@ -375,7 +375,7 @@ impl Murmur {
                     d.child(self.composer_bar(compact, cx))
                 })
                 .when_some(self.picker.as_ref(), |d, p| {
-                    d.child(p.render(compact, self.state.emoji, cx))
+                    d.child(p.render(compact, self, cx))
                 })
             })
     }

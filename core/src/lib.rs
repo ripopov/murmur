@@ -2,6 +2,7 @@
 mod reactions;
 pub use reactions::Ranking;
 mod completion;
+pub mod custom;
 pub mod emoji;
 pub use completion::{CommandReply, Invocation, Kind, Query, Suggestion, Token};
 mod capabilities;
@@ -153,6 +154,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Custom(custom::Request),
     Complete(Query),
     Invoke(Invocation),
     Preferences,
@@ -179,6 +181,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Custom(custom::Reply),
     Suggestions(u64, Vec<Suggestion>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
@@ -258,6 +261,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Custom(job) => Event::Custom(self.custom(job)),
             Command::Complete(q) => {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
             }
@@ -485,8 +489,15 @@ fn command_worker(
     persisted: bool,
 ) {
     let background = side_worker(session.clone(), tx.clone());
+    let art = side_worker(session.clone(), tx.clone());
     let complete = side_worker(session.clone(), tx.clone());
     while let Ok(cmd) = rx.recv_blocking() {
+        if matches!(cmd, Command::Custom(_)) {
+            if art.send_blocking(cmd).is_err() {
+                break;
+            }
+            continue;
+        }
         if matches!(cmd, Command::Complete(_)) {
             if complete.send_blocking(cmd).is_err() {
                 break;
@@ -698,6 +709,29 @@ mod tests {
                 _ => {}
             }
         }
+        cmd.send_blocking(Command::Custom(custom::Request::Page(0)))?;
+        cmd.send_blocking(
+            Token::at(":he", 3)
+                .ok_or("invalid prefix")?
+                .request(91, "", channel, ""),
+        )?;
+        cmd.send_blocking(Command::Teams)?;
+        let mut received = [false; 3];
+        while received.contains(&false) {
+            match events.recv_blocking()? {
+                Event::Custom(custom::Reply::Page(0, rows)) => {
+                    rows?;
+                    received[0] = true;
+                }
+                Event::Suggestions(91, _) => received[1] = true,
+                Event::Teams(teams) => {
+                    assert!(teams.iter().any(|r| !r.name.is_empty()));
+                    received[2] = true;
+                }
+                Event::Notice(e) => return Err(e.into()),
+                _ => {}
+            }
+        }
         drop(cmd);
         drop(events);
         let store = storage::Store::open(&session.base, id)?;
@@ -795,6 +829,7 @@ mod tests {
         let channel = channels.first().ok_or("empty team")?.id.clone();
         directory::tests::exercise(&s, &field(&team, "id"), &name)?;
         completion::tests::exercise(&s, &field(&team, "id"), &channel, &name)?;
+        custom::tests::exercise(&s)?;
         let direct = response(
             http.post(format!("{base}/api/v4/channels/direct"))
                 .bearer_auth(&s.token)

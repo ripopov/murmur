@@ -56,6 +56,12 @@ impl Ranking {
     pub fn top(&self) -> impl Iterator<Item = &str> {
         self.0.iter().map(|r| r.name.as_str())
     }
+    pub fn forget(&mut self, name: &str) {
+        self.0.retain(|entry| entry.name != name);
+        if self.0.is_empty() {
+            *self = Self::default();
+        }
+    }
     fn rank(&mut self) {
         while self.0.iter().any(|e| e.count >= 128) {
             for e in &mut self.0 {
@@ -116,6 +122,14 @@ mod tests {
             ["rocket", "fire", "eyes"]
         );
         assert_eq!(other.top().next(), Some("+1"));
+        let mut removed = one.clone();
+        removed.forget("rocket");
+        assert_eq!(removed.top().next(), Some("fire"));
+        assert_eq!(one.top().next(), Some("rocket"));
+        for k in one.top() {
+            removed.forget(k);
+        }
+        assert_eq!(removed.top().next(), Some("+1"));
         assert!((one.0[2].heat - (-0.5f64).exp()).abs() < 1e-12);
         one.record(" ");
         for i in 0..11 {

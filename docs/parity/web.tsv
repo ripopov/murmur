@@ -517,19 +517,19 @@ MM-T4066_7 · set custom status click Set Status	e2e-tests/cypress/tests/integra
 MM-T4066_8 · show set custom status expiry status dropdown opened	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_expiry/custom_status_expiry_4_spec.ts:136	D+A	custom status enabled	open	—
 custom status expiry 4 · MM-52881 show selected date reopening date picker	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_expiry/custom_status_expiry_4_spec.ts:151	D+A	custom status enabled	open	—
 MM-T2181 · Custom emoji - add large -- KNOWN ISSUE	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_1_spec.ts:51	D+A	base	open	—
-MM-T3668 · User cant add custom emoji same name as	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_spec.ts:53	D+A	base	open	—
+MM-T3668 · User cant add custom emoji same name as	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_spec.ts:53	D+A	base	partial	custom::tests::exercise and allowed
 MM-T2180 · Custom emoji - cancel out add	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_spec.ts:70	D+A	base	open	—
 MM-T2182 · Custom emoji - animated gif	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_spec.ts:101	D+A	base	open	—
 MM-T2183 · Custom emoji - try add too large	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_1_spec.ts:137	D+A	base	open	—
 MM-T2185 · Custom emoji - renders immediately for other user	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_2_1_spec.ts:50	D+A	base	open	—
 MM-T2184 · Custom emoji - filter list	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_2_spec.ts:50	D+A	base	open	—
 MM-T4436 · Emoji picker show all custom emojis without overlaps	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_2_spec.ts:91	D+A	base	open	—
-MM-T2186 · Emoji picker - default custom emoji reaction case-insensitive	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:57	D+A	base	open	—
-MM-T2187 · Custom emoji reaction	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:129	D+A	base	open	—
+MM-T2186 · Emoji picker - default custom emoji reaction case-insensitive	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:57	D+A	base	partial	scripts/check-compose
+MM-T2187 · Custom emoji reaction	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:129	D+A	base	partial	docs/checks/emoji-custom.png
 MM-T2188 · Custom emoji - delete emoji after using post	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:170	D+A	base	open	—
 MM-T4437 · Custom emoji - delete emoji after reacting post	e2e-tests/cypress/tests/integration/channels/emoji/custom_emoji_3_spec.ts:234	D+A	base	open	—
 MM-T155 · Recently used emoji reactions are shown first	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:41	D+A	base	partial	core/src/reactions.rs and scripts/check-compose
-MM-T4463 · Recently used custom emoji deleted removed recent emoji	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:83	D+A	base	open	—
+MM-T4463 · Recently used custom emoji deleted removed recent emoji	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_1_spec.ts:83	D+A	base	partial	core/src/reactions.rs and src/art.rs
 MM-T4438 · Changing skin emojis apply same skin emojis recent	e2e-tests/cypress/tests/integration/channels/emoji/recently_used_emoji_2_spec.ts:30	D+A	base	open	—
 MM-T157 · Filtered emojis are sorted by recency then begins	e2e-tests/cypress/tests/integration/channels/emoji/sorted_emojis_spec.ts:23	D+A	base	open	—
 MM-T1456 · Verify Accessibility Support Input fields Invite People Flow	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_input_fields_spec.ts:38	D+A	licensed feature	open	—

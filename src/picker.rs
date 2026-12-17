@@ -1,4 +1,5 @@
 //! A bounded keyboard and touch grid shared by post and reaction pickers.
+mod manage;
 use crate::{Murmur, input, markup::Edit, status::emoji, theme::icon};
 use gpui_kit::{
     Entity, Focusable, KeystrokeEvent, MouseButton, Task, Window,
@@ -14,12 +15,14 @@ use gpui_kit::{
     prelude::*,
     px,
 };
+use manage::Mode;
 use murmur_core::{
     Action, Command, Feature, Post, Workspace,
     emoji::{self as wire, Gender, Preference, Tone},
 };
 
-const GROUPS: [(&str, &str, &str); 10] = [
+const CUSTOM: usize = 10;
+const GROUPS: [(&str, &str, &str); 11] = [
     ("", "🕘", "Frequent"),
     ("smileys-emotion", "😀", "Smileys & emotion"),
     ("people-body", "👋", "People"),
@@ -30,10 +33,12 @@ const GROUPS: [(&str, &str, &str); 10] = [
     ("objects", "💡", "Objects"),
     ("symbols", "❤️", "Symbols"),
     ("flags", "🏁", "Flags"),
+    ("custom", "🎨", "Server emoji"),
 ];
 pub struct Picker {
     input: Entity<InputState>,
     post: Option<String>,
+    mode: Mode,
     group: usize,
     items: Vec<String>,
     selected: usize,
@@ -121,8 +126,28 @@ const fn size(compact: bool) -> (usize, usize) {
     if compact { (8, 3) } else { (9, 5) }
 }
 impl Picker {
-    fn refresh(&mut self, state: &Workspace, cx: &Context<Murmur>) {
-        self.items = matches(state, &self.input.read(cx).value(), self.group);
+    fn refresh(&mut self, state: &Workspace, art: &crate::art::Art, cx: &Context<Murmur>) {
+        let term = wire::custom_term(&self.input.read(cx).value());
+        self.items = if self.group == CUSTOM {
+            vec![]
+        } else {
+            matches(state, &term, self.group)
+        };
+        if !term.is_empty() || self.group == CUSTOM {
+            let custom: Vec<_> = art
+                .records
+                .keys()
+                .filter(|k| k.contains(&term))
+                .cloned()
+                .collect();
+            for name in custom {
+                if name == term {
+                    self.items.insert(0, name);
+                } else {
+                    self.items.push(name);
+                }
+            }
+        }
         self.selected = 0;
         self.variants = None;
         self.tones = false;
@@ -142,6 +167,7 @@ impl Picker {
 }
 impl Murmur {
     pub fn open_picker(&mut self, target: Option<String>, w: &mut Window, cx: &mut Context<Self>) {
+        self.catalog(0);
         self.tools.menu.clear();
         self.completion.clear();
         let field = input(
@@ -159,7 +185,8 @@ impl Murmur {
                 && let Some(p) = &mut v.picker
                 && p.input == s
             {
-                p.refresh(&v.state, cx);
+                p.refresh(&v.state, &v.art, cx);
+                v.search_custom(s.read(cx).value().to_string(), cx);
                 cx.notify();
             }
         })
@@ -167,6 +194,7 @@ impl Murmur {
         self.picker = Some(Picker {
             input: field,
             post: target,
+            mode: Mode::Browse,
             group: 0,
             items: matches(&self.state, "", 0),
             selected: 0,
@@ -175,6 +203,15 @@ impl Murmur {
             tones: false,
         });
         cx.notify();
+    }
+    pub fn refresh_picker(&mut self, cx: &Context<Self>) {
+        if let Some(p) = &mut self.picker {
+            let selected = p.items.get(p.selected).cloned();
+            p.refresh(&self.state, &self.art, cx);
+            if let Some(i) = selected.and_then(|s| p.items.iter().position(|k| k == &s)) {
+                p.selected = i;
+            }
+        }
     }
     pub fn react(&mut self, p: &Post, name: &str) {
         let add = !p
@@ -189,6 +226,15 @@ impl Murmur {
         self.request(Command::Action(p.clone(), Action::React(name.into(), add)));
     }
     fn pick(&mut self, name: &str, w: &mut Window, cx: &mut Context<Self>) {
+        if let Some(p) = &mut self.picker
+            && matches!(p.mode, Mode::Delete)
+        {
+            if let Some(row) = self.art.records.get(name) {
+                p.mode = Mode::Confirm(row.clone());
+                cx.notify();
+            }
+            return;
+        }
         let Some(picker) = self.picker.take() else {
             return;
         };
@@ -225,6 +271,14 @@ impl Murmur {
         let Some(p) = &mut self.picker else {
             return false;
         };
+        if matches!(p.mode, Mode::Confirm(_) | Mode::Add(..)) {
+            if key == "escape" {
+                p.mode = Mode::Browse;
+                p.input.read(cx).focus_handle(cx).focus(w, cx);
+                return true;
+            }
+            return false;
+        }
         let (cols, rows) = size(w.viewport_size().width < px(680.));
         match key {
             "escape" => {
@@ -247,30 +301,37 @@ impl Murmur {
     }
 }
 impl Picker {
-    fn tabs(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
-        h_flex()
-            .justify_between()
-            .children(GROUPS.iter().enumerate().map(|(i, &(_, icon, name))| {
-                Button::new(("group", i))
-                    .small()
-                    .ghost()
-                    .child(symbol(icon))
-                    .tooltip(name)
-                    .accessibility_label(name)
-                    .when(
-                        i == self.group && self.input.read(cx).value().is_empty(),
-                        ButtonVariants::primary,
-                    )
-                    .on_click(cx.listener(move |v, _, w, cx| {
-                        if let Some(p) = &mut v.picker {
-                            p.group = i;
-                            p.input.update(cx, |field, cx| field.set_value("", w, cx));
-                            p.input.read(cx).focus_handle(cx).focus(w, cx);
-                            p.refresh(&v.state, cx);
-                            cx.notify();
-                        }
-                    }))
-            }))
+    fn tabs(&self, custom: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex().justify_between().children(
+            GROUPS
+                .iter()
+                .take(if custom { CUSTOM + 1 } else { CUSTOM })
+                .enumerate()
+                .map(|(i, &(_, icon, name))| {
+                    Button::new(("group", i))
+                        .small()
+                        .w(px(26.))
+                        .ghost()
+                        .child(symbol(icon))
+                        .tooltip(name)
+                        .accessibility_label(name)
+                        .when(
+                            i == self.group && self.input.read(cx).value().is_empty(),
+                            ButtonVariants::primary,
+                        )
+                        .on_click(cx.listener(move |v, _, w, cx| {
+                            if let Some(p) = &mut v.picker {
+                                p.group = i;
+                                p.mode = Mode::Browse;
+                                v.art.message = "";
+                                p.input.update(cx, |field, cx| field.set_value("", w, cx));
+                                p.input.read(cx).focus_handle(cx).focus(w, cx);
+                                p.refresh(&v.state, &v.art, cx);
+                                cx.notify();
+                            }
+                        }))
+                }),
+        )
     }
     fn touch_tones(name: String, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let this = cx.weak_entity();
@@ -299,8 +360,14 @@ impl Picker {
         .absolute()
         .inset_0()
     }
-    fn cell(&self, i: usize, name: &str, cx: &Context<Murmur>) -> impl IntoElement + use<> {
-        let text = glyph(name);
+    fn cell(
+        &self,
+        app: &Murmur,
+        i: usize,
+        name: &str,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
+        let text = app.glyph(name, 24.);
         let selected = self.selected == i;
         let choice = name.to_owned();
         let hold = choice.clone();
@@ -409,7 +476,7 @@ impl Picker {
                                 v.pick(s.name, w, cx);
                             } else if let Some(p) = &mut v.picker {
                                 v.state.emoji.tone = tone;
-                                p.refresh(&v.state, cx);
+                                p.refresh(&v.state, &v.art, cx);
                                 v.persist();
                                 cx.notify();
                             }
@@ -487,7 +554,7 @@ impl Picker {
                                 Gender::Man => Gender::Woman,
                                 Gender::Woman => Gender::Default,
                             };
-                            p.refresh(&v.state, cx);
+                            p.refresh(&v.state, &v.art, cx);
                             v.persist();
                             cx.notify();
                         }
@@ -520,9 +587,10 @@ impl Picker {
     pub fn render(
         &self,
         compact: bool,
-        pref: Preference,
+        app: &Murmur,
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
+        let pref = app.state.emoji;
         let (cols, rows) = size(compact);
         let cap = cols * rows;
         let start = self.selected / cap * cap;
@@ -545,30 +613,38 @@ impl Picker {
                 v.picker = None;
                 cx.notify();
             }))
-            .child(self.search(pref, cx))
+            .when(!app.art.message.is_empty(), |d| {
+                d.child(div().text_sm().child(app.art.message))
+            })
             .map(|d| {
-                if self.tones {
-                    d.child(self.modifiers(pref, cx))
+                if matches!(self.mode, Mode::Add(..) | Mode::Confirm(_)) {
+                    d.child(self.form(app, cx))
                 } else {
-                    d.child(self.tabs(cx))
+                    d.child(self.search(pref, cx))
+                        .map(|d| {
+                            if self.tones {
+                                d.child(self.modifiers(pref, cx))
+                            } else {
+                                d.child(self.tabs(app.config.enabled(Feature::CustomEmoji), cx))
+                            }
+                        })
+                        .child(v_flex().h(px(if compact { 117. } else { 195. })).children(
+                            (0..rows).map(|row| {
+                                let offset = start + row * cols;
+                                h_flex().children(
+                                    self.items
+                                        .iter()
+                                        .enumerate()
+                                        .skip(offset)
+                                        .take(cols)
+                                        .map(|(i, name)| self.cell(app, i, name, cx)),
+                                )
+                            }),
+                        ))
+                        .when(self.group == CUSTOM, |d| d.child(self.tools(app, cx)))
+                        .child(self.controls(cap, cx))
                 }
             })
-            .child(
-                v_flex()
-                    .h(px(if compact { 117. } else { 195. }))
-                    .children((0..rows).map(|row| {
-                        let offset = start + row * cols;
-                        h_flex().children(
-                            self.items
-                                .iter()
-                                .enumerate()
-                                .skip(offset)
-                                .take(cols)
-                                .map(|(i, name)| self.cell(i, name, cx)),
-                        )
-                    })),
-            )
-            .child(self.controls(cap, cx))
     }
 }
 #[cfg(test)]

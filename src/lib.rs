@@ -1,4 +1,5 @@
 mod accounts;
+mod art;
 use accounts::AccountEvent;
 mod chat;
 mod complete;
@@ -54,6 +55,7 @@ struct Murmur {
     formatting: composer::Formatting,
     completion: complete::Completion,
     picker: Option<picker::Picker>,
+    art: art::Art,
     filter: Entity<InputState>,
     category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
@@ -170,6 +172,7 @@ impl Murmur {
             formatting: composer::Formatting::default(),
             completion: complete::Completion::default(),
             picker: None,
+            art: art::Art::default(),
             filter,
             category,
             commands: None,
@@ -408,6 +411,7 @@ impl Murmur {
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
                 self.preference_event(e);
             }
+            Event::Custom(reply) => self.artwork(reply, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Preview(id, view) if id == self.preview_id => {

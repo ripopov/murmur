@@ -300,10 +300,10 @@ reactionRankingIsIndependentPerServer | tests/EmojiPickerWidgetTest.cpp | D+A | 
 skinToneModelIsStrict | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | core/src/emoji.rs tests
 genderPreferenceUsesRealWireVariants | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | core/src/emoji.rs tests
 appliesDefaultToneAndOffersLongPressOverride | tests/EmojiPickerWidgetTest.cpp | D+A | base | partial | scripts/android-smoke and [device](docs/checks/emoji-android.png)
-downsamplesCustomEmojiWithAntialiasing | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
-forcePngNormalizesSmallMislabeledImages | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
-animationRequiresRealMultipleFrames | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
-preservesAspectRatioAndRejectsRemoteSources | tests/EmojiSmoothScalingTest.cpp | D+A | base | open | —
+downsamplesCustomEmojiWithAntialiasing | tests/EmojiSmoothScalingTest.cpp | D+A | base | partial | core/src/custom.rs integration and decoder tests
+forcePngNormalizesSmallMislabeledImages | tests/EmojiSmoothScalingTest.cpp | D+A | base | partial | core/src/custom.rs integration and decoder tests
+animationRequiresRealMultipleFrames | tests/EmojiSmoothScalingTest.cpp | D+A | base | partial | core/src/custom.rs integration and decoder tests
+preservesAspectRatioAndRejectsRemoteSources | tests/EmojiSmoothScalingTest.cpp | D+A | base | partial | core/src/custom.rs integration and decoder tests
 complete | tests/FilePreviewTest.cpp | D+A | base | open | —
 publish | tests/FilePreviewTest.cpp | D+A | base | open | —
 openingImageGrowsWithoutChangingAspectRatio | tests/FilePreviewTest.cpp | D+A | base | open | —
@@ -508,7 +508,7 @@ fencedCodeUsesExplicitChatFontSize | tests/MessageContentWidgetTest.cpp | D+A | 
 markdownHeadingAndCodeScaleWithChatText | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 inlineUnicodeEmojiUsesLargerFont | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 emojiToolTipsSurviveMessageRendering | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-inlineCustomEmojiUsesFontRelativeSizeAndMiddleAlignment | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
+inlineCustomEmojiUsesFontRelativeSizeAndMiddleAlignment | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Inline, code and reaction](docs/checks/emoji-custom.png)
 emojiOnlyUnicodeUsesJumboFont | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 emojiOnlyCustomEmojiUsesJumboImage | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 animatedEmojiRepaintsOnlyItsFrame_data | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
@@ -539,13 +539,13 @@ markdownLinkIsClickable | tests/MessageFormatterTest.cpp | D+A | base | open | �
 classicSmileyRecognition | tests/MessageFormatterTest.cpp | D+A | base | open | —
 classicSmileysArePresentationOnly | tests/MessageFormatterTest.cpp | D+A | base | open | —
 unicodeEmojiAliasIsExpanded | tests/MessageFormatterTest.cpp | D+A | base | partial | src/markdown.rs tests and [preview](docs/checks/compose.png)
-customEmojiStaysInline | tests/MessageFormatterTest.cpp | D+A | base | open | —
+customEmojiStaysInline | tests/MessageFormatterTest.cpp | D+A | base | partial | [Inline, code and reaction](docs/checks/emoji-custom.png)
 externalPreviewRasterIsBounded | tests/MessageFormatterTest.cpp | D+A | base | open | —
 largeMarkdownImageGetsOwnParagraph | tests/MessageFormatterTest.cpp | D+A | base | open | —
 largeMarkdownImageAfterTextGetsOwnParagraph | tests/MessageFormatterTest.cpp | D+A | base | open | —
 largeMarkdownImageDoesNotInflateTextLine | tests/MessageFormatterTest.cpp | D+A | base | open | —
-runtimeCustomEmojiRegistryIsScopedAndResettable | tests/MessageFormatterTest.cpp | D+A | base | open | —
-prunedCustomEmojiMetadataBecomesLazyMiss | tests/MessageFormatterTest.cpp | D+A | base | open | —
+runtimeCustomEmojiRegistryIsScopedAndResettable | tests/MessageFormatterTest.cpp | D+A | base | partial | src/art.rs tests and scripts/check-compose
+prunedCustomEmojiMetadataBecomesLazyMiss | tests/MessageFormatterTest.cpp | D+A | base | partial | src/art.rs tests and scripts/check-compose
 runtimeCustomEmojiMetadataCacheIsBounded | tests/MessageFormatterTest.cpp | D+A | base | open | —
 manyCustomEmojiDoNotRemapSkinVariadicEmoji | tests/MessageFormatterTest.cpp | D+A | base | open | —
 typedClassicSmileysAreReversibleAndSerializeAsShortcodes | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
@@ -765,7 +765,7 @@ floatingToolbarAndPostHoverFollowApplicationPaletteWithoutRecreation | tests/Pos
 reactionCountTracksInheritedChatFont | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 reactionEventsAreIdempotentAndUseUserIds | tests/PostReactionInteractionTest.cpp | D+A | base | partial | timeline::tests::reconnect_removes_holes_and_preserves_live_mutations
 serverEmojiNameRemainsReactionIdentity | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
-customReactionSurvivesUntilEmojiRegistration | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
+customReactionSurvivesUntilEmojiRegistration | tests/PostReactionInteractionTest.cpp | D+A | base | partial | [Inline, code and reaction](docs/checks/emoji-custom.png)
 largeCustomReactionUsesSmoothedImageSource | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 customReactionCanBeRemovedBeforeRegistration | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
 liveReactionUpdateCommitsPostGeometry | tests/PostReactionInteractionTest.cpp | D+A | base | open | —
