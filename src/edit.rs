@@ -146,7 +146,7 @@ impl Murmur {
             return;
         }
         if let Ok(RevisionResult::Saved(p) | RevisionResult::Conflict(p)) = result {
-            for row in &mut self.tools.results {
+            for row in &mut self.tools.feed.rows {
                 if row.id == p.id {
                     row.clone_from(&p);
                 }

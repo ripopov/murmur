@@ -36,7 +36,7 @@ pub struct Profile {
     pub mention_first: bool,
 }
 impl Profile {
-    fn parse(row: &Value) -> Self {
+    pub(super) fn parse(row: &Value) -> Self {
         let tz = &row["timezone"];
         let auto = tz["useAutomaticTimezone"] != "false" && tz["useAutomaticTimezone"] != false;
         let props = &row["notify_props"];
@@ -72,7 +72,7 @@ impl Profile {
                 Role::Member
             },
             mention_keys: field(props, "mention_keys"),
-            mention_first: props["first_name"] == "true",
+            mention_first: props["first_name"] == "true" || props["first_name"] == true,
             ..Self::default()
         }
     }

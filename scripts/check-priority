@@ -20,9 +20,9 @@ def send(text, priority):
 with logged_in() as window:
     click(377, 726)
     click(418, 683)
-    click(94, 222)
+    click(94, 278)
     time.sleep(.5)
-    click(91, 186)
+    click(91, 242)
     time.sleep(.5)
     send('Review today', 'important')
     send('Reply when available', None)

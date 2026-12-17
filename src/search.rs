@@ -40,7 +40,17 @@ impl Murmur {
         match event {
             Event::Preferences(data) => {
                 self.drafts_enabled(data.sync_drafts);
-                self.tools.saved = self.state.searches.refresh(data);
+                let saved = self.state.searches.refresh(data);
+                if self.tools.feed.query == Some(Collection::Saved) && self.tools.saved != saved {
+                    if !saved.is_subset(&self.tools.saved) || self.tools.feed.loading {
+                        self.collect(Collection::Saved);
+                    } else {
+                        for id in self.tools.saved.difference(&saved) {
+                            self.tools.feed.remove(id);
+                        }
+                    }
+                }
+                self.tools.saved = saved;
                 self.persist();
             }
             Event::PreferencesChanged => self.request(Command::Preferences),

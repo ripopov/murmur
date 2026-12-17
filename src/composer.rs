@@ -84,7 +84,10 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if self.drafts.open || self.inbox.open || self.contacts.open() || self.tools.query.is_some()
+        if self.drafts.open
+            || self.inbox.open
+            || self.contacts.open()
+            || self.tools.feed.query.is_some()
         {
             return false;
         }

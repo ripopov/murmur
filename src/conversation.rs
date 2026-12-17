@@ -2,11 +2,10 @@ use super::{Murmur, Post};
 use gpui_kit::{
     SharedString,
     component::{
-        ActiveTheme, Sizable,
+        Sizable,
         button::{Button, ButtonVariants},
-        h_flex, v_flex,
+        h_flex,
     },
-    div,
     prelude::*,
 };
 use murmur_core::{Action, Collection, Command};
@@ -23,8 +22,8 @@ pub struct Tools {
     pub selection: Option<(String, String)>,
     pub drag: String,
     pub saved: HashSet<String>,
-    pub query: Option<Collection>,
-    pub results: Vec<Post>,
+    pub result_list: crate::results::Rows,
+    pub feed: murmur_core::collections::Feed,
     pub edit: Option<crate::edit::Editor>,
     pub ticket: u64,
     pub deleting: String,
@@ -35,15 +34,22 @@ impl Murmur {
         self.drafts.close();
         self.inbox.open = false;
         self.picker = None;
-        self.tools.results.clear();
-        self.tools.query = Some(query.clone());
-        self.request(Command::Collection(query));
+        self.tools.result_list = crate::results::Rows::default();
+        self.tools.menu.clear();
+        self.tools.link = None;
+        self.tools.priority = false;
+        self.tools.reminder = None;
+        if !matches!(query, Collection::Search(..)) {
+            self.shelf = crate::chat::Shelf::None;
+        }
+        let command = self.tools.feed.open(query);
+        self.request(command);
     }
     pub fn body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = SharedString::from(format!("body-{}", p.key()));
         self.markdown(id, p.display_body(), cx)
     }
-    fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
+    pub fn act(p: &Post, label: &'static str, action: Action, cx: &Context<Self>) -> Button {
         let post = p.clone();
         Button::new(SharedString::from(format!("{}-{label}", p.id)))
             .small()
@@ -180,71 +186,6 @@ impl Murmur {
                 };
         }
         buttons
-    }
-    pub fn results(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let title = match self.tools.query {
-            Some(Collection::Pinned(_)) => "Pinned",
-            Some(Collection::Saved) => "Saved",
-            Some(Collection::Thread(_)) => "Thread",
-            _ => "Search results",
-        };
-        v_flex()
-            .flex_1()
-            .gap_2()
-            .child(
-                h_flex()
-                    .justify_between()
-                    .child(format!("{title} · {}", self.tools.results.len()))
-                    .child(Button::new("close").label("Back").on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.tools.query = None;
-                            cx.notify();
-                        },
-                    ))),
-            )
-            .child(
-                v_flex()
-                    .id("results")
-                    .overflow_y_scroll()
-                    .flex_1()
-                    .gap_2()
-                    .children(self.tools.results.iter().enumerate().map(|(i, p)| {
-                        let post = p.clone();
-                        let channel = self
-                            .channels
-                            .iter()
-                            .find(|r| r.id == p.channel)
-                            .map_or("Channel", |r| r.name.as_str());
-                        let author = self.contacts.people.username(&p.author);
-                        v_flex()
-                            .rounded_md()
-                            .bg(cx.theme().muted)
-                            .p_3()
-                            .gap_2()
-                            .child(div().text_sm().child(format!("{channel}   ·   {author}")))
-                            .child(self.body(p, cx))
-                            .child(
-                                h_flex()
-                                    .gap_1()
-                                    .child(
-                                        Button::new(("open", i))
-                                            .small()
-                                            .label("Show in context")
-                                            .on_click(cx.listener(move |this, _, w, cx| {
-                                                this.save(cx);
-                                                this.reveal(&post, w, cx);
-                                                cx.notify();
-                                            })),
-                                    )
-                                    .when(
-                                        matches!(self.tools.query, Some(Collection::Saved)),
-                                        |d| {
-                                            d.child(Self::act(p, "Unsave", Action::Save(false), cx))
-                                        },
-                                    ),
-                            )
-                    })),
-            )
     }
     pub fn load_older(cx: &Context<Self>) -> impl IntoElement + use<> {
         Button::new("older")

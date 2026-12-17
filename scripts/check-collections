@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Check account destinations, flag controls, context jumps and passive read behavior."""
+import time
+from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+
+def get(path):
+    r = reader.get(url + path, timeout=10)
+    r.raise_for_status()
+    return r.json()
+
+
+me = get('users/me')['id']
+other = data['channels'][1]
+mention = post(writer, 'posts', dict(channel_id=other, message=f"@{data['user']} Ready for review?"))
+post(writer, 'posts', dict(channel_id=other, message='@channel This is a broadcast.'))
+
+
+def personal():
+    rows = get('users/me/teams/'+data['team']+'/channels')
+    return next((r['id'] for r in rows if r['type']=='D' and r['name']==me+'__'+me), None)
+
+
+def flagged():
+    return get('users/me/posts/flagged')['order'] or []
+
+
+def unread():
+    return get(f'users/me/channels/{other}/unread')['msg_count']
+
+
+def sent(room, text):
+    return any(p['message']==text for p in get(f'channels/{room}/posts')['posts'].values())
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.65)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+with logged_in() as window:
+    before = unread()
+    assert before > 0
+    click(448,726)
+    xdo('type','Design draft')
+    click(75,115)
+    wait_for(personal, 'Personal was not created')
+    time.sleep(.7)
+    notes = personal()
+    click(441,726)
+    xdo('type','Bring my notes')
+    key('Return')
+    wait_for(lambda:sent(notes,'Bring my notes'),'Self-DM did not receive note')
+    click(192,144)
+    time.sleep(.7)
+    click(468,165)
+    wait_for(lambda:mention['id'] in flagged(), 'Personal mention was not saved')
+    assert unread()==before, 'Inspecting mentions changed read state'
+    key('ctrl+shift+s')
+    assert unread()==before
+    click(470,165)
+    wait_for(lambda: not flagged(), 'Could not unsave message')
+    key('ctrl+shift+m')
+    click(361,166)
+    wait_for(lambda:unread()==0, 'Did not navigate to the real conversation')
+    click(450,725)
+    xdo('type','Reviewed it')
+    key('Return')
+    wait_for(lambda:sent(other,'Reviewed it'),'Wrong origin')
+    key('ctrl+shift+y')
+    click(446,726)
+    xdo('type','Second note')
+    key('Return')
+    wait_for(lambda:sent(notes,'Second note'),'Personal did not reuse the existing conversation')
+    click(75,242)
+    time.sleep(.6)
+    key('Return')
+    wait_for(lambda:sent(channel,'Design draft'), 'Lost original draft')

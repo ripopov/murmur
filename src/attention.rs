@@ -154,7 +154,7 @@ impl Murmur {
             .rows
             .iter_mut()
             .chain(self.timeline.parent.iter_mut())
-            .chain(self.tools.results.iter_mut())
+            .chain(self.tools.feed.rows.iter_mut())
         {
             p.receipt(row);
         }

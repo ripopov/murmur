@@ -42,7 +42,9 @@ pub use people::{Batch, Details, People, Picture, Profile, Profiles, Role};
 pub use status::{ProfileChange, Status};
 mod storage;
 use async_channel::Sender;
-pub use posts::{Action, Collection};
+pub use posts::Action;
+pub mod collections;
+pub use collections::Collection;
 use reqwest::{
     Url,
     blocking::{Client, RequestBuilder},
@@ -208,7 +210,7 @@ pub enum Command {
     Organize(String, Organize),
     Teams,
 
-    Collection(Collection),
+    Collection(collections::Load),
     Threads(String, ThreadAction),
     Parent(String),
     Action(Post, Action),
@@ -252,7 +254,7 @@ pub enum Event {
         Capabilities,
     ),
     Teams(Vec<Item>),
-    Collection(Collection, Vec<Post>),
+    Collection(collections::Load, Result<collections::Batch>),
     Threads(String, Threads),
     Parent(Post),
     ThreadState(String, String, Option<Box<Thread>>),
@@ -360,7 +362,10 @@ impl Session {
                 Event::Parent(Post::parse(&v["posts"][&root]))
             }
             Command::Threads(team, action) => return self.threads(team, action),
-            Command::Collection(q) => return self.collection(q),
+            Command::Collection(q) => {
+                let page = self.collection(&q);
+                Event::Collection(q, page)
+            }
             Command::Action(post, action) => return self.action(post, action),
             Command::History(query) => {
                 let page = self.history(&query);
@@ -979,8 +984,8 @@ mod tests {
     }
     fn post_actions(session: &Session, p: &Post, team: &str) -> Result<()> {
         let act = |a| session.execute(Command::Action(p.clone(), a));
-        let query = |q| match session.execute(Command::Collection(q))? {
-            Event::Collection(_, rows) => Ok(rows),
+        let query = |q| match session.execute(collections::Feed::default().open(q))? {
+            Event::Collection(_, result) => Ok(result?.rows),
             _ => Err("unexpected collection"),
         };
         let channel = p.channel.clone();
@@ -995,6 +1000,7 @@ mod tests {
                 .any(|row| row.id == p.id)
         );
         let _ = query(Collection::Search(team.into(), "hello".into()))?;
+        let _ = query(Collection::Mentions)?;
         assert!(matches!(act(Action::Pin(true))?,Event::Changed(p,_) if p.pinned));
         assert!(
             query(Collection::Pinned(channel))?

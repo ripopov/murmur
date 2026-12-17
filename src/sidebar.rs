@@ -33,18 +33,41 @@ impl Murmur {
         self.request(Command::Organize(self.team.clone(), action));
     }
     fn sections<'a>(&'a self, cx: &App) -> Vec<Section<'a>> {
-        Category::sections(
+        let mut sections = Category::sections(
             &self.browser.groups,
             &self.channels,
             &self.browser.members,
             &self.filter.read(cx).value(),
             self.browser.unread,
             &self.channel,
-        )
+        );
+        for section in &mut sections {
+            section.rows.retain(|row| {
+                self.browser
+                    .members
+                    .get(&row.id)
+                    .is_none_or(|m| m.peer != self.me)
+            });
+        }
+        sections
+    }
+    fn local_match(&self, cx: &App) -> Option<&'static str> {
+        let term = self.filter.read(cx).value().trim().to_lowercase();
+        ["personal", "saved", "drafts", "recent mentions", "mentions"]
+            .into_iter()
+            .find(|name| *name == term)
     }
     pub fn jump_first(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if self.browser.panel {
             self.directory(Directory::Browse(self.filter.read(cx).value().to_string()));
+        } else if let Some(target) = self.local_match(cx) {
+            self.filter.update(cx, |s, cx| s.set_value("", w, cx));
+            match target {
+                "personal" => self.personal(w, cx),
+                "saved" => self.open_results(Collection::Saved, w, cx),
+                "drafts" => self.show_drafts(w, cx),
+                _ => self.open_results(Collection::Mentions, w, cx),
+            }
         } else if let Some(item) = self
             .sections(cx)
             .into_iter()
@@ -143,6 +166,36 @@ impl Murmur {
                     .on_click(cx.listener(move |v, _, w, cx| v.navigate(&target, true, w, cx)))
             }))
     }
+    pub fn room_title(&self, row: &Item) -> String {
+        let Some(m) = self.browser.members.get(&row.id) else {
+            return row.name.clone();
+        };
+        if m.peer == self.me {
+            return "Personal".into();
+        }
+        self.contacts
+            .people
+            .get(&m.peer)
+            .map_or_else(|| row.name.clone(), murmur_core::Profile::display)
+    }
+    fn personal(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let item = self
+            .channels
+            .iter()
+            .find(|row| {
+                self.browser
+                    .members
+                    .get(&row.id)
+                    .is_some_and(|m| m.peer == self.me)
+            })
+            .cloned();
+        if let Some(item) = item {
+            self.navigate(&item, false, w, cx);
+        } else {
+            self.notice = "Opening Personal…";
+            self.directory(Directory::Direct(vec![self.me.clone()]));
+        }
+    }
     fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let count = self
             .browser
@@ -152,53 +205,92 @@ impl Murmur {
             .count();
         let unread = if count == 0 {
             "Unread".into()
+        } else if count > 99 {
+            "Unread 99+".into()
         } else {
-            format!("Unread  {count}")
+            format!("Unread {count}")
         };
-        h_flex()
+        let personal = self
+            .browser
+            .members
+            .get(&self.channel)
+            .is_some_and(|m| m.peer == self.me)
+            && self.tools.feed.query.is_none()
+            && !self.drafts.open
+            && !self.inbox.open;
+        let term = self.filter.read(cx).value().trim().to_lowercase();
+        let matches = |label: &str| label.contains(&term);
+        let saved = icon("saved-nav", I::Bookmark, "Saved messages (Ctrl+Shift+S)")
+            .small()
+            .label("Saved")
+            .when(
+                matches!(self.tools.feed.query, Some(Collection::Saved)),
+                ButtonVariants::primary,
+            )
+            .on_click(cx.listener(|v, _, w, cx| v.open_results(Collection::Saved, w, cx)));
+        let notes = icon("personal", I::NotebookPen, "Personal notes (Ctrl+Shift+Y)")
+            .small()
+            .label("Personal")
+            .when(personal, ButtonVariants::primary)
+            .on_click(cx.listener(|v, _, w, cx| v.personal(w, cx)));
+        let mentions = icon("mentions", I::AtSign, "Recent mentions (Ctrl+Shift+M)")
+            .small()
+            .label("Mentions")
+            .when(
+                matches!(self.tools.feed.query, Some(Collection::Mentions)),
+                ButtonVariants::primary,
+            )
+            .on_click(cx.listener(|v, _, w, cx| v.open_results(Collection::Mentions, w, cx)));
+        v_flex()
             .gap_1()
             .text_sm()
+            .when(matches("personal") || matches("saved"), |d| {
+                d.child(
+                    h_flex()
+                        .gap_1()
+                        .when(matches("personal"), |d| d.child(notes.flex_1()))
+                        .when(matches("saved"), |d| d.child(saved.flex_1())),
+                )
+            })
+            .when(matches("drafts") || matches("recent mentions"), |d| {
+                d.child(
+                    h_flex()
+                        .gap_1()
+                        .when(matches("drafts"), |d| {
+                            d.child(self.drafts_button(cx).flex_1())
+                        })
+                        .when(matches("recent mentions"), |d| d.child(mentions.flex_1())),
+                )
+            })
             .child(
-                Button::new("unread")
-                    .small()
-                    .ghost()
-                    .icon(I::Inbox)
-                    .label(unread)
-                    .when(self.browser.unread, ButtonVariants::primary)
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.browser.unread = !v.browser.unread;
-                        cx.notify();
-                    })),
-            )
-            .child(
-                Button::new("saved-nav")
-                    .small()
-                    .ghost()
-                    .icon(I::Bookmark)
-                    .tooltip("Saved messages")
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.navigation = false;
-                        v.contacts.close();
-                        v.collect(Collection::Saved);
-                        cx.notify();
-                    })),
-            )
-            .child(div().flex_1())
-            .child(self.drafts_button(cx))
-            .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
-            .child(
-                icon("make-category", I::FolderPlus, "Create a category")
-                    .small()
-                    .on_click(cx.listener(|v, _, w, cx| {
-                        v.browser.popup = if v.browser.popup == Popup::NewCategory {
-                            Popup::None
-                        } else {
-                            Popup::NewCategory
-                        };
-                        v.category
-                            .update(cx, |field, cx| field.set_value("", w, cx));
-                        cx.notify();
-                    })),
+                h_flex()
+                    .gap_1()
+                    .child(
+                        icon("unread", I::Inbox, "Unread only (Ctrl+Shift+U)")
+                            .small()
+                            .label(unread)
+                            .when(self.browser.unread, ButtonVariants::primary)
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.browser.unread = !v.browser.unread;
+                                cx.notify();
+                            })),
+                    )
+                    .child(div().flex_1())
+                    .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
+                    .child(
+                        icon("make-category", I::FolderPlus, "Create a category")
+                            .small()
+                            .on_click(cx.listener(|v, _, w, cx| {
+                                v.browser.popup = if v.browser.popup == Popup::NewCategory {
+                                    Popup::None
+                                } else {
+                                    Popup::NewCategory
+                                };
+                                v.category
+                                    .update(cx, |field, cx| field.set_value("", w, cx));
+                                cx.notify();
+                            })),
+                    ),
             )
     }
     fn account_actions(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -425,7 +517,10 @@ impl Murmur {
     }
     fn choice(&self, row: &Item, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let m = &self.browser.members[&row.id];
-        let selected = row.id == self.channel && !self.drafts.open && !self.inbox.open;
+        let selected = self.tools.feed.query.is_none()
+            && row.id == self.channel
+            && !self.drafts.open
+            && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
         let room = row.clone();
         let normal = if m.attention() {
@@ -436,16 +531,7 @@ impl Murmur {
             cx.theme().sidebar_foreground
         };
         let profile = self.contacts.people.get(&m.peer);
-        let title = profile.map_or_else(
-            || room.name.clone(),
-            |p| {
-                if p.id == self.me {
-                    "Personal".into()
-                } else {
-                    p.display()
-                }
-            },
-        );
+        let title = self.room_title(row);
         let status = profile
             .filter(|p| p.status.active())
             .map(|p| status_label(&p.status));
@@ -768,6 +854,9 @@ impl Murmur {
             }
             "f5" if self.drafts.open => self.sync_drafts(),
             "d" if m.control && m.shift => self.show_drafts(w, cx),
+            "y" if m.control && m.shift => self.personal(w, cx),
+            "m" if m.control && m.shift => self.open_results(Collection::Mentions, w, cx),
+            "s" if m.control && m.shift => self.open_results(Collection::Saved, w, cx),
             "f5" => self.reload_conversation(),
             "k" if m.control => {
                 self.navigation = true;
@@ -808,9 +897,8 @@ impl Murmur {
                     self.scroll.invalidate();
                 } else if self.tools.edit.is_some() {
                     self.cancel_edit(w, cx);
-                } else if self.tools.query.is_some() {
-                    self.tools.query = None;
-                } else if self.shelf != crate::chat::Shelf::None {
+                } else if self.tools.feed.query.is_some() || self.shelf != crate::chat::Shelf::None
+                {
                     self.hide_shelf(w, cx);
                 } else if self.inbox.open {
                     self.inbox.open = false;

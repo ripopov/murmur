@@ -173,7 +173,7 @@ impl Murmur {
         self.inbox.open = true;
         self.navigation = false;
         self.contacts.close();
-        self.tools.query = None;
+        self.tools.feed.close();
         self.tools.menu.clear();
         self.refresh_threads();
     }
@@ -185,12 +185,10 @@ impl Murmur {
             "Followed threads (Ctrl+Shift+T)",
         )
         .small()
-        .when(unread > 0, |b| {
-            b.label(if unread > 9 {
-                "9+".into()
-            } else {
-                unread.to_string()
-            })
+        .label(match unread {
+            0 => "Threads".into(),
+            10.. => "Threads 9+".into(),
+            _ => format!("Threads {unread}"),
         })
         .when(self.inbox.open || unread > 0, ButtonVariants::primary)
         .on_click(cx.listener(|v, _, _, cx| {

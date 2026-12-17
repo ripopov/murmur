@@ -2,14 +2,6 @@ use crate::{Event, Post, Result, Session, field, response};
 use reqwest::{Method, blocking::RequestBuilder};
 use serde_json::{Value, json};
 
-#[derive(Clone, PartialEq, Eq)]
-pub enum Collection {
-    Search(String, String),
-    Saved,
-    Pinned(String),
-    Thread(String),
-}
-
 #[derive(Clone)]
 pub enum Action {
     Delete,
@@ -34,28 +26,6 @@ impl Session {
         self.http
             .request(method, format!("{}/api/v4/{path}", self.base))
             .bearer_auth(&self.token)
-    }
-    pub(super) fn collection(&self, query: Collection) -> Result<Event> {
-        let request = match &query {
-            Collection::Search(team, terms) => self
-                .request(
-                    Method::POST,
-                    &if team.is_empty() {
-                        "posts/search".to_owned()
-                    } else {
-                        format!("teams/{team}/posts/search")
-                    },
-                )
-                .json(&json!({"terms":terms,"is_or_search":false,"per_page":100})),
-            Collection::Saved => self.get("users/me/posts/flagged?per_page=100"),
-            Collection::Pinned(id) => self.get(&format!("channels/{id}/pinned")),
-            Collection::Thread(id) => self.get(&format!("posts/{id}/thread")),
-        };
-        let mut rows = posts(&response(request)?)?;
-        if !matches!(query, Collection::Thread(_)) {
-            rows.reverse();
-        }
-        Ok(Event::Collection(query, rows))
     }
     pub(super) fn action(&self, post: Post, action: Action) -> Result<Event> {
         let path = format!("posts/{}", post.id);

@@ -18,6 +18,7 @@ mod message;
 mod picker;
 mod profiles;
 mod quote;
+mod results;
 mod schedule;
 mod search;
 mod sidebar;
@@ -265,6 +266,8 @@ impl Murmur {
         self.contacts.close();
         self.browser = directory::Browser::default();
         self.team = id;
+        self.tools.feed.close();
+        self.shelf = chat::Shelf::None;
         self.tools.link = None;
         self.channels.clear();
         self.channel.clear();
@@ -340,8 +343,7 @@ impl Murmur {
         self.contacts.close();
         self.preview_id.clear();
         self.preview = None;
-        self.tools.query = None;
-        self.tools.results.clear();
+        self.tools.feed.close();
         self.tools.menu.clear();
         self.tools.edit = None;
         self.tools.selection = None;
@@ -397,21 +399,20 @@ impl Murmur {
             self.persist();
         }
     }
-    fn results_loaded(&mut self, query: &murmur_core::Collection, rows: Vec<Post>) {
-        self.authors(&rows);
-        if *query == murmur_core::Collection::Saved {
-            self.tools.saved.extend(rows.iter().map(|p| p.id.clone()));
-        }
-        self.tools.results = rows;
-    }
     fn set_saved(&mut self, id: String, enabled: bool) {
         if enabled {
             self.tools.saved.insert(id);
-            self.notice = "Saved";
+            if self.tools.feed.query.is_none() {
+                self.notice = "Saved";
+            }
         } else {
             self.tools.saved.remove(&id);
-            self.tools.results.retain(|p| p.id != id);
-            self.notice = "Removed from Saved";
+            if matches!(self.tools.feed.query, Some(murmur_core::Collection::Saved)) {
+                self.tools.feed.remove(&id);
+            }
+            if self.tools.feed.query.is_none() {
+                self.notice = "Removed from Saved";
+            }
         }
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
@@ -499,9 +500,6 @@ impl Murmur {
                     self.scroll.invalidate();
                 }
             }
-            Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
-                self.results_loaded(&query, rows);
-            }
             Event::Private(note) => self.private_note(note),
             Event::Acknowledged(row) => self.receipt(&row),
             Event::Reminded(ticket, result) => self.reminded(ticket, result, w, cx),
@@ -514,6 +512,17 @@ impl Murmur {
     }
     fn post_update(&mut self, event: Event) {
         match event {
+            Event::Collection(query, result) if self.tools.feed.accepts(&query) => {
+                if let Ok(batch) = &result {
+                    self.authors(&batch.rows);
+                    if matches!(self.tools.feed.query, Some(murmur_core::Collection::Saved)) {
+                        self.tools
+                            .saved
+                            .extend(batch.rows.iter().map(|p| p.id.clone()));
+                    }
+                }
+                self.tools.feed.apply(&query, result);
+            }
             Event::Changed(p, msg) if p.channel == self.channel => {
                 self.route_post(p);
                 self.scroll.invalidate();
@@ -534,7 +543,7 @@ impl Murmur {
                     self.update_parent(&p);
                     self.timeline.delete(&p);
                 }
-                self.tools.results.retain(|r| r.id != p.id);
+                self.tools.feed.remove(&p.id);
             }
 
             _ => {}
@@ -635,7 +644,7 @@ impl Murmur {
             self.filter.update(cx, |s, cx| s.set_value("", w, cx));
             if self.channel == row.id && self.reply.is_empty() {
                 self.contacts.close();
-                self.tools.query = None;
+                self.tools.feed.close();
             } else {
                 self.channel(row.id.clone(), w, cx);
             }
@@ -691,6 +700,7 @@ impl Murmur {
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.scroll.sync(&self.timeline.rows);
+        self.tools.result_list.sync(&self.tools.feed.rows);
         self.observe_reads(window, cx);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()

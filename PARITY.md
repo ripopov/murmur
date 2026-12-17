@@ -120,7 +120,7 @@ missingSnapshotBoundaryKeepsConservativeLocalCounting | tests/BackendThreadSumma
 parsesPictureVersion | tests/BackendUserTest.cpp | D+A | base | open | —
 profileUpdateChangesPictureVersionButNotLoadedAvatarVersion | tests/BackendUserTest.cpp | D+A | base | partial | [Profile checks](docs/checks/profiles.md)
 parsesStringAndBooleanNotificationFlags | tests/BackendUserTest.cpp | D+A | base | open | —
-recentMentionsUseQuotedPersonalMentionKeys | tests/BackendUserTest.cpp | D+A | base | open | —
+recentMentionsUseQuotedPersonalMentionKeys | tests/BackendUserTest.cpp | D+A | base | pass | core/src/collections.rs personal_keys_follow_profile_and_exclude_broadcasts
 terminalPresentationDoesNotReserveCall | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 delayedEndDoesNotCancelReplacement | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 invitationDeclineRoutes | tests/CallsMessagePackTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
@@ -1325,13 +1325,13 @@ public channels | README.md | D+A | base | partial | Linux scripts/smoke and cor
 private channels | README.md | D+A | base | open | —
 DM | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 group DM | README.md | D+A | base | open | —
-search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
+search | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 saved queries | README.md | D+A | base | partial | searches::tests::exercise on Preview 12.2.0
-mentions | README.md | D+A | base | open | —
+mentions | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 Activity | README.md | D+A | base | open | —
-Personal | README.md | D+A | base | open | —
+Personal | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts
-Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
+Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 pagination | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 live posts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2

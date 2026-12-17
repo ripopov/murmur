@@ -199,7 +199,7 @@ impl Murmur {
         w.blur(cx);
         self.inbox.open = false;
         self.contacts.close();
-        self.tools.query = None;
+        self.tools.feed.close();
         self.tools.menu.clear();
         self.navigation = false;
         self.drafts.open = true;
@@ -226,12 +226,10 @@ impl Murmur {
         let count = self.draft_slots().count();
         icon("drafts", I::FilePenLine, "Drafts (Ctrl+Shift+D)")
             .small()
-            .when(count != 0, |b| {
-                b.label(if count > 99 {
-                    "99+".into()
-                } else {
-                    count.to_string()
-                })
+            .label(match count {
+                0 => "Drafts".into(),
+                100.. => "Drafts 99+".into(),
+                _ => format!("Drafts {count}"),
             })
             .when(self.drafts.open, ButtonVariants::primary)
             .when(self.drafts.issue.is_some(), ButtonVariants::danger)

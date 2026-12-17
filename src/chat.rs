@@ -25,7 +25,7 @@ impl Murmur {
         self.state.bubbles.unwrap_or(cfg!(target_os = "android"))
     }
     pub fn reload_conversation(&mut self) {
-        if let Some(q) = self.tools.query.clone() {
+        if let Some(q) = self.tools.feed.query.clone() {
             self.collect(q);
         } else if self.channel.is_empty() {
             self.request(Command::Teams);
@@ -36,6 +36,7 @@ impl Murmur {
     }
     pub fn open_search(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.drafts.close();
+        self.tools.feed.close();
         self.shelf = Shelf::Search;
         self.inbox.open = false;
         self.navigation = false;
@@ -45,7 +46,7 @@ impl Murmur {
     }
     pub fn hide_shelf(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.shelf = Shelf::None;
-        self.tools.query = None;
+        self.tools.feed.close();
         if !cfg!(target_os = "android") {
             self.composer.read(cx).focus_handle(cx).focus(w, cx);
         }
@@ -57,7 +58,7 @@ impl Murmur {
             .channels
             .iter()
             .find(|r| r.id == self.channel)
-            .map_or_else(|| "Conversations".into(), |r| r.name.clone());
+            .map_or_else(|| "Conversations".into(), |r| self.room_title(r));
         let mark = match current.map(|m| m.kind.as_str()) {
             Some("P") => I::LockKeyhole,
             Some("G") => I::Users,
@@ -194,7 +195,7 @@ impl Murmur {
                 .child(
                     icon("pins", I::Pin, "Pinned messages")
                         .when(
-                            matches!(self.tools.query, Some(Collection::Pinned(_))),
+                            matches!(self.tools.feed.query, Some(Collection::Pinned(_))),
                             ButtonVariants::primary,
                         )
                         .on_click(cx.listener(|v, _, _, cx| {
@@ -340,6 +341,26 @@ impl Murmur {
                     })),
             )
     }
+    fn personal_intro(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .flex_1()
+            .justify_center()
+            .items_center()
+            .p_4()
+            .gap_3()
+            .child(self.avatar(&self.me, 64., cx))
+            .child(
+                div()
+                    .text_xl()
+                    .font_weight(FontWeight::BOLD)
+                    .child("Notes to yourself"),
+            )
+            .child(
+                div()
+                    .text_color(cx.theme().muted_foreground)
+                    .child("Keep ideas, links and files here for later."),
+            )
+    }
     pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .relative()
@@ -347,7 +368,10 @@ impl Murmur {
             .min_w_0()
             .h_full()
             .gap_2()
-            .child(self.title_bar(compact, cx))
+            .when(
+                self.tools.feed.query.is_none() || self.shelf == Shelf::Search,
+                |d| d.child(self.title_bar(compact, cx)),
+            )
             .when(self.shelf == Shelf::Search, |d| {
                 d.child(div().mx_4().child(self.search_panel(cx)))
             })
@@ -357,19 +381,35 @@ impl Murmur {
                     .private
                     .iter()
                     .rev()
-                    .find(|r| r.channel == self.channel),
+                    .find(|r| r.channel == self.channel && self.tools.feed.query.is_none()),
                 |d, r| d.child(Self::private_card(r, cx)),
             )
             .when(!self.notice.is_empty(), |d| d.child(self.feedback(cx)))
-            .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
-            .when(self.tools.query.is_none(), |d| {
+            .when(self.tools.feed.query.is_some(), |d| {
+                d.child(self.results(compact, cx))
+            })
+            .when(self.tools.feed.query.is_none(), |d| {
                 d.when(!self.reply.is_empty(), |d| {
                     d.child(div().mx_4().child(self.thread_header(cx)))
                 })
                 .when(self.timeline.can_prepend(), |d| {
                     d.child(Self::load_older(cx))
                 })
-                .child(self.history(cx))
+                .map(|d| {
+                    if self.scroll.loaded()
+                        && self.timeline.rows.is_empty()
+                        && self.reply.is_empty()
+                        && self
+                            .browser
+                            .members
+                            .get(&self.channel)
+                            .is_some_and(|m| m.peer == self.me)
+                    {
+                        d.child(self.personal_intro(cx))
+                    } else {
+                        d.child(self.history(cx))
+                    }
+                })
                 .when(self.timeline.detached(), |d| {
                     d.child(Self::forward_buttons(cx))
                 })

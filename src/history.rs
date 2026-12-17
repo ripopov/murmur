@@ -51,12 +51,15 @@ impl History {
         });
         history
     }
+    pub const fn loaded(&self) -> bool {
+        self.ready
+    }
     pub fn is_target(&self, id: &str) -> bool {
         !id.is_empty() && self.target == id
     }
     pub fn sync(&mut self, rows: &[Post]) {
         self.painted.borrow_mut().clear();
-        self.sync_items(rows);
+        sync_rows(&self.state, &mut self.keys, rows);
         if let Some((id, offset)) = self.restore.take()
             && let Some(item_ix) = self.keys.iter().position(|k| k == &id)
         {
@@ -66,40 +69,6 @@ impl History {
                 offset_in_item: px(offset),
             });
         }
-    }
-    fn sync_items(&mut self, rows: &[Post]) {
-        let start = self
-            .keys
-            .iter()
-            .zip(rows)
-            .take_while(|(k, p)| **k == p.key())
-            .count();
-        if start == self.keys.len() && start == rows.len() {
-            return;
-        }
-        let tail = self.keys[start..]
-            .iter()
-            .rev()
-            .zip(rows[start..].iter().rev())
-            .take_while(|(k, p)| **k == p.key())
-            .count();
-        let follow = self.state.is_following_tail();
-        let anchor = self.state.logical_scroll_top();
-        let old_key = self.keys.get(anchor.item_ix);
-        let end = rows.len() - tail;
-        self.state
-            .splice(start..self.keys.len() - tail, end - start);
-        if follow {
-            self.finish();
-        } else if let Some(key) = old_key
-            && let Some(item_ix) = rows.iter().position(|p| p.key() == key)
-        {
-            self.state.scroll_to(ListOffset { item_ix, ..anchor });
-        }
-        self.keys.splice(
-            start..self.keys.len() - tail,
-            rows[start..end].iter().map(|p| p.key().to_owned()),
-        );
     }
     pub fn pause(&self) {
         self.state.pause_following_tail();
@@ -169,7 +138,7 @@ impl Murmur {
             if !self.team.is_empty() {
                 self.request(Command::Channels(self.team.clone()));
             }
-            if let Some(query) = self.tools.query.clone() {
+            if let Some(query) = self.tools.feed.query.clone() {
                 self.collect(query);
             }
         }
@@ -322,7 +291,7 @@ impl Murmur {
             && !self.inbox.open
             && !self.drafts.open
             && !self.contacts.open()
-            && self.tools.query.is_none()
+            && self.tools.feed.query.is_none()
             && self.tools.forward.is_none()
             && self.schedule.form.is_none()
             && self.scroll.ready
@@ -422,6 +391,39 @@ impl Murmur {
             .child("New messages")
             .child(rule())
     }
+}
+
+pub fn sync_rows(state: &ListState, keys: &mut Vec<String>, rows: &[Post]) {
+    let start = keys
+        .iter()
+        .zip(rows)
+        .take_while(|(k, p)| **k == p.key())
+        .count();
+    if start == keys.len() && start == rows.len() {
+        return;
+    }
+    let tail = keys[start..]
+        .iter()
+        .rev()
+        .zip(rows[start..].iter().rev())
+        .take_while(|(k, p)| **k == p.key())
+        .count();
+    let follow = state.is_following_tail();
+    let anchor = state.logical_scroll_top();
+    let old_key = keys.get(anchor.item_ix);
+    let end = rows.len() - tail;
+    state.splice(start..keys.len() - tail, end - start);
+    if follow {
+        state.set_follow_mode(FollowMode::Tail);
+    } else if let Some(key) = old_key
+        && let Some(item_ix) = rows.iter().position(|p| p.key() == key)
+    {
+        state.scroll_to(ListOffset { item_ix, ..anchor });
+    }
+    keys.splice(
+        start..keys.len() - tail,
+        rows[start..end].iter().map(|p| p.key().to_owned()),
+    );
 }
 
 #[cfg(test)]
