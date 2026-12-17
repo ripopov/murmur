@@ -14,7 +14,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool x11-utils xvfb python3-requests
+          sudo apt-get install -y libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev fonts-noto-core libasound2-dev libxcb-xkb-dev mesa-vulkan-drivers gnome-keyring xdotool x11-utils xvfb python3-requests
       - run: rustup toolchain install 1.100.1 --profile minimal -c clippy,rustfmt,llvm-tools-preview
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings

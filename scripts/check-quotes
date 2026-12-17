@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check quote drafts through restart, editing and selecting a rendered excerpt."""
 import time
-from gui import click_in, history, launch, sign_in, wait_for, xdo
+from gui import channel, click_in, history, launch, post, sign_in, wait_for, writer, xdo
 
-before = history()[0]
+# Keep this single line at both Noto Sans and DejaVu Sans metrics. The
+# actions button stays on the first line, even when the last word wraps.
+before = post(writer, 'posts', dict(channel_id=channel, message='Please check this layout.'))
 prop = 'mattermost_qt_reply_to_post_id'
-prefix = f"> [Replying to Mila Park](/_redirect/pl/{before['id']})\n> {before['message']}\n>\n\n"
+prefix = f"> [Replying to Alex Hart](/_redirect/pl/{before['id']})\n> {before['message']}\n>\n\n"
 client, window = launch()
 try:
     sign_in(window)
