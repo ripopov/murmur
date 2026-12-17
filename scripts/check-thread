@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify channel and thread isolation across live updates and a process restart."""
 import time
-from gui import channel, click_in, data, launch, post, reader, sign_in, url, writer, xdo
+from gui import channel, click_in, data, history, launch, post, reader, sign_in, url, wait_for, wait_for_editor, writer, xdo
 
 root = data['root']
 thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
@@ -50,13 +50,15 @@ try:
     client, window = launch()
     time.sleep(1)
     click(925, 727)
+    wait_for_editor("Separate reply draft\nSecond line")
     xdo('key', 'Return')
-    time.sleep(.8)
+    wait_for(lambda: any(p['message'] == "Separate reply draft\nSecond line" for p in history()), 'No reply after restart')
     xdo('key', 'Escape')
     time.sleep(.8)
     click(450, 727)
+    wait_for_editor('Parent draft')
     xdo('key', 'Return')
-    time.sleep(1)
+    wait_for(lambda: any(p['message'] == 'Parent draft' for p in history()), 'No parent after restart')
     # A submitted draft must stay consumed after an immediate restart.
     client.terminate()
     client.wait(timeout=5)
@@ -67,14 +69,16 @@ try:
     time.sleep(.5)
     xdo('type', 'Formatted')
     xdo('key', 'ctrl+a', 'ctrl+b', 'ctrl+Up', 'ctrl+shift+p')
-    time.sleep(.4)
+    wait_for_editor('**Formatted**')
     xdo('key', 'End', 'shift+Return')
     xdo('type', 'Raw Markdown')
+    formatted = "**Formatted**\nRaw Markdown"
+    wait_for_editor(formatted)
     xdo('key', 'Return')
-    time.sleep(1)
+    wait_for(lambda: any(p['message'] == formatted for p in history()), 'Formatted post never reached the channel')
     data = reader.get(url+f'channels/{channel}/posts', timeout=10).json()
     for message, parent in [('Parent draft', ''), ("Separate reply draft\nSecond line", root),
-                            ("**Formatted**\nRaw Markdown", "")]:
+                            (formatted, "")]:
         roots = [p['root_id'] for p in data['posts'].values() if p['message'] == message]
         assert roots == [parent], f'Lost, duplicated or misdirected {message}'
 finally:

@@ -97,7 +97,7 @@ def wait_for_editor(expected):
                             stdout=sp.PIPE, stderr=sp.DEVNULL, timeout=3, check=False)
             return copied.returncode == 0 and copied.stdout.decode('utf-8') == expected
 
-        wait_for(ready, 'Rejected command was not restored in the focused editor')
+        wait_for(ready, 'Focused editor did not contain the expected text')
         xdo('key', 'Right')
     finally:
         if marker.poll() is None:
