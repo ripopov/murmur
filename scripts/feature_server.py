@@ -33,8 +33,8 @@ class Service(BaseHTTPRequestHandler):
         headers = {k:self.headers[k] for k in ('Authorization','Content-Type') if self.headers.get(k)}
         fake = self.server.fixture(self.command, resource, body, headers)
         if fake is not None:
-            code, data = fake
-            return self.send(code, json.dumps(data).encode())
+            code, data, *token = fake
+            return self.send(code, json.dumps(data).encode(), token=token[0] if token else None)
         upstream = f'http://127.0.0.1:{self.server.preview}{self.path}'
         response = requests.request(self.command, upstream, data=body, headers=headers,
                                     allow_redirects=False, timeout=15)

@@ -1,3 +1,23 @@
+mod instance;
+
 fn main() {
-    murmur::run(gpui_kit::application(), || {});
+    let mut args = std::env::args_os().skip(1);
+    let request = args.next().unwrap_or_default();
+    let Some(link) = request.to_str() else { return };
+    if args.next().is_some() || (!link.is_empty() && !link.starts_with("mattermost://")) {
+        eprintln!("Usage: murmur [mattermost://…]");
+        return;
+    }
+    let links = match instance::launch(link) {
+        Ok(instance::Launch::Window(inbox)) => Some(inbox),
+        Ok(instance::Launch::Delivered) => return,
+        Err(error) => {
+            eprintln!("Could not open the desktop link service.");
+            if !link.is_empty() || error.kind() == std::io::ErrorKind::WouldBlock {
+                return;
+            }
+            None
+        }
+    };
+    murmur::run_with_links(gpui_kit::application(), || {}, links);
 }

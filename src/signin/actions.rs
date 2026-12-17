@@ -129,6 +129,28 @@ impl Murmur {
                 return;
             }
         };
+        self.send_action(action, server, w, cx);
+    }
+    pub fn accept_browser(&mut self, link: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.signing_in() || !self.me.is_empty() || self.auth.page != Page::Browser {
+            return false;
+        }
+        let Ok(server) = self.auth.address(cx) else {
+            return false;
+        };
+        let Some(action) = self.auth.browser.as_mut().and_then(|b| b.accept(link).ok()) else {
+            return false;
+        };
+        self.send_action(action, server, w, cx);
+        true
+    }
+    fn send_action(
+        &mut self,
+        action: Action,
+        server: String,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.auth.busy = true;
         self.notice = "Contacting server…";
         if self.auth.page == Page::Create {

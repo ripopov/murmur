@@ -739,6 +739,14 @@ impl Render for Murmur {
 }
 /// Start Murmur on the supplied GPUI platform.
 pub fn run(application: gpui_kit::Application, notify: fn()) {
+    run_with_links(application, notify, None);
+}
+/// Open the main window and handle links received from the desktop.
+pub fn run_with_links(
+    application: gpui_kit::Application,
+    notify: fn(),
+    links: Option<async_channel::Receiver<String>>,
+) {
     application
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
@@ -774,7 +782,7 @@ pub fn run(application: gpui_kit::Application, notify: fn()) {
                 cx,
                 move |w, cx| {
                     w.set_window_title("Murmur");
-                    cx.new(|cx| accounts::Accounts::new(w, cx, notify))
+                    cx.new(|cx| accounts::Accounts::new(w, cx, notify, links))
                 },
             )
             .detach_and_log_err(cx);

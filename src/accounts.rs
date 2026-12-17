@@ -32,7 +32,12 @@ pub struct Accounts {
     notify: fn(),
 }
 impl Accounts {
-    pub fn new(w: &Window, cx: &mut Context<Self>, notify: fn()) -> Self {
+    pub fn new(
+        w: &Window,
+        cx: &mut Context<Self>,
+        notify: fn(),
+        links: Option<async_channel::Receiver<String>>,
+    ) -> Self {
         // Intercept before Kit dispatches Enter, Tab and cursor actions to the
         // text area. Only the active account in this window may consume a key.
         let input = crate::signals::InputClock::default();
@@ -75,6 +80,16 @@ impl Accounts {
                 }
                 cx.notify();
             });
+            if let Some(inbox) = links {
+                while let Ok(link) = inbox.recv().await {
+                    if this
+                        .update_in(cx, |v, w, cx| v.open_link(&link, w, cx))
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            }
         })
         .detach();
         Self {
@@ -86,6 +101,23 @@ impl Accounts {
             activity: None,
             notify,
         }
+    }
+    fn open_link(&mut self, link: &str, w: &mut Window, cx: &mut Context<Self>) {
+        if !link.is_empty() {
+            let Some(index) = self
+                .tabs
+                .iter()
+                .position(|tab| tab.update(cx, |v, cx| v.accept_browser(link, w, cx)))
+            else {
+                return;
+            };
+            self.active = index;
+            self.close_activity(w, cx);
+            crate::theme::apply(self.tabs[index].read(cx).state.light, cx);
+        }
+        cx.activate(true);
+        w.activate_window();
+        cx.notify();
     }
     pub fn record_activity(&self, seen: std::time::Instant, cx: &mut Context<Self>) {
         let now = std::time::Instant::now();

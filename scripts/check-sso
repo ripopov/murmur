@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Verify browser return dispatch into the original desktop process."""
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+from urllib.parse import urlsplit, parse_qs
+
+from feature_server import feature_server
+from gui import click_in, history, launch, reader, url, wait_for, xdo
+
+config = reader.get(url+'config/client?format=old', timeout=6).json()
+config.update(EnableSignUpWithOpenId="true", OpenIdButtonText="Studio account")
+grants = []
+authenticated = []
+server_code = "ab" * 32
+
+
+def observe(method, path, body, headers):
+    if path == 'config/client?format=old':
+        return 200, config
+    if path == 'users/login/desktop_token':
+        assert method == 'POST' and 'Authorization' not in headers
+        grants.append(json.loads(body))
+        return 200, {}, reader.headers['Authorization'].removeprefix('Bearer ')
+    if path == 'users/me':
+        authenticated.append(headers.get('Authorization') == reader.headers['Authorization'])
+    return None
+
+
+@contextmanager
+def browser():
+    # Capture the synthetic login URL inside the disposable test home.
+    home = Path.home()
+    (home / 'murmur').symlink_to(Path('target/debug/murmur').resolve())
+    opener = home / 'xdg-open'
+    opener.write_text('#!/bin/sh\nprintf "%s" "$1" > "$HOME/opened"\n')
+    opener.chmod(0o700)
+    os.environ['PATH'] = str(home) + os.pathsep + os.environ['PATH']
+    client, window = launch()
+    try:
+        yield window, home / 'opened'
+        assert client.poll() is None
+    finally:
+        client.terminate()
+        client.wait(timeout=5)
+
+
+def deliver(link):
+    result = sp.run(['target/debug/murmur',link], check=True, timeout=5, capture_output=True)
+    assert not result.stdout and not result.stderr
+    time.sleep(.25)
+
+
+with feature_server(url, observe) as proxy, browser() as (window, opened):
+    base = proxy.removesuffix('/api/v4/')
+    xdo('type', base)
+    xdo('key','Tab')
+    time.sleep(.85)
+    click_in(window,670,527)
+    wait_for(lambda:opened.exists() and opened.stat().st_size>0, 'No browser sign-in')
+    target = urlsplit(opened.read_text())
+    assert target.path == '/oauth/openid/login' and target.netloc == urlsplit(base).netloc
+    nonce = parse_qs(target.query)['desktop_token'][0]
+    assert len(nonce) == 64
+    callback = f'mattermost://{target.netloc}/login/desktop?server_token={server_code}&client_token={nonce}'
+    deliver(callback.replace(nonce,'b'*64))
+    deliver(callback.replace(target.netloc,'different.invalid'))
+    assert not grants
+    xdo('key','Escape')
+    time.sleep(.5)
+    deliver(callback)
+    assert not grants
+    opened.unlink()
+    click_in(window,670,527)
+    wait_for(lambda: opened.exists() and opened.stat().st_size>0, 'No second browser sign-in')
+    fresh = parse_qs(urlsplit(opened.read_text()).query)['desktop_token'][0]
+    assert fresh != nonce
+    deliver(callback)
+    assert not grants
+    sp.run(['gio','launch','packaging/linux/io.github.ripopov.Murmur.desktop',
+            callback.replace(nonce,fresh)], check=True, timeout=5)
+    wait_for(lambda: any(authenticated), 'Session not opened')
+    deliver(callback.replace(nonce,fresh))
+    time.sleep(2)
+    assert grants == [{'token':server_code}]
+    click_in(window,450,725)
+    xdo('type','Browser sign-in succeeded')
+    xdo('key','Return')
+    wait_for(lambda:history()[0]['message']=='Browser sign-in succeeded', 'Failed to post after desktop sign-in')

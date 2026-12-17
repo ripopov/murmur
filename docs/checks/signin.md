@@ -8,7 +8,7 @@ Choose **Password** for an email address, username or directory login. If the se
 
 ![Second factor after a rejected password and retry](mfa.png)
 
-Select a provider to sign in through the browser. Paste the complete desktop return link into Murmur. Treat it as a credential. The server, installation path and one-time challenge must match the attempt in this window. A guest can request a sign-in link on servers that offer guest links.
+Select a provider to sign in through the browser. When Murmur handles Mattermost links, the browser can open the original window directly. Otherwise paste the complete desktop return link into Murmur. Treat it as a credential. The server, installation path and one-time challenge must match the attempt in this window. A guest can request a sign-in link on servers that offer guest links.
 
 For password recovery, select **Forgot password?**. Your server may provide its own reset site. Otherwise request an email or choose **I already have a link**. Paste the complete link or its code and enter the new password twice. **Verify email** follows the same steps without changing the password.
 
@@ -18,12 +18,23 @@ If your server allows registration, enter your email, username and password. Inc
 
 ![Account registration and consent](registration.png)
 
+## Registering desktop links
+
+On Linux, install the executable as `murmur` in your desktop session’s executable search path. Copy [the launcher](../../packaging/linux/io.github.ripopov.Murmur.desktop) to `~/.local/share/applications/`. To choose Murmur for `mattermost://` links, run `xdg-mime default io.github.ripopov.Murmur.desktop x-scheme-handler/mattermost`. Choose your previous handler again in desktop settings to switch back.
+
+On Windows, run [Register-Murmur.ps1](../../packaging/windows/Register-Murmur.ps1) with `-Executable` and the full path of `murmur.exe`. Select Murmur for the Mattermost protocol in Default apps. Use `-Unregister` to remove Murmur from that list. Registering the application leaves the existing default unchanged.
+
+![A provider in the server sign-in form](providers.png)
+
 ## Verification
 
 Run the following command after the [local test setup](../../README.md#verification).
 
 ```sh
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-login
+xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-sso
 ```
 
 The Linux test uses keyboard navigation and a disposable Mattermost Preview server with email registration enabled. It checks access-token isolation, authentication failure, retry, a repeated MFA challenge, the confirmation and consent guards, creating a user and posting as the signed-in user. A loopback proxy supplies the email endpoints, site terms and MFA challenge. The registration, login and post go to Preview. The smoke and Activity tests exercise additional accounts and restart recovery. Core tests in `core/src/auth/tests.rs` check provider URL construction, origin and replay rejection, site restrictions, guest links and gateway responses. Live email, external identity providers, actual MFA enrollment and Windows UI coverage remain separate checks.
+
+The SSO test intercepts the external browser request in a temporary home. It simulates an OpenID response and token exchange. GIO launches the packaged desktop entry to send the response to the first process. The test verifies a real post and rejects a different server, wrong challenge, canceled attempt and replay. No system handler preferences change during the test.

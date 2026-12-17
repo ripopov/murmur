@@ -19,7 +19,7 @@ MM-T1304 · open app requested deep link	e2e/specs/deep_linking/deeplink.test.ts
 deeplink · DL-02 macOS open-url event navigates deep link while	e2e/specs/deep_linking/deeplink.test.ts:74	D	base	open	—
 MM-T6127 · deep link navigates correct server while app running	e2e/specs/deep_linking/deeplink_running.test.ts:13	D	base	open	—
 MM-T6128 · deep link navigates configured server URL has no	e2e/specs/deep_linking/deeplink_running.test.ts:52	D	base	open	—
-MM-T6129 · OAuth callback deep link navigates active server view	e2e/specs/deep_linking/oauth_callback.test.ts:9	D	identity provider	open	—
+MM-T6129 · OAuth callback deep link navigates active server view	e2e/specs/deep_linking/oauth_callback.test.ts:9	D	identity provider	partial	scripts/check-sso, docs/checks/signin.md
 MM-T6130 · in-progress download cancelled downloads dropdown menu	e2e/specs/downloads/download_cancel.test.ts:18	D	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download, GPUI transfer list and local portal
 MM-T6131 · clear all removes every completed download dropdown	e2e/specs/downloads/download_clear_all.test.ts:28	D	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download, GPUI transfer list and local portal
 MM-T6132 · downloaded file exists disk after download completes	e2e/specs/downloads/download_completion.test.ts:59	D	files enabled	partial	[Transfers](../checks/files.md), scripts/check-download, GPUI transfer list and local portal
@@ -42,7 +42,7 @@ MM-T1314 · Focus text input persists after app switch simulation	e2e/specs/focu
 MM-T6143 · app launches Wayland session	e2e/specs/linux/wayland_launch.test.ts:7	Linux	base	open	—
 MM-T2465 · Linux Dark Mode Toggle	e2e/specs/linux_dark_mode.test.ts:33	Linux	base	open	—
 MM-T1310 · Mac set Appearance Dark macOS ONLY	e2e/specs/linux_dark_mode.test.ts:45	Linux	base	open	—
-MM-T2633 · back button returns login after mock SSO navigation	e2e/specs/login/sso_back_button.test.ts:41	D	identity provider	open	—
+MM-T2633 · back button returns login after mock SSO navigation	e2e/specs/login/sso_back_button.test.ts:41	D	identity provider	partial	scripts/check-sso, docs/checks/signin.md
 MM-T2023 · ALT+ENTER inserts newline without sending message	e2e/specs/mattermost/alt_enter.test.ts:43	D	base	open	—
 MM-T4416 · Refreshing board reopen same board	e2e/specs/mattermost/boards_refresh.test.ts:16	D	base	deferred	Scope decision, 2026-12-17
 MM-T5600 · Bookmarks Bar option shown channel drop-down menu Enterprise	e2e/specs/mattermost/bookmarks.test.ts:68	D	bookmarks enabled	open	—
