@@ -2,7 +2,7 @@
 //! handles only destinations, never a post cache, a connection or a draft.
 use super::{Book, Page, Place, Tabs};
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
@@ -11,10 +11,23 @@ pub enum Surface {
     Tab,
 }
 
+/// Logical pixels, so the main window and other detached threads can move
+/// independently. The frontend resolves display changes before placement.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Frame {
+    pub origin: [f32; 2],
+    pub size: [f32; 2],
+    pub maximized: bool,
+    #[serde(default)]
+    pub inset: f32,
+}
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(super) struct Panes {
     dock: Option<Place>,
     windows: Vec<Place>,
+    #[serde(default)]
+    frames: HashMap<String, Frame>,
     independent: bool,
     width: Option<u16>,
 }
@@ -38,12 +51,17 @@ impl Panes {
             self.dock = None;
         }
         self.windows.retain(|p| !p.same(place));
+        if !place.root.is_empty() && !self.windows.iter().any(|p| p.root == place.root) {
+            self.frames.remove(&place.root);
+        }
     }
     pub fn retain(&mut self, keep: &impl Fn(&Place) -> bool) {
         if self.dock.as_ref().is_some_and(|p| !keep(p)) {
             self.dock = None;
         }
         self.windows.retain(keep);
+        self.frames
+            .retain(|root, _| self.windows.iter().any(|p| p.root == *root));
     }
     fn adjust(&mut self, place: &Place) {
         self.remove(place);
@@ -145,6 +163,20 @@ impl Tabs {
     #[must_use]
     pub fn windows(&self) -> &[Place] {
         &self.0.panes.windows
+    }
+    #[must_use]
+    pub fn frame(&self, root: &str) -> Option<Frame> {
+        self.0.panes.frames.get(root).copied()
+    }
+    pub fn place_window(&mut self, root: &str, frame: Frame) -> bool {
+        if self.frame(root) == Some(frame) || !self.windows().iter().any(|p| p.root == root) {
+            return false;
+        }
+        Arc::make_mut(&mut self.0)
+            .panes
+            .frames
+            .insert(root.into(), frame);
+        true
     }
     #[must_use]
     pub fn surface(&self, place: &Place) -> Option<Surface> {

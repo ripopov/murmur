@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, sync::Arc};
 
 mod panes;
-pub use panes::Surface;
+pub use panes::{Frame, Surface};
 use panes::{Panes, Visit};
 
 const HISTORY: usize = 96;

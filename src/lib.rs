@@ -128,20 +128,31 @@ impl Murmur {
                 .submit_on_enter(true)
                 .placeholder("Write a message…")
         });
-        cx.subscribe_in(&composer, window, |this, source, ev: &InputEvent, w, cx| {
-            this.in_chat(source.entity_id(), |this| {
-                if matches!(ev, InputEvent::Change) {
-                    this.typing_changed(w, cx);
-                    this.save(cx);
-                    this.complete(cx);
-                    cx.notify();
-                } else if let InputEvent::PressEnter { secondary, shift } = ev {
-                    if *secondary && !this.state.compose.ctrl_enter {
-                        this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
-                    } else if !*shift && *secondary == this.state.compose.ctrl_enter {
-                        this.submit(w, cx);
-                    }
-                }
+        let main = window.window_handle();
+        let owner = cx.weak_entity();
+        gpui_kit::App::subscribe(cx, &composer, move |source, ev: &InputEvent, cx| {
+            let Some(view) = owner.upgrade() else {
+                return;
+            };
+            let id = source.entity_id();
+            let handle = view.read(cx).panes.host(id).unwrap_or(main);
+            let _ = handle.update(cx, |_, w, cx| {
+                view.update(cx, |this, cx| {
+                    this.in_chat(id, |this| {
+                        if matches!(ev, InputEvent::Change) {
+                            this.typing_changed(w, cx);
+                            this.save(cx);
+                            this.complete(cx);
+                            cx.notify();
+                        } else if let InputEvent::PressEnter { secondary, shift } = ev {
+                            if *secondary && !this.state.compose.ctrl_enter {
+                                this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
+                            } else if !*shift && *secondary == this.state.compose.ctrl_enter {
+                                this.submit(w, cx);
+                            }
+                        }
+                    })
+                })
             });
         })
         .detach();
@@ -232,6 +243,7 @@ impl Murmur {
             notify,
         };
         cx.on_release(|v, cx| {
+            v.panes.close_all(cx);
             v.gallery.clear();
             v.gallery.release(cx);
         })
@@ -274,18 +286,26 @@ impl Murmur {
         });
         let (commands, events) = connect_with_notifications(login, self.notify);
         self.commands = Some(commands);
-        self.worker = Some(cx.spawn_in(window, async move |this, cx| {
+        let main = window.window_handle();
+        self.worker = Some(cx.spawn(async move |this, cx| {
             while let Ok(event) = events.recv().await {
-                if this
-                    .update_in(cx, |v, w, cx| {
-                        v.apply(event, w, cx);
-                        v.gallery.release(cx);
-                        cx.notify();
-                    })
-                    .is_err()
-                {
+                let Some(view) = this.upgrade() else {
                     break;
-                }
+                };
+                cx.update(|cx| {
+                    let app = view.read(cx);
+                    let window = app
+                        .pane_target(&event)
+                        .and_then(|id| app.panes.host(id))
+                        .unwrap_or(main);
+                    let _ = window.update(cx, |_, w, cx| {
+                        view.update(cx, |v, cx| {
+                            v.apply(event, w, cx);
+                            v.gallery.release(cx);
+                            cx.notify();
+                        });
+                    });
+                });
             }
         }));
     }
@@ -699,7 +719,7 @@ impl Murmur {
         {
             return;
         }
-        if self.drafts.open || self.state.conflict(&self.slot()).is_some() {
+        if (self.drafts.open && !self.in_window()) || self.state.conflict(&self.slot()).is_some() {
             self.notice = "Choose a draft version before sending";
             cx.notify();
             return;
@@ -857,7 +877,11 @@ impl Render for Murmur {
                 } else if self.inbox.open {
                     d.child(self.threads_view(compact, cx))
                 } else {
-                    d.child(self.chat(compact || self.dock_id().is_some(), cx))
+                    d.child(self.chat(
+                        compact || width < 645. || self.dock_id().is_some(),
+                        compact,
+                        cx,
+                    ))
                 };
                 let center = gpui_kit::div()
                     .size_full()

@@ -21,7 +21,7 @@ pub struct Session {
 impl Murmur {
     pub fn typing_changed(&mut self, w: &Window, cx: &Context<Self>) {
         let area = self.composer.read(cx);
-        if self.foreground.get()
+        if (self.in_window() || self.foreground.get())
             && !self.channel.is_empty()
             && w.is_window_active()
             && area.focus_handle(cx).is_focused(w)

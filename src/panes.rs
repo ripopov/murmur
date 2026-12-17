@@ -3,6 +3,7 @@
 //! Route deferred Kit work by the input entity, never the active channel.
 mod events;
 mod view;
+mod window;
 use crate::{Murmur, history::History};
 use gpui_kit::{
     App, Context, Entity, EntityId, Focusable, Window, component::input::TextareaState,
@@ -74,6 +75,9 @@ impl Conversation {
 #[derive(Default)]
 pub struct Panes {
     live: Vec<Conversation>,
+    windows: std::collections::HashMap<EntityId, Option<gpui_kit::AnyWindowHandle>>,
+    checking: std::collections::HashMap<String, u64>,
+    pending: Option<(Place, Surface)>,
     pub scoped: bool,
     pub focused: Option<EntityId>,
 }
@@ -181,6 +185,15 @@ impl Murmur {
                 Some(Surface::Dock | Surface::Window)
             )
         });
+        if self.browser.loaded
+            && let Some((place, surface)) = self.panes.pending.take()
+            && place.team == self.team
+            && self.state.tabs.surface(&place) == Some(Surface::Window)
+        {
+            self.present_thread(&place, surface, w, cx);
+            return;
+        }
+        self.sync_windows(w, cx);
         if self.voice.as_ref().is_some_and(|r| {
             r.slot != self.slot()
                 && !self.panes.live.iter().any(|p| {
@@ -229,13 +242,28 @@ impl Murmur {
         self.present_thread(place, surface, w, cx);
     }
 
-    fn present_thread(
+    pub fn present_thread(
         &mut self,
         place: &Place,
         surface: Surface,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if place.team != self.team
+            && self.teams.iter().any(|t| t.id == place.team)
+            && self.state.tabs.surface(place) == Some(Surface::Window)
+        {
+            if surface == Surface::Window {
+                self.focus_window(place, cx);
+                return;
+            }
+            self.save(cx);
+            self.team(place.team.clone());
+            self.tab_view.restoring = Some(place.parent());
+            self.panes.pending = Some((place.clone(), surface));
+            cx.notify();
+            return;
+        }
         if !self.browser.members.contains_key(&place.channel) {
             self.notice = "Channel unavailable";
             return;
@@ -260,11 +288,19 @@ impl Murmur {
         if let Some(next) = self.state.tabs.current().cloned()
             && (Some(&next) != prior.as_ref() || self.channel.is_empty())
         {
-            self.resume_place(next, w, cx);
+            if next.team == self.team {
+                self.resume_place(next, w, cx);
+            } else {
+                self.team(next.team.clone());
+                self.tab_view.restoring = Some(next);
+            }
         }
         self.navigation = false;
         self.sync_panes(w, cx);
-        if let Some(id) = self.panes.find(place) {
+        if surface == Surface::Window {
+            self.panes.focused = None;
+            self.focus_window(place, cx);
+        } else if let Some(id) = self.panes.find(place) {
             self.panes.focused = Some(id);
             self.in_chat(id, |v| {
                 v.scroll.invalidate();
@@ -277,9 +313,42 @@ impl Murmur {
         cx.notify();
     }
 
-    fn dismiss_pane(&mut self, place: &Place, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn visit_parent(
+        &mut self,
+        place: &Place,
+        append: bool,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.state.tabs.surface(place).is_none() {
+            return;
+        }
+        let parent = place.parent();
+        self.state
+            .anchors
+            .insert(parent.channel.clone(), (place.root.clone(), 0.));
+        if append {
+            self.append_tab();
+        }
+        if self.team == place.team {
+            self.resume_place(parent, w, cx);
+            self.scroll.target_post(&place.root);
+        } else {
+            self.save(cx);
+            self.team(place.team.clone());
+            self.tab_view.restoring = Some(parent);
+        }
+        cx.notify();
+    }
+    pub fn dismiss_pane(&mut self, place: &Place, w: &mut Window, cx: &mut Context<Self>) {
+        let detached = self.state.tabs.surface(place) == Some(Surface::Window);
         self.state.tabs.dismiss(place);
         self.sync_panes(w, cx);
+        if detached {
+            self.persist();
+            cx.notify();
+            return;
+        }
         self.panes.focused = None;
         self.composer.read(cx).focus_handle(cx).focus(w, cx);
         self.persist();

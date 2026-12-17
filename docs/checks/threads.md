@@ -26,3 +26,13 @@ The link button in the dock controls whether the thread follows the central conv
 `scripts/check-dock` exercises both inputs, formatting, tab promotion, docking, channel switching, Back and Forward, independent navigation and posting against the local Mattermost preview. A loopback observer counts thread requests to verify that moving a thread between surfaces keeps the loaded history. The test checks the channel and root IDs using a separate REST session. `scripts/check-signals` also verifies the thread parent in the outbound typing event. `scripts/check-invalid` covers the independent tab path.
 
 The session model and tests live in `core/src/navigation/panes.rs` and `core/src/navigation/tests.rs`. Each account and view stores its own presentation. A single shared account worker owns REST and WebSocket traffic. GPUI routes asynchronous list, input and read events by the originating composer or request ID.
+
+## Detached windows
+
+![A thread window alongside the narrower primary window](thread-window.png)
+
+Use **Open thread in a separate window** in a dock or a tab. Each native GPUI Kit thread window identifies the channel, user and server, with controls to copy the root link, return to a tab, dock in the main window, follow and close. A native close, Escape or Ctrl+W dismisses that window. Quitting with it open retains its destination and size in the encrypted account view. Resuming waits for the relevant team and channel membership, including when a different team is open in the main window.
+
+`scripts/check-detach` uses Xlib under Xvfb with two users on the same server and identical channel and root IDs. It positions the two thread windows independently, changes teams and restarts. Each recovered window must have its original geometry and draft. A separate REST session checks the authors and roots of messages sent from a detached and a reattached composer. The test also closes a window via the native protocol, restarts again, opens another thread and revokes membership. The revoked window must close without posting its draft.
+
+The two-window Linux run uses Mattermost Preview 12.2.0 and collapsed threads. The workflow still needs a hands-on Windows comparison.

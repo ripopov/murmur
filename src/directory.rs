@@ -194,6 +194,9 @@ impl Murmur {
             {
                 self.install_channels(&team, rows, members, groups, w, cx);
             }
+            Event::Channels(rev, team, _, members, _) if rev == self.access_revision => {
+                self.pane_directory(&team, &members, w, cx);
+            }
             Event::Updated(team, action) if team == self.team => {
                 if matches!(action, Directory::Favorite(..)) {
                     self.organize(Organize::Refresh);

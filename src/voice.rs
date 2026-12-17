@@ -27,7 +27,7 @@ pub struct Recorder {
 impl Murmur {
     pub fn can_record(&self, cx: &Context<Self>) -> bool {
         !self.channel.is_empty()
-            && self.foreground.get()
+            && (self.in_window() || self.foreground.get())
             && self.config.enabled(Feature::Uploads)
             && !self.drafts.open
             && self.state.conflict(&self.slot()).is_none()

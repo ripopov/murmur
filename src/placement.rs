@@ -3,6 +3,7 @@
 use gpui_kit::{
     App, Bounds, Context, Global, Pixels, Size, Window, WindowBounds, WindowOptions, px, size,
 };
+use murmur_core::navigation::Frame;
 use serde::{Deserialize, Serialize};
 use std::{
     cell::Cell,
@@ -136,7 +137,7 @@ impl Layout {
 }
 
 #[derive(Default)]
-struct Origin(Cell<Option<gpui_kit::Point<Pixels>>>);
+pub struct Origin(Cell<Option<gpui_kit::Point<Pixels>>>);
 impl Origin {
     fn correct(&self, mut bounds: WindowBounds, inset: f32) -> WindowBounds {
         // Until its first move event, GPUI's X11 backend reports the requested
@@ -201,45 +202,12 @@ impl Surface {
             .get()
             .get(self)
             .filter(|p| p.valid());
-        let display = prior.and_then(|p| {
-            cx.displays()
-                .into_iter()
-                .find(|display| display.visible_bounds().contains(&p.rect.center()))
-        });
-        let mut rect = if let (Some(p), Some(display)) = (prior, &display) {
-            let mut rect = p.fit(display.visible_bounds());
-            // GPUI 0.3.0 adds two device pixels when creating an X11 window.
-            if cx.compositor_name() == "X11" {
-                rect.origin.x -= px(p.x11_inset.clamp(0., 8.));
-            }
-            rect
-        } else {
-            Bounds::centered(
-                None,
-                prior.map_or_else(|| self.initial_size(), |p| p.rect.size),
-                cx,
-            )
-        };
-        let minimum = size(px(360.), px(300.));
-        rect.size = rect.size.max(&minimum);
-        cx.global::<State>().origins[self as usize]
-            .0
-            .set((cx.compositor_name() == "X11").then_some(rect.origin));
-        let bounds = if prior.is_some_and(|p| p.maximized) {
-            WindowBounds::Maximized(rect)
-        } else {
-            WindowBounds::Windowed(rect)
-        };
-        WindowOptions {
-            app_id: Some("io.github.ripopov.Murmur".into()),
-            icon: crate::accounts::tray::icon::pixels(murmur_core::activity::Badge::default(), 64)
-                .and_then(|rgba| image::RgbaImage::from_raw(64, 64, rgba))
-                .map(Arc::new),
-            window_bounds: Some(bounds),
-            display_id: display.map(|d| d.id()),
-            window_min_size: Some(minimum),
-            ..Default::default()
-        }
+        options(
+            prior,
+            self.initial_size(),
+            &cx.global::<State>().origins[self as usize],
+            cx,
+        )
     }
     pub fn track<T: 'static>(self, w: &mut Window, cx: &Context<T>) {
         cx.observe_window_bounds(w, move |_, w, cx| self.capture(w, cx))
@@ -267,6 +235,97 @@ impl Surface {
             state.layout.set(layout);
             state.updates.submit(layout);
         }
+    }
+}
+
+fn options(
+    prior: Option<Placement>,
+    initial_size: Size<Pixels>,
+    origin: &Origin,
+    cx: &App,
+) -> WindowOptions {
+    let display = prior.and_then(|p| {
+        cx.displays()
+            .into_iter()
+            .find(|display| display.visible_bounds().contains(&p.rect.center()))
+    });
+    let mut rect = if let (Some(p), Some(display)) = (prior, &display) {
+        let mut rect = p.fit(display.visible_bounds());
+        // GPUI 0.3.0 adds two device pixels when creating an X11 window.
+        if cx.compositor_name() == "X11" {
+            rect.origin.x -= px(p.x11_inset.clamp(0., 8.));
+        }
+        rect
+    } else {
+        Bounds::centered(None, prior.map_or(initial_size, |p| p.rect.size), cx)
+    };
+    let minimum = size(px(360.), px(300.));
+    rect.size = rect.size.max(&minimum);
+    origin
+        .0
+        .set((cx.compositor_name() == "X11").then_some(rect.origin));
+    let bounds = if prior.is_some_and(|p| p.maximized) {
+        WindowBounds::Maximized(rect)
+    } else {
+        WindowBounds::Windowed(rect)
+    };
+    WindowOptions {
+        app_id: Some("io.github.ripopov.Murmur".into()),
+        icon: crate::accounts::tray::icon::pixels(murmur_core::activity::Badge::default(), 64)
+            .and_then(|rgba| image::RgbaImage::from_raw(64, 64, rgba))
+            .map(Arc::new),
+        window_bounds: Some(bounds),
+        display_id: display.map(|d| d.id()),
+        window_min_size: Some(minimum),
+        ..Default::default()
+    }
+}
+
+impl From<Frame> for Placement {
+    fn from(frame: Frame) -> Self {
+        Self {
+            rect: Rect::new(
+                gpui_kit::point(px(frame.origin[0]), px(frame.origin[1])),
+                size(px(frame.size[0]), px(frame.size[1])),
+            ),
+            x11_inset: frame.inset,
+            maximized: frame.maximized,
+        }
+    }
+}
+
+impl Origin {
+    pub fn thread_options(&self, frame: Option<Frame>, cx: &App) -> WindowOptions {
+        options(
+            frame.map(Placement::from).filter(|p| p.valid()),
+            size(px(550.), px(710.)),
+            self,
+            cx,
+        )
+    }
+    pub fn frame(&self, w: &Window, prior: Option<Frame>, cx: &App) -> Option<Frame> {
+        let inset = if cx.compositor_name() == "X11" {
+            2. / w.scale_factor()
+        } else {
+            0.
+        };
+        let (rect, maximized) = match self.correct(w.window_bounds(), inset) {
+            WindowBounds::Windowed(r) => (r, false),
+            WindowBounds::Maximized(r) => (prior.map_or(r, |p| Placement::from(p).rect), true),
+            WindowBounds::Fullscreen(_) => return None,
+        };
+        Placement {
+            rect,
+            maximized,
+            x11_inset: inset,
+        }
+        .valid()
+        .then(|| Frame {
+            origin: [rect.origin.x.into(), rect.origin.y.into()],
+            size: [rect.size.width.into(), rect.size.height.into()],
+            maximized,
+            inset,
+        })
     }
 }
 

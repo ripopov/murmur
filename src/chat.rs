@@ -159,7 +159,7 @@ impl Murmur {
             cx.notify();
         }))
     }
-    fn title_lead(&self, compact: bool, cx: &Context<Self>) -> gpui_kit::Div {
+    fn title_lead(&self, compact: bool, back: bool, cx: &Context<Self>) -> gpui_kit::Div {
         let member = self.browser.members.get(&self.channel);
         h_flex()
             .w_full()
@@ -169,7 +169,7 @@ impl Murmur {
             .gap_1()
             .border_b_1()
             .border_color(cx.theme().border)
-            .when(compact && self.dock_id().is_none(), |d| {
+            .when(back, |d| {
                 d.px_2().child(
                     icon("back", I::ArrowLeft, "Conversations").on_click(cx.listener(
                         |v, _, _, cx| {
@@ -185,11 +185,11 @@ impl Murmur {
                 |d| d.child(self.tab_tools(cx)),
             )
     }
-    fn title_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn title_bar(&self, compact: bool, back: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let channel = self.channel.clone();
         let member = self.browser.members.get(&channel);
 
-        self.title_lead(compact, cx)
+        self.title_lead(compact, back, cx)
             .when(self.transfers.visible(), |d| {
                 d.child(self.transfer_button(cx))
             })
@@ -426,7 +426,7 @@ impl Murmur {
             },
         )
     }
-    pub fn chat(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn chat(&self, compact: bool, back: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         self.drop_target(cx)
             .relative()
             .flex_1()
@@ -436,7 +436,7 @@ impl Murmur {
             .when(
                 !self.panes.scoped
                     && (self.tools.feed.query.is_none() || self.shelf == Shelf::Search),
-                |d| d.child(self.title_bar(compact, cx)),
+                |d| d.child(self.title_bar(compact, back, cx)),
             )
             .when(!self.panes.scoped && self.shelf == Shelf::Search, |d| {
                 d.child(div().mx_4().child(self.search_panel(cx)))

@@ -117,6 +117,15 @@ impl Murmur {
         if self.panes.focused != Some(id) || !self.chat_visible(w) {
             return false;
         }
+        self.thread_key(id, e, w, cx)
+    }
+    pub(super) fn thread_key(
+        &mut self,
+        id: EntityId,
+        e: &gpui_kit::KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         let handled = self
@@ -148,7 +157,13 @@ impl Murmur {
             })
             .unwrap_or_default();
         if !handled && (key == "escape" || key == "w" && m.control && !m.shift) {
-            if let Some(place) = self.state.tabs.dock().cloned() {
+            if let Some(place) = self
+                .panes
+                .live
+                .iter()
+                .find(|p| p.id() == id)
+                .map(|p| p.place.clone())
+            {
                 self.dismiss_pane(&place, w, cx);
             }
         } else if !handled {

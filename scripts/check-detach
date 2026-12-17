@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Exercise real native windows for two owners of the same Mattermost thread."""
+from contextlib import contextmanager
+import time
+import subprocess as sp
+from urllib.parse import urlsplit
+import uuid
+from Xlib import X, display, protocol
+
+from gui import channel, click_in, data, history, launch, post, reader, sign_in, url, wait_for, wait_for_editor, writer, xdo
+
+root = data['root']
+thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
+for account in [reader, writer]:
+    account.put(thread+'/following', timeout=10).raise_for_status()
+me, peer = [s.get(url+'users/me', timeout=8).json()['id'] for s in (reader, writer)]
+members = f'channels/{channel}/members'
+reader.put(url+members+'/'+peer+'/schemeRoles',timeout=6,
+           json=dict(scheme_user=True, scheme_admin=True, scheme_guest=False)).raise_for_status()
+screen = display.Display()
+original = reader.get(url+'teams/'+data['team'],timeout=6).json()['name']
+second = post(reader,'teams',dict(name='zeta'+uuid.uuid4().hex[:8],
+                                  display_name='Zeta Project',type='O'))
+
+
+def visit(team,slug):
+    target = f'mattermost://{urlsplit(url).netloc}/{team}/channels/{slug}'
+    sp.run(['target/debug/murmur',target],timeout=8,check=True)
+    time.sleep(1.25)
+
+
+@contextmanager
+def run():
+    child, window = launch()
+    try:
+        yield window
+        assert child.poll() is None
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=8)
+
+
+def windows():
+    return [w for w in screen.screen().root.query_tree().children
+            if (w.get_wm_name() or '').startswith('Murmur') and w.id != int(main)
+            and w.get_attributes().map_state == X.IsViewable]
+
+
+def focus(win):
+    wid = win if isinstance(win,str) else win.id
+    xdo('windowraise', wid, 'windowfocus', wid)
+    time.sleep(.28)
+
+
+def rect(win):
+    r = win.get_geometry()
+    return r.x,r.y,r.width,r.height
+
+
+def key(name):
+    xdo('key',name)
+    time.sleep(.5)
+
+
+def click(x,y):
+    click_in(main, x,y)
+
+
+def pop(draft, offset=0):
+    focus(main)
+    key('ctrl+shift+t')
+    time.sleep(.4)
+    click(518, 158+offset)
+    time.sleep(.7)
+    click(904,727)
+    xdo('type',draft)
+    wait_for_editor(draft)
+    existing = {w.id for w in windows()}
+    click(980,29+offset)
+    wait_for(lambda:len(windows())==len(existing)+1, 'No separate thread window')
+    found = next(w for w in windows() if w.id not in existing)
+    focus(found)
+    wait_for_editor(draft)
+    return found
+
+
+def sent(text,who):
+    return [(p['channel_id'],p['root_id'],p['user_id']) for p in history()
+            if p['message']==text] == [(channel,root,who)]
+
+
+left, right = (24,85,510,612), (640,112,575,678)
+with run() as main:
+    sign_in(main)
+    click(480,725)
+    xdo('type','Parent draft')
+    a = pop('First reply')
+    a.configure(x=left[0],y=left[1],width=left[2],height=left[3])
+    screen.sync()
+    focus(main)
+    click(242,726)
+    click(114,618)
+    sign_in(main,data['author'],second=True)
+    b = pop('Second reply',40)
+    b.configure(x=right[0],y=right[1],width=right[2],height=right[3])
+    screen.sync()
+    focus(a)
+    wait_for_editor('First reply')
+    xdo('type',' after moving')
+    focus(b)
+    wait_for_editor('Second reply')
+    assert rect(a)==left and rect(b)==right
+    focus(main)
+    key('ctrl+1')
+    visit(second['name'],'town-square')
+    click(448,726)
+    xdo('type','Another team')
+    wait_for_editor('Another team')
+    time.sleep(.9)
+with run() as main:
+    wait_for(lambda:len(windows())==2,'The detached threads did not survive a restart')
+    a,b = sorted(windows(),key=rect)
+    assert (rect(a),rect(b))==(left,right), (rect(a),rect(b))
+    focus(main)
+    key('ctrl+1')
+    click(448,726)
+    wait_for_editor('Another team')
+    focus(a)
+    wait_for_editor('First reply after moving')
+    click_in(a.id, left[2]-32, 56)
+    link = sp.check_output(['xclip','-o','-selection','clipboard'],timeout=5,text=True)
+    assert link==url.removesuffix('api/v4/')+'_redirect/pl/'+root, 'Copied the wrong thread link'
+    click_in(a.id, 235, left[3]-32)
+    key('Return')
+    wait_for(lambda:sent('First reply after moving',me),'Detached reply changed owner or root')
+    focus(b)
+    wait_for_editor('Second reply')
+    # Move the second account back into the dock, retaining the first window.
+    click_in(b.id, right[2]-92,29)
+    wait_for(lambda:len(windows())==1,'Redocking left a stale window')
+    focus(main)
+    click(906,725)
+    wait_for_editor('Second reply')
+    key('Return')
+    wait_for(lambda:sent('Second reply',peer),'Reattached reply changed owner or root')
+    focus(a)
+    a.send_event(protocol.event.ClientMessage(window=a,
+        client_type=screen.intern_atom('WM_PROTOCOLS'),
+        data=(32,[screen.intern_atom('WM_DELETE_WINDOW'),X.CurrentTime,0,0,0])))
+    screen.sync()
+    wait_for(lambda:not windows(),'Closing the detached thread left a stale host')
+    focus(main)
+    key('ctrl+1')
+    visit(original,'design')
+    click(450,725)
+    wait_for_editor('Parent draft')
+with run() as main:
+    time.sleep(1)
+    assert not windows(), 'The user-closed thread was reopened'
+    key('ctrl+1')
+    pop('Never send this after revocation',40)
+    writer.delete(url+members+'/'+me, timeout=6).raise_for_status()
+    wait_for(lambda:not windows(),'A revoked thread remained on screen')
+    key('Return')
+    assert all(p['message']!='Never send this after revocation' for p in
+               writer.get(url+f'channels/{channel}/posts',timeout=6).json()['posts'].values())
+screen.close()
+print('Verified detached owners, geometry, drafts, redocking, native close and revocation')

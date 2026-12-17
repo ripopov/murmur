@@ -20,9 +20,34 @@ impl Murmur {
         let place = self.thread_place(&self.channel, self.reply.clone());
         let docked = self.panes.scoped;
         let follow = self.state.tabs.contextual();
+        let detached = self.in_window();
+        let pop = place.clone();
         h_flex()
+            .child(
+                icon(
+                    "pop-thread",
+                    if detached {
+                        I::PanelRightOpen
+                    } else {
+                        I::Maximize
+                    },
+                    if detached {
+                        "Dock thread in main window"
+                    } else {
+                        "Open thread in a separate window"
+                    },
+                )
+                .small()
+                .on_click(cx.listener(move |v, _, w, cx| {
+                    if detached {
+                        v.move_from_window(&pop, Surface::Dock, cx);
+                    } else {
+                        v.present_thread(&pop, Surface::Window, w, cx);
+                    }
+                })),
+            )
             .gap_1()
-            .when(docked, |d| {
+            .when(docked && !detached, |d| {
                 d.child(
                     icon(
                         "contextual-thread",
@@ -54,12 +79,16 @@ impl Murmur {
                 )
                 .small()
                 .on_click(cx.listener(move |v, _, w, cx| {
-                    v.present_thread(
-                        &place,
-                        if docked { Surface::Tab } else { Surface::Dock },
-                        w,
-                        cx,
-                    );
+                    if detached {
+                        v.move_from_window(&place, Surface::Tab, cx);
+                    } else {
+                        v.present_thread(
+                            &place,
+                            if docked { Surface::Tab } else { Surface::Dock },
+                            w,
+                            cx,
+                        );
+                    }
                 })),
             )
     }
@@ -82,7 +111,7 @@ impl Murmur {
         }))
     }
 
-    fn pane_view(
+    pub(super) fn pane_view(
         &mut self,
         id: EntityId,
         width: f32,
@@ -94,7 +123,7 @@ impl Murmur {
             v.observe_reads(w, cx);
             let max = v.gallery.available;
             v.gallery.available = (width - 116.).clamp(48., 648.);
-            let content = v.chat(true, cx);
+            let content = v.chat(true, false, cx);
             v.gallery.available = max;
             v_flex()
                 .id(("thread-pane", id))

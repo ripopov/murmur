@@ -54,6 +54,9 @@ impl History {
     pub const fn loaded(&self) -> bool {
         self.ready
     }
+    pub fn target_post(&mut self, id: &str) {
+        id.clone_into(&mut self.target);
+    }
     pub fn is_target(&self, id: &str) -> bool {
         !id.is_empty() && self.target == id
     }
@@ -306,6 +309,9 @@ impl History {
 }
 impl Murmur {
     pub fn chat_visible(&self, w: &Window) -> bool {
+        if self.in_window() {
+            return true;
+        }
         (!self.navigation || w.viewport_size().width >= px(680.))
             && !self.inbox.open
             && self.notifications.is_none()
@@ -321,7 +327,7 @@ impl Murmur {
     pub fn reading_visible(&self, w: &Window) -> bool {
         w.is_visible()
             && w.is_window_active()
-            && self.foreground.get()
+            && (self.in_window() || self.foreground.get())
             && (self.panes.scoped
                 || self
                     .dock_id()

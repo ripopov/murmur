@@ -14,6 +14,11 @@ use gpui_kit::{
 use murmur_core::{Account, Login};
 
 pub enum AccountEvent {
+    Parent(murmur_core::navigation::Place, bool),
+    Thread(
+        murmur_core::navigation::Place,
+        murmur_core::navigation::Surface,
+    ),
     Alerts(alerts::Change),
     Link(String),
     Expired(Account),
@@ -163,6 +168,22 @@ impl Accounts {
                 AccountEvent::Alerts(change) => {
                     this.alerts.receive(source.entity_id(), change, cx);
                     return;
+                }
+                AccountEvent::Parent(place, append) => {
+                    if let Some(i) = this.tabs.iter().position(|v| v == source) {
+                        this.select(i, window, cx);
+                        cx.activate(true);
+                        window.activate_window();
+                        source.update(cx, |v, cx| v.visit_parent(place, *append, window, cx));
+                    }
+                }
+                AccountEvent::Thread(place, surface) => {
+                    if let Some(i) = this.tabs.iter().position(|v| v == source) {
+                        this.select(i, window, cx);
+                        cx.activate(true);
+                        window.activate_window();
+                        source.update(cx, |v, cx| v.present_thread(place, *surface, window, cx));
+                    }
                 }
                 AccountEvent::Ready => this.registered(source, window, cx),
                 AccountEvent::Tree(action) => this.tree_action(action, window, cx),

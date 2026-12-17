@@ -1004,7 +1004,7 @@ verifiedReplayUsesExistingAccountCatalog | tests/ThreadTabsIntegrationTest.cpp |
 lateAccountCatalogResponseDoesNotTouchReplacementTeam | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 droppingFilesOnComposerAddsAttachmentsInsteadOfText | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 sidebarAndComposerMenusHaveSymbolicIcons | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-sessionRestoresTabOrderDockAndDetachedWindow | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
+sessionRestoresTabOrderDockAndDetachedWindow | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs, [Detached threads](docs/checks/threads.md#detached-windows), scripts/check-detach
 replacingDockDisposesOldThreadView_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockDisposesOldThreadView | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 replacingDockRetainsConfirmedPartialThreadHistory | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1047,7 +1047,7 @@ acceptedGroupPostPromotesExistingAndHiddenConversations | tests/ThreadTabsIntegr
 restoringStoredGroupConversationDoesNotRequireCategoryAdmission | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 permanentWindowSurvivesAccountDetachAndViewSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 oneCentralSurfaceAdmitsTwoAccountsWithCollidingIds | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-detachedThreadsDoNotCrossAccountIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+detachedThreadsDoNotCrossAccountIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Detached threads](docs/checks/threads.md#detached-windows), scripts/check-detach
 rejectedAutoDeletingLoginDoesNotLeaveDanglingTrayTarget | tests/TrayWindowControllerTest.cpp | D+A | base | open | —
 logoutCannotReactivateAnOldButStillAliveMainWindow | tests/TrayWindowControllerTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 preservesGeometryAcrossTrayToggleAndWindowClose | tests/TrayWindowControllerTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
@@ -1088,7 +1088,7 @@ usernameMatchSurvivesFourthCharacter | tests/UserSearchDialogTest.cpp | D+A | ba
 serializedViewsSurviveRestartWithAccountQualifiedBookmarks | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 legacyMigrationImportsOnlyPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
-removingAccountPrunesDetachedWindowsWithoutModelReset | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
+removingAccountPrunesDetachedWindowsWithoutModelReset | tests/ViewNavigationSessionTest.cpp | D+A | base | partial | [Detached threads](docs/checks/threads.md#detached-windows), scripts/check-detach
 sameChannelIdFromTwoAccountsNeverCollides | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 separateViewsRetainIndependentHistoryAndPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/workspaces/tests.rs and core/src/storage/views.rs
 historyIncludesCollectionsAndUsesAccountQualifiedLocations | tests/ViewNavigationSessionTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs

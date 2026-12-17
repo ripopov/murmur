@@ -157,7 +157,13 @@ impl Murmur {
             gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
         } else {
             self.inbox.origin = Origin::Channel;
-            self.show_thread(&self.thread_place(&self.channel, root), w, cx);
+            let place = self.thread_place(&self.channel, root);
+            if !self.tab_view.wants_tab() && self.state.tabs.dock().is_some_and(|p| p.same(&place))
+            {
+                self.dismiss_pane(&place, w, cx);
+            } else {
+                self.show_thread(&place, w, cx);
+            }
         }
     }
     pub fn leave_thread(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -263,6 +269,65 @@ impl Murmur {
             }
         })
     }
+    fn parent_button(&self, cx: &Context<Self>) -> Button {
+        let place = self.thread_place(&self.channel, self.reply.clone());
+        let target = place.clone();
+        icon(
+            "parent",
+            I::ExternalLink,
+            "Show in channel · Middle-click for a tab",
+        )
+        .small()
+        .on_mouse_down(
+            gpui_kit::MouseButton::Middle,
+            cx.listener(move |_, _, _, cx| {
+                cx.emit(crate::AccountEvent::Parent(target.clone(), true));
+            }),
+        )
+        .on_click(cx.listener(move |_, e: &gpui_kit::ClickEvent, _, cx| {
+            cx.emit(crate::AccountEvent::Parent(
+                place.clone(),
+                e.modifiers().control,
+            ));
+        }))
+    }
+
+    fn thread_identity(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let user = self
+            .contacts
+            .people
+            .get(&self.me)
+            .map_or_else(String::new, |p| format!("@{}", p.username));
+        let place = self.thread_place(&self.channel, self.reply.clone());
+        let link = murmur_core::forward::permalink(&self.host, "_redirect", &place.root);
+        h_flex()
+            .text_xs()
+            .text_color(cx.theme().muted_foreground)
+            .gap_2()
+            .child(
+                div()
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(place.title),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .flex_1()
+                    .truncate()
+                    .child(format!("{user} · {}", self.host)),
+            )
+            .when_some(link, |d, url| {
+                d.child(
+                    icon("copy-root", I::Link, "Copy thread link")
+                        .xsmall()
+                        .on_click(move |_, _, cx| {
+                            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(url.clone()));
+                        }),
+                )
+            })
+    }
+
     pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let parent = self.timeline.parent.clone();
         let count = Self::reply_count(parent.as_ref());
@@ -288,8 +353,8 @@ impl Murmur {
                     .child(self.surface_controls(cx))
                     .when(self.inbox.collapsed, |d| d.child(self.follow_button(cx))),
             )
+            .when(self.in_window(), |d| d.child(self.thread_identity(cx)))
             .when_some(parent, |d, p| {
-                let middle = p.clone();
                 let name = self
                     .contacts
                     .people
@@ -332,29 +397,7 @@ impl Murmur {
                                         .children(self.attachment_rows(&p.files, &p.id, cx)),
                                 ),
                         )
-                        .child(
-                            icon(
-                                "parent",
-                                I::ExternalLink,
-                                "Show in channel · Middle-click for a tab",
-                            )
-                            .small()
-                            .on_mouse_down(
-                                gpui_kit::MouseButton::Middle,
-                                cx.listener(move |v, _, w, cx| {
-                                    v.append_tab();
-                                    v.reveal(&middle, w, cx);
-                                    cx.notify();
-                                }),
-                            )
-                            .on_click(cx.listener(
-                                move |v, e, w, cx| {
-                                    v.tab_click(e);
-                                    v.reveal(&p, w, cx);
-                                    cx.notify();
-                                },
-                            )),
-                        ),
+                        .child(self.parent_button(cx)),
                 )
             })
     }

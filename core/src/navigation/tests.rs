@@ -320,18 +320,30 @@ fn windows_are_unique_and_saved_in_their_view_and_revocation_prunes_them() -> cr
     state.tabs.present(other.clone(), Surface::Window);
     assert!(!state.tabs.present(other.clone(), Surface::Window));
     state.tabs.present(third.clone(), Surface::Dock);
+    let frame = Frame {
+        origin: [-1600., 80.],
+        size: [540., 720.],
+        maximized: false,
+        inset: 2.,
+    };
+    assert!(state.tabs.place_window(&thread.root, frame));
+    assert!(!state.tabs.place_window(&thread.root, frame));
+    assert!(!state.tabs.place_window(&third.root, frame));
+
     let views = [crate::workspaces::ALL.into(), "other".into()];
     assert!(state.select_view("other", &views));
     assert!(state.tabs.windows().is_empty());
     assert!(state.tabs.dock().is_none());
     let mut state: Workspace = serde_json::from_slice(&serde_json::to_vec(&state)?)?;
     assert!(state.select_view(&views[0], &views));
+    assert!(state.tabs.frame(&thread.root) == Some(frame));
     assert!(state.tabs.windows() == [thread, other.clone()]);
     assert!(state.tabs.dock() == Some(&third));
     state.select_view("other", &views);
     state.evict_room("design");
     state.select_view(&views[0], &views);
     assert!(state.tabs.dock().is_none());
+    assert!(state.tabs.frame("r").is_none());
     assert!(state.tabs.windows() == [other.clone()]);
     assert!(!state.tabs.can_step(false));
     state.tabs.dismiss(&other);
