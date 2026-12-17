@@ -319,6 +319,7 @@ impl Murmur {
             && self.foreground.get()
             && (!self.navigation || w.viewport_size().width >= px(680.))
             && !self.inbox.open
+            && !self.drafts.open
             && !self.contacts.open()
             && self.tools.query.is_none()
             && self.tools.forward.is_none()

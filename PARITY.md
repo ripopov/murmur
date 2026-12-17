@@ -1330,7 +1330,7 @@ saved queries | README.md | D+A | base | partial | searches::tests::exercise on 
 mentions | README.md | D+A | base | open | —
 Activity | README.md | D+A | base | open | —
 Personal | README.md | D+A | base | open | —
-Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
+Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts
 Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 pagination | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2

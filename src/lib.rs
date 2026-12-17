@@ -7,6 +7,7 @@ mod complete;
 mod composer;
 mod conversation;
 mod directory;
+mod drafts;
 mod edit;
 mod files;
 mod forward;
@@ -79,6 +80,7 @@ struct Murmur {
     saver: Option<async_channel::Sender<Workspace>>,
     reply: String,
     inbox: threads::Inbox,
+    drafts: drafts::Panel,
     navigation: bool,
     notify: fn(),
 }
@@ -196,6 +198,7 @@ impl Murmur {
             saver: None,
             reply: String::new(),
             inbox: threads::Inbox::default(),
+            drafts: drafts::Panel::default(),
             navigation: true,
             notify,
         };
@@ -275,9 +278,14 @@ impl Murmur {
         self.state.team.clone_from(&self.team);
         self.state.channel.clone_from(&self.channel);
         self.state.thread.clone_from(&self.reply);
-        self.state
-            .edit(&self.slot(), self.composer.read(cx).value().to_string());
-        self.persist();
+        let slot = self.slot();
+        let body = self.composer.read(cx).value();
+        if self.state.drafts.get(&slot).map_or("", String::as_str) == body.as_str() {
+            self.persist();
+        } else {
+            self.state.edit(&slot, body.to_string());
+            self.draft_changed(&slot, cx);
+        }
     }
     fn persist(&self) {
         if let Some(tx) = &self.saver {
@@ -299,6 +307,7 @@ impl Murmur {
     ) {
         self.save(cx);
         let slot = Workspace::slot(&id, &root);
+        self.drafts.close();
         self.channel = id;
         self.reply = root;
         self.inbox.open = false;
@@ -420,6 +429,9 @@ impl Murmur {
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
                 self.preference_event(e);
             }
+            e @ (Event::Drafts(_) | Event::DraftsChanged | Event::DraftPreference(_)) => {
+                self.draft_event(e, w, cx);
+            }
             Event::Custom(reply) => self.artwork(reply, cx),
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
@@ -527,6 +539,11 @@ impl Murmur {
         {
             return;
         }
+        if self.drafts.open || self.state.conflict(&self.slot()).is_some() {
+            self.notice = "Choose a draft version before sending";
+            cx.notify();
+            return;
+        }
         if self.draft_length(&body) > self.config.post_limit {
             self.notice = "Message exceeds the server limit";
             cx.notify();
@@ -580,6 +597,7 @@ impl Murmur {
         }
         self.tools.priority = false;
         self.state.submit(&mut p);
+        self.delay_drafts(cx);
         self.dispatch(p);
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));
         cx.notify();
@@ -597,6 +615,7 @@ impl Murmur {
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
         self.save(cx);
+        self.drafts.close();
         self.inbox.open = false;
         if team {
             self.composer.update(cx, |p, cx| p.set_value("", w, cx));
@@ -681,6 +700,8 @@ impl Render for Murmur {
             .when(!compact || !self.navigation, |d| {
                 if self.contacts.open() {
                     d.child(self.profile(cx))
+                } else if self.drafts.open {
+                    d.child(self.drafts_view(compact, cx))
                 } else if self.inbox.open {
                     d.child(self.threads_view(compact, cx))
                 } else {

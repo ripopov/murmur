@@ -468,8 +468,8 @@ MM-T4784_1 · - delete post message confirm	detox/e2e/test/products/channels/mes
 MM-T4784_2 · - delete post message cancel	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:74	A	base	open	—
 MM-T112 · - delete parent message reply parent deleted reply	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:94	A	base	open	—
 MM-T4784_3 · - delete post message reply thread	detox/e2e/test/products/channels/messaging/message_delete.e2e.ts:134	A	base	open	—
-MM-T4781_1 · - create message draft	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:60	A	drafts	open	—
-MM-T4781_2 · - save message draft app closed then re-opened	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:95	A	drafts	open	—
+MM-T4781_1 · - create message draft	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:60	A	drafts	partial	scripts/android-smoke with server sync disabled, translated API 35
+MM-T4781_2 · - save message draft app closed then re-opened	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:95	A	drafts	partial	scripts/android-smoke with server sync disabled, translated API 35
 MM-T4781_3 · - show character count warning message exceeds character	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:131	A	drafts	open	—
 MM-T107 · - show alert message exceeds character limit	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:159	A	drafts	open	—
 MM-T4781_4 · - create message draft reply thread	detox/e2e/test/products/channels/messaging/message_draft.e2e.ts:181	A	drafts	open	—

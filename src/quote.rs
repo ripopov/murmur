@@ -88,7 +88,7 @@ impl Murmur {
                         .small()
                         .on_click(cx.listener(|v, _, w, cx| {
                             v.state.quotes.remove(&v.slot());
-                            v.save(cx);
+                            v.draft_changed(&v.slot(), cx);
                             v.composer.read(cx).focus_handle(cx).focus(w, cx);
                             cx.notify();
                         })),
@@ -149,6 +149,7 @@ impl Murmur {
         self.scroll.invalidate();
         self.composer.read(cx).focus_handle(cx).focus(w, cx);
         self.save(cx);
+        self.draft_changed(&self.slot(), cx);
         cx.notify();
     }
     pub fn selectable_body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {

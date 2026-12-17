@@ -175,7 +175,7 @@ impl Murmur {
                     .small()
                     .ghost()
                     .icon(I::Bookmark)
-                    .label("Saved")
+                    .tooltip("Saved messages")
                     .on_click(cx.listener(|v, _, _, cx| {
                         v.navigation = false;
                         v.contacts.close();
@@ -184,6 +184,7 @@ impl Murmur {
                     })),
             )
             .child(div().flex_1())
+            .child(self.drafts_button(cx))
             .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
             .child(
                 icon("make-category", I::FolderPlus, "Create a category")
@@ -424,7 +425,7 @@ impl Murmur {
     }
     fn choice(&self, row: &Item, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let m = &self.browser.members[&row.id];
-        let selected = !self.inbox.open && row.id == self.channel;
+        let selected = row.id == self.channel && !self.drafts.open && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
         let room = row.clone();
         let normal = if m.attention() {
@@ -752,6 +753,8 @@ impl Murmur {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {
+            "f5" if self.drafts.open => self.sync_drafts(),
+            "d" if m.control && m.shift => self.show_drafts(w, cx),
             "f5" => self.reload_conversation(),
             "k" if m.control => {
                 self.navigation = true;
@@ -779,6 +782,8 @@ impl Murmur {
                     self.browser.panel = false;
                 } else if self.contacts.open() {
                     self.contacts.close();
+                } else if self.drafts.open {
+                    self.close_drafts(w, cx);
                 } else if !self.tools.menu.is_empty() {
                     self.tools.menu.clear();
                     self.scroll.invalidate();

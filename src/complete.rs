@@ -330,7 +330,7 @@ impl Murmur {
                     if slot == self.slot() && self.composer.read(cx).value() == job.text {
                         self.composer.update(cx, |s, cx| s.set_value("", w, cx));
                     }
-                    self.persist();
+                    self.draft_changed(&slot, cx);
                 }
                 if slot == self.slot() {
                     self.notice = "";

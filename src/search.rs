@@ -39,6 +39,7 @@ impl Murmur {
     pub fn preference_event(&mut self, event: Event) {
         match event {
             Event::Preferences(data) => {
+                self.drafts_enabled(data.sync_drafts);
                 self.tools.saved = self.state.searches.refresh(data);
                 self.persist();
             }

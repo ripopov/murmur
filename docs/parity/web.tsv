@@ -1397,10 +1397,10 @@ message channel draw · upload cancel via Draw plugin	e2e-tests/cypress/tests/in
 message channel draw · upload attempt via Your Computer	e2e-tests/cypress/tests/integration/channels/messaging/message_channel_draw_spec.js:68	D+A	base	open	—
 MM-T112 · Delete parent message has reply - reply thread	e2e-tests/cypress/tests/integration/channels/messaging/message_deletion_spec.js:29	D+A	base	open	—
 message deletion · Permanently delete post ensure s reflected UI	e2e-tests/cypress/tests/integration/channels/messaging/message_deletion_spec.js:82	D+A	base	open	—
-MM-T4639 · Persisting draft current channel	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_persistance_spec.js:35	D+A	drafts	open	—
-MM-T4640 · Persisting draft another channel	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_persistance_spec.js:52	D+A	drafts	open	—
+MM-T4639 · Persisting draft current channel	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_persistance_spec.js:35	D+A	drafts	partial	scripts/check-drafts, scripts/check-thread, docs/checks/drafts.png
+MM-T4640 · Persisting draft another channel	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_persistance_spec.js:52	D+A	drafts	partial	scripts/check-drafts, scripts/check-thread, docs/checks/drafts.png
 MM-T4641 · Migration drafts redux-persist@4 0 0	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_persistance_spec.js:90	D+A	drafts	open	—
-MM-T130 · Message Draft Pencil Icon- Text	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_spec.js:24	D+A	drafts	open	—
+MM-T130 · Message Draft Pencil Icon- Text	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_spec.js:24	D+A	drafts	partial	scripts/check-drafts, scripts/check-thread, docs/checks/drafts.png
 MM-T131 · Message Draft Pencil Icon - CTRL CMD+K Jump	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_then_switch_channel_spec.js:27	D+A	drafts	open	—
 MM-T129 · Message Draft Pencil Icon - No text only	e2e-tests/cypress/tests/integration/channels/messaging/message_draft_with_attachment_then_switch_channel_spec.js:30	D+A	files enabled, drafts	open	—
 MM-T2146 · Remove all text post no attachment	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_clear_text_spec.js:26	D+A	base	open	—

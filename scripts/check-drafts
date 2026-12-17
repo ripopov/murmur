@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Exercise two sessions, server preferences, thread drafts and a conflicting edit."""
+import time
+from gui import channel, click_in, data, history, logged_in, post, reader, url, wait_for, writer, xdo
+
+root = data['root']
+user = reader.get(url+'users/me', timeout=10).json()['id']
+endpoint = url+f"users/me/teams/{data['team']}/drafts"
+
+
+def write(message, root_id=''):
+    post(reader, 'drafts', dict(user_id=user, channel_id=channel, message=message, root_id=root_id))
+
+
+def drafts():
+    result = reader.get(endpoint, timeout=10)
+    result.raise_for_status()
+    return {d.get('root_id',''): d['message'] for d in (result.json() or [])}
+
+
+def enabled():
+    return next((v['value'] == 'true' for v in reader.get(url+'users/me/preferences', timeout=10).json()
+                 if v['category'] == 'advanced_settings' and v['name'] == 'sync_drafts'), True)
+
+
+def key(k):
+    xdo('key', k)
+    time.sleep(.45)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+write('Reply on another device',root)
+with logged_in() as window:
+    key('ctrl+shift+d')
+    post(writer,'posts',dict(channel_id=channel,message='While drafting'))
+    time.sleep(1.3)
+    count = reader.get(url+f'users/me/channels/{channel}/unread',timeout=10).json()
+    assert count['msg_count_root'] >= 1, 'Viewing Drafts marked the hidden channel read'
+    click(498,161)
+    time.sleep(.6)
+    key('Return')
+    wait_for(lambda:any(p['root_id']==root and p['message']=='Reply on another device'
+                        for p in history()), 'Resumed in the wrong thread')
+    wait_for(lambda:not drafts(), 'Sent reply was left in synced drafts')
+    key('Escape')
+    click(450,727)
+    xdo('type', 'First version')
+    wait_for(lambda:drafts()=={'':'First version'},'Draft was not synced')
+    time.sleep(.9)
+    key('ctrl+a')
+    xdo('type','Local edit')
+    write('Concurrent version')
+    time.sleep(1.3)
+    key('Return')
+    assert all(p['message']!='Local edit' for p in history()),'Sent during conflict'
+    assert drafts()=={'':'Concurrent version'},'Overwrote concurrent edit'
+    click(340,663)
+    wait_for(lambda:drafts()=={'':'Local edit'},'Local version was lost')
+    key('ctrl+shift+d')
+    time.sleep(.8)
+    click(1007,28)
+    wait_for(lambda:not enabled(),'Sync preference ignored')
+    key('Escape')
+    click(450,727)
+    key('ctrl+a')
+    xdo('type','Device only')
+    time.sleep(1.5)
+    assert drafts()=={'':'Local edit'}, 'Uploaded when disabled'
+    key('ctrl+shift+d')
+    click(1007,28)
+    wait_for(lambda:enabled() and drafts()=={'':'Device only'},'Sync did not resume')
+    time.sleep(1)
+    click(1050,102)
+    assert drafts()=={'':'Device only'},'Discarded without confirmation'
+    click(1038,102)
+    wait_for(lambda:not drafts(),'Discard left a server draft')
+    key('Escape')
+    time.sleep(.7)
+    write('Arrived over WebSocket')
+    time.sleep(1.8)
+    click(450,727)
+    key('Return')
+    wait_for(lambda:history()[0]['message']=='Arrived over WebSocket','Missed incoming draft')
+    wait_for(lambda:not drafts(),'Sent draft reappeared')
+    for parent in (root, ''):
+        text = 'From Drafts '+('in a thread' if parent else 'in the channel')
+        write(text,parent)
+        time.sleep(1.2)
+        key('ctrl+shift+d')
+        click(1023,102)
+        assert not any(p['message']==text for p in history()), 'Sent without confirmation'
+        click(1038,102)
+        wait_for(lambda:any(p['root_id']==parent and p['message']==text for p in history()),
+                 'Panel sent the draft to the wrong destination')
+        wait_for(lambda:not drafts(), 'Panel failed to clear the exact server draft')

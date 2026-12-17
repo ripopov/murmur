@@ -51,3 +51,11 @@ Core tests also create a direct conversation when forwarding to a new recipient,
 On Linux under Xvfb, `scripts/check-priority` changes channels with an Important draft, sends it on return, and checks through REST that the next message is Standard. It sends an [Urgent post](priority.png), recovers from a past reminder time, submits a future time and types into the restored composer. The local Preview server sent a [System DM](reminder.png) for a near-term reminder with a preview of the source post in Design. The server confirms a request immediately with a private event. Delivery can lag behind the requested time.
 
 The unlicensed server accepts priority and reminders and rejects acknowledgement requests and persistent notifications. The client hides those options. Core tests cover repeated and skipped local times, acknowledgement replay, licensing, payloads and a rejected undo against a synthetic HTTP server. A licensed installation, mobile interactions and desktop screen reader behavior still need verification.
+
+## Two sessions editing drafts
+
+On Linux under Xvfb, run `scripts/check-drafts`. It loads a reply created through an independent session, checks unread state while the list is open, resumes the exact thread, posts and checks that the server draft is gone. It then overlaps a composer edit with a second session's update and verifies that Enter does not publish either version until the user resolves the [conflict](drafts.png). The test covers disabling sync, local editing, re-enabling, confirming a discard, incoming WebSocket changes, and sending both a channel draft and a reply from the list.
+
+The shared core compares the latest list with the last acknowledged content before writing. Simultaneous changes after that fetch can still race because the API lacks a conditional write. Drafts with unsupported plugin properties stay on the server. A local file attachment keeps its draft local until the file is removed or posted. Sync is scoped to the current team's conversations and direct messages. Switching back or reconnecting fetches the latest list.
+
+The API 35 emulator test disables server draft sync before sign-in. It sends a draft recovered after process death from the Android Keystore protected workspace. This rules out restoring the text from another session on that test.

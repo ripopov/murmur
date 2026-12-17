@@ -32,6 +32,7 @@ pub struct Tools {
 
 impl Murmur {
     pub fn collect(&mut self, query: Collection) {
+        self.drafts.close();
         self.inbox.open = false;
         self.picker = None;
         self.tools.results.clear();

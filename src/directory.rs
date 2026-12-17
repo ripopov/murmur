@@ -148,6 +148,7 @@ impl Murmur {
                     }
                 }
                 self.channels = rows;
+                self.sync_drafts();
             }
             Event::Updated(team, action) if team == self.team => {
                 if matches!(action, Directory::Favorite(..)) {

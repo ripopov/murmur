@@ -37,7 +37,7 @@ impl Murmur {
         }
         self.tools.priority = !close;
         self.composer.read(cx).focus_handle(cx).focus(w, cx);
-        self.save(cx);
+        self.draft_changed(&self.slot(), cx);
         cx.notify();
     }
     pub fn priority_button(&self, cx: &Context<Self>) -> Button {

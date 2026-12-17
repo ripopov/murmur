@@ -110,3 +110,9 @@ Permalink sends a link using the server’s Site URL. Recipients with access see
 Click the flag in the composer to mark a new post Important or Urgent. The priority stays with the draft until you send it or reset to Standard. Depending on your server and license, you can request acknowledgements or repeat notifications for an urgent mention. Recipients can acknowledge a request on the message and undo within five minutes.
 
 Click the bell on a message, choose a preset or enter a future local time as `YYYY-MM-DD HH:MM`. Mattermost sends a direct message from System when the reminder comes due. Open its preview to return to the original conversation. Private confirmations appear in the current channel and stay out of cached history.
+
+## Drafts
+
+Choose Drafts above the channel list or press Ctrl+Shift+D. The list includes replies and drafts for conversations in this workspace, with the most recent edits first. Click the text to resume writing in its channel or thread. The send and discard icons each ask for confirmation. Escape returns to the conversation.
+
+When your server permits synced drafts, Murmur follows your Mattermost account preference. Use the cloud button in Drafts to change it. With sync on, the message, quotation, priority and existing remote file references can appear on other devices. Commands and drafts with local files stay on this device. Turning sync off leaves existing copies on the server. If another device edits the same draft, review the versions and choose which one to keep. See [the conflict example](docs/checks/drafts.png).

@@ -19,7 +19,11 @@ user='user'+uuid.uuid4().hex[:12]
 password='Test47Example!'
 r=requests.post(url+'users',json=dict(username=user,email=user+'@example.invalid',password=password),timeout=10)
 r.raise_for_status()
-token=requests.post(url+'users/login',json=dict(login_id=user,password=password),timeout=10).headers['Token']
+login=requests.post(url+'users/login',json=dict(login_id=user,password=password),timeout=10)
+token=login.headers['Token']
+# Disable cross-device sync so remote drafts cannot mask a broken Keystore restore.
+pref=dict(user_id=login.json()['id'],category='advanced_settings',name='sync_drafts',value='false')
+requests.put(url+'users/me/preferences',json=[pref],headers={'Authorization':'Bearer '+token},timeout=10).raise_for_status()
 requests.post(url+'teams',json=dict(name=user,display_name='Design team',type='O'),headers={'Authorization':'Bearer '+token},timeout=10).raise_for_status()
 print(user)
 PY
@@ -38,7 +42,7 @@ adb shell input text 'Test47Example!'
 tap 540 1098
 sleep 2
 tap 350 608
-tap 310 2030
+tap 540 2030
 sleep .5
 adb shell input text Testing
 sleep 2
@@ -46,7 +50,7 @@ adb shell am force-stop "$package"
 adb shell am start -n "$component"
 sleep 6
 tap 350 608
-tap 310 2030
+tap 540 2030
 sleep 1
 tap 1004 1205
 sleep 1
@@ -70,6 +74,7 @@ def login(user):
     return r.json()['id']
 receiver=login(sys.argv[1])
 team=s.get(url+'users/me/teams',timeout=10).json()[0]['id']
+assert not s.get(url+'users/me/teams/'+team+'/drafts',timeout=10).json(), 'Synced a private draft'
 channels=s.get(url+'users/me/teams/'+team+'/channels',timeout=10).json()
 messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
 assert messages.count('Testing')==1, 'Expected one message from Android'

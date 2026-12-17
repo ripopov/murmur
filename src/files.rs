@@ -53,10 +53,10 @@ impl Murmur {
                         Ok(Ok(Some(paths))) => {
                             v.state
                                 .files
-                                .entry(room)
+                                .entry(room.clone())
                                 .or_default()
                                 .extend(paths.into_iter().map(Attachment::local));
-                            v.persist();
+                            v.draft_changed(&room, cx);
                         }
                         Ok(Ok(None)) => {}
                         _ => v.notice = "Unable to open the file picker",
@@ -84,7 +84,7 @@ impl Murmur {
                                 && i < files.len()
                             {
                                 files.remove(i);
-                                this.persist();
+                                this.draft_changed(&this.slot(), cx);
                                 cx.notify();
                             }
                         }))

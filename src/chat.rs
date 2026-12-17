@@ -35,6 +35,7 @@ impl Murmur {
         }
     }
     pub fn open_search(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.drafts.close();
         self.shelf = Shelf::Search;
         self.inbox.open = false;
         self.navigation = false;
@@ -368,6 +369,13 @@ impl Murmur {
                 .child(self.history(cx))
                 .when(self.timeline.detached(), |d| {
                     d.child(Self::forward_buttons(cx))
+                })
+                .when_some(self.state.conflict(&self.slot()), |d, other| {
+                    d.child(
+                        div()
+                            .mx_4()
+                            .child(self.draft_conflict(&self.slot(), other, cx)),
+                    )
                 })
                 .when_some(self.tools.reminder.as_ref(), |d, f| d.child(f.render(cx)))
                 .when_some(self.tools.edit.as_ref(), |d, e| {

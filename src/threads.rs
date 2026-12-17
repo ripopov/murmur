@@ -140,6 +140,17 @@ impl Murmur {
             _ => {}
         }
     }
+    pub fn resume_draft(
+        &mut self,
+        channel: String,
+        thread: String,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.inbox.origin = Origin::Channel;
+        self.open_conversation(channel, thread, w, cx);
+        self.navigation = false;
+    }
     pub fn open_thread(&mut self, root: String, w: &mut Window, cx: &mut Context<Self>) {
         self.tools.menu.clear();
         if self.reply != root {
@@ -158,6 +169,7 @@ impl Murmur {
         }
     }
     pub fn show_threads(&mut self) {
+        self.drafts.close();
         self.inbox.open = true;
         self.navigation = false;
         self.contacts.close();
