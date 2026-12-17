@@ -6,6 +6,7 @@ import subprocess as sp
 from urllib.parse import urlsplit
 import uuid
 from Xlib import X, display, protocol
+from Xlib.error import BadWindow
 
 from gui import channel, click_in, data, history, launch, post, reader, sign_in, url, wait_for, wait_for_editor, writer, xdo
 
@@ -42,9 +43,16 @@ def run():
 
 
 def windows():
-    return [w for w in screen.screen().root.query_tree().children
-            if (w.get_wm_name() or '').startswith('Murmur') and w.id != int(main)
-            and w.get_attributes().map_state == X.IsViewable]
+    found = []
+    for w in screen.screen().root.query_tree().children:
+        try:
+            if (w.id != int(main) and (w.get_wm_name() or '').startswith('Murmur')
+                    and w.get_attributes().map_state == X.IsViewable):
+                found.append(w)
+        except BadWindow:
+            # Native close can destroy this XID between QueryTree and GetProperty.
+            continue
+    return found
 
 
 def focus(win):
