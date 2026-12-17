@@ -4460,8 +4460,11 @@ version = "0.1.0"
 dependencies = [
  "android-activity",
  "android_logger",
+ "base64 0.22.1",
  "gpui-kit",
  "gpui-pre-mobile",
+ "jni 0.22.5",
+ "keyring",
  "log",
  "murmur",
 ]

@@ -903,3 +903,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(target_os = "android")]
+pub use storage::set_data_path;

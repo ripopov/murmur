@@ -1365,3 +1365,4 @@ Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | pa
 File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
 Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
+Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | partial | scripts/android-smoke API 35 ARM64 translation, exactly one post after restart

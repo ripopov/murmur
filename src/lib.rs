@@ -846,3 +846,6 @@ fn timestamp(ms: i64) -> String {
         },
     )
 }
+
+#[cfg(target_os = "android")]
+pub use murmur_core::set_data_path;

@@ -8,6 +8,9 @@ edition="2024"
 crate-type=["cdylib"]
 
 [dependencies]
+keyring="3"
+jni="0.22"
+base64="0.22"
 murmur={path=".."}
 gpui-kit="=1.0.0"
 android-activity={version="0.6",features=["native-activity"]}

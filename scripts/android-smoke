@@ -2,9 +2,12 @@
 # Disposable API 35 emulator, 1080x2200, 420 dpi, English Gboard, local preview server.
 set -euo pipefail
 [[ "${ANDROID_SERIAL:?Select the test emulator}" == emulator-* ]]
-package=io.github.ripopov.murmur
+package=io.github.ripopov.murmur.smoke
 component="$package/dev.gpui.mobile.GpuiInputActivity"
-adb install -r -g target/apk-arm64-v8a/murmur.apk
+MURMUR_SMOKE_BUILD=1 scripts/android
+adb install -r -g target/apk-arm64-v8a-smoke/murmur.apk
+adb shell pm clear "$package"
+adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 adb reverse tcp:18065 tcp:18065
 trap 'adb reverse --remove tcp:18065' EXIT
 adb shell am force-stop "$package"
@@ -38,6 +41,13 @@ tap 350 700
 tap 310 2030
 sleep .5
 adb shell input text Testing
+sleep 2
+adb shell am force-stop "$package"
+adb shell am start -n "$component"
+sleep 6
+tap 350 700
+tap 310 2030
+sleep 1
 tap 960 1210
 sleep 1
 adb shell input keyevent 3

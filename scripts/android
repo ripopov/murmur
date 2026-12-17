@@ -24,13 +24,19 @@ export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:${BUILD
 export "CC_${cpu}_linux_android=${target}26-clang" "CXX_${cpu}_linux_android=${target}26-clang++" "AR_${cpu}_linux_android=llvm-ar"
 export "CARGO_TARGET_${cpu^^}_LINUX_ANDROID_LINKER=${target}26-clang"
 jar=${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}
+cargo clippy --locked --manifest-path android/Cargo.toml --target "$target" --no-deps -- -D warnings
 cargo build --locked --manifest-path android/Cargo.toml --target "$target"
 out="$CARGO_TARGET_DIR/apk-$abi"
+options=()
+if [[ ${MURMUR_SMOKE_BUILD:-0} == 1 ]]; then
+    out="$out-smoke"
+    options=(--rename-manifest-package io.github.ripopov.murmur.smoke)
+fi
 mkdir -p "$out/lib/$abi" "$out/classes"
 llvm-strip -o "$out/lib/$abi/libmurmur_android.so" "$CARGO_TARGET_DIR/$target/debug/libmurmur_android.so"
-javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiPathPicker.java" android/GpuiNotifications.java
+javac --release 11 -classpath "$jar" -d "$out/classes" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java" "$platform/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiPathPicker.java" android/GpuiNotifications.java android/MurmurVault.java
 d8 --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dev/gpui/mobile/*.class
-aapt2 link -I "$jar" --manifest android/AndroidManifest.xml -o "$out/base.apk"
+aapt2 link "${options[@]}" -I "$jar" --manifest android/AndroidManifest.xml -o "$out/base.apk"
 cd "$out"
 zip -q base.apk classes.dex "lib/$abi/libmurmur_android.so"
 zipalign -f 4 base.apk aligned.apk

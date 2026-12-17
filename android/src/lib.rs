@@ -1,5 +1,6 @@
 //! NativeActivity entry point. The platform owns JNI and the Android event loop.
 #![deny(warnings)]
+mod vault;
 use gpui_mobile::android::jni;
 
 // SAFETY: android-activity expects this unique Rust ABI export in the cdylib.
@@ -12,6 +13,10 @@ fn android_main(app: android_activity::AndroidApp) {
     );
     jni::install_panic_hook();
     let _platform = jni::init_platform(&app);
+    keyring::set_default_credential_builder(Box::new(vault::Builder));
+    if let Some(path) = app.internal_data_path() {
+        murmur::set_data_path(path);
+    }
     if let Some(shared) = jni::shared_platform() {
         murmur::run(
             gpui_kit::Application::with_platform(shared.into_rc()),

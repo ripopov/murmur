@@ -94,6 +94,9 @@ pub fn account(server: &str, user: &str) -> String {
 impl Store {
     pub fn open(server: &str, user: &str) -> Result<Self> {
         let id = account(server, user);
+        #[cfg(target_os = "android")]
+        let parent = DATA_PATH.get().ok_or(UNAVAILABLE)?.join("murmur");
+        #[cfg(not(target_os = "android"))]
         let parent = dirs::data_local_dir().ok_or(UNAVAILABLE)?.join("murmur");
         fs::create_dir_all(&parent).map_err(|_| UNAVAILABLE)?;
         let path = parent.join(&id);
@@ -219,4 +222,11 @@ mod tests {
         assert_ne!(account("a", "u"), account("b", "u"));
         assert_ne!(account("a", "u"), account("a", "v"));
     }
+}
+
+#[cfg(target_os = "android")]
+static DATA_PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+#[cfg(target_os = "android")]
+pub fn set_data_path(path: PathBuf) {
+    let _ = DATA_PATH.set(path);
 }
