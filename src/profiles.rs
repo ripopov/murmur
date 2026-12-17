@@ -110,6 +110,7 @@ impl Murmur {
                 std::iter::once(p.author.as_str())
                     .chain(p.original.iter().map(|o| o.author.as_str()))
                     .chain(p.embeds.iter().map(|e| e.author.as_str()))
+                    .chain(p.acknowledgements.keys().map(String::as_str))
             }),
             false,
         ) {

@@ -45,3 +45,9 @@ The five shared formatting tests in `core/src/quote.rs` reproduce the five cases
 With the Site URL set as in the README, run `scripts/check-forward` under Xvfb. It cancels with Escape, sends a comment and canonical link from Design to Engineering, checks the server-provided embed, forwards a standalone copy and checks its attribution. It then sends the independent source draft. [The destination](forward.png) includes two authorized previews. The same script on a server with an empty Site URL exercises the standalone path only.
 
 Core tests also create a direct conversation when forwarding to a new recipient, reject forwarding that direct message elsewhere, and reject a text copy of a changed post or a post with attachments. The seven cases in PostForwardPolicyTest have corresponding checks in `core/src/forward.rs` and `core/src/permalink.rs`. Private preview snapshots are omitted from persisted history. A withheld embed leaves the original link visible.
+
+## Priority and reminders
+
+On Linux under Xvfb, `scripts/check-priority` changes channels with an Important draft, sends it on return, and checks through REST that the next message is Standard. It sends an [Urgent post](priority.png), recovers from a past reminder time, submits a future time and types into the restored composer. The local Preview server sent a [System DM](reminder.png) for a near-term reminder with a preview of the source post in Design. The server confirms a request immediately with a private event. Delivery can lag behind the requested time.
+
+The unlicensed server accepts priority and reminders and rejects acknowledgement requests and persistent notifications. The client hides those options. Core tests cover repeated and skipped local times, acknowledgement replay, licensing, payloads and a rejected undo against a synthetic HTTP server. A licensed installation, mobile interactions and desktop screen reader behavior still need verification.

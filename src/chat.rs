@@ -348,6 +348,14 @@ impl Murmur {
                 d.child(div().mx_4().child(self.search_panel(cx)))
             })
             .when(self.shelf == Shelf::Details, |d| d.child(self.details(cx)))
+            .when_some(
+                self.tools
+                    .private
+                    .iter()
+                    .rev()
+                    .find(|r| r.channel == self.channel),
+                |d, r| d.child(Self::private_card(r, cx)),
+            )
             .when(!self.notice.is_empty(), |d| d.child(self.feedback(cx)))
             .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
             .when(self.tools.query.is_none(), |d| {
@@ -361,6 +369,7 @@ impl Murmur {
                 .when(self.timeline.detached(), |d| {
                     d.child(Self::forward_buttons(cx))
                 })
+                .when_some(self.tools.reminder.as_ref(), |d, f| d.child(f.render(cx)))
                 .when_some(self.tools.edit.as_ref(), |d, e| {
                     d.child(div().mx_4().child(e.render(self, cx)))
                 })

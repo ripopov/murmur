@@ -15,6 +15,9 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub struct Tools {
     pub menu: String,
+    pub priority: bool,
+    pub private: std::collections::VecDeque<murmur_core::Ephemeral>,
+    pub reminder: Option<crate::attention::Reminder>,
     pub forward: Option<crate::forward::Form>,
     pub link: Option<u64>,
     pub selection: Option<(String, String)>,
@@ -113,16 +116,6 @@ impl Murmur {
                     })),
             );
         }
-        let target = p.id.clone();
-        buttons = buttons.child(
-            crate::theme::icon(
-                "more-emoji",
-                gpui_kit::assets::IconName::FaceGrinning,
-                "More reactions",
-            )
-            .small()
-            .on_click(cx.listener(move |v, _, w, cx| v.open_picker(Some(target.clone()), w, cx))),
-        );
         buttons
     }
     pub fn options(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {

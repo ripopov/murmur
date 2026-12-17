@@ -109,6 +109,9 @@ impl Session {
         Ok(())
     }
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
+        if let Some(msg) = p.priority.problem(&self.config, &p.root, &p.body) {
+            return Err(msg);
+        }
         let wire = p.wire(&p.body);
         if !self.config.fits(&wire) {
             return Err("Message exceeds the server limit");
@@ -131,6 +134,9 @@ impl Session {
         }
         let ids: Vec<_> = p.files.iter().map(|f| &f.id).collect();
         let mut body = json!({"channel_id":p.channel,"message":wire,"pending_post_id":p.pending,"root_id":p.root,"file_ids":ids});
+        if p.priority.active() {
+            body["metadata"]["priority"] = p.priority.json();
+        }
         if let Some(copy) = &p.original {
             body["props"] = copy.props();
         }

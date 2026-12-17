@@ -38,6 +38,8 @@ fn grouped(earlier: &Post, next: &Post) -> bool {
         && earlier.root == next.root
         && earlier.kind.is_empty()
         && next.kind.is_empty()
+        && !next.priority.active()
+        && next.edited == 0
         && !earlier.id.is_empty()
         && !next.id.is_empty()
         && (0..=300_000).contains(&next.time.saturating_sub(earlier.time))
@@ -134,6 +136,7 @@ impl Murmur {
         h_flex()
             .gap_1()
             .text_color(cx.theme().muted_foreground)
+            .when(p.ordinary(), |d| d.child(Self::reminder_button(p, i, cx)))
             .when(p.pinned, |d| {
                 d.child(Icon::new(I::Pin).small().text_color(cx.theme().primary))
             })
@@ -241,6 +244,9 @@ impl Murmur {
                         .child("Thread reply"),
                 )
             })
+            .when(p.priority.active(), |d| {
+                d.child(h_flex().child(Self::priority_tag(p.priority, cx)))
+            })
             .when(p.original.is_some(), |d| d.child(self.attribution(p, cx)))
             .when_some(p.quote.as_deref(), |d, q| {
                 d.child(Self::quote_card(q, p.key(), false, cx))
@@ -250,6 +256,9 @@ impl Murmur {
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(p.files.iter().map(|f| self.attachment(f, cx)))
+            .when(p.priority.ack && !p.id.is_empty(), |d| {
+                d.child(self.receipt_button(p, cx))
+            })
             .when(!p.reactions.is_empty(), |d| {
                 d.child(self.reaction_buttons(p, cx))
             })
@@ -425,6 +434,12 @@ mod tests {
         let mut b = a.clone();
         b.id = "second".into();
         assert!(grouped(&a, &b));
+        b.priority.level = murmur_core::Level::Important;
+        assert!(!grouped(&a, &b));
+        b.priority.level = murmur_core::Level::Standard;
+        b.edited = 1;
+        assert!(!grouped(&a, &b));
+        b.edited = 0;
         b.time += 300_000;
         assert!(grouped(&a, &b));
         b.time += 1;

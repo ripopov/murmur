@@ -15,7 +15,7 @@ Run the three checks from goal.md. For integration use an empty disposable serve
 ```sh
 docker run --rm -d --name murmur-local -e MM_SERVICESETTINGS_SITEURL=http://127.0.0.1:18065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
 curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
-scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 93 -- --include-ignored
+scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 95 -- --include-ignored
 cargo build --locked
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
 docker stop murmur-local
@@ -104,3 +104,9 @@ To include just a few words, drag across the text and choose Quote selection. Th
 Choose Forward and search for a joined conversation or a person. Select a result with the arrow keys and Enter, add an optional comment and choose Forward or Ctrl+Enter. Escape cancels. Only posts from public channels can go to another conversation.
 
 Permalink sends a link using the server’s Site URL. Recipients with access see the original when Mattermost supplies a preview. Text copy sends the original Markdown as a separate message with attribution. This mode requires a post without attachments. Changing the mode saves the preference for this account. The message menu also has controls for copying the text, a team-independent redirect and a team permalink.
+
+## Priority and reminders
+
+Click the flag in the composer to mark a new post Important or Urgent. The priority stays with the draft until you send it or reset to Standard. Depending on your server and license, you can request acknowledgements or repeat notifications for an urgent mention. Recipients can acknowledge a request on the message and undo within five minutes.
+
+Click the bell on a message, choose a preset or enter a future local time as `YYYY-MM-DD HH:MM`. Mattermost sends a direct message from System when the reminder comes due. Open its preview to return to the original conversation. Private confirmations appear in the current channel and stay out of cached history.

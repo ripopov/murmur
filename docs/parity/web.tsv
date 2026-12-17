@@ -2486,10 +2486,10 @@ message attachment special characters · decodes named HTML entities lt gt quot 
 message attachment special characters · does not double-decode already-encoded entities attachment fields	e2e-tests/playwright/specs/functional/channels/message_attachments/message_attachment_special_characters.spec.ts:177	D+A	files enabled	open	—
 message attachment special characters · renders plain text without entities unchanged attachment title	e2e-tests/playwright/specs/functional/channels/message_attachments/message_attachment_special_characters.spec.ts:221	D+A	files enabled	open	—
 message attachment special characters · decodes realistic calendar plugin payload parentheses ampersands	e2e-tests/playwright/specs/functional/channels/message_attachments/message_attachment_special_characters.spec.ts:264	D+A	files enabled	open	—
-MM-T5139_1 · posts message standard priority verifies no priority labels	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:80	D+A	base	open	—
+MM-T5139_1 · posts message standard priority verifies no priority labels	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:80	D+A	base	partial	scripts/check-priority, docs/checks/priority.png
 MM-T5139_2 · hides priority control Message Priority system setting disabled	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:132	D+A	base	open	—
-MM-T5140 · posts message important priority shows Important label	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:161	D+A	base	open	—
-MM-T5142 · posts message urgent priority shows Urgent label	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:175	D+A	base	open	—
+MM-T5140 · posts message important priority shows Important label	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:161	D+A	base	partial	scripts/check-priority, docs/checks/priority.png
+MM-T5142 · posts message urgent priority shows Urgent label	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:175	D+A	base	partial	scripts/check-priority, docs/checks/priority.png
 message priority · MM-62078 reveals remove-labels control tooltip hover keyboard focus	e2e-tests/playwright/specs/functional/channels/message_priority/message_priority.spec.ts:190	D+A	base	open	—
 MM-T3293 · entire thread appears RHS scrollable	e2e-tests/playwright/specs/functional/channels/message_scroll/thread_appears_and_scrollable_in_the_rhs.spec.ts:14	D+A	threads	open	—
 MM-T71 · moves autocomplete highlight hover arrow keys	e2e-tests/playwright/specs/functional/channels/messaging/autocomplete_highlight.spec.ts:9	D+A	base	open	—

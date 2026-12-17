@@ -286,6 +286,11 @@ impl Murmur {
                         cx.notify();
                     })),
             )
+            .when(
+                self.reply.is_empty()
+                    && (self.config.enabled(Feature::Priority) || self.priority().active()),
+                |d| d.child(self.priority_button(cx)),
+            )
             .child(
                 div().flex_1().min_w_0().child(
                     Textarea::new(&self.composer)
@@ -343,6 +348,22 @@ impl Murmur {
             .p_1()
             .when_some(self.state.quotes.get(&self.slot()), |d, q| {
                 d.child(Self::quote_card(q, "composing", true, cx))
+            })
+            .when(self.tools.priority, |d| d.child(self.priority_bar(cx)))
+            .when(!self.tools.priority && self.priority().active(), |d| {
+                d.child(
+                    h_flex()
+                        .px_1()
+                        .gap_1()
+                        .child(Self::priority_tag(self.priority(), cx))
+                        .child(
+                            icon("clear-priority", I::X, "Remove priority and notifications")
+                                .xsmall()
+                                .on_click(cx.listener(|v, _, w, cx| {
+                                    v.set_priority(murmur_core::Priority::default(), true, w, cx);
+                                })),
+                        ),
+                )
             })
             .when(self.formatting.preview, |d| {
                 d.child(

@@ -40,6 +40,8 @@ pub struct Workspace {
     #[serde(default)]
     pub thread: String,
     #[serde(default)]
+    pub priorities: HashMap<String, crate::Priority>,
+    #[serde(default)]
     pub quotes: HashMap<String, Box<crate::Quote>>,
     pub drafts: HashMap<String, String>,
     #[serde(default)]
@@ -113,6 +115,7 @@ impl Workspace {
         let key = Self::slot(&post.channel, &post.root);
         self.drafts.remove(&key);
         post.quote = self.quotes.remove(&key);
+        post.priority = self.priorities.remove(&key).unwrap_or_default();
         post.files = self.files.remove(&key).unwrap_or_default();
         self.enqueue(post);
     }

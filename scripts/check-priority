@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Verify priority belongs to one draft and the post actually sent to Mattermost."""
+import time
+from gui import click_in, history, logged_in, wait_for, xdo
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+def send(text, priority):
+    xdo('type', text)
+    xdo('key', 'Return')
+    wait_for(lambda:history()[0]['message'] == text, 'Missing message')
+    row = history()[0]['metadata'].get('priority') or {}
+    assert row.get('priority') == priority, 'Unexpected priority on '+text
+    time.sleep(.5)
+
+
+with logged_in() as window:
+    click(377, 726)
+    click(418, 683)
+    click(94, 222)
+    time.sleep(.5)
+    click(91, 186)
+    time.sleep(.5)
+    send('Review today', 'important')
+    send('Reply when available', None)
+    click(377, 726)
+    click(497, 683)
+    send('Please check the layout', 'urgent')
+    xdo('mousemove', '--window', window, 986, 622)
+    time.sleep(.4)
+    click(986, 622)
+    click(450, 656)
+    xdo('type', '2000-01-01 09:00')
+    xdo('key','Return')
+    time.sleep(.4)
+    xdo('key','ctrl+a')
+    xdo('type','2099-01-01 09:00')
+    xdo('key','Return')
+    time.sleep(1)
+    # Successful setting restores composer focus. Invalid input stays in the form.
+    send('Reminder completed', None)

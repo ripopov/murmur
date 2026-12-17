@@ -68,7 +68,7 @@ nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open |
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
 draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
-nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 postTimePresets | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 serverDialogsRetainActionContextAndRequireBothEvents | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 scopedDialogsPreserveOpaqueOriginInBothArrivalOrders | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -643,8 +643,8 @@ startupRecoveryWaitsForDraftKeyWithoutLosingNewPendingPosts | tests/OutboxPostSo
 sharedComposerDraftIdentityAndTransientQuote | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
 sharedComposerSubmissionConsumesOnlyAcceptedDraft | tests/OutboxPostSourceTest.cpp | D+A | base | partial | scripts/check-thread and core/src/storage.rs submission test
 sharedEditSnapshotRetainsQuoteAndOriginalFiles | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
-priorityMetadataIsCanonical | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
-messageSubmissionSnapshotsQuoteAndMetadata | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
+priorityMetadataIsCanonical | tests/OutboxPostSourceTest.cpp | D+A | base | pass | core/src/attention.rs priority_metadata_is_canonical
+messageSubmissionSnapshotsQuoteAndMetadata | tests/OutboxPostSourceTest.cpp | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs, [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 generatedFilesSurviveHandoffAndAreRemovedOnDurableCancellation | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 startupPruningPreservesEveryDurableReferenceAndUnknownFiles | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
 authoritativeRowsInsertBeforePendingTail | tests/OutboxPostSourceTest.cpp | D+A | base | open | —
@@ -1340,12 +1340,12 @@ retry | README.md | D+A | base | open | —
 edit | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 delete | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 quote | README.md | D+A | base | partial | [quote recovery](docs/checks/composer.md), core/src/quote.rs
-forward | README.md | D+A | base | open | —
+forward | README.md | D+A | base | partial | scripts/check-forward, [Linux forwarding](docs/checks/composer.md)
 react | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 pin | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 schedule | README.md | D+A | base | open | —
-reminders | README.md | D+A | base | open | —
-priority | README.md | D+A | base | open | —
+reminders | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
+priority | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 voice messages | README.md | D+A | base | open | —
 upload | README.md | D+A | base | open | —
 download | README.md | D+A | base | open | —

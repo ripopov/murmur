@@ -1,5 +1,6 @@
 mod accounts;
 mod art;
+mod attention;
 use accounts::AccountEvent;
 mod chat;
 mod complete;
@@ -330,6 +331,8 @@ impl Murmur {
         self.tools.menu.clear();
         self.tools.edit = None;
         self.tools.selection = None;
+        self.tools.reminder = None;
+        self.tools.priority = false;
         self.tools.link = None;
         self.tools.deleting.clear();
         self.save(cx);
@@ -478,6 +481,9 @@ impl Murmur {
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
                 self.results_loaded(&query, rows);
             }
+            Event::Private(note) => self.private_note(note),
+            Event::Acknowledged(row) => self.receipt(&row),
+            Event::Reminded(ticket, result) => self.reminded(ticket, result, w, cx),
             Event::Forward(ticket, reply) => self.forward_reply(ticket, reply, w, cx),
             Event::Located(ticket, result) => self.located(ticket, result, w, cx),
             Event::Revised(ticket, result) => self.revised(ticket, result, w, cx),
@@ -536,7 +542,13 @@ impl Murmur {
             cx.notify();
             return;
         }
-        let quoting = self.state.quotes.contains_key(&self.slot());
+        let priority = self.priority();
+        if let Some(msg) = priority.problem(&self.config, &self.reply, &body) {
+            self.notice = msg;
+            cx.notify();
+            return;
+        }
+        let quoting = self.state.quotes.contains_key(&self.slot()) || priority.active();
         if !quoting && body.starts_with('/') && !body.starts_with("//") && body.len() > 1 {
             self.invoke(body, None, cx);
             return;
@@ -566,6 +578,7 @@ impl Murmur {
         if !self.state.compose.pinned {
             self.state.compose.toolbar = false;
         }
+        self.tools.priority = false;
         self.state.submit(&mut p);
         self.dispatch(p);
         self.composer.update(cx, |p, cx| p.set_value("", w, cx));

@@ -77,6 +77,36 @@ impl Stream {
         }))
     }
 
+    fn post_event(
+        &mut self,
+        v: &Value,
+        me: &str,
+        tx: &Sender<Event>,
+        notify: fn(),
+    ) -> Result<Event> {
+        let p = Post::parse(
+            &serde_json::from_str(&field(&v["data"], "post")).map_err(|_| "Bad event")?,
+        );
+        if p.id.is_empty() || p.channel.is_empty() {
+            return Err("Missing post identifiers");
+        }
+        if v["event"] == "posted" && p.author != me && !tx.is_closed() && !self.seen.contains(&p.id)
+        {
+            if self.seen.len() >= 512 {
+                self.seen.pop_front();
+            }
+            self.seen.push_back(p.id.clone());
+            notify();
+            tx.send_blocking(Event::Activity(p.channel.clone()))
+                .map_err(|_| "Closed")?;
+        }
+        Ok(if v["event"] == "post_deleted" {
+            Event::Deleted(p)
+        } else {
+            Event::Posts(p.channel.clone(), vec![p])
+        })
+    }
+
     fn dispatch(&mut self, v: &Value, me: &str, tx: &Sender<Event>, notify: fn()) -> Result<()> {
         if let Some(event) = self.accept(v)? {
             tx.send_blocking(event).map_err(|_| "Closed")?;
@@ -120,7 +150,26 @@ impl Stream {
                     .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
                 Event::ProfileChanged(id)
             }
+            Some("ephemeral_message") => {
+                let Some(row) = serde_json::from_str::<Value>(&field(data, "post"))
+                    .ok()
+                    .and_then(|v| crate::Ephemeral::parse(&v))
+                else {
+                    return Ok(());
+                };
+                Event::Private(row)
+            }
             Some("emoji_added") => Event::Custom(crate::custom::Reply::Added),
+            Some("post_acknowledgement_added" | "post_acknowledgement_removed") => {
+                let data = serde_json::from_str::<Value>(&field(data, "acknowledgement"))
+                    .map_err(|_| "Bad acknowledgement")?;
+                let Some(row) =
+                    crate::Receipt::parse(&data, v["event"] == "post_acknowledgement_added")
+                else {
+                    return Ok(());
+                };
+                Event::Acknowledged(row)
+            }
             Some("reaction_added" | "reaction_removed") => {
                 let reaction = serde_json::from_str::<Value>(&field(data, "reaction"))
                     .map_err(|_| "Bad reaction")?;
@@ -132,30 +181,7 @@ impl Stream {
                 )
             }
             Some("posted" | "post_edited" | "post_deleted") => {
-                let p = Post::parse(
-                    &serde_json::from_str(&field(data, "post")).map_err(|_| "Bad event")?,
-                );
-                if p.id.is_empty() || p.channel.is_empty() {
-                    return Err("Missing post identifiers");
-                }
-                if v["event"] == "posted"
-                    && p.author != me
-                    && !tx.is_closed()
-                    && !self.seen.contains(&p.id)
-                {
-                    if self.seen.len() >= 512 {
-                        self.seen.pop_front();
-                    }
-                    self.seen.push_back(p.id.clone());
-                    notify();
-                    tx.send_blocking(Event::Activity(p.channel.clone()))
-                        .map_err(|_| "Closed")?;
-                }
-                if v["event"] == "post_deleted" {
-                    Event::Deleted(p)
-                } else {
-                    Event::Posts(p.channel.clone(), vec![p])
-                }
+                self.post_event(v, me, tx, notify)?
             }
             _ => return Ok(()),
         };
@@ -342,6 +368,65 @@ mod tests {
         assert!(matches!(rx.try_recv()?, Event::PreferencesChanged));
         assert_eq!(stream.next, 0);
         fake.join().map_err(|_| "socket task failed")??;
+        Ok(())
+    }
+    #[test]
+    fn acknowledgements_come_from_the_post_event() -> Result<()> {
+        let (tx, rx) = async_channel::unbounded();
+        let mut s = Stream::default();
+        s.dispatch(&hello("a", 0), "me", &tx, || {})?;
+        assert!(matches!(rx.try_recv(), Ok(Event::Connected)));
+        let ack = json!({"user_id":"u","post_id":"p","acknowledged_at":1}).to_string();
+        for (seq, event, expected) in [
+            (1, "post_acknowledgement_added", Some(1)),
+            (2, "post_acknowledgement_removed", None),
+        ] {
+            s.dispatch(
+                &json!({"seq":seq,"event":event,"data":{"acknowledgement":ack}}),
+                "me",
+                &tx,
+                || {},
+            )?;
+            assert!(
+                matches!(rx.try_recv(),Ok(Event::Acknowledged(a)) if a.user=="u"&&a.post=="p"&&a.time==expected)
+            );
+        }
+        Ok(())
+    }
+    #[test]
+    fn private_confirmations_stay_out_of_the_timeline() -> Result<()> {
+        let (tx, rx) = async_channel::unbounded();
+        let mut s = Stream::default();
+        s.dispatch(&hello("a", 0), "me", &tx, || {})?;
+        assert!(matches!(rx.try_recv(), Ok(Event::Connected)));
+        for (index, props) in [
+            json!({"type":"reminder","target_time":2,"post_id":"id"}),
+            json!({"type":"reminder","target_time":2,"post_id":".."}),
+            Value::Null,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let post = json!({"id":"p","channel_id":"c","message":"hi","props":props});
+            s.dispatch(&json!({"seq":index+1,"event":"ephemeral_message","data":{"post":post.to_string()}}),"me",&tx,||{})?;
+            let Ok(Event::Private(note)) = rx.try_recv() else {
+                return Err("Missing private message");
+            };
+            assert_eq!(note.id, "p");
+            assert_eq!(note.channel, "c");
+            assert_eq!(note.message, "hi");
+            assert_eq!(
+                note.reminder.map(|(post, time)| (post, time.as_second())),
+                (index == 0).then(|| ("id".to_string(), 2))
+            );
+        }
+        s.dispatch(
+            &json!({"seq":4,"event":"ephemeral_message","data":{"post":"{}"}}),
+            "me",
+            &tx,
+            || {},
+        )?;
+        assert!(rx.try_recv().is_err());
         Ok(())
     }
     #[test]

@@ -1,5 +1,7 @@
 //! Account-local Mattermost transport and conversation state.
+mod attention;
 mod reactions;
+pub use attention::{Acknowledgements, Ephemeral, Level, Priority, Receipt, When};
 pub use reactions::Ranking;
 mod completion;
 pub mod custom;
@@ -10,6 +12,8 @@ pub use capabilities::{Capabilities, Feature};
 mod searches;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
+#[cfg(test)]
+mod fixture;
 pub use files::{Attachment, Preview};
 mod directory;
 mod sidebar;
@@ -102,6 +106,10 @@ pub struct Post {
     pub author: String,
     #[serde(default)]
     pub quote: Option<Box<Quote>>,
+    #[serde(default)]
+    pub priority: Priority,
+    #[serde(default)]
+    pub acknowledgements: Acknowledgements,
     // Private snapshots are valid only for the current authenticated response.
     #[serde(skip)]
     pub embeds: Vec<Embed>,
@@ -138,6 +146,8 @@ impl Post {
     fn parse(v: &Value) -> Self {
         let (quote, body) = Quote::split(v);
         Self {
+            priority: Priority::parse(&v["metadata"]["priority"]),
+            acknowledgements: Self::acknowledgements(v),
             embeds: Embed::read(v),
             original: forward::Original::parse(&v["props"]),
             id: field(v, "id"),
@@ -174,6 +184,8 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Remind(u64, String, i64),
+    Acknowledge(String, bool),
     Forward(u64, forward::Request),
     Locate(u64, String),
     Revise(u64, Revision),
@@ -205,6 +217,9 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Private(Ephemeral),
+    Reminded(u64, Result<()>),
+    Acknowledged(Receipt),
     Forward(u64, forward::Reply),
     Located(u64, Result<Box<Post>>),
     Custom(custom::Reply),
@@ -287,6 +302,8 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Remind(ticket, id, at) => Event::Reminded(ticket, self.remind(&id, at)),
+            Command::Acknowledge(id, add) => return self.acknowledge(id, add),
             Command::Forward(ticket, request) => Event::Forward(ticket, self.forward(request)),
             Command::Locate(ticket, id) => Event::Located(ticket, self.locate(&id)),
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
@@ -587,6 +604,8 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         author,
         body,
         quote: None,
+        priority: Priority::default(),
+        acknowledgements: Acknowledgements::new(),
         embeds: Vec::new(),
         original: None,
         root,
@@ -970,6 +989,7 @@ mod tests {
         act(Action::Save(false))?;
         act(Action::React("+1".into(), true))?;
         act(Action::React("+1".into(), false))?;
+        attention::tests::exercise(session, p)?;
         forward::tests::exercise(session, p, team)?;
         quote::tests::exercise(session, p)?;
         revise::tests::exercise(session, p)?;
