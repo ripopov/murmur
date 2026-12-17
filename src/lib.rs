@@ -6,12 +6,13 @@ mod files;
 mod history;
 mod profiles;
 mod search;
+mod sidebar;
 mod status;
+mod theme;
 use gpui_kit::{
-    AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
-    WindowOptions,
+    AppContext, Bounds, Entity, FontWeight, Task, TaskExt, Window, WindowBounds, WindowOptions,
     component::{
-        ActiveTheme, Theme, ThemeMode,
+        ActiveTheme,
         button::{Button, ButtonVariants},
         h_flex,
         input::{Input, InputEvent, InputState},
@@ -41,6 +42,7 @@ struct Murmur {
     password: Entity<InputState>,
     composer: Entity<InputState>,
     filter: Entity<InputState>,
+    category: Entity<InputState>,
     commands: Option<async_channel::Sender<Command>>,
     worker: Option<Task<()>>,
     me: String,
@@ -82,8 +84,16 @@ impl Murmur {
             }
         })
         .detach();
-        let filter = input("Find a channel", window, cx);
-        cx.subscribe(&filter, |_, _, _: &InputEvent, cx| cx.notify())
+        let filter = input("Jump to a conversation", window, cx);
+        cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
+            if matches!(ev, InputEvent::PressEnter { .. }) {
+                this.jump_first(w, cx);
+            }
+            cx.notify();
+        })
+        .detach();
+        let category = input("Category name", window, cx);
+        cx.subscribe(&category, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
         let password = cx.new(|cx| {
             InputState::new(window, cx)
@@ -124,6 +134,7 @@ impl Murmur {
             challenge: false,
             composer,
             filter,
+            category,
             commands: None,
             worker: None,
             me: String::new(),
@@ -223,6 +234,9 @@ impl Murmur {
         }
     }
     fn channel(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
+        if !cfg!(target_os = "android") {
+            gpui_kit::Focusable::focus_handle(self.composer.read(cx), cx).focus(w, cx);
+        }
         let draft = self.state.drafts.get(&id).cloned().unwrap_or_default();
         self.composer.update(cx, |p, cx| p.set_value(draft, w, cx));
         self.contacts.close();
@@ -250,6 +264,11 @@ impl Murmur {
             self.authors(&posts);
         }
         for p in posts {
+            if let Some(row) = self.browser.members.get_mut(channel)
+                && !p.id.is_empty()
+            {
+                row.last_post = row.last_post.max(p.time);
+            }
             updated |= self.state.reconcile(&p);
             if channel == self.channel {
                 self.timeline.merge(p);
@@ -323,6 +342,8 @@ impl Murmur {
             e @ (Event::Activity(..)
             | Event::Counts(..)
             | Event::Channels(..)
+            | Event::Categories(..)
+            | Event::CategoriesChanged(_)
             | Event::Opened(..)
             | Event::Found(..)
             | Event::Updated(..)) => self.directory_event(e, w, cx),
@@ -419,8 +440,11 @@ impl Murmur {
         if team {
             self.team(row.id.clone());
         } else {
+            self.filter.update(cx, |s, cx| s.set_value("", w, cx));
             self.channel(row.id.clone(), w, cx);
             self.navigation = false;
+            self.browser.panel = false;
+            self.browser.popup = sidebar::Popup::None;
         }
         cx.notify();
     }
@@ -465,116 +489,6 @@ impl Murmur {
                 )
                 .child(self.notice),
         )
-    }
-    fn choices(&self, teams: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let query = self.filter.read(cx).value().to_lowercase();
-        let (items, selected) = if teams {
-            (&self.teams, &self.team)
-        } else {
-            (&self.channels, &self.channel)
-        };
-        v_flex().gap_1().children(
-            items
-                .iter()
-                .filter(|r| {
-                    teams || self.browser.visible(&r.id) && r.name.to_lowercase().contains(&query)
-                })
-                .map(|r| {
-                    let row = r.clone();
-                    div()
-                        .id(SharedString::from(r.id.clone()))
-                        .cursor_pointer()
-                        .rounded_md()
-                        .px_3()
-                        .py_2()
-                        .truncate()
-                        .when(r.id == *selected, |d| {
-                            d.bg(gpui_kit::rgb(0x002d_6499))
-                                .text_color(gpui_kit::rgb(0x00ff_ffff))
-                        })
-                        .hover(|d| {
-                            d.bg(cx.theme().accent)
-                                .text_color(cx.theme().accent_foreground)
-                        })
-                        .when(
-                            self.browser
-                                .members
-                                .get(&r.id)
-                                .is_some_and(|m| m.unread > 0),
-                            |d| d.font_weight(FontWeight::BOLD),
-                        )
-                        .child(self.browser.label(r))
-                        .on_click(
-                            cx.listener(move |this, _, w, cx| this.navigate(&row, teams, w, cx)),
-                        )
-                }),
-        )
-    }
-    fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        v_flex()
-            .w(px(244.))
-            .when(compact, Styled::w_full)
-            .flex_shrink_0()
-            .h_full()
-            .bg(cx.theme().muted)
-            .p_3()
-            .gap_3()
-            .child(
-                div()
-                    .text_xl()
-                    .font_weight(FontWeight::BOLD)
-                    .child("Murmur"),
-            )
-            .child(Input::new(&self.filter))
-            .child(
-                v_flex()
-                    .id("navigation")
-                    .flex_1()
-                    .overflow_y_scroll()
-                    .gap_2()
-                    .child("Teams")
-                    .child(self.choices(true, cx))
-                    .child(self.channel_bar(cx))
-                    .when(self.browser.panel, |d| d.child(self.directory_panel(cx)))
-                    .when(!self.browser.panel, |d| d.child(self.choices(false, cx))),
-            )
-            .child(
-                Button::new("theme")
-                    .label(if cx.theme().is_dark() {
-                        "Light theme"
-                    } else {
-                        "Dark theme"
-                    })
-                    .on_click(cx.listener(|_, _, w, cx| {
-                        let mode = if cx.theme().is_dark() {
-                            ThemeMode::Light
-                        } else {
-                            ThemeMode::Dark
-                        };
-                        Theme::change(mode, Some(w), cx);
-                        cx.notify();
-                    })),
-            )
-            .child(self.identity(cx))
-            .child(
-                h_flex()
-                    .justify_between()
-                    .child(
-                        Button::new("add")
-                            .label("Add account")
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Add))),
-                    )
-                    .child(
-                        Button::new("logout")
-                            .label("Sign out")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.save(cx);
-                                this.request(Command::Logout);
-                                this.notice = "Signing out…";
-                                cx.notify();
-                            })),
-                    ),
-            )
     }
     fn post_header(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = p.id.clone();
@@ -789,6 +703,7 @@ impl Render for Murmur {
         self.scroll.sync(&self.timeline.rows);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()
+            .capture_key_down(cx.listener(Self::shortcut))
             .size_full()
             .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
             .bg(cx.theme().background)
@@ -812,7 +727,7 @@ impl Render for Murmur {
 /// Start Murmur on the supplied GPUI platform.
 pub fn run(application: gpui_kit::Application, notify: fn()) {
     application
-        .with_assets(gpui_kit::assets::Assets)
+        .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
             // Some Android images only ship Roboto, outside the GPUI fallback stack.
             #[cfg(target_os = "android")]
@@ -827,7 +742,7 @@ pub fn run(application: gpui_kit::Application, notify: fn()) {
                 return;
             }
             gpui_kit::init(cx);
-            Theme::change(ThemeMode::Dark, None, cx);
+            theme::apply(false, cx);
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
                     cx.quit();

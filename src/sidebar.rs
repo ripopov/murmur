@@ -1,0 +1,785 @@
+use crate::{AccountEvent, Murmur, status::status_label, theme::icon};
+use gpui_kit::{
+    App, FontWeight, SharedString, Window,
+    assets::IconName as I,
+    component::{
+        ActiveTheme, Icon, Sizable,
+        button::{Button, ButtonVariants},
+        h_flex,
+        input::Input,
+        v_flex,
+    },
+    div,
+    prelude::*,
+    px,
+};
+use gpui_kit::{Focusable, component::Disableable};
+use murmur_core::{
+    Category, Collection, Command, Directory, Item, Membership, Organize, Section, Sort,
+};
+
+#[derive(Default, PartialEq, Eq)]
+pub enum Popup {
+    #[default]
+    None,
+    Teams,
+    Account,
+    NewCategory,
+    Settings(String),
+    Delete(String),
+}
+impl Murmur {
+    pub fn organize(&self, action: Organize) {
+        self.request(Command::Organize(self.team.clone(), action));
+    }
+    fn sections<'a>(&'a self, cx: &App) -> Vec<Section<'a>> {
+        Category::sections(
+            &self.browser.groups,
+            &self.channels,
+            &self.browser.members,
+            &self.filter.read(cx).value(),
+            self.browser.unread,
+            &self.channel,
+        )
+    }
+    pub fn jump_first(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.browser.panel {
+            self.directory(Directory::Browse(self.filter.read(cx).value().to_string()));
+        } else if let Some(item) = self
+            .sections(cx)
+            .into_iter()
+            .flat_map(|s| s.rows)
+            .next()
+            .cloned()
+        {
+            self.navigate(&item, false, w, cx);
+            if !cfg!(target_os = "android") {
+                self.composer.read(cx).focus_handle(cx).focus(w, cx);
+            }
+        }
+    }
+    fn switcher(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let title = self
+            .teams
+            .iter()
+            .find(|r| r.id == self.team)
+            .map_or_else(|| "Murmur".to_owned(), |r| r.name.clone());
+        h_flex()
+            .h(px(48.))
+            .gap_1()
+            .child(
+                h_flex()
+                    .id("switch-team")
+                    .flex_1()
+                    .min_w_0()
+                    .gap_2()
+                    .rounded_md()
+                    .py_1()
+                    .px_1()
+                    .cursor_pointer()
+                    .hover(|d| d.bg(cx.theme().accent))
+                    .child(
+                        h_flex()
+                            .justify_center()
+                            .rounded_lg()
+                            .size(px(34.))
+                            .flex_shrink_0()
+                            .bg(cx.theme().primary)
+                            .text_color(cx.theme().primary_foreground)
+                            .child(Icon::new(I::AudioLines).with_size(px(23.))),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_lg()
+                            .font_weight(FontWeight::BOLD)
+                            .child(title),
+                    )
+                    .child(Icon::new(I::ChevronDown).small())
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.browser.popup = if v.browser.popup == Popup::Teams {
+                            Popup::None
+                        } else {
+                            Popup::Teams
+                        };
+                        cx.notify();
+                    })),
+            )
+            .child(
+                icon(
+                    "discover",
+                    if self.browser.panel { I::X } else { I::Plus },
+                    "Browse, create or join",
+                )
+                .on_click(cx.listener(|v, _, _, cx| {
+                    v.browser.popup = Popup::None;
+                    v.browser.panel = !v.browser.panel;
+                    if v.browser.panel {
+                        v.directory(Directory::Browse(v.filter.read(cx).value().to_string()));
+                    }
+                    cx.notify();
+                })),
+            )
+    }
+    fn team_names(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .gap_1()
+            .rounded_lg()
+            .bg(cx.theme().muted)
+            .p_2()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child("Switch team"),
+            )
+            .children(self.teams.iter().enumerate().map(|(i, row)| {
+                let target = row.clone();
+                Button::new(("team", i))
+                    .label(row.name.clone())
+                    .ghost()
+                    .when(self.team == row.id, ButtonVariants::primary)
+                    .on_click(cx.listener(move |v, _, w, cx| v.navigate(&target, true, w, cx)))
+            }))
+    }
+    fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let count = self
+            .browser
+            .members
+            .values()
+            .filter(|m| m.attention())
+            .count();
+        let unread = if count == 0 {
+            "Unread".into()
+        } else {
+            format!("Unread  {count}")
+        };
+        h_flex()
+            .gap_1()
+            .text_sm()
+            .child(
+                Button::new("unread")
+                    .small()
+                    .ghost()
+                    .icon(I::Inbox)
+                    .label(unread)
+                    .when(self.browser.unread, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.browser.unread = !v.browser.unread;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Button::new("saved-nav")
+                    .small()
+                    .ghost()
+                    .icon(I::Bookmark)
+                    .label("Saved")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.navigation = false;
+                        v.contacts.close();
+                        v.collect(Collection::Saved);
+                        cx.notify();
+                    })),
+            )
+            .child(div().flex_1())
+            .child(
+                icon("make-category", I::FolderPlus, "Create a category")
+                    .small()
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        v.browser.popup = if v.browser.popup == Popup::NewCategory {
+                            Popup::None
+                        } else {
+                            Popup::NewCategory
+                        };
+                        v.category
+                            .update(cx, |field, cx| field.set_value("", w, cx));
+                        cx.notify();
+                    })),
+            )
+    }
+    fn account_actions(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .gap_1()
+            .rounded_lg()
+            .p_2()
+            .bg(cx.theme().muted)
+            .child(
+                Button::new("theme")
+                    .ghost()
+                    .icon(if self.state.light { I::Moon } else { I::Sun })
+                    .label(if self.state.light {
+                        "Dark theme"
+                    } else {
+                        "Light theme"
+                    })
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.state.light = !v.state.light;
+                        crate::theme::apply(v.state.light, cx);
+                        v.persist();
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Button::new("add")
+                    .ghost()
+                    .icon(I::UserPlus)
+                    .label("Add account")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.browser.popup = Popup::None;
+                        cx.emit(AccountEvent::Add);
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Button::new("logout")
+                    .ghost()
+                    .icon(I::LogOut)
+                    .label("Sign out")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.save(cx);
+                        v.request(Command::Logout);
+                        v.notice = "Signing out…";
+                        cx.notify();
+                    })),
+            )
+    }
+    pub fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let sections = self.sections(cx);
+        let empty = sections.iter().all(|s| s.rows.is_empty());
+        v_flex()
+            .w(px(270.))
+            .when(compact, Styled::w_full)
+            .h_full()
+            .flex_shrink_0()
+            .bg(cx.theme().sidebar)
+            .border_r_1()
+            .border_color(cx.theme().sidebar_border)
+            .px_3()
+            .py_2()
+            .gap_2()
+            .child(self.switcher(cx))
+            .child(
+                Input::new(&self.filter)
+                    .prefix(Icon::new(I::Search).small())
+                    .cleanable(true),
+            )
+            .when(!self.browser.panel, |d| d.child(self.filters(cx)))
+            .child(
+                v_flex()
+                    .id("navigation")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .gap_2()
+                    .when(self.browser.popup == Popup::Teams, |d| {
+                        d.child(self.team_names(cx))
+                    })
+                    .when(self.browser.popup == Popup::NewCategory, |d| {
+                        d.child(self.new_category(cx))
+                    })
+                    .when(self.browser.panel, |d| d.child(self.directory_panel(cx)))
+                    .when(!self.browser.panel, |d| {
+                        d.when(empty, |d| {
+                            d.child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .p_2()
+                                    .child(if self.browser.unread {
+                                        "You’re all caught up"
+                                    } else if self.channels.is_empty() {
+                                        "No conversations"
+                                    } else {
+                                        "No visible matches"
+                                    }),
+                            )
+                        })
+                        .children(
+                            sections
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, s)| {
+                                    s.group.kind != "favorites"
+                                        || !s.rows.is_empty()
+                                        || s.group.collapsed
+                                })
+                                .map(|(i, s)| self.section(s, i, compact, cx)),
+                        )
+                    }),
+            )
+            .when(self.browser.popup == Popup::Account, |d| {
+                d.child(self.account_actions(cx))
+            })
+            .when(
+                compact && !self.notice.is_empty() && !self.browser.panel,
+                |d| d.child(div().text_sm().child(self.notice)),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .border_t_1()
+                    .border_color(cx.theme().border)
+                    .pt_2()
+                    .child(div().min_w_0().flex_1().child(self.identity(cx)))
+                    .child(
+                        icon("account-menu", I::Settings, "Account and appearance").on_click(
+                            cx.listener(|v, _, _, cx| {
+                                v.browser.popup = if v.browser.popup == Popup::Account {
+                                    Popup::None
+                                } else {
+                                    Popup::Account
+                                };
+                                cx.notify();
+                            }),
+                        ),
+                    ),
+            )
+    }
+    fn section(
+        &self,
+        s: &Section<'_>,
+        index: usize,
+        compact: bool,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let g = s.group;
+        let id = g.id.clone();
+        let collapsed = g.collapsed;
+        let menu = matches!(&self.browser.popup,Popup::Settings(v)|Popup::Delete(v) if *v==id);
+        let title = if g.name.is_empty() {
+            match g.kind.as_str() {
+                "favorites" => "Favorites",
+                "channels" => "Channels",
+                "direct_messages" => "Direct messages",
+                _ => "Other",
+            }
+        } else {
+            &g.name
+        };
+        v_flex()
+            .gap_0p5()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(
+                        h_flex()
+                            .id(("section", index))
+                            .cursor_pointer()
+                            .flex_1()
+                            .min_w_0()
+                            .h(px(if compact { 40. } else { 30. }))
+                            .px_1()
+                            .gap_1()
+                            .rounded_md()
+                            .hover(|d| d.bg(cx.theme().accent))
+                            .child(
+                                Icon::new(if collapsed {
+                                    I::ChevronRight
+                                } else {
+                                    I::ChevronDown
+                                })
+                                .with_size(px(14.)),
+                            )
+                            .when(g.kind == "favorites", |d| {
+                                d.child(Icon::new(I::Star).with_size(px(14.)))
+                            })
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_sm()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(title.to_owned()),
+                            )
+                            .when(g.muted, |d| d.child(Icon::new(I::BellOff).small()))
+                            .on_click(cx.listener(move |v, _, _, _| {
+                                if !id.is_empty() {
+                                    v.organize(Organize::Collapse(id.clone(), !collapsed));
+                                }
+                            })),
+                    )
+                    .when(!g.id.is_empty(), |d| {
+                        let cat = g.clone();
+                        d.child(
+                            icon(("section-options", index), I::Ellipsis, "Category options")
+                                .small()
+                                .on_click(cx.listener(move |v, _, w, cx| {
+                                    v.browser.popup = if menu {
+                                        Popup::None
+                                    } else {
+                                        Popup::Settings(cat.id.clone())
+                                    };
+                                    v.category
+                                        .update(cx, |f, cx| f.set_value(cat.name.clone(), w, cx));
+                                    cx.notify();
+                                })),
+                        )
+                    }),
+            )
+            .when(menu, |d| d.child(self.category_controls(g, cx)))
+            .children(s.rows.iter().map(|row| self.choice(row, compact, cx)))
+    }
+    fn choice(&self, row: &Item, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let m = &self.browser.members[&row.id];
+        let selected = row.id == self.channel;
+        let pending =
+            self.state.drafts.contains_key(&row.id) || self.state.files.contains_key(&row.id);
+        let room = row.clone();
+        let normal = if m.attention() {
+            cx.theme().foreground
+        } else if m.muted {
+            cx.theme().muted_foreground
+        } else {
+            cx.theme().sidebar_foreground
+        };
+        let profile = self.contacts.people.get(&m.peer);
+        let title = profile.map_or_else(
+            || room.name.clone(),
+            |p| {
+                if p.id == self.me {
+                    "Personal".into()
+                } else {
+                    p.display()
+                }
+            },
+        );
+        let status = profile
+            .filter(|p| p.status.active())
+            .map(|p| status_label(&p.status));
+        h_flex()
+            .id(SharedString::from(format!("room-{}", row.id)))
+            .h(px(if compact { 48. } else { 36. }))
+            .gap_2()
+            .px_2()
+            .rounded_md()
+            .cursor_pointer()
+            .text_sm()
+            .text_color(normal)
+            .when(selected, |d| {
+                d.bg(cx.theme().sidebar_accent)
+                    .text_color(cx.theme().sidebar_accent_foreground)
+            })
+            .hover(|d| {
+                d.bg(cx.theme().accent)
+                    .text_color(cx.theme().accent_foreground)
+            })
+            .when(!m.peer.is_empty(), |d| {
+                d.child(self.avatar(&m.peer, 24., cx))
+            })
+            .when(m.peer.is_empty(), |d| {
+                d.child(
+                    Icon::new(match m.kind.as_str() {
+                        "G" => I::Users,
+                        "P" => I::Lock,
+                        _ => I::Hash,
+                    })
+                    .with_size(px(17.)),
+                )
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .when(m.attention() || selected, |d| {
+                        d.font_weight(FontWeight::SEMIBOLD)
+                    })
+                    .child(title),
+            )
+            .when_some(status, |d, value| {
+                d.tooltip(move |w, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(value.clone()).build(w, cx)
+                })
+            })
+            .when(pending, |d| {
+                d.child(Icon::new(I::Pencil).with_size(px(14.)))
+            })
+            .when(m.muted, |d| {
+                d.child(Icon::new(I::BellOff).with_size(px(15.)))
+            })
+            .when(m.attention(), |d| d.child(Self::unread_badge(m, cx)))
+            .on_click(cx.listener(move |v, _, w, cx| v.navigate(&room, false, w, cx)))
+    }
+    fn unread_badge(m: &Membership, cx: &App) -> impl IntoElement + use<> {
+        let label = if m.mentions > 0 {
+            format!("@{}", m.mentions)
+        } else {
+            m.unread.to_string()
+        };
+        div()
+            .rounded_full()
+            .px_1p5()
+            .text_xs()
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(if m.mentions > 0 {
+                cx.theme().primary
+            } else {
+                cx.theme().accent
+            })
+            .text_color(if m.mentions > 0 {
+                cx.theme().primary_foreground
+            } else {
+                cx.theme().foreground
+            })
+            .child(label)
+    }
+    fn category_field(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let amount = self.category.read(cx).value().encode_utf16().count();
+        v_flex()
+            .gap_1()
+            .child(Input::new(&self.category))
+            .when(amount > 22, |d| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().danger)
+                        .child(format!("-{}   ·   Maximum 22 characters", amount - 22)),
+                )
+            })
+    }
+    fn valid_category(&self, cx: &App) -> bool {
+        let text = self.category.read(cx).value();
+        !text.trim().is_empty() && text.encode_utf16().count() <= 22
+    }
+    fn new_category(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .p_2()
+            .rounded_md()
+            .bg(cx.theme().muted)
+            .gap_2()
+            .child(self.category_field(cx))
+            .child(
+                Button::new("category-create")
+                    .disabled(!self.valid_category(cx))
+                    .primary()
+                    .label("Create category")
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.organize(Organize::Create(v.category.read(cx).value().to_string()));
+                        v.browser.popup = Popup::None;
+                        cx.notify();
+                    })),
+            )
+    }
+    fn group_action(label: &'static str, action: Organize, cx: &Context<Self>) -> Button {
+        Button::new(label)
+            .small()
+            .label(label)
+            .on_click(cx.listener(move |v, _, _, _| v.organize(action.clone())))
+    }
+    fn category_controls(&self, g: &Category, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let id = g.id.clone();
+
+        let current = self.browser.members.get(&self.channel);
+        let contains = g.channels.contains(&self.channel);
+        let allowed = current.is_some_and(|m| match g.kind.as_str() {
+            "direct_messages" => m.direct(),
+            "channels" => !m.direct(),
+            "managed" => false,
+            _ => true,
+        });
+        v_flex()
+            .bg(cx.theme().muted)
+            .p_2()
+            .gap_2()
+            .rounded_md()
+            .text_sm()
+            .child("Sort by")
+            .child(
+                h_flex().flex_wrap().gap_1().children(
+                    [
+                        ("Name", Sort::Alphabetical),
+                        ("Recent", Sort::Recent),
+                        ("Manual", Sort::Manual),
+                    ]
+                    .into_iter()
+                    .map(|(label, sort)| {
+                        Self::group_action(label, Organize::Sort(id.clone(), sort), cx).when(
+                            g.sorting == sort
+                                || (g.sorting == Sort::Default && sort == Sort::Manual),
+                            ButtonVariants::primary,
+                        )
+                    }),
+                ),
+            )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .child(Self::group_action(
+                        "Move up",
+                        Organize::Shift(id.clone(), true),
+                        cx,
+                    ))
+                    .child(Self::group_action(
+                        "Move down",
+                        Organize::Shift(id.clone(), false),
+                        cx,
+                    )),
+            )
+            .when(allowed && !contains, |d| {
+                d.child(Self::group_action(
+                    "Move current chat here",
+                    Organize::Move(self.channel.clone(), id.clone()),
+                    cx,
+                ))
+            })
+            .when(allowed && contains, |d| {
+                d.child("Move current chat").child(
+                    h_flex()
+                        .gap_1()
+                        .child(Self::group_action(
+                            "Up",
+                            Organize::ShiftChannel(id.clone(), self.channel.clone(), true),
+                            cx,
+                        ))
+                        .child(Self::group_action(
+                            "Down",
+                            Organize::ShiftChannel(id.clone(), self.channel.clone(), false),
+                            cx,
+                        )),
+                )
+            })
+            .when(g.kind == "custom", |d| d.child(self.custom_controls(g, cx)))
+    }
+    fn custom_controls(&self, g: &Category, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let id = g.id.clone();
+        let confirm = id.clone();
+        v_flex()
+            .gap_1()
+            .child(Self::group_action(
+                if g.muted {
+                    "Unmute category"
+                } else {
+                    "Mute category"
+                },
+                Organize::Mute(id.clone(), !g.muted),
+                cx,
+            ))
+            .child(self.category_field(cx))
+            .child(
+                h_flex()
+                    .gap_1()
+                    .flex_wrap()
+                    .child(
+                        Button::new("rename")
+                            .disabled(
+                                !self.valid_category(cx)
+                                    || self.category.read(cx).value().as_str() == g.name,
+                            )
+                            .small()
+                            .label("Rename")
+                            .on_click(cx.listener(move |v, _, _, cx| {
+                                v.organize(Organize::Rename(
+                                    id.clone(),
+                                    v.category.read(cx).value().to_string(),
+                                ));
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("delete-category")
+                            .small()
+                            .label(if matches!(self.browser.popup, Popup::Delete(_)) {
+                                "Confirm delete"
+                            } else {
+                                "Delete"
+                            })
+                            .on_click(cx.listener(move |v, _, _, cx| {
+                                if matches!(v.browser.popup, Popup::Delete(_)) {
+                                    v.organize(Organize::Delete(confirm.clone()));
+                                    v.browser.popup = Popup::None;
+                                } else {
+                                    v.browser.popup = Popup::Delete(confirm.clone());
+                                }
+                                cx.notify();
+                            })),
+                    ),
+            )
+    }
+}
+impl Murmur {
+    fn step_channel(&mut self, back: bool, unread: bool, w: &mut Window, cx: &mut Context<Self>) {
+        let rows: Vec<_> = Category::sections(
+            &self.browser.groups,
+            &self.channels,
+            &self.browser.members,
+            "",
+            false,
+            &self.channel,
+        )
+        .into_iter()
+        .flat_map(|s| s.rows)
+        .collect();
+        if rows.is_empty() {
+            return;
+        }
+        let current = rows
+            .iter()
+            .position(|r| r.id == self.channel)
+            .unwrap_or_default();
+        let next = (1..=rows.len())
+            .map(|offset| {
+                let delta = if back { rows.len() - offset } else { offset };
+                rows[(current + delta) % rows.len()]
+            })
+            .find(|r| !unread || self.browser.members[&r.id].attention())
+            .cloned();
+        if let Some(row) = next {
+            self.navigate(&row, false, w, cx);
+        }
+    }
+    pub fn shortcut(&mut self, e: &gpui_kit::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.me.is_empty() {
+            return;
+        }
+        let key = e.keystroke.key.as_str();
+        let m = e.keystroke.modifiers;
+        match key {
+            "k" if m.control => {
+                self.navigation = true;
+                self.browser.panel = false;
+                self.browser.unread = false;
+                self.browser.popup = Popup::None;
+                self.filter.read(cx).focus_handle(cx).focus(w, cx);
+            }
+            "f" if m.control => {
+                self.navigation = false;
+                self.contacts.close();
+                self.search.read(cx).focus_handle(cx).focus(w, cx);
+            }
+            "up" | "down" if m.alt => self.step_channel(key == "up", m.shift, w, cx),
+            "u" if m.control && m.shift => {
+                self.navigation = true;
+                self.browser.unread = !self.browser.unread;
+            }
+            "escape" => {
+                if self.browser.popup != Popup::None {
+                    self.browser.popup = Popup::None;
+                } else if self.browser.panel {
+                    self.browser.panel = false;
+                } else if self.contacts.open() {
+                    self.contacts.close();
+                } else if !self.tools.menu.is_empty() {
+                    self.tools.menu.clear();
+                    self.scroll.invalidate();
+                } else if self.tools.edit.is_some() {
+                    self.tools.edit = None;
+                } else if self.tools.query.is_some() {
+                    self.tools.query = None;
+                } else if !self.reply.is_empty() {
+                    self.reply.clear();
+                } else {
+                    self.filter.update(cx, |v, cx| v.set_value("", w, cx));
+                    self.navigation = false;
+                    self.composer.read(cx).focus_handle(cx).focus(w, cx);
+                }
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
+        w.prevent_default();
+        cx.notify();
+    }
+}

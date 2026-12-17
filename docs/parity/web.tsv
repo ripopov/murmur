@@ -351,22 +351,22 @@ MM-T884_2 · Creating new channel validates against two user IDs	e2e-tests/cypre
 MM-T884_3 · Creating new channel validates against gm-like names being	e2e-tests/cypress/tests/integration/channels/channel_settings/channel_name_validations_spec.ts:79	D+A	base	open	—
 MM-T883 · Channel URL validation for spaces between characters	e2e-tests/cypress/tests/integration/channels/channel_settings/channel_name_validations_spec.ts:99	D+A	base	open	—
 MM-T888 · Channel sidebar More unreads	e2e-tests/cypress/tests/integration/channels/channel_settings/more_unreads_position_with_scroll_spec.ts:45	D+A	base	open	—
-category collapsing · display collapsed state collapsed	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:32	D+A	base	open	—
-category collapsing · collapse channels are not currently viewed channel	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:46	D+A	base	open	—
-category collapsing · collapse channels are not unread channels	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:64	D+A	base	open	—
-category collapsing · save collapsed state remember state refresh	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:93	D+A	base	open	—
-category collapsing · retain collapsed state categories unread filter enabled disabled	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:136	D+A	base	open	—
-MM-T3488 · category headers muted unmuted correctly	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_muting_spec.ts:34	D+A	base	open	—
+category collapsing · display collapsed state collapsed	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:32	D+A	base	partial	docs/checks/sidebar.md
+category collapsing · collapse channels are not currently viewed channel	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:46	D+A	base	partial	docs/checks/sidebar.md
+category collapsing · collapse channels are not unread channels	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:64	D+A	base	partial	docs/checks/sidebar.md
+category collapsing · save collapsed state remember state refresh	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:93	D+A	base	partial	docs/checks/sidebar.md
+category collapsing · retain collapsed state categories unread filter enabled disabled	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_collapsing_spec.ts:136	D+A	base	partial	docs/checks/sidebar.md
+MM-T3488 · category headers muted unmuted correctly	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_muting_spec.ts:34	D+A	base	partial	docs/checks/sidebar.md
 MM-T3489_1 · moving channel into muted category mute	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_muting_spec.ts:57	D+A	base	open	—
 MM-T3489_2 · being added new channel not mute even if	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_muting_spec.ts:83	D+A	base	open	—
-MM-T3834 · Category sorting -- KNOWN ISSUE MM-43576	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_sorting_1_spec.ts:32	D+A	base	open	—
-MM-T3916 · Create Category character limit	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_sorting_spec.ts:24	D+A	base	open	—
+MM-T3834 · Category sorting -- KNOWN ISSUE MM-43576	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_sorting_1_spec.ts:32	D+A	base	partial	docs/checks/sidebar.md
+MM-T3916 · Create Category character limit	e2e-tests/cypress/tests/integration/channels/channel_sidebar/category_sorting_spec.ts:24	D+A	base	partial	docs/checks/sidebar.md
 channel sidebar · switch channels clicking channel sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/channel_sidebar_spec.ts:37	D+A	base	open	—
 channel sidebar · mark channel as read unread sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/channel_sidebar_spec.ts:59	D+A	base	open	—
 channel sidebar · remove channel sidebar after leaving	e2e-tests/cypress/tests/integration/channels/channel_sidebar/channel_sidebar_spec.ts:81	D+A	base	open	—
 MM-T1684 · remove channel sidebar after deleting navigate away	e2e-tests/cypress/tests/integration/channels/channel_sidebar/channel_sidebar_spec.ts:106	D+A	base	open	—
 MM-T3351 · Channels created another instance immediately appear sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/channel_sidebar_spec.ts:141	D+A	base	open	—
-MM-T3161_1 · create new category sidebar menu	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:26	D+A	base	open	—
+MM-T3161_1 · create new category sidebar menu	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:26	D+A	base	partial	docs/checks/sidebar.md
 MM-T3161_2 · create new category category menu	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:33	D+A	base	open	—
 MM-T3161_3 · move existing channel new category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:46	D+A	base	open	—
 MM-T3163 · Rename category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:56	D+A	base	open	—

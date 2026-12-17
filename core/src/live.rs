@@ -86,6 +86,12 @@ impl Stream {
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
                 Event::PreferencesChanged
             }
+            Some(
+                "sidebar_category_created"
+                | "sidebar_category_updated"
+                | "sidebar_category_deleted"
+                | "sidebar_category_order_updated",
+            ) => Event::CategoriesChanged(field(&v["broadcast"], "team_id")),
             Some("status_change") => Event::Presence(field(data, "user_id"), field(data, "status")),
             Some("user_updated") => {
                 let user = &data["user"];

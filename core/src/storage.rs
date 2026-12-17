@@ -12,6 +12,10 @@ use tempfile::NamedTempFile;
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
     #[serde(default)]
+    pub light: bool,
+    #[serde(default)]
+    pub bubbles: Option<bool>,
+    #[serde(default)]
     pub searches: crate::Searches,
     #[serde(default)]
     pub anchors: HashMap<String, (String, f32)>,

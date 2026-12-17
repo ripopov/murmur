@@ -37,7 +37,7 @@ tap 320 890
 adb shell input text 'Test47Example!'
 tap 540 1098
 sleep 2
-tap 350 700
+tap 350 608
 tap 310 2030
 sleep .5
 adb shell input text Testing
@@ -45,7 +45,7 @@ sleep 2
 adb shell am force-stop "$package"
 adb shell am start -n "$component"
 sleep 6
-tap 350 700
+tap 350 608
 tap 310 2030
 sleep 1
 tap 960 1210

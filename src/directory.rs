@@ -1,19 +1,17 @@
 use crate::Murmur;
 use gpui_kit::{
     FontWeight, SharedString, Window,
-    component::{
-        ActiveTheme, Sizable,
-        button::{Button, ButtonVariants},
-        h_flex, v_flex,
-    },
+    component::{ActiveTheme, Sizable, button::Button, h_flex, v_flex},
     div,
     prelude::*,
 };
-use murmur_core::{Command, Directory, Event, Item, Memberships};
+use murmur_core::{Category, Command, Directory, Event, Item, Memberships, Organize};
 
 #[derive(Default)]
 pub struct Browser {
     pub members: Memberships,
+    pub groups: Vec<Category>,
+    pub popup: crate::sidebar::Popup,
     pub panel: bool,
     pub unread: bool,
     query: Option<Directory>,
@@ -23,37 +21,6 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn label(&self, row: &Item) -> String {
-        let Some(m) = self.members.get(&row.id) else {
-            return row.name.clone();
-        };
-        let prefix = match m.kind.as_str() {
-            "P" => "🔒 ",
-            "D" => "",
-            "G" => "◎ ",
-            _ => "#  ",
-        };
-        let badge = if m.mentions > 0 {
-            format!("   @{}", m.mentions)
-        } else if m.unread > 0 {
-            format!("   {}", m.unread)
-        } else {
-            String::new()
-        };
-        format!(
-            "{}{}{prefix}{}{badge}",
-            if m.favorite { "★ " } else { "" },
-            if m.muted { "◌ " } else { "" },
-            row.name
-        )
-    }
-    pub fn visible(&self, id: &str) -> bool {
-        !self.unread
-            || self
-                .members
-                .get(id)
-                .is_some_and(|r| r.mentions > 0 || r.unread > 0 && !r.muted)
-    }
     fn updated(&mut self, action: Directory) {
         match action {
             Directory::Favorite(id, on, _) => {
@@ -94,7 +61,17 @@ impl Murmur {
                     row.mentions = mentions;
                 }
             }
-            Event::Channels(team, mut rows, members) if team == self.team => {
+            Event::Categories(team, groups) if team == self.team => {
+                Category::refresh(&self.browser.groups, &groups, &mut self.browser.members);
+                self.browser.groups = groups;
+            }
+            Event::CategoriesChanged(team)
+                if (team.is_empty() || team == self.team) && !self.team.is_empty() =>
+            {
+                self.organize(Organize::Refresh);
+            }
+            Event::Channels(team, rows, members, groups) if team == self.team => {
+                self.browser.groups = groups;
                 self.load_profiles(
                     members
                         .values()
@@ -103,7 +80,7 @@ impl Murmur {
                     false,
                 );
                 self.browser.members = members;
-                rows.sort_by_key(|r| !self.browser.members.get(&r.id).is_some_and(|m| m.favorite));
+
                 let target = self
                     .browser
                     .opening
@@ -112,6 +89,19 @@ impl Murmur {
                 if let Some(row) = rows
                     .iter()
                     .find(|r| r.id == target)
+                    .or_else(|| {
+                        Category::sections(
+                            &self.browser.groups,
+                            &rows,
+                            &self.browser.members,
+                            "",
+                            false,
+                            "",
+                        )
+                        .into_iter()
+                        .flat_map(|s| s.rows)
+                        .next()
+                    })
                     .or_else(|| rows.first())
                     && row.id != self.channel
                 {
@@ -120,9 +110,11 @@ impl Murmur {
                 self.channels = rows;
             }
             Event::Updated(team, action) if team == self.team => {
+                if matches!(action, Directory::Favorite(..)) {
+                    self.organize(Organize::Refresh);
+                }
                 self.browser.updated(action);
-                self.channels
-                    .sort_by_key(|r| !self.browser.members.get(&r.id).is_some_and(|m| m.favorite));
+
                 self.notice = "Updated";
             }
             Event::Found(team, action, rows)
@@ -166,43 +158,6 @@ impl Murmur {
                 this.directory(action.clone());
                 cx.notify();
             }))
-    }
-    pub fn channel_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        h_flex()
-            .justify_between()
-            .child(
-                Button::new("unread")
-                    .small()
-                    .ghost()
-                    .label(if self.browser.unread {
-                        "Unread"
-                    } else {
-                        "Channels"
-                    })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.browser.unread = !this.browser.unread;
-                        cx.notify();
-                    })),
-            )
-            .child(
-                Button::new("discover")
-                    .small()
-                    .ghost()
-                    .label(if self.browser.panel {
-                        "Close"
-                    } else {
-                        "+ Manage"
-                    })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.browser.panel = !this.browser.panel;
-                        if this.browser.panel {
-                            this.directory(Directory::Browse(
-                                this.filter.read(cx).value().to_string(),
-                            ));
-                        }
-                        cx.notify();
-                    })),
-            )
     }
     fn room_options(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let mut panel = v_flex().gap_1();

@@ -101,7 +101,7 @@ def login(pid, reference, url, user):
         field(470, 457, 'Test47Example!')
         xdo('key', 'Return')
         time.sleep(2)
-        click(168, 352)
+        click(168, 255)
     time.sleep(1)
 
 

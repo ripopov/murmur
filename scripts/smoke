@@ -45,7 +45,11 @@ click 470 457
 xdotool type 'Test47Example!'
 xdotool key Return
 sleep 2
-click 450 727
+xdotool key ctrl+k
+sleep .3
+xdotool type 'town-square'
+xdotool key Return
+sleep .5
 xdotool type 'Draft after restart'
 sleep 1
 finish
@@ -55,7 +59,9 @@ xdotool key Return
 sleep 1
 click 450 727
 xdotool type 'Private first draft'
-click 65 730
+click 244 728
+sleep .3
+click 120 620
 sleep .5
 click 470 352
 xdotool type http://127.0.0.1:18065
@@ -87,6 +93,10 @@ def history(user):
     r=s.get(url+'users/me/teams',timeout=10).json()
     channels=s.get(url+'users/me/teams/'+r[0]['id']+'/channels',timeout=10).json()
     messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
+    if user==sys.argv[1]:
+        town=next(c for c in channels if c["name"]=="town-square")
+        history=s.get(url+'channels/'+town['id']+'/posts',timeout=10).json()['posts'].values()
+        assert sum(p['message']=='Draft after restart' for p in history)==1, "Keyboard switch or recovered send failed"
     return messages
 messages=history(sys.argv[1])
 other=history(sys.argv[2])

@@ -4,6 +4,8 @@ pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 pub use files::{Attachment, Preview};
 mod directory;
+mod sidebar;
+pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
@@ -134,6 +136,7 @@ pub enum Command {
     Preview(String),
     Unread(String),
     Directory(String, Directory),
+    Organize(String, Organize),
     Teams,
 
     Collection(Collection),
@@ -161,7 +164,9 @@ pub enum Event {
     Edited(Post),
     Changed(Post, &'static str),
     Saved(String, bool),
-    Channels(String, Vec<Item>, Memberships),
+    Channels(String, Vec<Item>, Memberships, Vec<Category>),
+    Categories(String, Vec<Category>),
+    CategoriesChanged(String),
     Found(String, Directory, Vec<Item>),
     Updated(String, Directory),
     Opened(String, String),
@@ -211,6 +216,7 @@ impl Session {
         Ok(match cmd {
             Command::Preferences => return self.preferences(),
             Command::WriteSearch(row) => return self.write_search(row),
+            Command::Organize(team, action) => return self.organize(team, &action),
             Command::Directory(team, action) => return self.directory(team, action),
             Command::Unread(channel) => {
                 let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
@@ -693,7 +699,8 @@ mod tests {
             return Err("teams".into());
         };
         assert!(teams.iter().any(|t| t.id == team["id"]));
-        let Event::Channels(_, channels, _) = s.execute(Command::Channels(field(&team, "id")))?
+        let Event::Channels(_, channels, _, _) =
+            s.execute(Command::Channels(field(&team, "id")))?
         else {
             return Err("channels".into());
         };
@@ -704,7 +711,7 @@ mod tests {
                 .bearer_auth(&s.token)
                 .json(&json!([id, id])),
         )?;
-        let Event::Channels(_, with_direct, _) =
+        let Event::Channels(_, with_direct, _, _) =
             s.execute(Command::Channels(field(&team, "id")))?
         else {
             return Err("channels".into());

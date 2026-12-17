@@ -4462,6 +4462,7 @@ dependencies = [
  "gpui-kit",
  "jiff 0.2.46",
  "murmur-core",
+ "rust-embed",
 ]
 
 [[package]]

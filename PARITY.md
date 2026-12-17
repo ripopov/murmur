@@ -228,7 +228,7 @@ editorClosesOnSuccessfulPatch | tests/ChannelTopicTest.cpp | D+A | base | open |
 customStatusTooltipUsesLiveAccountScopedProfile | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 draftCountUpdatesEveryTeamOfTheOwningAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 publicAndGroupIconsUsePaletteNotSystemTheme | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-categoryDelegatePreservesAccountForMenuAndAction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+categoryDelegatePreservesAccountForMenuAndAction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Sidebar checks](docs/checks/sidebar.md)
 combinedSearchUpdatesEachBackendWithoutModelReset | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 failedAdmissionReportsExactAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 teamExecutionContextDoesNotLeakAcrossAccounts | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
@@ -251,7 +251,7 @@ removedTeamIsDetachedBeforeItemDestruction | tests/ChannelTreeAccountIdentityTes
 mergedViewReusesOriginalTreeAndRoutesByAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 mergedVirtualDestinationsRetainTheirOwningAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 mergedConversationsReuseChannelTreeRowsAndViewLocalSorting | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-categoryLabelTogglesWithOneClick | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
+categoryLabelTogglesWithOneClick | tests/ChannelTreeDragScrollTest.cpp | D+A | base | partial | [Sidebar checks](docs/checks/sidebar.md)
 categoryClickJitterDoesNotStartReorder | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
 edgeScrollMovesTheRealSidebarViewportAndContentProbe | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
 dropKeepsTheScrolledViewportInsteadOfReturningToSource | tests/ChannelTreeDragScrollTest.cpp | D+A | base | open | —
@@ -877,7 +877,7 @@ semanticMovePreservesHiddenMembershipAndSorting | tests/SidebarManualOrderTest.c
 dragInSortedCategoryUsesVisualAnchor | tests/SidebarManualOrderTest.cpp | D+A | base | open | —
 invisibleMembersArePreserved | tests/SidebarManualOrderTest.cpp | D+A | base | open | —
 newlyCreatedCategoryAppearsImmediatelyAboveMenuCategory | tests/SidebarManualOrderTest.cpp | D+A | base | open | —
-categoryInsertionPreservesAllExistingPositionsAndMembership | tests/SidebarManualOrderTest.cpp | D+A | base | open | —
+categoryInsertionPreservesAllExistingPositionsAndMembership | tests/SidebarManualOrderTest.cpp | D+A | base | partial | [Sidebar checks](docs/checks/sidebar.md)
 unknownAndDuplicateVisibleIdsCannotCorruptMembership | tests/SidebarManualOrderTest.cpp | D+A | base | open | —
 flatSearchRemainsAppliedDuringIncrementalChanges | tests/SidebarRightClickTest.cpp | D+A | base | open | —
 unreadCategoryToggleKeepsThePhysicalBranchExpanded_data | tests/SidebarRightClickTest.cpp | D+A | base | open | —

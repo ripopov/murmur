@@ -12,7 +12,21 @@ pub struct Membership {
     pub kind: String,
     pub peer: String,
     pub slug: String,
+    pub header: String,
+    pub purpose: String,
+    pub last_post: i64,
+    pub last_viewed: i64,
     pub category: String,
+}
+impl Membership {
+    #[must_use]
+    pub const fn attention(&self) -> bool {
+        self.mentions > 0 || self.unread > 0 && !self.muted
+    }
+    #[must_use]
+    pub fn direct(&self) -> bool {
+        matches!(self.kind.as_str(), "G" | "D")
+    }
 }
 pub type Memberships = HashMap<String, Membership>;
 #[derive(Clone, PartialEq, Eq)]
@@ -30,7 +44,6 @@ impl Session {
     pub(super) fn memberships(&self, team: &str, data: &Value) -> Result<Memberships> {
         let path = format!("users/me/teams/{team}/channels");
         let members = response(self.get(&format!("{path}/members")))?;
-        let categories = response(self.get(&format!("{path}/categories"))).unwrap_or_default();
         let mut map = HashMap::new();
         for v in data.as_array().ok_or("Malformed channel list")? {
             map.insert(
@@ -39,6 +52,9 @@ impl Session {
                     unread: v["total_msg_count"].as_u64().unwrap_or_default(),
                     kind: field(v, "type"),
                     slug: field(v, "name"),
+                    header: field(v, "header"),
+                    purpose: field(v, "purpose"),
+                    last_post: v["last_post_at"].as_i64().unwrap_or_default(),
                     peer: if v["type"] == "D" {
                         field(v, "name")
                             .split("__")
@@ -57,58 +73,12 @@ impl Session {
                 row.unread = row
                     .unread
                     .saturating_sub(member["msg_count"].as_u64().unwrap_or_default());
+                row.last_viewed = member["last_viewed_at"].as_i64().unwrap_or_default();
                 row.mentions = member["mention_count"].as_u64().unwrap_or_default();
                 row.muted = member["notify_props"]["mark_unread"] == "mention";
             }
         }
-        for group in categories["categories"].as_array().into_iter().flatten() {
-            for id in group["channel_ids"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                if let Some(row) = map.get_mut(id) {
-                    row.favorite = group["type"] == "favorites";
-                    row.category = field(group, "display_name");
-                }
-            }
-        }
         Ok(map)
-    }
-    fn favorite(&self, team: &str, channel: &str, enable: bool, direct: bool) -> Result<()> {
-        let path = format!("users/me/teams/{team}/channels/categories");
-        let mut value = response(self.get(&path))?;
-        let groups = value["categories"]
-            .as_array_mut()
-            .ok_or("No categories available")?;
-        let target = if enable {
-            "favorites"
-        } else if direct {
-            "direct_messages"
-        } else {
-            "channels"
-        };
-        let mut found = false;
-        for group in &mut *groups {
-            let selected = group["type"] == target;
-            if group["channel_ids"].is_null() {
-                group["channel_ids"] = json!([]);
-            }
-            let ids = group["channel_ids"]
-                .as_array_mut()
-                .ok_or("Invalid category")?;
-            ids.retain(|v| v != channel);
-            if selected {
-                ids.push(json!(channel));
-                found = true;
-            }
-        }
-        if !found {
-            return Err("No matching category");
-        }
-        response(self.request(Method::PUT, &path).json(groups))?;
-        Ok(())
     }
     pub(super) fn directory(&self, team: String, action: Directory) -> Result<Event> {
         let opened = match &action {
@@ -227,12 +197,13 @@ pub mod tests {
         run(Directory::Create("Other topic".into(), true))?;
         run(Directory::Favorite(channel.clone(), true, false))?;
         run(Directory::Mute(channel.clone(), true))?;
-        let Event::Channels(_, _, members) = s.channels(team.into())? else {
+        let Event::Channels(_, _, members, _) = s.channels(team.into())? else {
             return Err("channels");
         };
         assert!(members[&channel].favorite && members[&channel].muted);
         run(Directory::Favorite(channel.clone(), false, false))?;
         run(Directory::Mute(channel.clone(), false))?;
+        crate::sidebar::tests::exercise(s, team, &channel, &direct)?;
         run(Directory::Read(vec![channel.clone()]))?;
         run(Directory::Read(vec![channel.clone(), direct]))?;
         assert!(matches!(

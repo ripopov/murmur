@@ -69,6 +69,12 @@ impl Accounts {
                 }
                 AccountEvent::Label => {}
             }
+            if let Some(active) = this.tabs.get(this.active) {
+                let light = active.read(cx).state.light;
+                if light == cx.theme().is_dark() {
+                    crate::theme::apply(light, cx);
+                }
+            }
             cx.notify();
         })
         .detach();
@@ -112,6 +118,7 @@ impl Render for Accounts {
                             .when(i == self.active, ButtonVariants::primary)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.active = i;
+                                crate::theme::apply(this.tabs[i].read(cx).state.light, cx);
                                 cx.notify();
                             }))
                     })),

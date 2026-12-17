@@ -129,7 +129,16 @@ impl Session {
                 ));
             }
         }
-        let members = self.memberships(&team, &data)?;
-        Ok(Event::Channels(team, crate::items(&data), members))
+        let mut members = self.memberships(&team, &data)?;
+        let categories = self
+            .categories(&team)
+            .unwrap_or_else(|_| crate::Category::fallback());
+        crate::Category::apply(&categories, &mut members);
+        Ok(Event::Channels(
+            team,
+            crate::items(&data),
+            members,
+            categories,
+        ))
     }
 }

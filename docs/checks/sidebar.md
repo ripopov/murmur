@@ -1,0 +1,9 @@
+# Sidebar checks
+
+Linux Xvfb desktop at 1100×760, the API 35 ARM64 test APK, and the [local Preview setup](../parity/README.md), December 17, 2026.
+
+* `core/src/sidebar.rs` tests the category order independent of the order of returned objects, alphabetical, manual and recent sorting, collapsed categories retaining active and unread conversations, search inside a collapse, muted badges and fallback groups. The integration test creates a category, renames, moves and sorts a regular channel and DM inside it, collapses and mutes it, checks the server-side membership, unsets mute, moves chats back and deletes the category. It also checks that a built-in category cannot be deleted.
+* In the seeded desktop client a category created in another session appeared over WebSocket. A 26-letter name in Create showed −4 and disabled submission. Four backspaces re-enabled creation. Moved Design into that 22-letter category. Mute reduced Unread from five to four and displayed the muted symbol on Design. Unmute restored five. Confirmed deletion moved Design back to Channels. Light and dark themes rendered. Ctrl+K then Research and Enter from a new login selected Research.
+* The Linux smoke test uses Ctrl+K to select town-square, types a draft, restarts and verifies the message's exact destination via REST. It adds another account from Settings and checks that drafts remain separate on the second restart. Android smoke taps the first channel, restores a draft after force-stop, sends, verifies server state and checks a background notification. Tested the embedded Lucide icons on Android with the desktop source tree unavailable.
+
+Pending checks include Windows interaction, drag and drop, managed categories, operator-driven server changes and keyboard traversal across every selector. The Android emulator is not a physical device.
