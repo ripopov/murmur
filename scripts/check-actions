@@ -16,6 +16,8 @@ with logged_in() as window:
     wait_for(lambda:history()[0]['message']=='First version', 'Initial post missing')
     target=history()[0]['id']
     address=url+'posts/'+target
+    # A REST response can arrive before GPUI processes the pending post ID.
+    time.sleep(.8)
     key('Up')
     key('ctrl+a')
     xdo('type','My revision')
@@ -27,15 +29,28 @@ with logged_in() as window:
     key('Return')
     time.sleep(.6)
     assert reader.get(address,timeout=5).json()['message']==remote,'Overwrote newer edit'
-    click_in(window,450,545) # acknowledge the new version but keep local text
+    key('alt+k')  # acknowledge the new version but keep local text
     assert reader.get(address,timeout=5).json()['message']==remote,'Saved without review'
     click_in(window,450,725)
     xdo('type','Separate draft')
-    click_in(window,1051,551)
+    key('alt+s')
     wait_for(lambda:reader.get(address,timeout=5).json()['message']=='My revision\nSecond line',
              'Edit or conflict resolution lost text')
+    time.sleep(.5)
     key('Return')
     wait_for(lambda:history()[0]['message']=='Separate draft','Editor cleared the channel draft')
+    time.sleep(.8)
+    address=url+'posts/'+history()[0]['id']
+    key('Up')
+    xdo('type',' local')
+    reader.put(address+'/patch',json={'message':'New version'},timeout=5).raise_for_status()
+    key('Return')
+    time.sleep(.8)
+    key('alt+l')
+    key('End')
+    xdo('type',' accepted')
+    key('Return')
+    wait_for(lambda:history()[0]['message']=='New version accepted','Load latest kept stale edit')
     latest=post(writer,'posts',dict(channel_id=channel,message='Another author'))
     time.sleep(1)
     reactions=url+'posts/'+latest['id']+'/reactions'

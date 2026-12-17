@@ -176,11 +176,24 @@ impl Murmur {
         let Some(editor) = &mut self.tools.edit else {
             return false;
         };
+        let key = e.keystroke.key.as_str();
+        let m = e.keystroke.modifiers;
+        if m.alt && !m.control && !m.shift && !m.platform && !editor.saving {
+            match key {
+                "k" | "l" if editor.conflict.is_some() => {
+                    self.rebase(key == "l", w, cx);
+                    return true;
+                }
+                "s" if editor.conflict.is_none() && !editor.confirm => {
+                    self.save_revision(false, w, cx);
+                    return true;
+                }
+                _ => {}
+            }
+        }
         if !editor.field.read(cx).focus_handle(cx).is_focused(w) {
             return false;
         }
-        let key = e.keystroke.key.as_str();
-        let m = e.keystroke.modifiers;
         if key == "escape" && editor.confirm {
             editor.confirm = false;
         } else if key == "escape" {
@@ -229,6 +242,11 @@ impl Editor {
                             Button::new(label)
                                 .small()
                                 .label(label)
+                                .tooltip(if discard {
+                                    "Load latest (Alt+L)"
+                                } else {
+                                    "Keep my text (Alt+K)"
+                                })
                                 .on_click(cx.listener(move |v, _, w, cx| v.rebase(discard, w, cx)))
                         }),
                 ),
@@ -275,6 +293,7 @@ impl Editor {
                     .child(
                         Button::new("apply")
                             .small()
+                            .when(!confirm, |b| b.tooltip("Save changes (Alt+S)"))
                             .when_else(confirm, ButtonVariants::danger, ButtonVariants::primary)
                             .label(if confirm {
                                 "Delete"
