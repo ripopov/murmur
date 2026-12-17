@@ -20,6 +20,8 @@ pub struct ComposerOptions {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Workspace {
     #[serde(default)]
+    pub(crate) book: crate::drafts::Book,
+    #[serde(default)]
     pub reactions: crate::Ranking,
     #[serde(default)]
     pub emoji: crate::emoji::Preference,
@@ -68,6 +70,7 @@ impl Workspace {
         self.drafts
             .keys()
             .chain(self.quotes.keys())
+            .chain(self.priorities.keys())
             .chain(
                 self.files
                     .iter()
@@ -117,6 +120,7 @@ impl Workspace {
         post.quote = self.quotes.remove(&key);
         post.priority = self.priorities.remove(&key).unwrap_or_default();
         post.files = self.files.remove(&key).unwrap_or_default();
+        self.changed_draft(&key);
         self.enqueue(post);
     }
     pub fn enqueue(&mut self, post: &Post) {

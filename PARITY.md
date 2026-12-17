@@ -66,7 +66,7 @@ ephemeralProtocolEventIsIndependentOfPresentation | tests/BackendMultiServerLogi
 typingResolvesUnknownProfilesWithoutRevivingActivity | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 nativeReadReceipts | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 attachmentLimitsAreAccountScopedAndCheckedBeforeUpload | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | files::tests::account_limits, round_trip
-draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+draftSyncRecoversMissingLocalTextAfterMissedFlush | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | core/src/drafts.rs missing_text_draft_recovers_only_after_a_successful_list
 editingPostPreservesOldFilesAndResolvesOnlyNewInlineFiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | core/src/files.rs round_trip, core/src/revise.rs
 nativeRemindersAndScheduledPosts | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 postTimePresets | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -277,10 +277,10 @@ freshAndSlightlyDelayedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | b
 malformedAndFutureDatedEvents | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
 channelRootsRespectServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | partial | [Read checks](docs/checks/read.md)
 crtRepliesUseTheirOwnServerReadCursor | tests/DesktopPostFreshnessPolicyTest.cpp | D | base | open | —
-roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | partial | scripts/check-thread on Linux
+roundTripsIndependentChannelAndThreadDrafts | tests/DraftStoreTest.cpp | D+A | base | partial | scripts/check-thread on Linux, core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
 roundTripsAttachmentOnlyOrdinaryDraft | tests/DraftStoreTest.cpp | D+A | base | open | —
 roundTripsMultipleRecoveredDraftsForOneConversation | tests/DraftStoreTest.cpp | D+A | base | open | —
-preservesDeletionTombstone | tests/DraftStoreTest.cpp | D+A | base | open | —
+preservesDeletionTombstone | tests/DraftStoreTest.cpp | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
 rejectsCorruptFile | tests/DraftStoreTest.cpp | D+A | base | open | —
 normalizesMattermostStyleQueries | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/emoji.rs tests
 preservesCustomEmojiPunctuationForServerSearch | tests/EmojiDialogSupportTest.cpp | D+A | base | partial | core/src/emoji.rs tests
@@ -1330,7 +1330,7 @@ saved queries | README.md | D+A | base | partial | searches::tests::exercise on 
 mentions | README.md | D+A | base | open | —
 Activity | README.md | D+A | base | open | —
 Personal | README.md | D+A | base | open | —
-Drafts | README.md | D+A | base | open | —
+Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync
 Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 pagination | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2

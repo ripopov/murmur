@@ -49,6 +49,7 @@ pub struct Searches {
 pub struct SearchWrite(String, Option<SavedSearch>);
 
 pub struct Preferences {
+    pub sync_drafts: bool,
     searches: Vec<SavedSearch>,
     pub flagged: HashSet<String>,
 }
@@ -56,6 +57,7 @@ pub struct Preferences {
 impl Preferences {
     fn parse(rows: &Value, user: &str) -> Result<Self> {
         let mut searches = Vec::new();
+        let mut sync_drafts = true;
         let mut flagged = HashSet::new();
         for row in rows.as_array().ok_or("Malformed preferences")? {
             if row["user_id"] != user {
@@ -63,6 +65,9 @@ impl Preferences {
             }
             let key = field(row, "name");
             match row["category"].as_str() {
+                Some("advanced_settings") if key == "sync_drafts" => {
+                    sync_drafts = row["value"] == "true";
+                }
                 Some("flagged_post") if row["value"] == "true" => {
                     flagged.insert(key);
                 }
@@ -80,7 +85,11 @@ impl Preferences {
                 _ => {}
             }
         }
-        Ok(Self { searches, flagged })
+        Ok(Self {
+            sync_drafts,
+            searches,
+            flagged,
+        })
     }
 }
 impl Searches {

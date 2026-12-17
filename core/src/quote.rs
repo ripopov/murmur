@@ -73,6 +73,12 @@ pub fn excerpt(body: &str, files: bool, limit: usize) -> String {
     s
 }
 impl Quote {
+    pub(super) fn wire(quote: Option<&Self>, body: &str) -> String {
+        let mut output = quote.map_or_else(String::new, |q| q.prefix.clone());
+        output.push_str(body);
+        output
+    }
+
     #[must_use]
     pub fn from_post(post: &Post, author: &str) -> Option<Self> {
         if !post.ordinary() || !safe_id(&post.id) {
@@ -172,12 +178,7 @@ impl Quote {
 impl Post {
     #[must_use]
     pub fn wire(&self, body: &str) -> String {
-        let mut output = self
-            .quote
-            .as_ref()
-            .map_or_else(String::new, |q| q.prefix.clone());
-        output.push_str(body);
-        output
+        Quote::wire(self.quote.as_deref(), body)
     }
 }
 /// Only the active account's server (including its base path) can supply an

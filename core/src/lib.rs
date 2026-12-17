@@ -1,5 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
 mod attention;
+pub mod drafts;
 mod reactions;
 pub use attention::{Acknowledgements, Ephemeral, Level, Priority, Receipt, When};
 pub use reactions::Ranking;
@@ -184,6 +185,8 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Drafts(drafts::Request),
+    DraftPreference(bool),
     Remind(u64, String, i64),
     Acknowledge(String, bool),
     Forward(u64, forward::Request),
@@ -217,6 +220,9 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Drafts(Result<drafts::Reply>),
+    DraftsChanged,
+    DraftPreference(Result<bool>),
     Private(Ephemeral),
     Reminded(u64, Result<()>),
     Acknowledged(Receipt),
@@ -302,6 +308,10 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Drafts(q) => self.drafts(&q),
+            Command::DraftPreference(enabled) => {
+                Event::DraftPreference(self.draft_preference(enabled))
+            }
             Command::Remind(ticket, id, at) => Event::Reminded(ticket, self.remind(&id, at)),
             Command::Acknowledge(id, add) => return self.acknowledge(id, add),
             Command::Forward(ticket, request) => Event::Forward(ticket, self.forward(request)),
@@ -944,6 +954,7 @@ mod tests {
             .iter()
             .find(|p| p.body == "hello")
             .ok_or("missing post")?;
+        drafts::tests::exercise(&live, post, &field(&team, "id"))?;
         post_actions(&live, post, &field(&team, "id"))?;
         searches::tests::exercise(&live, &field(&team, "id"))?;
         files::tests::round_trip(&live, &post.channel)?;

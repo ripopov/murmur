@@ -150,6 +150,7 @@ impl Stream {
                     .map_or_else(|| field(user, "id"), |v| field(&v, "id"));
                 Event::ProfileChanged(id)
             }
+            Some("draft_created" | "draft_updated" | "draft_deleted") => Event::DraftsChanged,
             Some("ephemeral_message") => {
                 let Some(row) = serde_json::from_str::<Value>(&field(data, "post"))
                     .ok()
