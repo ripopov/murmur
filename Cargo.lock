@@ -4642,19 +4642,24 @@ dependencies = [
  "async-channel",
  "chacha20poly1305",
  "dirs 6.0.0",
+ "encoding_rs",
  "futures-lite",
  "image",
  "jiff 0.2.46",
  "keyring",
+ "lru",
  "markdown",
  "regex",
  "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "spellbook",
+ "spellkit",
  "sys-locale",
  "tempfile",
  "tungstenite",
+ "unicode-segmentation",
  "uuid",
  "zeroize",
 ]
@@ -6999,6 +7004,30 @@ checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "spellbook"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
+dependencies = [
+ "foldhash 0.2.0",
+ "hashbrown 0.17.2",
+]
+
+[[package]]
+name = "spellkit"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f97ed766830658f2855a0dff0ff3bfa89348617452b40d61121398b80753556"
+dependencies = [
+ "cfg-if",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "pkg-config",
+ "windows 0.62.2",
 ]
 
 [[package]]

@@ -22,6 +22,14 @@ dirs="6"
 tempfile="3"
 serde={version="1",features=["derive","rc"]}
 
+spellbook="0.4.2"
+encoding_rs="0.8"
+unicode-segmentation="1.14"
+lru={version="0.19.2",default-features=false}
+
+[target.'cfg(target_os = "windows")'.dependencies]
+spellkit="0.5"
+
 [dev-dependencies]
 futures-lite="2"
 

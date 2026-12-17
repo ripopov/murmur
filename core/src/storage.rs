@@ -43,6 +43,8 @@ pub struct Workspace {
     #[serde(default)]
     pub compose: ComposerOptions,
     #[serde(default)]
+    pub spelling: crate::spelling::Settings,
+    #[serde(default)]
     pub light: bool,
     #[serde(default)]
     pub skip_reveal_warning: bool,

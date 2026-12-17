@@ -12,6 +12,7 @@ pub mod links;
 mod reactions;
 pub mod scheduled;
 pub mod signals;
+pub mod spelling;
 pub use attention::{Acknowledgements, Ephemeral, Level, Priority, Receipt, When};
 pub use reactions::Ranking;
 mod completion;
