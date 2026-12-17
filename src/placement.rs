@@ -1,8 +1,7 @@
 //! Window placement is device-local and has no account identifiers. The
 //! application owns the writer so closing a window cannot drop its final move.
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Global, Pixels, Size, Window, WindowBounds, WindowOptions,
-    px, size,
+    App, Bounds, Context, Global, Pixels, Size, Window, WindowBounds, WindowOptions, px, size,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -136,46 +135,53 @@ impl Layout {
     }
 }
 
+#[derive(Default)]
+struct Origin(Cell<Option<gpui_kit::Point<Pixels>>>);
+impl Origin {
+    fn correct(&self, mut bounds: WindowBounds, inset: f32) -> WindowBounds {
+        // Until its first move event, GPUI's X11 backend reports the requested
+        // origin, two device pixels left of the actual CreateWindow position.
+        // A resize alone updates only the dimensions. Correct once per sample
+        // until a real origin arrives, including on an otherwise unchanged close.
+        if let WindowBounds::Windowed(rect) = &mut bounds {
+            if Some(rect.origin) == self.0.get() {
+                rect.origin.x += px(inset);
+            } else {
+                self.0.set(None);
+            }
+        }
+        bounds
+    }
+}
 struct State {
     layout: Cell<Layout>,
-    updates: async_channel::Sender<Layout>,
+    origins: [Origin; 2],
+    updates: murmur_core::Writer<Layout>,
 }
 impl Global for State {}
 
 pub fn init(layout: Layout, cx: &mut App) {
-    // At most one replacement waits for the current write. The quit observer
-    // closes the channel and awaits its drain within GPUI's shutdown window.
-    let (updates, rx) = async_channel::bounded::<Layout>(1);
-    let (done, finish) = async_channel::bounded::<()>(1);
-    let executor = cx.background_executor().clone();
-    cx.background_spawn(async move {
-        if let Some(path) = Layout::path() {
-            while let Ok(mut next) = rx.recv().await {
-                if !rx.is_closed() {
-                    executor.timer(Duration::from_millis(90)).await;
-                }
-                if let Ok(latest) = rx.try_recv() {
-                    next = latest;
-                }
-                if next.save(&path).is_err() {
-                    eprintln!("Could not save Murmur window positions.");
-                }
-            }
+    // A renderer or a keychain request can occupy the entire GPUI pool on
+    // small desktops. Give final window positions the same independent writer
+    // as account data. Never defer the first write behind a UI timer.
+    let mut next = std::time::Instant::now();
+    let updates = murmur_core::Writer::new(move |snapshot: &Layout| {
+        let delay = next.saturating_duration_since(std::time::Instant::now());
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
         }
-        done.close();
-    })
-    .detach();
-    let tx = updates.clone();
-    cx.on_app_quit(move |_| {
-        tx.close();
-        let receiver = finish.clone();
-        async move {
-            let _ = receiver.recv().await;
+        next = std::time::Instant::now() + Duration::from_millis(32);
+        if let Some(path) = Layout::path()
+            && snapshot.save(&path).is_err()
+        {
+            eprintln!("Could not save Murmur window positions.");
         }
-    })
-    .detach();
+    });
+    let finish = updates.drain();
+    cx.on_app_quit(move |_| finish.clone().finish()).detach();
     cx.set_global(State {
         layout: Cell::new(layout),
+        origins: Default::default(),
         updates,
     });
 }
@@ -216,6 +222,9 @@ impl Surface {
         };
         let minimum = size(px(360.), px(300.));
         rect.size = rect.size.max(&minimum);
+        cx.global::<State>().origins[self as usize]
+            .0
+            .set((cx.compositor_name() == "X11").then_some(rect.origin));
         let bounds = if prior.is_some_and(|p| p.maximized) {
             WindowBounds::Maximized(rect)
         } else {
@@ -233,23 +242,31 @@ impl Surface {
         }
     }
     pub fn track<T: 'static>(self, w: &mut Window, cx: &Context<T>) {
-        cx.observe_window_bounds(w, move |_, w, cx| {
-            if w.is_fullscreen() {
-                return;
-            }
-            let state = cx.global::<State>();
-            let mut layout = state.layout.get();
-            let inset = if cx.compositor_name() == "X11" {
-                2. / w.scale_factor()
-            } else {
-                0.
-            };
-            if layout.record(self, w.window_bounds(), inset) {
-                state.layout.set(layout);
-                let _ = state.updates.force_send(layout);
-            }
-        })
-        .detach();
+        cx.observe_window_bounds(w, move |_, w, cx| self.capture(w, cx))
+            .detach();
+        if matches!(self, Self::Media) {
+            w.on_window_should_close(cx, move |w, cx| {
+                self.capture(w, cx);
+                true
+            });
+        }
+    }
+    pub fn capture(self, w: &Window, cx: &App) {
+        if w.is_fullscreen() {
+            return;
+        }
+        let state = cx.global::<State>();
+        let mut layout = state.layout.get();
+        let inset = if cx.compositor_name() == "X11" {
+            2. / w.scale_factor()
+        } else {
+            0.
+        };
+        let bounds = state.origins[self as usize].correct(w.window_bounds(), inset);
+        if layout.record(self, bounds, inset) {
+            state.layout.set(layout);
+            state.updates.submit(layout);
+        }
     }
 }
 
@@ -260,6 +277,23 @@ mod tests {
 
     fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
         Rect::new(point(px(x), px(y)), size(px(width), px(height)))
+    }
+
+    #[test]
+    fn x11_resize_before_first_move_does_not_accumulate_offsets() {
+        let start = rect(205., 124., 800., 600.);
+        let origin = Origin(Cell::new(Some(start.origin)));
+        let position = |x, width| {
+            origin
+                .correct(WindowBounds::Windowed(rect(x, 124., width, 600.)), 2.)
+                .get_bounds()
+                .origin
+                .x
+        };
+        assert_eq!(position(205., 800.), px(207.));
+        assert_eq!(position(205., 940.), px(207.));
+        assert_eq!(position(304., 940.), px(304.));
+        assert_eq!(position(205., 940.), px(205.));
     }
 
     #[test]

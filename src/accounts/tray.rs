@@ -76,6 +76,7 @@ impl Tray {
         .detach();
         let owner = cx.weak_entity();
         w.on_window_should_close(cx, move |w, cx| {
+            crate::placement::Surface::Main.capture(w, cx);
             owner
                 .update(cx, |v, cx| {
                     if v.tray.online && v.tray.menu.background {

@@ -15,7 +15,10 @@ pub struct Drain<T> {
 }
 
 impl<T: Send + 'static> Writer<T> {
-    pub(crate) fn new(mut save: impl FnMut(&T) + Send + 'static) -> Self {
+    /// Serialize writes on a dedicated worker with just one newer snapshot
+    /// waiting. Keep the drain alive for shutdown even after the UI is gone.
+    #[must_use]
+    pub fn new(mut save: impl FnMut(&T) + Send + 'static) -> Self {
         let (sender, queue) = async_channel::bounded::<Box<T>>(1);
         let (done, finished) = async_channel::bounded(1);
         std::thread::spawn(move || {
