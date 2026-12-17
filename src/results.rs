@@ -113,6 +113,23 @@ impl Murmur {
             })
     }
 
+    fn result_body(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex()
+            .gap_2()
+            .min_w_0()
+            .when(!p.display_body().is_empty(), |d| d.child(self.body(p, cx)))
+            .when_some(p.presentation.as_deref(), |d, data| {
+                d.child(self.cards(&p.id, data, cx))
+            })
+            .children(p.files.iter().map(|f| {
+                h_flex()
+                    .gap_1()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(Icon::new(I::Paperclip).xsmall())
+                    .child(div().truncate().child(f.name.clone()))
+            }))
+    }
     fn result_row(&self, p: &Post, index: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let channel = self
             .channels
@@ -176,15 +193,7 @@ impl Murmur {
                             .child(timestamp(p.time)),
                     ),
             )
-            .child(self.body(p, cx))
-            .children(p.files.iter().map(|f| {
-                h_flex()
-                    .gap_1()
-                    .text_sm()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(Icon::new(I::Paperclip).xsmall())
-                    .child(div().truncate().child(f.name.clone()))
-            }))
+            .child(self.result_body(p, cx))
             .child(
                 h_flex()
                     .flex_wrap()

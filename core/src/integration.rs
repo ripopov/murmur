@@ -4,11 +4,11 @@ mod action;
 #[cfg(test)]
 mod tests;
 use crate::{Capabilities, Feature, field, links::web_url, quote::safe_id};
-pub use action::{Action, Choice, Press, Source};
+pub use action::{Action, Choice, Lookup, Press, Source};
 use serde_json::Value;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Color {
     Default,
     Primary,

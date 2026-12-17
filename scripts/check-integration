@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Real post, directory lookups and GPUI actions against a test integration."""
+import json
+import threading
+import time
+import gui
+from av import region
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+card=dict(color='#35c4ac',pretext='A preview is ready for **Orbit Studio**.',
+       title='Release candidate  ·  208',title_link='https://example.test/preview/208',
+       text='The navigation update is ready for review.',
+       fields=[dict(title='Branch',value='`feature/sidebar`',short=True),
+               dict(title='Checks',value=':white_check_mark:  **28 passed**',short=True)],
+       footer='**Orbit CI**  ·  [See changes](https://example.test/changelog)',ts=1739880000,
+       actions=[dict(id='ship',name='Approve',type='button',style='primary',tooltip='Mark this preview as reviewed'),
+                dict(id='hold',name='Hold',type='button',style='danger',disabled=True),
+                dict(id='target',name='Choose target',type='select',
+                    options=[dict(text='QA',value='qa'),dict(text='Staging',value='stage'),dict(text='Demo',value='demo')]),
+                dict(id='reviewer',name='Assign reviewer',type='select',data_source='users'),
+                dict(id='room',name='Share in',type='select',data_source='channels')])
+
+message=post(writer,'posts',dict(channel_id=channel,message='',props=dict(attachments=[card])))
+me=reader.get(url+'users/me',timeout=6).json()['id']
+actions=f"posts/{message['id']}/actions/"
+received,queries=[],[]
+release=threading.Event()
+
+
+def service(method,path,body,headers):
+    if path.startswith(actions):
+        assert method=='POST' and headers['Authorization'].startswith('Bearer ')
+        action=path[len(actions):]
+        payload=json.loads(body)
+        assert payload['integration_format']=='attachment'
+        received.append((action,payload['selected_option']))
+        if action=='ship':
+            assert release.wait(8)
+        if action=='target' and received.count(('target','qa'))==1:
+            return 403,{}
+        return 200,{'status':'OK'}
+    if path=='users/search' or path.endswith('/channels/search'):
+        queries.append(json.loads(body)['term'])
+    return None
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def enter():
+    xdo('key','Return')
+    time.sleep(.65)
+
+
+def target():
+    return region(window,501,588,114,15).tobytes()
+
+
+with feature_server(url,service) as gui.url, logged_in() as window:
+    xdo('mousemove','--window',window,760,582,'click','--repeat',6,5)
+    time.sleep(.7)
+    click(460,594)
+    assert not received, 'Disabled action accepted'
+    click(395,594)
+    wait_for(lambda:received,'Button missing')
+    click(395,594)
+    release.set()
+    time.sleep(.8)
+    assert received==[('ship','')],received
+    initial=target()
+    click(619,596)
+    click(516,630)
+    time.sleep(.45)
+    assert received[-1]==('target','qa'),received
+    assert target()==initial, 'Failed selection was not rolled back'
+    click(619,596)
+    click(516,630)
+    time.sleep(.45)
+    assert received.count(('target','qa'))==2 and target()!=initial
+    click(827,596)
+    xdo('type',data['user'][:5])
+    wait_for(lambda:data['user'][:5] in queries,'No partial lookup')
+    time.sleep(.55)
+    xdo('type',data['user'][5:])
+    wait_for(lambda:data['user'] in queries,'No user search')
+    time.sleep(.6)
+    enter()
+    assert received[-1]==('reviewer',me),received
+    click(501,628)
+    xdo('type','Engineering')
+    wait_for(lambda:'Engineering' in queries,'No channel search')
+    time.sleep(.6)
+    enter()
+    assert received[-1]==('room',data['channels'][1]),received
+    assert len(received)==5
+
+print('Interactive posts, duplicate guard, rejected choice, users and channels passed')

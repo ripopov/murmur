@@ -240,6 +240,7 @@ pub enum Command {
     Bookmarks(String, bookmarks::Request, transfer::Control),
     Burn(burn::Request, transfer::Control),
     Interact(integration::Press),
+    Choices(transfer::Id, String, integration::Lookup, String),
     Schedule(String, u64, scheduled::Request),
     Drafts(drafts::Request),
     DraftPreference(bool),
@@ -300,6 +301,7 @@ pub enum Event {
     Burn(transfer::Id, Result<burn::Reply>),
     BurnChanged(burn::Change),
     Interacted(transfer::Id, Result<CommandReply>),
+    Choices(transfer::Id, Result<Vec<Item>>),
     ScheduleChanged,
     Drafts(Result<drafts::Reply>),
     DraftsChanged,
@@ -428,6 +430,9 @@ impl Session {
                 Event::MemberCount(id, count)
             }
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
+            Command::Choices(ticket, team, source, query) => {
+                Event::Choices(ticket, self.integration_choices(team, source, query))
+            }
             Command::Interact(p) => Event::Interacted(p.ticket(), self.interact(&p)),
             Command::Burn(request, control) => {
                 Event::Burn(control.id(), self.burn(request, &control))
@@ -506,11 +511,7 @@ impl Session {
                 let picture = self.image(&job);
                 Event::Image(job, picture)
             }
-            Command::Send(mut p, control) => {
-                let result = self.send_with(&mut p, &control);
-                p.failed = result.is_err();
-                Event::Transfer(transfer::Update::Sent(control.id(), Box::new(p), result))
-            }
+            Command::Send(p, control) => self.send_event(p, &control),
             Command::Logout | Command::CheckSession => return Err("Unexpected account command"),
         })
     }
@@ -740,7 +741,7 @@ fn command_worker(
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) => Some(&images),
             Command::Custom(_) => Some(&art),
-            Command::Complete(_) => Some(&complete),
+            Command::Complete(_) | Command::Choices(..) => Some(&complete),
             Command::Burn(_, _)
             | Command::Interact(_)
             | Command::AlertContext(..)

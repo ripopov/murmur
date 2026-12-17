@@ -127,6 +127,9 @@ pub struct People {
 }
 
 impl People {
+    pub fn values(&self) -> impl Iterator<Item = &Profile> {
+        self.rows.values()
+    }
     #[must_use]
     pub fn get(&self, user: &str) -> Option<&Profile> {
         self.rows.get(user)
@@ -319,6 +322,13 @@ mod tests {
             profiles: Ok(vec![row.clone()]),
         })?;
         assert_eq!(pics[0].version, 77);
+        assert_eq!(
+            people
+                .values()
+                .map(|p| p.username.as_str())
+                .collect::<Vec<_>>(),
+            ["r"]
+        );
         let batch = next(&mut people)?;
         assert!(
             people

@@ -17,6 +17,7 @@ mod forward;
 mod gallery;
 mod history;
 mod idle;
+mod integration;
 mod manage;
 mod markdown;
 mod markup;
@@ -62,6 +63,7 @@ use profiles::Contacts;
 struct Murmur {
     panes: panes::Panes,
     bookmarks: bookmarks::Bar,
+    integrations: integration::Interactions,
     burn: burn::State,
     transfers: transfers::Transfers,
     voice: Option<voice::Recorder>,
@@ -194,6 +196,7 @@ impl Murmur {
         let mut view = Self {
             panes: panes::Panes::default(),
             bookmarks: bookmarks::Bar::default(),
+            integrations: integration::Interactions::default(),
             burn: burn::State::default(),
             transfers: transfers::Transfers::default(),
             voice: None,
@@ -561,6 +564,8 @@ impl Murmur {
             }
             Event::Voice(id, result) => self.ready_recording(id, result, w, cx),
             Event::Playback(id, file) => self.media_ready(id, file, w, cx),
+            Event::Interacted(ticket, reply) => self.interacted(ticket, reply, w, cx),
+            Event::Choices(id, rows) => self.choices_result(id, rows, w, cx),
             Event::Burn(ticket, reply) => self.burn_result(ticket, reply, w, cx),
             Event::BurnChanged(change) => self.burn_changed(change),
             Event::Bookmarks(channel, id, result) => {

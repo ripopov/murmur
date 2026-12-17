@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Choice {
     pub text: String,
     pub value: String,
@@ -22,7 +22,7 @@ impl Choice {
         })
     }
 }
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum Source {
     Button,
     Static(Vec<Choice>),
@@ -58,7 +58,7 @@ impl Source {
     }
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Action {
     post: String,
     id: String,
@@ -71,6 +71,10 @@ pub struct Action {
     pub default: String,
 }
 impl Action {
+    #[must_use]
+    pub fn post(&self) -> &str {
+        &self.post
+    }
     pub(super) fn parse(raw: &Value, post: &str) -> Option<Self> {
         let id = field(raw, "id");
         let name = label(raw, "name");
@@ -155,5 +159,34 @@ impl Session {
             trigger: field(&reply, "trigger_id"),
             redirect: link(&reply, "goto_location").unwrap_or_default(),
         })
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Lookup {
+    Users,
+    Channels,
+}
+
+impl Session {
+    pub(crate) fn integration_choices(
+        &self,
+        team: String,
+        kind: Lookup,
+        query: String,
+    ) -> Result<Vec<crate::Item>> {
+        let error = "Could not load choices";
+        if !safe_id(&team) || query.len() > 1024 {
+            return Err(error);
+        }
+        let action = match kind {
+            Lookup::Users => crate::Directory::People(query),
+            Lookup::Channels => crate::Directory::Browse(query),
+        };
+        let crate::Event::Found(_, _, mut rows) = self.directory(team, action)? else {
+            return Err(error);
+        };
+        rows.retain(|r| safe_id(&r.id) && !r.name.trim().is_empty());
+        Ok(rows)
     }
 }

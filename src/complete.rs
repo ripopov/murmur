@@ -23,6 +23,10 @@ pub struct Completion {
     literal: Option<(String, String)>,
 }
 impl Completion {
+    pub fn action_reply(&mut self, slot: String, reply: CommandReply) {
+        self.clear_failure(&slot);
+        self.replies.insert(slot, reply);
+    }
     pub fn clear(&mut self) {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         self.generation = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

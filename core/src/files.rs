@@ -262,6 +262,11 @@ impl Session {
     pub(super) fn send(&self, p: &mut Post) -> Result<()> {
         self.send_with(p, &Control::default())
     }
+    pub(super) fn send_event(&self, mut p: Post, control: &Control) -> Event {
+        let result = self.send_with(&mut p, control);
+        p.failed = result.is_err();
+        Event::Transfer(transfer::Update::Sent(control.id(), Box::new(p), result))
+    }
     pub(super) fn send_with(&self, p: &mut Post, control: &Control) -> Result<()> {
         if let Some(msg) = p.priority.problem(&self.config, &p.root, &p.body) {
             return Err(msg);
@@ -413,6 +418,50 @@ pub mod tests {
                 assert!(
                     matches!(s.preview("text".into())?,Event::Preview(_,Preview::Text(t)) if t.contains("hello"))
                 );
+                Ok(())
+            },
+        )
+    }
+
+    #[test]
+    fn cancelled_and_unconfirmed_delivery_preserve_the_same_unsent_post() -> crate::fixture::Test {
+        use crate::fixture::Exchange;
+        crate::fixture::run(
+            vec![
+                Exchange::new(
+                    "POST",
+                    "posts",
+                    json!({"id":"unrelated","channel_id":"other","user_id":"reader"}),
+                ),
+                Exchange::new(
+                    "POST",
+                    "posts",
+                    json!({"id":"delivered","channel_id":"room","user_id":"reader","message":"review"}),
+                ),
+            ],
+            |s| {
+                let mut post =
+                    crate::outgoing("room".into(), s.me.clone(), "review".into(), String::new());
+                let pending = post.pending.clone();
+                for attempt in 0..3 {
+                    let control = Control::default();
+                    let id = control.id();
+                    if attempt == 0 {
+                        assert!(control.cancel());
+                    }
+                    let Event::Transfer(transfer::Update::Sent(ticket, row, result)) =
+                        s.execute(crate::Command::Send(post, control))?
+                    else {
+                        return Err("Missing send event".into());
+                    };
+                    assert_eq!(ticket, id);
+                    assert_eq!(result.is_err(), attempt < 2);
+                    assert_eq!(row.failed, attempt < 2);
+                    assert_eq!(row.pending, pending);
+                    assert_eq!(row.body, "review");
+                    post = *row;
+                }
+                assert_eq!(post.id, "delivered");
                 Ok(())
             },
         )

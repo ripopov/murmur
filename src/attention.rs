@@ -393,6 +393,7 @@ impl Murmur {
         notes.push_back(note);
     }
     pub fn private_card(
+        &self,
         note: &murmur_core::Ephemeral,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
@@ -429,9 +430,16 @@ impl Murmur {
                     .id("private-text")
                     .flex_1()
                     .min_w_0()
-                    .max_h(gpui_kit::px(104.))
+                    .max_h(gpui_kit::px(if note.presentation.is_some() {
+                        290.
+                    } else {
+                        104.
+                    }))
                     .overflow_y_scroll()
-                    .child(text),
+                    .when(!text.is_empty(), |d| d.child(text))
+                    .when_some(note.presentation.as_deref(), |d, rich| {
+                        d.child(self.cards(&note.id, rich, cx))
+                    }),
             )
             .when_some(note.reminder.as_ref(), |d, (post, _)| {
                 let target = post.clone();

@@ -36,6 +36,8 @@ fn grouped(earlier: &Post, next: &Post) -> bool {
     earlier.channel == next.channel
         && earlier.author == next.author
         && earlier.root == next.root
+        && earlier.presentation.is_none()
+        && next.presentation.is_none()
         && earlier.kind.is_empty()
         && next.kind.is_empty()
         && !next.priority.active()
@@ -82,10 +84,16 @@ impl Murmur {
         let status = profile
             .filter(|v| v.status.active())
             .map(|v| emoji(&v.status.emoji));
-        let role = profile.and_then(|v| match v.role {
-            Role::Member => None,
-            Role::Guest => Some("Guest"),
-            Role::Bot => Some("Bot"),
+        let hook = p.presentation.as_ref().filter(|a| a.webhook);
+        let name = hook
+            .and_then(|a| a.username(&self.config))
+            .map_or(name, str::to_owned);
+        let role = hook.map(|_| "Webhook").or_else(|| {
+            profile.and_then(|v| match v.role {
+                Role::Member => None,
+                Role::Guest => Some("Guest"),
+                Role::Bot => Some("Bot"),
+            })
         });
         h_flex()
             .gap_2()
@@ -256,6 +264,9 @@ impl Murmur {
             .when(!p.display_body().is_empty(), |d| {
                 d.child(self.selectable_body(p, cx))
             })
+            .when_some(p.presentation.as_deref(), |d, data| {
+                d.child(self.cards(&p.id, data, cx))
+            })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(self.attachment_rows(&p.files, &p.id, cx))
             .when(p.withheld_files > 0, |d| {
@@ -333,7 +344,7 @@ impl Murmur {
                             div()
                                 .id(("portrait", i))
                                 .cursor_pointer()
-                                .child(self.avatar(&author, 40., cx))
+                                .child(self.post_avatar(p, 40., cx))
                                 .on_click(self.listen(cx, move |v, _, _, cx| {
                                     v.show_profile(author.clone(), cx);
                                 })),
@@ -361,7 +372,7 @@ impl Murmur {
             )
     }
     fn bubble(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let own = p.author == self.me;
+        let own = p.author == self.me && !p.presentation.as_ref().is_some_and(|p| p.webhook);
         let author = p.author.clone();
         h_flex()
             .w_full()
@@ -375,7 +386,7 @@ impl Murmur {
                     div()
                         .id(("portrait", i))
                         .cursor_pointer()
-                        .child(self.avatar(&author, 30., cx))
+                        .child(self.post_avatar(p, 30., cx))
                         .on_click(
                             self.listen(cx, move |v, _, _, cx| v.show_profile(author.clone(), cx)),
                         ),

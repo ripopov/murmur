@@ -471,7 +471,7 @@ impl Murmur {
                     .iter()
                     .rev()
                     .find(|r| r.channel == self.channel && self.tools.feed.query.is_none()),
-                |d, r| d.child(Self::private_card(r, cx)),
+                |d, r| d.child(self.private_card(r, cx)),
             )
             .when(!self.notice.is_empty(), |d| d.child(self.feedback(cx)))
             .when(self.tools.feed.query.is_some(), |d| {

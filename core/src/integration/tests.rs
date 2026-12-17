@@ -73,6 +73,7 @@ fn parse_only_renderable_fields_choices_and_styles() -> fixture::Test {
     let a = &c.actions;
     assert_eq!(a.len(), 6);
     assert_eq!(a[0].color, Color::Good);
+    assert_eq!(a[0].post(), "p");
     assert!(a[0].press("1").is_none());
     assert!(a[1].press("").is_none());
     assert_eq!(a[2].caption(), "Opt");
@@ -127,6 +128,43 @@ fn server_owns_actions_and_rejections_never_leak_context() -> fixture::Test {
             assert_eq!(fire(2, "1")?.redirect, "");
             assert!(fire(2, "1").is_err_and(|e| !e.contains("private")));
             assert!(fire(0, "").is_err_and(|e| !e.contains("opaque")));
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn scoped_menu_search_preserves_identity_and_ignores_invalid_results() -> fixture::Test {
+    fixture::run(
+        vec![
+            Exchange::new(
+                "POST",
+                "users/search",
+                json!([{"id":"u","username":"ava"},{"id":"../","username":"no"}]),
+            )
+            .expect(json!({"term":"av","limit":50,"allow_inactive":false})),
+            Exchange::new(
+                "POST",
+                "teams/work/channels/search",
+                json!([{"id":"c","display_name":"Design","name":"design"}]),
+            )
+            .expect(json!({"term":"de"})),
+        ],
+        |s| {
+            let id = crate::transfer::Id::new_v4();
+            for (kind, term, name) in [
+                (Lookup::Users, "av", "ava"),
+                (Lookup::Channels, "de", "Design"),
+            ] {
+                let cmd = Command::Choices(id, "work".into(), kind, term.into());
+                assert!(
+                    matches!(s.execute(cmd)?,Event::Choices(ticket,Ok(rows)) if ticket==id && rows.len()==1 && rows[0].name==name)
+                );
+            }
+            assert!(
+                s.integration_choices("../".into(), Lookup::Users, String::new())
+                    .is_err()
+            );
             Ok(())
         },
     )
