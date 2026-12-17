@@ -1,3 +1,5 @@
+mod accounts;
+use accounts::AccountEvent;
 mod conversation;
 use gpui_kit::{
     AppContext, Bounds, Entity, FontWeight, ScrollHandle, SharedString, Task, TaskExt, Window,
@@ -29,6 +31,7 @@ struct Murmur {
     commands: Option<async_channel::Sender<Command>>,
     worker: Option<Task<()>>,
     me: String,
+    host: String,
     notice: &'static str,
     teams: Vec<Item>,
     channels: Vec<Item>,
@@ -51,7 +54,12 @@ fn input(
     cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
 }
 impl Murmur {
-    fn new(window: &mut Window, cx: &mut Context<Self>, notify: fn()) -> Self {
+    fn new(
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        notify: fn(),
+        login: Option<Login>,
+    ) -> Self {
         let composer = input("Write a message…", window, cx);
         cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::Change) {
@@ -93,7 +101,8 @@ impl Murmur {
             commands: None,
             worker: None,
             me: String::new(),
-            notice: "Restoring session…",
+            notice: "",
+            host: String::new(),
             teams: vec![],
             channels: vec![],
             team: String::new(),
@@ -107,10 +116,22 @@ impl Murmur {
             navigation: true,
             notify,
         };
-        view.start(None, window, cx);
+        if let Some(login) = login {
+            view.notice = "Restoring session…";
+            view.server
+                .update(cx, |p, cx| p.set_value(login.server.clone(), window, cx));
+            view.start(Some(login), window, cx);
+        }
         view
     }
     fn start(&mut self, login: Option<Login>, window: &Window, cx: &Context<Self>) {
+        if let Some(login) = &login {
+            login
+                .server
+                .trim()
+                .trim_end_matches('/')
+                .clone_into(&mut self.host);
+        }
         let (commands, events) = connect_with_notifications(login, self.notify);
         self.commands = Some(commands);
         self.worker = Some(cx.spawn_in(window, async move |this, cx| {
@@ -164,6 +185,9 @@ impl Murmur {
         self.state.channel.clone_from(&self.channel);
         self.state
             .edit(&self.channel, self.composer.read(cx).value().to_string());
+        self.persist();
+    }
+    fn persist(&self) {
         if let Some(tx) = &self.saver {
             let _ = tx.try_send(self.state.clone());
         }
@@ -179,6 +203,9 @@ impl Murmur {
         self.channel = id;
         self.save(cx);
         self.timeline = Timeline::default();
+        for p in self.state.pending(&self.channel) {
+            self.timeline.merge(p.clone());
+        }
         self.scroll = ScrollHandle::new();
         self.reply.clear();
         self.request(Command::History(self.channel.clone()));
@@ -189,15 +216,35 @@ impl Murmur {
             self.request(Command::Author(p.author.clone()));
         }
     }
+    fn merge(&mut self, channel: &str, posts: Vec<Post>) {
+        let bottom = self.scroll.max_offset().y + self.scroll.offset().y < px(30.);
+        let mut updated = false;
+        for p in posts {
+            updated |= self.state.reconcile(&p);
+            if channel == self.channel {
+                self.author(&p);
+                self.timeline.merge(p);
+            }
+        }
+        if updated {
+            self.persist();
+        }
+        if bottom && channel == self.channel {
+            self.scroll.scroll_to_bottom();
+        }
+    }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::SignedIn(me, state, saver) => {
                 self.state = state;
                 self.saver = saver;
                 self.me = me;
+                self.request(Command::Author(self.me.clone()));
+                cx.emit(AccountEvent::Label);
                 self.notice = "";
                 self.request(Command::Teams);
             }
+            Event::SignedOut => cx.emit(AccountEvent::Remove),
             Event::Rejected(e) => {
                 self.commands = None;
                 self.notice = e;
@@ -233,17 +280,11 @@ impl Murmur {
                 }
                 self.channels = rows;
             }
-            Event::Posts(channel, posts) if channel == self.channel => {
-                let bottom = self.scroll.max_offset().y + self.scroll.offset().y < px(30.);
-                for p in posts {
-                    self.author(&p);
-                    self.timeline.merge(p);
-                }
-                if bottom {
-                    self.scroll.scroll_to_bottom();
-                }
-            }
+            Event::Posts(channel, posts) => self.merge(&channel, posts),
             Event::Author(row) => {
+                if row.id == self.me {
+                    cx.emit(AccountEvent::Label);
+                }
                 self.names.insert(row.id, row.name);
             }
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
@@ -309,6 +350,8 @@ impl Murmur {
     }
     fn send(&mut self, mut p: Post) {
         p.failed = false;
+        self.state.enqueue(&p);
+        self.persist();
         self.timeline.merge(p.clone());
         self.request(Command::Send(p));
         self.scroll.scroll_to_bottom();
@@ -451,31 +494,29 @@ impl Murmur {
                         cx.notify();
                     })),
             )
+            .child(div().truncate().text_sm().child(format!(
+                "@{}  ·  {}",
+                self.names.get(&self.me).map_or("…", String::as_str),
+                self.host
+            )))
             .child(
-                Button::new("logout")
-                    .label("Sign out")
-                    .on_click(cx.listener(|this, _, w, cx| {
-                        this.request(Command::Logout);
-                        this.worker = None;
-                        this.commands = None;
-                        this.navigation = true;
-                        this.me.clear();
-                        this.teams.clear();
-                        this.channels.clear();
-                        this.timeline = Timeline::default();
-                        this.names.clear();
-                        this.tools = conversation::Tools::default();
-                        this.state = Workspace::default();
-                        this.saver = None;
-                        this.reply.clear();
-                        this.channel.clear();
-                        this.team.clear();
-                        this.notice = "";
-                        for input in [&this.composer, &this.filter, &this.user, &this.search] {
-                            input.update(cx, |p, cx| p.set_value("", w, cx));
-                        }
-                        cx.notify();
-                    })),
+                h_flex()
+                    .justify_between()
+                    .child(
+                        Button::new("add")
+                            .label("Add account")
+                            .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Add))),
+                    )
+                    .child(
+                        Button::new("logout")
+                            .label("Sign out")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.save(cx);
+                                this.request(Command::Logout);
+                                this.notice = "Signing out…";
+                                cx.notify();
+                            })),
+                    ),
             )
     }
     fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -704,7 +745,7 @@ pub fn run(application: gpui_kit::Application, notify: fn()) {
                 cx,
                 move |w, cx| {
                     w.set_window_title("Murmur");
-                    cx.new(|cx| Murmur::new(w, cx, notify))
+                    cx.new(|cx| accounts::Accounts::new(w, cx, notify))
                 },
             )
             .detach_and_log_err(cx);

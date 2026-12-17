@@ -1,5 +1,5 @@
 //! Store per-account drafts under independent keys in the OS credential vault.
-use crate::Result;
+use crate::{Post, Result};
 use chacha20poly1305::{
     AeadCore, KeyInit, XChaCha20Poly1305, XNonce,
     aead::{Aead, OsRng},
@@ -14,9 +14,32 @@ pub struct Workspace {
     pub team: String,
     pub channel: String,
     pub drafts: HashMap<String, String>,
+    #[serde(default)]
+    pending: HashMap<String, Post>,
 }
 
 impl Workspace {
+    pub fn enqueue(&mut self, post: &Post) {
+        self.pending.insert(post.pending.clone(), post.clone());
+    }
+    pub fn reconcile(&mut self, post: &Post) -> bool {
+        if self
+            .pending
+            .get(&post.pending)
+            .is_none_or(|p| p.channel != post.channel || p.author != post.author)
+        {
+            return false;
+        }
+        if post.id.is_empty() {
+            self.enqueue(post);
+        } else {
+            self.pending.remove(&post.pending);
+        }
+        true
+    }
+    pub fn pending(&self, channel: &str) -> impl Iterator<Item = &Post> {
+        self.pending.values().filter(move |p| p.channel == channel)
+    }
     pub fn edit(&mut self, channel: &str, body: String) {
         if channel.is_empty() {
             return;
@@ -35,7 +58,7 @@ pub struct Store {
 }
 const UNAVAILABLE: &str = "Secure storage unavailable. Drafts are temporary.";
 const CORRUPT: &str = "Cannot open saved drafts. Original file preserved.";
-fn account(server: &str, user: &str) -> String {
+pub fn account(server: &str, user: &str) -> String {
     format!("{:x}", Sha256::digest(format!("{server}\n{user}")))
 }
 impl Store {
@@ -67,7 +90,12 @@ impl Store {
             .cipher
             .decrypt(XNonce::from_slice(nonce), data)
             .map_err(|_| CORRUPT)?;
-        serde_json::from_slice(&plain).map_err(|_| CORRUPT)
+        let mut state: Workspace = serde_json::from_slice(&plain).map_err(|_| CORRUPT)?;
+        // An interrupted POST may already be on the server. Never replay it automatically.
+        for post in state.pending.values_mut() {
+            post.failed = true;
+        }
+        Ok(state)
     }
     pub fn save(&self, state: &Workspace) -> Result<()> {
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
@@ -99,12 +127,19 @@ mod tests {
         };
         let store = new_store();
         let mut state = store.load()?;
+        state.enqueue(&crate::outgoing(
+            "one".into(),
+            "sender".into(),
+            "private".into(),
+            String::new(),
+        ));
         state.edit("one", "unique private draft".into());
         state.edit("two", "different".into());
         store.save(&state)?;
         state.edit("two", String::new());
         store.save(&state)?;
         let loaded = store.load()?;
+        assert!(loaded.pending("one").next().is_some_and(|p| p.failed));
         assert_eq!(loaded.drafts.len(), 1);
         assert_eq!(loaded.drafts["one"], "unique private draft");
         assert!(new_store().load().is_err());
@@ -116,6 +151,23 @@ mod tests {
         fs::write(&path, [0]).map_err(|_| CORRUPT)?;
         assert!(store.load().is_err());
         Ok(())
+    }
+    #[test]
+    fn pending_isolation_and_late_error() {
+        let mut state = Workspace::default();
+        let mut p = crate::outgoing("a".into(), "sender".into(), "body".into(), String::new());
+        state.enqueue(&p);
+        assert_eq!(state.pending("b").count(), 0);
+        let mut wrong = p.clone();
+        wrong.channel = "b".into();
+        assert!(!state.reconcile(&wrong));
+        p.failed = true;
+        assert!(state.reconcile(&p));
+        let mut ack = p.clone();
+        ack.id = "id".into();
+        assert!(state.reconcile(&ack));
+        assert!(!state.reconcile(&p));
+        assert_eq!(state.pending("a").count(), 0);
     }
     #[test]
     fn scopes_accounts() {

@@ -1,0 +1,122 @@
+use super::Murmur;
+use gpui_kit::{
+    Entity, EventEmitter, Window,
+    component::{
+        ActiveTheme,
+        button::{Button, ButtonVariants},
+        h_flex, v_flex,
+    },
+    div,
+    prelude::*,
+};
+use murmur_core::{Login, saved_sessions};
+
+pub enum AccountEvent {
+    Add,
+    Remove,
+    Label,
+}
+impl EventEmitter<AccountEvent> for Murmur {}
+
+/// Each tab owns its own inputs, subscription, transport, outbox and timelines.
+/// Inactive workers update their original entity, never a global current account.
+pub struct Accounts {
+    tabs: Vec<Entity<Murmur>>,
+    active: usize,
+    notify: fn(),
+}
+impl Accounts {
+    pub fn new(w: &Window, cx: &Context<Self>, notify: fn()) -> Self {
+        let load = cx.background_spawn(async { saved_sessions() });
+        cx.spawn_in(w, async move |this, cx| {
+            let entries = load.await;
+            let _ = this.update_in(cx, |this, w, cx| {
+                if entries.is_empty() {
+                    this.add(None, w, cx);
+                } else {
+                    for login in entries {
+                        this.add(Some(login), w, cx);
+                    }
+                    this.active = 0;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        Self {
+            tabs: vec![],
+            active: 0,
+            notify,
+        }
+    }
+    fn add(&mut self, login: Option<Login>, window: &mut Window, cx: &mut Context<Self>) {
+        let tab = cx.new(|cx| Murmur::new(window, cx, self.notify, login));
+        cx.subscribe_in(&tab, window, |this, source, event, window, cx| {
+            match event {
+                AccountEvent::Add => {
+                    if let Some(i) = this.tabs.iter().position(|v| v.read(cx).me.is_empty()) {
+                        this.active = i;
+                    } else {
+                        this.add(None, window, cx);
+                    }
+                }
+                AccountEvent::Remove => {
+                    this.tabs.retain(|v| v != source);
+                    if this.tabs.is_empty() {
+                        this.add(None, window, cx);
+                    }
+                    this.active = this.active.min(this.tabs.len() - 1);
+                }
+                AccountEvent::Label => {}
+            }
+            cx.notify();
+        })
+        .detach();
+        self.active = self.tabs.len();
+        self.tabs.push(tab);
+    }
+}
+impl Render for Accounts {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let root = v_flex()
+            .size_full()
+            .bg(cx.theme().background)
+            .text_color(cx.theme().foreground);
+        let Some(tab) = self.tabs.get(self.active) else {
+            return root
+                .justify_center()
+                .items_center()
+                .child("Restoring sessions…");
+        };
+        root.when(self.tabs.len() > 1, |d| {
+            d.child(
+                h_flex()
+                    .id("accounts")
+                    .overflow_x_scroll()
+                    .gap_1()
+                    .p_1()
+                    .when(cfg!(target_os = "android"), Styled::pt_8)
+                    .children(self.tabs.iter().enumerate().map(|(i, v)| {
+                        let view = v.read(cx);
+                        let title = if view.me.is_empty() {
+                            "Sign in".to_owned()
+                        } else {
+                            format!(
+                                "@{}  ·  {}",
+                                view.names.get(&view.me).map_or("…", String::as_str),
+                                view.host
+                            )
+                        };
+                        Button::new(("account", i))
+                            .label(title)
+                            .when(i == self.active, ButtonVariants::primary)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.active = i;
+                                cx.notify();
+                            }))
+                    })),
+            )
+        })
+        .child(div().min_h_0().flex_1().child(tab.clone()))
+    }
+}

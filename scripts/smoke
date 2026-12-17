@@ -3,7 +3,8 @@
 set -euo pipefail
 test "${MURMUR_TEST_KEYRING:-}" = isolated
 unset WAYLAND_DISPLAY
-user=$(python3 - <<'PY'
+create_account(){
+python3 - <<'PY'
 import requests,uuid
 s=requests.Session()
 url='http://127.0.0.1:18065/api/v4/'
@@ -17,7 +18,9 @@ s.headers.update(Authorization='Bearer '+post('users/login',login_id=user,passwo
 team=post('teams',name=user,display_name='Design team',type='O').json()
 print(user)
 PY
-)
+}
+user=$(create_account)
+other=$(create_account)
 launch(){
  target/debug/murmur &
  pid=$!
@@ -50,13 +53,44 @@ launch
 click 450 727
 xdotool key Return
 sleep 1
-python3 - "$user" <<'PY'
+click 450 727
+xdotool type 'Private first draft'
+click 65 730
+sleep .5
+click 470 352
+xdotool type http://127.0.0.1:18065
+click 470 435
+xdotool type "$other"
+click 470 477
+xdotool type 'Test47Example!'
+xdotool key Return
+sleep 2
+click 450 727
+xdotool type 'Private second draft'
+sleep 1
+finish
+launch
+click 450 727
+xdotool key Return
+sleep .5
+click 430 19
+sleep .5
+click 450 727
+xdotool key Return
+sleep 1
+python3 - "$user" "$other" <<'PY'
 import requests,sys
 url='http://127.0.0.1:18065/api/v4/'
-s=requests.Session()
-s.headers.update(Authorization='Bearer '+s.post(url+'users/login',json=dict(login_id=sys.argv[1],password='Test47Example!'),timeout=10).headers['Token'])
-r=s.get(url+'users/me/teams',timeout=10).json()
-channels=s.get(url+'users/me/teams/'+r[0]['id']+'/channels',timeout=10).json()
-messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
+def history(user):
+    s=requests.Session()
+    s.headers.update(Authorization='Bearer '+s.post(url+'users/login',json=dict(login_id=user,password='Test47Example!'),timeout=10).headers['Token'])
+    r=s.get(url+'users/me/teams',timeout=10).json()
+    channels=s.get(url+'users/me/teams/'+r[0]['id']+'/channels',timeout=10).json()
+    messages=[p['message'] for c in channels for p in s.get(url+'channels/'+c['id']+'/posts',timeout=10).json()['posts'].values()]
+    return messages
+messages=history(sys.argv[1])
+other=history(sys.argv[2])
+assert messages.count('Private first draft')==1 and 'Private second draft' not in messages
+assert other.count('Private second draft')==1 and 'Private first draft' not in other
 assert messages.count('Draft after restart')==1
 PY

@@ -1352,3 +1352,5 @@ encrypted cache | README.md | D+A | base | open | —
 encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 profile migration | README.md | D+A | base | open | —
 rollback | README.md | D+A | base | open | —
+Concurrent account tabs | docs/multi-server-workspaces.md | D+A | base | partial | scripts/smoke two-account restart and send isolation on Linux
+Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage recovery and pending_isolation_and_late_error

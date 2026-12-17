@@ -1,4 +1,6 @@
 //! Account-local Mattermost transport and conversation state.
+mod accounts;
+pub use accounts::saved_sessions;
 mod posts;
 mod storage;
 use async_channel::Sender;
@@ -59,7 +61,7 @@ fn items(v: &Value) -> Vec<Item> {
     rows
 }
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Post {
     pub id: String,
     pub channel: String,
@@ -167,6 +169,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    SignedOut,
     SignedIn(String, Workspace, Option<Sender<Workspace>>),
     Teams(Vec<Item>),
     Collection(Collection, Vec<Post>),
@@ -295,13 +298,7 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
     let login = if let Some(l) = input {
         l
     } else {
-        let saved = vault().and_then(|e| e.get_password()).map_err(|_| "")?;
-        let (server, secret) = saved.split_once('\n').ok_or("Invalid saved session")?;
-        Login {
-            server: server.into(),
-            secret: secret.into(),
-            user: String::new(),
-        }
+        saved_sessions().into_iter().next().ok_or("")?
     };
     let base = origin(&login.server)?;
     let http = Client::builder()
@@ -391,10 +388,8 @@ pub fn connect_with_notifications(
         if let Some(e) = warning {
             let _ = tx.send_blocking(Event::Notice(e));
         }
-        if vault()
-            .and_then(|e| e.set_password(&format!("{}\n{}", session.base, session.token)))
-            .is_err()
-        {
+        let persisted = session.remember().is_ok();
+        if !persisted {
             let _ = tx.send_blocking(Event::Notice(
                 "Credential storage unavailable. This session is temporary.",
             ));
@@ -416,7 +411,11 @@ pub fn connect_with_notifications(
         });
         while let Ok(cmd) = rx.recv_blocking() {
             if matches!(cmd, Command::Logout) {
-                let _ = vault().and_then(|e| e.delete_credential());
+                if persisted && session.forget().is_err() {
+                    let _ = tx.send_blocking(Event::Notice("Unable to clear saved credentials"));
+                    continue;
+                }
+                let _ = tx.send_blocking(Event::SignedOut);
                 break;
             }
             if tx
@@ -549,7 +548,11 @@ mod tests {
             }
             thread::sleep(Duration::from_millis(20));
         }
-        let (cmd, events) = connect(None);
+        let (cmd, events) = connect(
+            saved_sessions()
+                .into_iter()
+                .find(|l| l.server == session.base),
+        );
         let Event::SignedIn(me, state, Some(_)) = events.recv_blocking()? else {
             return Err("restore failed".into());
         };
@@ -557,11 +560,12 @@ mod tests {
         assert_eq!(state.drafts[channel], "recovered");
         cmd.send_blocking(Command::Logout)?;
         for _ in 0..100 {
-            if matches!(vault()?.get_password(), Err(keyring::Error::NoEntry)) {
+            if saved_sessions().is_empty() {
                 break;
             }
             thread::sleep(Duration::from_millis(20));
         }
+        assert!(!saved_sessions().iter().any(|l| l.server == session.base));
         let (_, events) = connect(None);
         assert!(matches!(events.recv_blocking()?, Event::Rejected(_)));
         Ok(())
@@ -630,6 +634,7 @@ mod tests {
                 .any(|r| r.id == direct["id"] && r.name == format!("@{name}"))
         );
         if std::env::var("MURMUR_TEST_KEYRING").as_deref() == Ok("isolated") {
+            accounts::tests::account_isolation()?;
             restart(&s, &id, &channel)?;
         }
         let (tx, rx) = async_channel::unbounded();
