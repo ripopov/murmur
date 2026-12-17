@@ -27,7 +27,7 @@ def attempt(command, parent):
     xdo('key', 'Return')
     wait_for(lambda: len(attempts)>before, 'Command not attempted')
     assert attempts[-1]==(command,parent), attempts
-    time.sleep(.65)
+    gui.wait_for_editor(command)
     assert not any(p['message']==command for p in history()), 'Command leaked before confirmation'
 
 

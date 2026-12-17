@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise capture order, active selection, server commands and rejection recovery."""
+import gui
 import json
 from pathlib import Path
 import time
@@ -34,7 +35,7 @@ with logged_in() as window:
     wait_for(lambda: any('Command integration' in p and 'ツ' in p for p in messages()), 'Slash command did not run')
     xdo('type', '/murmur_unknown_command')
     xdo('key', 'Return')
-    time.sleep(.7)
+    gui.wait_for_editor('/murmur_unknown_command')
     xdo('key', 'Home')
     xdo('type', 'Recovered ')
     xdo('key', 'Return')

@@ -48,7 +48,7 @@ with feature_server(url, observe) as gui.url, logged_in() as window:
     xdo('type', commands[1])
     xdo('key', 'Return')
     wait_for(lambda:commands[1] in attempts,'Second command not attempted')
-    time.sleep(.6)
+    gui.wait_for_editor(commands[1])
     xdo('key', 'Home')
     xdo('type', 'Recovered ')
     xdo('key', 'Return')

@@ -76,3 +76,27 @@ def wait_for(predicate, failure):
             return
         time.sleep(.2)
     raise AssertionError(failure)
+
+
+def wait_for_editor(expected):
+    """Wait for a restored selection through the real desktop clipboard."""
+    marker = sp.Popen(['xclip', '-selection', 'clipboard', '-in', '-quiet'],
+                      stdin=sp.PIPE, stderr=sp.DEVNULL)
+    try:
+        marker.stdin.write(b'pending')
+        marker.stdin.close()
+        time.sleep(.1)
+
+        def ready():
+            xdo('key', 'ctrl+a', 'ctrl+c')
+            time.sleep(.12)
+            copied = sp.run(['xclip', '-selection', 'clipboard', '-out'],
+                            stdout=sp.PIPE, stderr=sp.DEVNULL, timeout=3, check=False)
+            return copied.returncode == 0 and copied.stdout.decode('utf-8') == expected
+
+        wait_for(ready, 'Rejected command was not restored in the focused editor')
+        xdo('key', 'Right')
+    finally:
+        if marker.poll() is None:
+            marker.terminate()
+        marker.wait(timeout=5)
