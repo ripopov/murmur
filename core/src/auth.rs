@@ -81,7 +81,7 @@ fn flag(config: &Value, key: &str, default: bool) -> bool {
         _ => default,
     }
 }
-fn label(config: &Value, key: &str, default: &str) -> String {
+pub(crate) fn label(config: &Value, key: &str, default: &str) -> String {
     let name = field(config, key)
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -267,12 +267,23 @@ fn session_token(reply: Response) -> Result<String> {
         .map(str::to_owned)
         .ok_or(INVALID)
 }
+// Let the server identify the desktop platform in the user's session list.
+// Do not send a machine name, installation identifier or OS build number.
+fn login_agent() -> String {
+    let platform = match std::env::consts::OS {
+        "linux" => "X11; Linux",
+        "windows" => "Windows",
+        other => other,
+    };
+    format!("Murmur/{} ({platform})", env!("CARGO_PKG_VERSION"))
+}
 pub(super) fn sign_in(http: &Client, server: &str, input: &Login) -> Result<String> {
     if input.user.trim().is_empty() || input.secret.is_empty() {
         return Err(LOGIN_FAILED);
     }
     let res = http
         .post(format!("{server}/api/v4/users/login"))
+        .header(reqwest::header::USER_AGENT, login_agent())
         .json(&input.password_request())
         .send()
         .map_err(|e| network(&e))?;

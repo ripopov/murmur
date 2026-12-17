@@ -27,6 +27,10 @@ impl Exchange {
             header: "",
         }
     }
+    pub fn site(mut self) -> Self {
+        self.request = self.request.replacen(" /api/v4/", " /", 1);
+        self
+    }
     pub const fn public(mut self) -> Self {
         self.auth = false;
         self

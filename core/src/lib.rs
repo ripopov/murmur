@@ -26,6 +26,7 @@ mod capabilities;
 pub use capabilities::{Capabilities, Feature};
 pub mod search;
 mod searches;
+pub mod security;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod files;
 #[cfg(test)]
@@ -262,6 +263,7 @@ pub enum Command {
     SearchHints(transfer::Id, search::Lookup),
     Mentions(references::Request),
     Groups(transfer::Id, Box<groups::Request>),
+    Security(transfer::Id, Box<security::Request>),
     Invoke(Invocation),
     ReactTo(Box<Post>, Invocation),
     Preferences,
@@ -330,6 +332,7 @@ pub enum Event {
     SearchHints(transfer::Id, Result<Vec<search::Choice>>),
     MentionScope(transfer::Id, Box<references::Roster>),
     GroupsChanged,
+    Security(transfer::Id, Result<Box<security::Reply>>),
     Groups(transfer::Id, Result<Box<groups::Reply>>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
@@ -441,6 +444,7 @@ impl Session {
             }
             Command::Enroll(ticket, request) => Event::Enrolled(ticket, self.enroll(&request)),
             Command::Manage(ticket, scope, req) => self.managed_event(ticket, scope, &req),
+            Command::Security(id, job) => Event::Security(id, job.execute(self).map(Box::new)),
             Command::Groups(id, req) => Event::Groups(id, req.execute(self).map(Box::new)),
             Command::MemberCount(id) => self.count_event(id),
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
@@ -769,6 +773,7 @@ fn command_worker(
             | Command::Profiles(_)
             | Command::Picture(_)
             | Command::Overview(..)
+            | Command::Security(..)
             | Command::Groups(..)
             | Command::Mentions(_)
             | Command::MemberCount(_) => Some(&background),
