@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Exercise confirmed hides, failed writes, reopen, drafts and late activity."""
+import json
+import threading
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, wait_for_editor, writer, xdo
+
+
+def get(resource):
+    response=reader.get(url+resource,timeout=8)
+    response.raise_for_status()
+    return response.json()
+
+
+me=get('users/me')['id']
+peer=writer.get(url+'users/me',timeout=6).json()['id']
+direct=post(reader,'channels/direct',[me,peer])['id']
+town=next(row['id'] for row in get(f"users/me/teams/{data['team']}/channels") if row['name']=='town-square')
+attempts=[]
+resurface=threading.Event()
+hold=threading.Event()
+release=threading.Event()
+
+
+def observe(method,resource,body,headers):
+    if resource=='users/me/preferences' and method=='PUT':
+        for row in json.loads(body):
+            if len(attempts)==3 and row['category']=='direct_channel_show' and row['value']=='true':
+                resurface.set()
+            if row['category']=='direct_channel_show' and row['value']=='false':
+                assert row['name']==peer and row['user_id']==me
+                attempts.append(row)
+                if len(attempts)==1:
+                    return 403,{}
+                if len(attempts)==3:
+                    hold.set()
+                    assert release.wait(7)
+    return None
+
+
+def preference(category,name):
+    return next((row['value'] for row in get('users/me/preferences')
+                 if row['category']==category and row['name']==name),None)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.48)
+
+
+def jump(text):
+    key('ctrl+k')
+    key('ctrl+a')
+    xdo('type',text)
+    time.sleep(.3)
+    key('Return')
+    time.sleep(.6)
+
+
+def body(text):
+    click_in(window,456,725)
+    xdo('type',text)
+    wait_for_editor(text)
+
+
+def sent(room,text):
+    return any(p['message']==text for p in get('channels/'+room+'/posts')['posts'].values())
+
+
+draft='Review in progress'
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    jump(data['author'])
+    click_in(window,245,510)
+    click_in(window,78,575)
+    wait_for(lambda:preference('sidebar_settings','limit_visible_dms_gms')=='15','DM limit')
+    click_in(window,245,510)
+    body(draft)
+    key('ctrl+alt+h')
+    wait_for(lambda:len(attempts)==1,'Direct close did not issue a preference write')
+    wait_for_editor(draft)
+    key('ctrl+alt+h')
+    wait_for(lambda:preference('direct_channel_show',peer)=='false','Close failed')
+    time.sleep(.75)
+    body('Town Square message')
+    key('Return')
+    wait_for(lambda:sent(town,'Town Square message'),'Closing the active DM did not redirect')
+    jump('Alex Hart')
+    wait_for_editor(draft)
+    wait_for(lambda:preference('direct_channel_show',peer)=='true','Jump did not reopen DM')
+    key('ctrl+alt+h')
+    assert hold.wait(6)
+    post(writer,'posts',dict(channel_id=direct,message='Reply during close'))
+    time.sleep(.9)
+    release.set()
+    assert resurface.wait(7), 'A late hide overwrote newer activity'
+    wait_for(lambda:preference('direct_channel_show',peer)=='true','New activity lost')
+    wait_for_editor(draft)
+    key('Return')
+    wait_for(lambda:sent(direct,draft),'Draft moved to a different conversation')
+    third=next(p['id'] for p in get('users?in_channel='+channel) if p['id'] not in (peer,me))
+    group=post(reader,'channels/group',[me,peer,third])
+    post(writer,'posts',dict(channel_id=group['id'],message='First group note'))
+    time.sleep(1)
+    jump(group['display_name'])
+    body('/leave')
+    key('Return')
+    wait_for(lambda:preference('group_channel_show',group['id'])=='false','Group close failed')
+    post(writer,'posts',dict(channel_id=group['id'],message='One more thought'))
+    wait_for(lambda:preference('group_channel_show',group['id'])=='true','Group still hidden')
+    assert get(f"channels/{group['id']}/members/{me}")['user_id']==me
+print('Verified DM and group close, permission denial, draft retention and late messages')

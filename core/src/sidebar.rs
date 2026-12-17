@@ -114,14 +114,30 @@ impl Category {
         unread: bool,
         current: &str,
     ) -> Vec<Section<'a>> {
+        Self::with_people(groups, rows, members, query, unread, current, None)
+    }
+    #[must_use]
+    pub fn with_people<'a>(
+        groups: &'a [Self],
+        rows: &'a [Item],
+        members: &Memberships,
+        query: &str,
+        unread: bool,
+        current: &str,
+        people: Option<&crate::People>,
+    ) -> Vec<Section<'a>> {
         let term = query.trim().trim_start_matches(['#', '@']).to_lowercase();
         Self::arranged(groups, rows, members, |group, row, m| {
             let active = m.attention();
-            (!unread || active)
+            (!m.suppressed || !term.is_empty() || active)
+                && (!unread || active)
                 && (!group.collapsed || active || !term.is_empty() || row.id == current)
                 && (term.is_empty()
                     || row.name.to_lowercase().contains(&term)
-                    || (!m.direct() && m.slug.contains(&term)))
+                    || (!m.direct() && m.slug.contains(&term))
+                    || people
+                        .and_then(|all| all.get(&m.peer))
+                        .is_some_and(|p| p.matches(&term)))
         })
     }
 
@@ -169,6 +185,9 @@ impl Category {
         }
         for section in &mut sections {
             match section.group.sorting {
+                Sort::Default if section.group.kind == "direct_messages" => section
+                    .rows
+                    .sort_by_key(|r| std::cmp::Reverse(members[&r.id].last_post)),
                 Sort::Recent => section
                     .rows
                     .sort_by_key(|r| std::cmp::Reverse(members[&r.id].last_post)),

@@ -372,7 +372,7 @@ MM-T3161_3 · move existing channel new category	e2e-tests/cypress/tests/integra
 MM-T3163 · Rename category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:56	D+A	base	open	—
 MM-T3165 · Delete category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/custom_categories_spec.ts:74	D+A	base	open	—
 MM-T3156_1 · open DM modal click + category header	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_category_spec.ts:43	D+A	base	open	—
-MM-T3156_2 · order DMs based recent interactions	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_category_spec.ts:51	D+A	base	open	—
+MM-T3156_2 · order DMs based recent interactions	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_category_spec.ts:51	D+A	base	partial	docs/checks/sidebar.md, scripts/check-direct and direct::tests
 MM-T3156_3 · order DMs alphabetically	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_category_spec.ts:63	D+A	base	open	—
 MM-T3156_4 · not rearrange DMs	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_category_spec.ts:80	D+A	base	open	—
 MM-T2016_1 · Opening new DM make sure DM appears sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_behaviour_spec.ts:25	D+A	base	open	—
@@ -381,7 +381,7 @@ MM-T2016_3 · Receiving DM user show DM sidebar	e2e-tests/cypress/tests/integrat
 MM-T2017_1 · Opening new GM make sure GM appears sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_behaviour_spec.ts:106	D+A	base	open	—
 MM-T2017_2 · Receiving DM user show DM sidebar	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_behaviour_spec.ts:141	D+A	base	open	—
 MM-T2017_3 · not double already open GMs custom category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_behaviour_spec.ts:179	D+A	base	open	—
-MM-T2003 · Number direct messages show	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_filtering_sorting_spec.ts:25	D+A	base	open	—
+MM-T2003 · Number direct messages show	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_gm_filtering_sorting_spec.ts:25	D+A	base	partial	docs/checks/sidebar.md, scripts/check-direct and direct::tests
 MM-T3832 · DMs GMs not removed sidebar only viewed no	e2e-tests/cypress/tests/integration/channels/channel_sidebar/dm_sidebar_not_remove_spec.ts:30	D+A	base	open	—
 drag and drop · move channel correct place dragging channel within category	e2e-tests/cypress/tests/integration/channels/channel_sidebar/drag_and_drop_spec.ts:39	D+A	base	open	—
 drag and drop · move category correct place	e2e-tests/cypress/tests/integration/channels/channel_sidebar/drag_and_drop_spec.ts:66	D+A	base	open	—
@@ -1501,10 +1501,10 @@ MM-T3447_4 · not match GM if removed LHS	e2e-tests/cypress/tests/integration/ch
 MM-T3447_5 · match GM even space search term	e2e-tests/cypress/tests/integration/channels/modals/quick_switcher_spec.js:155	D+A	base	open	—
 MM-T481 · User count updated if user automatically joins channel	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/channel_user_count_spec.js:27	D+A	base	open	—
 MM-T423 · Online Status - Statuses update center member icon	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/check_user_status_spec.js:35	D+A	base	open	—
-MM-T453_1 · Closing direct message redirect town square channel	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_current_dm_redirects_spec.js:43	D+A	base	open	—
+MM-T453_1 · Closing direct message redirect town square channel	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_current_dm_redirects_spec.js:43	D+A	base	partial	docs/checks/sidebar.md, scripts/check-direct and direct::tests
 MM-T453_2 · Closing different direct message not affect active direct	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_current_dm_redirects_spec.js:63	D+A	base	open	—
 MM-T453_3 · Changing URL root url viewing direct message redirect	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_current_dm_redirects_spec.js:77	D+A	base	open	—
-MM-T1799 · Close Group Message channel menu	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_gm_via_menu_spec.js:27	D+A	base	open	—
+MM-T1799 · Close Group Message channel menu	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/close_gm_via_menu_spec.js:27	D+A	base	partial	docs/checks/sidebar.md, scripts/check-direct and direct::tests
 MM-T446 · DM More searching page 2 user list	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/dm_more_searching_from_page_spec.js:41	D+A	base	open	—
 MM-T444 · DM More show user count	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/dm_more_show_user_count_spec.js:49	D+A	base	open	—
 MM-T422_1 · Channel name already taken for public channel	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/existing_channel_name_spec.js:26	D+A	base	open	—

@@ -309,6 +309,14 @@ impl Murmur {
             .is_some_and(|files| !files.is_empty())
         {
             self.notice = "Remove attachments before running a command";
+        } else if text.trim() == "/leave"
+            && self
+                .browser
+                .members
+                .get(&self.channel)
+                .is_some_and(murmur_core::Membership::direct)
+        {
+            self.close_shortcut(w, cx);
         } else {
             self.completion.clear_failure(&slot);
             self.completion.replies.remove(&slot);

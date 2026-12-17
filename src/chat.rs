@@ -270,6 +270,13 @@ impl Murmur {
                     )
             })
     }
+    fn close_conversation_button(cx: &Context<Self>) -> Button {
+        Button::new("hide-direct")
+            .small()
+            .label("Close conversation")
+            .tooltip("Close conversation (Ctrl+Alt+H)")
+            .on_click(cx.listener(|v, _, _, _| v.hide_direct(&v.channel.clone())))
+    }
     fn details(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let channel = self.channel.clone();
         v_flex()
@@ -354,6 +361,9 @@ impl Murmur {
                                     v.directory(Directory::Read(vec![channel.clone()]));
                                 })),
                         )
+                        .when(m.direct() && m.peer != self.me, |d| {
+                            d.child(Self::close_conversation_button(cx))
+                        })
                         .when(self.bookmarks_available(), |d| {
                             d.child(Self::bookmark_button(cx))
                         })

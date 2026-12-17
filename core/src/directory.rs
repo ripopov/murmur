@@ -10,6 +10,7 @@ pub struct Membership {
     pub mentions: u64,
     pub muted: bool,
     pub favorite: bool,
+    pub suppressed: bool,
     pub kind: String,
     pub peer: String,
     pub slug: String,

@@ -43,7 +43,9 @@ impl Murmur {
     }
     pub fn preference_event(&mut self, event: Event) {
         match event {
-            Event::Preferences(data) => {
+            Event::Preferences(mut data) => {
+                self.directs.replace(std::mem::take(&mut data.direct));
+                self.sort_directs();
                 self.drafts_enabled(data.sync_drafts);
                 let saved = self.state.searches.refresh(data);
                 if self.tools.feed.query == Some(Collection::Saved) && self.tools.saved != saved {

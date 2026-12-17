@@ -84,6 +84,13 @@ impl Profile {
             .into()
     }
     #[must_use]
+    pub fn matches(&self, term: &str) -> bool {
+        self.username.to_lowercase().contains(term)
+            || self.email.to_lowercase().contains(term)
+            || self.details.nickname.to_lowercase().contains(term)
+            || self.full_name().to_lowercase().contains(term)
+    }
+    #[must_use]
     pub fn display(&self) -> String {
         if !self.details.nickname.is_empty() {
             return self.details.nickname.clone();

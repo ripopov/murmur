@@ -89,6 +89,9 @@ impl Murmur {
                 if let Some(row) = self.browser.members.get_mut(&id) {
                     row.unread = count;
                     row.mentions = mentions;
+                    if row.direct() {
+                        self.sort_directs();
+                    }
                 }
             }
             _ => {}
@@ -126,6 +129,7 @@ impl Murmur {
                 .is_none_or(|m| m.unread > 0 || m.mentions > 0)
         });
         self.browser.members = members;
+        self.sort_directs();
         self.browser.loaded = true;
         if self.pending_link.is_some() {
             self.tab_view.restoring = None;
@@ -141,6 +145,7 @@ impl Murmur {
             self.sync_drafts();
             return;
         }
+        let opening = self.browser.opening.is_some();
         let target = self
             .browser
             .opening
@@ -148,7 +153,16 @@ impl Murmur {
             .unwrap_or_else(|| self.state.channel.clone());
         if let Some(row) = rows
             .iter()
-            .find(|r| r.id == target)
+            .find(|r| {
+                r.id == target
+                    && (self.channel == target
+                        || opening
+                        || self
+                            .browser
+                            .members
+                            .get(&target)
+                            .is_none_or(|m| !m.suppressed))
+            })
             .or_else(|| {
                 Category::sections(
                     &self.browser.groups,
@@ -183,6 +197,7 @@ impl Murmur {
             Event::Categories(team, groups) if team == self.team => {
                 Category::refresh(&self.browser.groups, &groups, &mut self.browser.members);
                 self.browser.groups = groups;
+                self.sort_directs();
             }
             Event::CategoriesChanged(team)
                 if (team.is_empty() || team == self.team) && !self.team.is_empty() =>
@@ -202,6 +217,7 @@ impl Murmur {
                     self.organize(Organize::Refresh);
                 }
                 self.browser.updated(action);
+                self.sort_directs();
 
                 self.notice = "Updated";
             }

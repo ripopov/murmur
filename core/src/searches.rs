@@ -67,6 +67,7 @@ pub struct SearchWrite(String, Option<SavedSearch>);
 
 pub struct Preferences {
     pub sync_drafts: bool,
+    pub direct: crate::direct::Settings,
     searches: Vec<SavedSearch>,
     pub flagged: HashSet<String>,
 }
@@ -75,12 +76,18 @@ impl Preferences {
     fn parse(rows: &Value, user: &str) -> Result<Self> {
         let mut searches = Vec::new();
         let mut sync_drafts = true;
+        let mut direct = crate::direct::Settings::default();
         let mut flagged = HashSet::new();
         for row in rows.as_array().ok_or("Malformed preferences")? {
             if row["user_id"] != user {
                 continue;
             }
             let key = field(row, "name");
+            direct.record(
+                row["category"].as_str().unwrap_or_default(),
+                &key,
+                row["value"].as_str().unwrap_or_default(),
+            );
             match row["category"].as_str() {
                 Some("advanced_settings") if key == "sync_drafts" => {
                     sync_drafts = row["value"] == "true";
@@ -104,6 +111,7 @@ impl Preferences {
         }
         Ok(Self {
             sync_drafts,
+            direct,
             searches,
             flagged,
         })

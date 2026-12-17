@@ -26,6 +26,7 @@ pub mod media;
 pub mod transfer;
 pub mod voice;
 pub use files::{Attachment, Preview, Selection};
+pub mod direct;
 mod directory;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
@@ -233,6 +234,8 @@ pub enum Command {
     Unread(String),
     Mark(Mark),
     Directory(String, Directory),
+    Visibility(direct::Write),
+    DirectLimit(usize),
     Organize(String, Organize),
     Enroll(u64, teams::Request),
     Teams(u64),
@@ -278,6 +281,7 @@ pub enum Event {
     Suggestions(u64, Vec<Suggestion>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
+    Visibility(direct::Write, Result<()>),
     PreferencesChanged,
     SearchWritten(SearchWrite),
     Voice(transfer::Id, Result<Attachment>),
@@ -371,6 +375,11 @@ impl Session {
         )))?;
         Ok(Event::Parent(Post::parse(&v["posts"][root])))
     }
+    fn teams(&self, revision: u64) -> Result<Event> {
+        let list = response(self.get("users/me/teams"))?;
+        list.as_array().ok_or("Malformed team list")?;
+        Ok(Event::Teams(revision, items(&list)))
+    }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
             Command::AlertSettings(t, edit) => Event::AlertSettings(t, self.edit_alerts(&edit)),
@@ -413,6 +422,8 @@ impl Session {
                 let response = self.invoke(&job);
                 Event::Executed(job, response)
             }
+            Command::DirectLimit(limit) => return self.direct_limit(limit),
+            Command::Visibility(request) => self.direct_visibility(request),
             Command::Preferences => return self.preferences(),
             Command::WriteSearch(row) => return self.write_search(row),
             Command::Organize(team, action) => return self.organize(team, &action),
@@ -422,11 +433,7 @@ impl Session {
                 Event::Marked(mark, response)
             }
             Command::Unread(channel) => return self.unread_counts(channel),
-            Command::Teams(revision) => {
-                let list = response(self.get("users/me/teams"))?;
-                list.as_array().ok_or("Malformed team list")?;
-                Event::Teams(revision, items(&list))
-            }
+            Command::Teams(revision) => return self.teams(revision),
             Command::Channels(revision, team) => return self.channels(revision, team),
             Command::Parent(root) => return self.parent(&root),
             Command::Threads(team, action) => return self.threads(team, action),

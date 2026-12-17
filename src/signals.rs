@@ -77,6 +77,14 @@ impl Murmur {
             }
             Event::Typing(writer) => self.receive_typing(writer, cx),
             Event::Posts(channel, posts) => {
+                if let Some(time) = posts
+                    .iter()
+                    .filter(|p| !p.id.is_empty())
+                    .map(|p| p.time)
+                    .max()
+                {
+                    self.show_direct(&channel, Some(time));
+                }
                 for p in &posts {
                     self.signals.writers.posted(&channel, &p.root, &p.author);
                 }

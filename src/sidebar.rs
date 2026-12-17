@@ -35,13 +35,14 @@ impl Murmur {
         self.request(Command::Organize(self.team.clone(), action));
     }
     fn sections<'a>(&'a self, cx: &App) -> Vec<Section<'a>> {
-        let mut sections = Category::sections(
+        let mut sections = Category::with_people(
             &self.browser.groups,
             &self.channels,
             &self.browser.members,
             &self.filter.read(cx).value(),
             self.browser.unread,
             &self.channel,
+            Some(&self.contacts.people),
         );
         for section in &mut sections {
             section.rows.retain(|row| {
@@ -704,6 +705,7 @@ impl Murmur {
                     if v.browser.members.contains_key(&target.id) {
                         match visit {
                             crate::accounts::Visit::Open(_) => v.open_tab(&target, w, cx),
+                            crate::accounts::Visit::Close => v.hide_direct(&target.id),
                             crate::accounts::Visit::Edit(op) => v.directory(op),
                         }
                     }
@@ -840,6 +842,14 @@ impl Murmur {
                 if muted { I::Bell } else { I::BellOff },
                 Directory::Mute(id.clone(), !muted),
             ))
+            .when(direct, |menu| {
+                let close = run.clone();
+                menu.separator().item(
+                    PopupMenuItem::new("Close conversation")
+                        .icon(I::X)
+                        .on_click(move |_, w, cx| close(crate::accounts::Visit::Close, w, cx)),
+                )
+            })
         }
     }
     fn unread_badge(m: &Membership, cx: &App) -> impl IntoElement + use<> {
@@ -908,6 +918,22 @@ impl Murmur {
             .label(label)
             .on_click(cx.listener(move |v, _, _, _| v.organize(action.clone())))
     }
+    fn direct_limit(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        v_flex().gap_1().child("Recent direct messages").child(
+            h_flex()
+                .gap_1()
+                .flex_wrap()
+                .children(murmur_core::direct::LIMITS.into_iter().map(|limit| {
+                    Button::new(("direct-limit", limit))
+                        .small()
+                        .label(limit.to_string())
+                        .when(self.directs.limit() == limit, ButtonVariants::primary)
+                        .on_click(
+                            cx.listener(move |v, _, _, _| v.request(Command::DirectLimit(limit))),
+                        )
+                })),
+        )
+    }
     fn category_controls(&self, g: &Category, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = g.id.clone();
 
@@ -925,6 +951,9 @@ impl Murmur {
             .gap_2()
             .rounded_md()
             .text_sm()
+            .when(g.kind == "direct_messages", |d| {
+                d.child(self.direct_limit(cx))
+            })
             .child("Sort by")
             .child(
                 h_flex().flex_wrap().gap_1().children(
@@ -937,7 +966,13 @@ impl Murmur {
                     .map(|(label, sort)| {
                         Self::group_action(label, Organize::Sort(id.clone(), sort), cx).when(
                             g.sorting == sort
-                                || (g.sorting == Sort::Default && sort == Sort::Manual),
+                                || (g.sorting == Sort::Default
+                                    && sort
+                                        == if g.kind == "direct_messages" {
+                                            Sort::Recent
+                                        } else {
+                                            Sort::Manual
+                                        }),
                             ButtonVariants::primary,
                         )
                     }),
@@ -1141,6 +1176,7 @@ impl Murmur {
             "b" if m.control && m.alt && self.bookmarks_available() => {
                 self.show_bookmarks(0, w, cx);
             }
+            "h" if m.control && m.alt => self.hide_direct(&self.channel.clone()),
             "n" if m.control && m.alt => self.notification_form(true, w, cx),
             "f5" if self.drafts.open && self.schedule.open => self.refresh_scheduled(),
             "enter" | "return"

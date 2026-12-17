@@ -142,14 +142,13 @@ impl Group {
             let display = show(&branch);
             let title_matches = term.is_empty() || s.label.to_lowercase().contains(&term);
             let groups = Category::arranged(s.groups, s.channels, s.members, |_, row, m| {
-                (!unread || m.attention())
+                (!m.suppressed || !term.is_empty() || m.attention())
+                    && (!unread || m.attention())
                     && (m.peer.is_empty() || m.peer != s.me)
                     && (title_matches
                         || row.name.to_lowercase().contains(&term)
                         || (!m.direct() && m.slug.contains(&term))
-                        || s.people
-                            .get(&m.peer)
-                            .is_some_and(|p| p.display().to_lowercase().contains(&term)))
+                        || s.people.get(&m.peer).is_some_and(|p| p.matches(&term)))
             });
             let has_rooms = groups
                 .iter()

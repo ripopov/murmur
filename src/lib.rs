@@ -7,6 +7,7 @@ mod chat;
 mod complete;
 mod composer;
 mod conversation;
+mod direct;
 mod directory;
 mod drafts;
 mod edit;
@@ -68,6 +69,7 @@ struct Murmur {
     preview_id: String,
     preview: Option<files::Viewer>,
     browser: directory::Browser,
+    directs: murmur_core::direct::Directs,
     search: Entity<InputState>,
     panel: search::SearchPanel,
     mentions: mentions::Panel,
@@ -198,6 +200,7 @@ impl Murmur {
             preview_id: String::new(),
             preview: None,
             browser: directory::Browser::default(),
+            directs: murmur_core::direct::Directs::default(),
             search,
             panel: search::SearchPanel::new(window, cx),
             mentions: mentions::Panel::default(),
@@ -401,6 +404,7 @@ impl Murmur {
                 .remember_room(&id, if member.direct() { "" } else { &self.team });
         }
         let changed = self.channel != id;
+        self.show_direct(&id, None);
         self.channel = id;
         if changed {
             self.bookmarks = bookmarks::Bar::default();
@@ -545,6 +549,7 @@ impl Murmur {
                 self.bookmarks.progress(&update);
                 self.transferred(update);
             }
+            Event::Visibility(write, result) => self.direct_changed(&write, result, w, cx),
             Event::Access(change) => self.access_changed(change, w, cx),
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::AlertSettings(ticket, result) => self.notification_result(ticket, result, w, cx),

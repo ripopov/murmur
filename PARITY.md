@@ -76,7 +76,7 @@ lateRejectedCategoryMoveDoesNotRollBackNewerAcceptedOrder | tests/BackendMultiSe
 channelRelativeMoveConfirmsAndRollsBack | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 preferencesCoalesceReadsAndDiscardStaleSnapshots | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 bookmarksUseServerPreferencesAndRecoverFailedWrites | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-directVisibilityUsesNormalizedPeerAndConfirmedPreference | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+directVisibilityUsesNormalizedPeerAndConfirmedPreference | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | direct::tests, [direct conversation preferences](docs/checks/sidebar.md), scripts/check-direct
 sharedUserGroupModelOwnsStagedEditing | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 groupEditRetriesOnlyUnconfirmedMembershipChanges | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 groupMemberDirectoryRejectsIncompleteMembership | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -856,7 +856,7 @@ bulkReadReconcilesOnlyAcknowledgedAccountAndPreservesNewerActivity | tests/Sideb
 postedMentionMetadataIsRecipientSpecific | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 unknownMentionCountDoesNotInventAttentionNavigation | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 mentionedChannelRemainsInUnreadProjectionWhileUnread | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
-readDirectConversationsStaySortedByLastMessage | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
+readDirectConversationsStaySortedByLastMessage | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | partial | [Conversation visibility](docs/checks/sidebar.md), scripts/check-direct and direct::tests
 meaningfulSystemChangeIsNotSuppressed | tests/SidebarHiddenMembershipUnreadTest.cpp | D+A | base | open | —
 hoverStartsOnlyInStatusEmojiRect | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 categoryUppercaseIsPresentationOnly | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
@@ -1043,7 +1043,7 @@ consumedRootMentionKeepsOnlyReadSelection | tests/ThreadTabsIntegrationTest.cpp 
 queueProjectionsPreserveAccountQualifiedRows | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 permanentWindowOpensVisibleChatsFromSidebar_data | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 permanentWindowOpensVisibleChatsFromSidebar | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
-acceptedGroupPostPromotesExistingAndHiddenConversations | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+acceptedGroupPostPromotesExistingAndHiddenConversations | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Conversation visibility](docs/checks/sidebar.md), scripts/check-direct and direct::tests
 restoringStoredGroupConversationDoesNotRequireCategoryAdmission | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 permanentWindowSurvivesAccountDetachAndViewSwitch | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 oneCentralSurfaceAdmitsTwoAccountsWithCollidingIds | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —

@@ -33,6 +33,7 @@ enum Action {
 pub enum Visit {
     Open(bool),
     Edit(Directory),
+    Close,
 }
 
 struct Projection {
@@ -137,6 +138,7 @@ impl Accounts {
                     v.navigate(&room, false, w, cx);
                 });
             }
+            Visit::Close => self.tabs[i].update(cx, |v, _| v.hide_direct(&room.id)),
             Visit::Edit(op) => self.tabs[i].update(cx, |v, _| v.directory(op.clone())),
         }
     }

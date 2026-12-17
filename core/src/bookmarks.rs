@@ -425,6 +425,64 @@ mod tests {
         })
     }
     #[test]
+    fn files_use_the_bookmark_upload_endpoint_and_do_not_leak_local_paths() -> Test {
+        let mut script = license();
+        let data = file();
+        script.extend([
+            Exchange::new("GET", PATH, json!([])),
+            Exchange::new("GET", "config/client?format=old", json!({})),
+            Exchange::new(
+                "POST",
+                "files?bookmark=true",
+                json!({"file_infos":[data["file"]]}),
+            ),
+            Exchange::new("POST", PATH, data).expect(
+                json!({"type":"file","display_name":"Cases","emoji":"star","file_id":"text"}),
+            ),
+        ]);
+        fixture::run(script, |s| {
+            s.config = s.configure();
+            let dir = tempfile::tempdir()?;
+            let path = dir.path().join("report.txt");
+            std::fs::write(&path, "Text")?;
+            let cmd = Request::Save(None, form(Source::File(path)));
+            assert!(matches!(
+                s.bookmarks("chat", cmd, &Control::default())?,
+                Reply::Changed
+            ));
+            Ok(())
+        })
+    }
+    #[test]
+    fn protect_managed_boards_and_enforce_server_limit_before_upload() -> Test {
+        let board = json!({"channel_id":"chat","id":"board","sort_order":2,"type":"board","display_name":"Board","link_url":"/project/board"});
+        let rows: Vec<_> = (0..LIMIT)
+            .map(|i| {
+                let mut b = link();
+                b["id"] = json!(format!("item{i}"));
+                b
+            })
+            .collect();
+        let mut script = license();
+        script.extend([
+            Exchange::new("GET", PATH, json!(rows)),
+            Exchange::new("GET", PATH, json!([board])),
+            Exchange::new("GET", PATH, json!([board])),
+        ]);
+        fixture::run(script, |s| {
+            s.config = s.configure();
+            let job = |cmd| s.bookmarks("chat", cmd, &Control::default());
+            let item = Box::new(Bookmark::parse("chat", &s.base, &board)?);
+            assert!(job(Request::Save(None, form(Source::File("unknown".into())))).is_err());
+            assert!(matches!(job(Request::Delete(item.clone())), Err(DISABLED)));
+            assert!(matches!(
+                job(Request::Save(Some(item), form(Source::KeepFile))),
+                Err(DISABLED)
+            ));
+            Ok(())
+        })
+    }
+    #[test]
     fn permission_loading_and_cancel_before_transfer() -> Test {
         let mut script = license();
         script.extend([

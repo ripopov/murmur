@@ -172,6 +172,7 @@ impl Murmur {
                     self.transfers.errors.insert(key, error);
                 } else {
                     self.transfers.errors.remove(&key);
+                    self.show_direct(&post.channel, Some(post.time));
                     if self.state.alerts.sounds
                         && let Some(cue) = self.state.sounds.cue(murmur_core::alerts::Sound::Sent)
                     {
