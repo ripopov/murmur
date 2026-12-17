@@ -5,6 +5,7 @@ edition="2024"
 
 [dependencies]
 gpui-kit="=1.0.0"
+jiff="0.2"
 murmur-core={path="core"}
 async-channel="2"
 

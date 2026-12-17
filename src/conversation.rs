@@ -279,11 +279,13 @@ impl Murmur {
             .label("Load earlier messages")
             .on_click(cx.listener(|this, _, _, _| {
                 if let Some(post) = this.timeline.rows.iter().find(|p| !p.id.is_empty()) {
+                    this.scroll.pause();
                     this.request(Command::Before(this.channel.clone(), post.id.clone()));
                 }
             }))
     }
     pub fn toggle_menu(&mut self, id: &str) {
+        self.scroll.invalidate();
         self.tools.deleting.clear();
         if self.tools.menu == id {
             self.tools.menu.clear();

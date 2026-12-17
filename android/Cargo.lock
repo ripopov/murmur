@@ -4450,6 +4450,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "gpui-kit",
+ "jiff 0.2.46",
  "murmur-core",
 ]
 

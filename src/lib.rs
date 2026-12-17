@@ -1,9 +1,10 @@
 mod accounts;
 use accounts::AccountEvent;
 mod conversation;
+mod history;
 use gpui_kit::{
-    AppContext, Bounds, Entity, FontWeight, ScrollHandle, SharedString, Task, TaskExt, Window,
-    WindowBounds, WindowOptions,
+    AppContext, Bounds, Entity, FontWeight, SharedString, Task, TaskExt, Window, WindowBounds,
+    WindowOptions,
     component::{
         ActiveTheme, Theme, ThemeMode,
         button::{Button, ButtonVariants},
@@ -15,6 +16,7 @@ use gpui_kit::{
     prelude::*,
     px, relative, size,
 };
+use history::History;
 use murmur_core::{
     Command, Event, Item, Login, Post, Timeline, Workspace, connect_with_notifications, outgoing,
 };
@@ -39,7 +41,7 @@ struct Murmur {
     channel: String,
     names: HashMap<String, String>,
     timeline: Timeline,
-    scroll: ScrollHandle,
+    scroll: History,
     state: Workspace,
     saver: Option<async_channel::Sender<Workspace>>,
     reply: String,
@@ -109,7 +111,7 @@ impl Murmur {
             channel: String::new(),
             names: HashMap::new(),
             timeline: Timeline::default(),
-            scroll: ScrollHandle::new(),
+            scroll: History::default(),
             state: Workspace::default(),
             saver: None,
             reply: String::new(),
@@ -203,10 +205,11 @@ impl Murmur {
         self.channel = id;
         self.save(cx);
         self.timeline = Timeline::default();
+        self.timeline.seed(self.state.cached(&self.channel));
         for p in self.state.pending(&self.channel) {
             self.timeline.merge(p.clone());
         }
-        self.scroll = ScrollHandle::new();
+        self.scroll = History::default();
         self.reply.clear();
         self.request(Command::History(self.channel.clone()));
     }
@@ -217,7 +220,6 @@ impl Murmur {
         }
     }
     fn merge(&mut self, channel: &str, posts: Vec<Post>) {
-        let bottom = self.scroll.max_offset().y + self.scroll.offset().y < px(30.);
         let mut updated = false;
         for p in posts {
             updated |= self.state.reconcile(&p);
@@ -226,11 +228,31 @@ impl Murmur {
                 self.timeline.merge(p);
             }
         }
+        if channel == self.channel && !self.timeline.detached() {
+            self.state.cache(channel, &self.timeline.rows);
+            updated = true;
+        }
         if updated {
             self.persist();
         }
-        if bottom && channel == self.channel {
-            self.scroll.scroll_to_bottom();
+    }
+    fn results_loaded(&mut self, query: &murmur_core::Collection, rows: Vec<Post>) {
+        for p in &rows {
+            self.author(p);
+        }
+        if *query == murmur_core::Collection::Saved {
+            self.tools.saved.extend(rows.iter().map(|p| p.id.clone()));
+        }
+        self.tools.results = rows;
+    }
+    fn set_saved(&mut self, id: String, enabled: bool) {
+        if enabled {
+            self.tools.saved.insert(id);
+            self.notice = "Saved";
+        } else {
+            self.tools.saved.remove(&id);
+            self.tools.results.retain(|p| p.id != id);
+            self.notice = "Removed from Saved";
         }
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
@@ -287,25 +309,20 @@ impl Murmur {
                 }
                 self.names.insert(row.id, row.name);
             }
+            Event::Recent(channel, posts) if channel == self.channel => {
+                self.timeline.discard_snapshot();
+                self.merge(&channel, posts);
+            }
+            Event::Earlier(channel, cursor, posts) if channel == self.channel => {
+                for post in &posts {
+                    self.author(post);
+                }
+                self.timeline.prepend(&cursor, posts);
+            }
             Event::Collection(query, rows) if self.tools.query.as_ref() == Some(&query) => {
-                for p in &rows {
-                    self.author(p);
-                }
-                if query == murmur_core::Collection::Saved {
-                    self.tools.saved.extend(rows.iter().map(|p| p.id.clone()));
-                }
-                self.tools.results = rows;
+                self.results_loaded(&query, rows);
             }
-            Event::Saved(id, enabled) => {
-                if enabled {
-                    self.tools.saved.insert(id);
-                    self.notice = "Saved";
-                } else {
-                    self.tools.saved.remove(&id);
-                    self.tools.results.retain(|p| p.id != id);
-                    self.notice = "Removed from Saved";
-                }
-            }
+            Event::Saved(id, enabled) => self.set_saved(id, enabled),
             Event::Edited(p) => {
                 if self
                     .tools
@@ -321,9 +338,12 @@ impl Murmur {
             }
             Event::Changed(p, msg) if p.channel == self.channel => {
                 self.timeline.merge(p);
+                self.scroll.invalidate();
                 self.notice = msg;
             }
             Event::Deleted(p) => {
+                self.state.remove_cached(&p);
+                self.persist();
                 if p.channel == self.channel {
                     self.timeline.delete(&p);
                 }
@@ -354,7 +374,7 @@ impl Murmur {
         self.persist();
         self.timeline.merge(p.clone());
         self.request(Command::Send(p));
-        self.scroll.scroll_to_bottom();
+        self.scroll.finish();
     }
     fn navigate(&mut self, row: &Item, team: bool, w: &mut Window, cx: &mut Context<Self>) {
         self.save(cx);
@@ -432,14 +452,14 @@ impl Murmur {
                         .py_2()
                         .truncate()
                         .when(r.id == *selected, |d| {
-                            d.bg(cx.theme().primary)
-                                .text_color(cx.theme().primary_foreground)
+                            d.bg(gpui_kit::rgb(0x002d_6499))
+                                .text_color(gpui_kit::rgb(0x00ff_ffff))
                         })
                         .hover(|d| {
                             d.bg(cx.theme().accent)
                                 .text_color(cx.theme().accent_foreground)
                         })
-                        .child(if teams {
+                        .child(if teams || r.name.starts_with('@') {
                             r.name.clone()
                         } else {
                             format!("#   {}", r.name)
@@ -539,6 +559,14 @@ impl Murmur {
         } else {
             "Reply"
         };
+        let stamp = jiff::Timestamp::from_millisecond(p.time).map_or_else(
+            |_| String::new(),
+            |time| {
+                time.to_zoned(jiff::tz::TimeZone::system())
+                    .strftime("%b %-d · %H:%M")
+                    .to_string()
+            },
+        );
         let failed = p.failed.then(|| p.clone());
         h_flex().w_full().when(mine, Styled::justify_end).child(
             v_flex()
@@ -547,7 +575,12 @@ impl Murmur {
                 .px_4()
                 .py_2()
                 .bg(if mine {
-                    cx.theme().accent
+                    gpui_kit::rgb(if cx.theme().is_dark() {
+                        0x0019_3855
+                    } else {
+                        0x00dc_eeff
+                    })
+                    .into()
                 } else {
                     cx.theme().muted
                 })
@@ -584,6 +617,14 @@ impl Murmur {
                 })
                 .when(p.pinned, |d| d.child(div().text_xs().child("Pinned")))
                 .child(Self::body(p))
+                .when(!stamp.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(stamp),
+                    )
+                })
                 .when(!p.reactions.is_empty(), |d| {
                     d.child(
                         div().text_sm().child(
@@ -647,25 +688,22 @@ impl Murmur {
             .when(!self.notice.is_empty(), |d| d.child(self.notice))
             .when(self.tools.query.is_some(), |d| d.child(self.results(cx)))
             .when(self.tools.query.is_none(), |d| {
-                d.child(
-                    v_flex()
-                        .id("history")
-                        .track_scroll(&self.scroll)
-                        .flex_1()
-                        .overflow_y_scroll()
-                        .gap_2()
-                        .when(
-                            self.timeline.rows.len() >= 100 && self.timeline.rows.len() < 500,
-                            |d| d.child(Self::load_older(cx)),
-                        )
-                        .children(
-                            self.timeline
-                                .rows
-                                .iter()
-                                .enumerate()
-                                .map(|(i, p)| self.post(p, i, cx)),
-                        ),
-                )
+                d.when(self.timeline.can_prepend(), |d| {
+                    d.child(Self::load_older(cx))
+                })
+                .child(self.history(cx))
+                .when(self.timeline.detached(), |d| {
+                    d.child(
+                        Button::new("latest")
+                            .label("Jump to latest")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.timeline.latest();
+                                this.scroll.finish();
+                                this.request(Command::History(this.channel.clone()));
+                                cx.notify();
+                            })),
+                    )
+                })
                 .when(self.tools.edit.is_some(), |d| d.child(self.editor(cx)))
                 .when(!self.reply.is_empty(), |d| {
                     d.child(
@@ -690,6 +728,7 @@ impl Murmur {
 }
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.scroll.sync(&self.timeline.rows);
         let compact = window.viewport_size().width < px(680.);
         let root = h_flex()
             .size_full()

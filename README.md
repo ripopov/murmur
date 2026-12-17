@@ -4,7 +4,7 @@ Early Rust Mattermost client. [Parity tracking](PARITY.md) records remaining wor
 
 Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml](.github/workflows/check.yml) for Linux dependencies and the Windows build job. Kit 1.0 reexports GPUI 0.3.0. Check with `cargo tree -i gpui`. The workspace pins stable Rust 1.100.1.
 
-Use HTTPS or loopback HTTP. Enter your login and password, or leave login blank and paste a personal token. Select a team and channel. Enter sends text and Reply sets the thread root. Refresh requests the latest 100 posts. History is memory-only. Sign out removes the locally saved session, without revoking personal tokens. Add account opens an independent tab. Select the account at the top to switch. Saved sessions reconnect on startup. Drafts and last selection use encrypted snapshots keyed by server and user. A locked or unavailable OS vault may prevent persistence. Keep a separate copy of important text. Interrupted sends in encrypted snapshots return as retryable. Check the server before retrying an ambiguous send.
+Use HTTPS or loopback HTTP. Enter your login and password, or leave login blank and paste a personal token. Select a team and channel. Enter sends text and Reply sets the thread root. Refresh requests the latest 100 posts. The encrypted workspace caches up to 100 messages from four recent channels where secure storage is available. Sign out removes the locally saved session, without revoking personal tokens. Add account opens an independent tab. Select the account at the top to switch. Saved sessions reconnect on startup. Drafts and last selection use encrypted snapshots keyed by server and user. A locked or unavailable OS vault may prevent persistence. Keep a separate copy of important text. Interrupted sends in encrypted snapshots return as retryable. Check the server before retrying an ambiguous send.
 
 ## Verification
 
@@ -13,7 +13,7 @@ Run the three checks from goal.md. For integration use an empty disposable serve
 ```sh
 docker run --rm -d --name murmur-local -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
 curl --retry 30 --retry-all-errors --retry-delay 2 -fsS localhost:18065/api/v4/system/ping
-scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 92.5 -- --include-ignored
+scripts/isolated-test cargo llvm-cov -p murmur-core --summary-only --fail-under-lines 93 -- --include-ignored
 cargo build --locked
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/smoke
 docker stop murmur-local
@@ -37,4 +37,4 @@ Mobile limitations include temporary sessions and drafts, generic background not
 
 ## Conversation controls
 
-Use Find or Enter in the message search field to search the current team. Saved lists flagged posts. Pins lists pinned messages in the active channel. Open the ••• menu on a confirmed message for thread history, quoting, pinning, saving, three quick reactions and editing or deleting your own posts. Delete needs a second click. Load earlier messages extends the current history to 500 rows. Search and collection results show a single page. Switching away closes the editor. Theme selection applies to the current run.
+Use Find or Enter in the message search field to search the current team. Saved lists flagged posts. Pins lists pinned messages in the active channel. Open the ••• menu on a confirmed message for thread history, quoting, pinning, saving, three quick reactions and editing or deleting your own posts. Delete needs a second click. Load earlier messages moves a 500-row window backwards. Jump to latest rejoins live history. Search and collection results show a single page. Switching away closes the editor. Theme selection applies to the current run.

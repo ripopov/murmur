@@ -114,9 +114,55 @@ impl Post {
 pub struct Timeline {
     pub rows: Vec<Post>,
     deleted: HashMap<String, i64>,
+    provisional: std::collections::HashSet<String>,
+    detached: bool,
+    beginning: bool,
 }
 impl Timeline {
+    /// Extend the window towards the past without displacing its oldest rows
+    /// with incoming messages. Ignore responses for a superseded cursor.
+    pub fn prepend(&mut self, cursor: &str, posts: Vec<Post>) {
+        if self
+            .rows
+            .iter()
+            .find(|p| !p.id.is_empty())
+            .is_none_or(|p| p.id != cursor)
+        {
+            return;
+        }
+        self.beginning = posts.len() < 100;
+        for post in posts {
+            self.insert(post, true);
+        }
+    }
+    #[must_use]
+    pub const fn detached(&self) -> bool {
+        self.detached
+    }
+    #[must_use]
+    pub const fn can_prepend(&self) -> bool {
+        !self.beginning && self.rows.len() >= 100
+    }
+    pub fn latest(&mut self) {
+        self.rows.retain(|p| p.id.is_empty());
+        self.detached = false;
+        self.beginning = false;
+    }
+    pub fn seed(&mut self, posts: &[Post]) {
+        for post in posts {
+            self.insert(post.clone(), false);
+            self.provisional.insert(post.id.clone());
+        }
+    }
+    pub fn discard_snapshot(&mut self) {
+        self.rows.retain(|p| !self.provisional.contains(&p.id));
+        self.provisional.clear();
+    }
     pub fn merge(&mut self, post: Post) {
+        self.provisional.remove(&post.id);
+        self.insert(post, false);
+    }
+    fn insert(&mut self, post: Post, older: bool) {
         if self.deleted.contains_key(&post.id)
             || (post.id.is_empty()
                 && self
@@ -141,14 +187,24 @@ impl Timeline {
                 *old = post;
             }
         } else {
+            if self.detached && !older && !post.id.is_empty() {
+                return;
+            }
             self.rows.push(post);
         }
         self.rows
             .sort_by(|a, b| (a.time, &a.id).cmp(&(b.time, &b.id)));
-        if self.rows.len() > 500
-            && let Some(i) = self.rows.iter().position(|p| !p.id.is_empty())
-        {
-            self.rows.remove(i);
+        if self.rows.len() > 500 {
+            self.detached |= older;
+            let discard = if self.detached {
+                self.rows.iter().rposition(|p| !p.id.is_empty())
+            } else {
+                self.beginning = false;
+                self.rows.iter().position(|p| !p.id.is_empty())
+            };
+            if let Some(i) = discard {
+                self.rows.remove(i);
+            }
         }
     }
     pub fn delete(&mut self, post: &Post) {
@@ -178,6 +234,8 @@ pub enum Event {
     Saved(String, bool),
     Channels(String, Vec<Item>),
     Posts(String, Vec<Post>),
+    Recent(String, Vec<Post>),
+    Earlier(String, String, Vec<Post>),
     Deleted(Post),
     Author(Item),
     Notice(&'static str),
@@ -217,13 +275,13 @@ impl Session {
             Command::Before(channel, before) => {
                 let v = response(
                     self.get(&format!("channels/{channel}/posts?per_page=100"))
-                        .query(&[("before", before)]),
+                        .query(&[("before", &before)]),
                 )?;
-                Event::Posts(channel, posts::posts(&v)?)
+                Event::Earlier(channel, before, posts::posts(&v)?)
             }
             Command::History(channel) => {
                 let v = response(self.get(&format!("channels/{channel}/posts?per_page=100")))?;
-                Event::Posts(channel, posts::posts(&v)?)
+                Event::Recent(channel, posts::posts(&v)?)
             }
             Command::Author(id) => {
                 let v = response(self.get(&format!("users/{id}")))?;
@@ -496,6 +554,34 @@ mod tests {
         assert!(t.rows.is_empty());
     }
     #[test]
+    fn page_during_live_traffic() {
+        let post = |i: i64| Post::parse(&json!({"id":i.to_string(),"create_at":i}));
+        let mut t = Timeline::default();
+        t.seed(&[post(1), post(2)]);
+        t.merge(post(2));
+        t.discard_snapshot();
+        assert_eq!(t.rows.len(), 1);
+        assert_eq!(t.rows[0].time, 2);
+        t.latest();
+        for i in 100..600 {
+            t.merge(post(i));
+        }
+        assert!(t.can_prepend());
+        t.prepend("wrong", vec![post(99)]);
+        assert_eq!(t.rows[0].time, 100);
+        t.prepend("100", (0..100).map(post).collect());
+        assert!(t.detached());
+        t.merge(post(601));
+        assert_eq!(t.rows.len(), 500);
+        assert_eq!(t.rows[0].time, 0);
+        t.prepend("0", vec![]);
+        assert!(!t.can_prepend());
+        t.latest();
+        t.merge(post(601));
+        assert_eq!(t.rows[0].time, 601);
+    }
+
+    #[test]
     fn bounded_history_preserves_pending() {
         let mut t = Timeline::default();
         t.merge(outgoing(
@@ -653,7 +739,7 @@ mod tests {
         let Event::Posts(_, events) = next(&rx)? else {
             return Err("event".into());
         };
-        let Event::Posts(_, history) = live.execute(Command::History(channel))? else {
+        let Event::Recent(_, history) = live.execute(Command::History(channel))? else {
             return Err("history".into());
         };
         for post in events.into_iter().chain(sent).chain(history) {
@@ -685,7 +771,7 @@ mod tests {
             _ => Err("unexpected collection"),
         };
         let channel = p.channel.clone();
-        let Event::Posts(_, previous) =
+        let Event::Earlier(_, _, previous) =
             session.execute(Command::Before(channel.clone(), p.id.clone()))?
         else {
             return Err("before");

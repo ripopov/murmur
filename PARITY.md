@@ -1348,9 +1348,12 @@ upload | README.md | D+A | base | open | —
 download | README.md | D+A | base | open | —
 gallery | README.md | D+A | base | open | —
 playback | README.md | D+A | base | open | —
-encrypted cache | README.md | D+A | base | open | —
+encrypted cache | README.md | D+A | base | partial | cache_bounds_and_delete, Linux restart smoke
 encrypted drafts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 profile migration | README.md | D+A | base | open | —
 rollback | README.md | D+A | base | open | —
 Concurrent account tabs | docs/multi-server-workspaces.md | D+A | base | partial | scripts/smoke two-account restart and send isolation on Linux
 Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage recovery and pending_isolation_and_late_error
+Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | partial | prepend_and_append_preserve_reader, page_during_live_traffic
+Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch
+Android custom GPUI backend | docs/android-architecture-plan.md | A | base | partial | CI 50028865565 Android build and local scripts/android-smoke

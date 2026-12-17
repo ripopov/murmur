@@ -16,9 +16,37 @@ pub struct Workspace {
     pub drafts: HashMap<String, String>,
     #[serde(default)]
     pending: HashMap<String, Post>,
+    #[serde(default)]
+    recent: Vec<(String, std::sync::Arc<Vec<Post>>)>,
 }
 
 impl Workspace {
+    pub fn cache(&mut self, channel: &str, rows: &[Post]) {
+        self.recent.retain(|(id, _)| id != channel);
+        let mut tail: Vec<_> = rows
+            .iter()
+            .rev()
+            .filter(|p| p.channel == channel && !p.id.is_empty())
+            .take(100)
+            .cloned()
+            .collect();
+        tail.reverse();
+        self.recent
+            .insert(0, (channel.to_owned(), std::sync::Arc::new(tail)));
+        self.recent.truncate(4);
+    }
+    #[must_use]
+    pub fn cached(&self, channel: &str) -> &[Post] {
+        self.recent
+            .iter()
+            .find(|(id, _)| id == channel)
+            .map_or(&[], |(_, rows)| rows.as_slice())
+    }
+    pub fn remove_cached(&mut self, post: &Post) {
+        if let Some((_, rows)) = self.recent.iter_mut().find(|(id, _)| id == &post.channel) {
+            std::sync::Arc::make_mut(rows).retain(|p| p.id != post.id);
+        }
+    }
     pub fn enqueue(&mut self, post: &Post) {
         self.pending.insert(post.pending.clone(), post.clone());
     }
@@ -168,6 +196,21 @@ mod tests {
         assert!(state.reconcile(&ack));
         assert!(!state.reconcile(&p));
         assert_eq!(state.pending("a").count(), 0);
+    }
+    #[test]
+    fn cache_bounds_and_delete() {
+        let mut state = Workspace::default();
+        for channel in ["a", "b", "c", "d", "e"] {
+            let mut p = crate::outgoing(channel.into(), "u".into(), "m".into(), String::new());
+            p.id = "post".into();
+            state.cache(channel, &vec![p.clone(); 120]);
+            assert_eq!(state.cached(channel).len(), 100);
+            if channel == "e" {
+                state.remove_cached(&p);
+                assert_eq!(state.cached(channel).len(), 0);
+            }
+        }
+        assert_eq!(state.cached("a").len(), 0);
     }
     #[test]
     fn scopes_accounts() {
