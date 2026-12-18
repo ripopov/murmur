@@ -61,6 +61,10 @@ fn on(flag: &Value) -> bool {
     flag == true || flag == "true"
 }
 
+pub(super) fn webhook(raw: &Value) -> bool {
+    on(&raw["props"]["from_webhook"])
+}
+
 pub struct Presentation {
     pub webhook: bool,
     name: String,
@@ -71,7 +75,7 @@ pub struct Presentation {
 impl Presentation {
     pub(super) fn parse(raw: &Value) -> Option<Arc<Self>> {
         let props = &raw["props"];
-        let webhook = on(&props["from_webhook"]);
+        let webhook = webhook(raw);
         let items = props["attachments"].as_array();
         let previews = raw["metadata"]["embeds"]
             .as_array()

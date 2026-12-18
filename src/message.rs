@@ -1,4 +1,5 @@
 use crate::{Murmur, status::emoji, theme::icon};
+use gpui_kit::component::{spinner::Spinner, tooltip::Tooltip};
 use gpui_kit::{
     FontWeight, SharedString,
     assets::IconName as I,
@@ -12,8 +13,44 @@ use gpui_kit::{
     px, relative,
 };
 use jiff::{Timestamp, Zoned, civil::Date, tz::TimeZone};
-use murmur_core::{Post, Profile};
+use murmur_core::{Delivery, Post, Profile};
 use std::collections::{BTreeMap, BTreeSet};
+
+fn delivery_slot(state: Delivery, index: usize, color: gpui_kit::Hsla) -> impl IntoElement + use<> {
+    // All three states occupy the same space so a confirmation does not
+    // change the wrap point of a bubble while the reader is scrolling.
+    let (label, glyph) = match state {
+        Delivery::Sending => (
+            "Sending",
+            Spinner::new().small().color(color).into_any_element(),
+        ),
+        Delivery::Accepted => (
+            "Accepted by server",
+            Icon::new(I::Check)
+                .small()
+                .text_color(color)
+                .into_any_element(),
+        ),
+        Delivery::Unconfirmed => (
+            "Delivery unconfirmed",
+            Icon::new(I::TriangleAlert)
+                .small()
+                .text_color(color)
+                .into_any_element(),
+        ),
+    };
+    h_flex()
+        .id(("delivery", index))
+        .absolute()
+        .bottom_0()
+        .right_0()
+        .size(px(18.))
+        .justify_center()
+        .role(gpui_kit::Role::Status)
+        .aria_label(label)
+        .tooltip(move |w, cx| Tooltip::new(label).build(w, cx))
+        .child(glyph)
+}
 
 fn local(ms: i64) -> Option<Zoned> {
     Timestamp::from_millisecond(ms)
@@ -114,7 +151,7 @@ impl Murmur {
             .child(self.time_label(p, cx))
     }
     fn own_bubble(&self, p: &Post) -> bool {
-        p.author == self.me && !p.presentation.as_ref().is_some_and(|p| p.webhook)
+        p.authored_by(&self.me)
     }
 
     fn timestamp_color(&self, p: &Post, cx: &Context<Self>) -> gpui_kit::Hsla {
@@ -287,8 +324,16 @@ impl Murmur {
     }
     fn content(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let menu = !p.id.is_empty() && self.tools.menu == p.id;
+        let delivery = self.bubbles().then(|| p.delivery(&self.me)).flatten();
         v_flex()
             .min_w_0()
+            .when_some(delivery, |d, state| {
+                d.relative().pr(px(22.)).min_h(px(18.)).child(delivery_slot(
+                    state,
+                    i,
+                    self.timestamp_color(p, cx),
+                ))
+            })
             .when(!p.root.is_empty() && self.reply.is_empty(), |d| {
                 d.child(
                     div()
@@ -297,7 +342,10 @@ impl Murmur {
                         .child("Thread reply"),
                 )
             })
-            .child(self.rich_post(p, false, cx))
+            .child(
+                self.rich_post(p, false, cx)
+                    .when(!self.bubbles() && p.sending(), |body| body.opacity(0.5)),
+            )
             .when(p.id.is_empty() && (p.failed || !p.files.is_empty()), |d| {
                 d.child(self.delivery(p, cx))
             })
@@ -441,6 +489,7 @@ impl Murmur {
                     })
                     .child(
                         h_flex()
+                            .min_h(px(24.))
                             .justify_between()
                             .gap_2()
                             .when(!own, |d| d.child(self.user_line(p, i, cx)))

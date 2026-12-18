@@ -141,6 +141,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-dialog
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-disabled
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-transfers
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-delivery
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-managed
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-batch
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-gallery

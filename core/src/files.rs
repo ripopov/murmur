@@ -288,15 +288,12 @@ impl Session {
         control.commit()?;
         let v = response(self.request(Method::POST, "posts").json(&body))?;
         let mut confirmed = Post::parse(&v);
-        if !crate::quote::safe_id(&confirmed.id)
-            || confirmed.channel != p.channel
-            || confirmed.author != p.author
-            || confirmed.root != p.root
-            || (!confirmed.pending.is_empty() && confirmed.pending != p.pending)
-        {
+        if confirmed.pending.is_empty() {
+            confirmed.pending.clone_from(&p.pending);
+        }
+        if !crate::quote::safe_id(&confirmed.id) || !confirmed.same_send(p) {
             return Err("Delivery unconfirmed. Check the conversation before retrying.");
         }
-        confirmed.pending.clone_from(&p.pending);
         // A server can reorder attachments or omit a rejected file. Match by ID.
         for file in &mut confirmed.files {
             if let Some(sent) = p.files.iter().find(|f| f.id == file.id) {

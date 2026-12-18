@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Exercise delayed acceptance, a lost response and a rejected post on local Preview."""
+from threading import Event
+import time
+import json
+import requests
+from PIL import Image, ImageChops
+import gui
+from av import region
+from gui import click_in, logged_in, history, url, wait_for, xdo
+from feature_server import feature_server
+
+pending, commit, stored, reply = Event(), Event(), Event(), Event()
+attempts = []
+
+
+def intercept(method, path, body, headers):
+    if (method,path) != ('POST','posts'):
+        return None
+    attempts.append(json.loads(body))
+    if len(attempts) != 1:
+        return 403, {}
+    pending.set()
+    assert commit.wait(18)
+    response = requests.post(url+'posts', data=body, headers=headers, timeout=8)
+    response.raise_for_status()
+    stored.set()
+    assert reply.wait(18)
+    # The real WebSocket is the only confirmation the client will receive.
+    return 504, {}
+
+
+def send(text):
+    click_in(window,521,726)
+    xdo('type',text)
+    xdo('key','Return')
+
+
+def bubble_mode():
+    click_in(window,1014,32)
+    time.sleep(.5)
+
+
+def background(x, y, width, height):
+    patch = region(window, x, y, width, height).convert('RGB')
+    diff = ImageChops.difference(patch, Image.new('RGB', patch.size, '#163e44'))
+    r, g, b = diff.split()
+    return ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda c: 255 if c <= 2 else 0)
+
+
+def status():
+    # The check occupies less ink than either the spinner or warning triangle.
+    return ImageChops.invert(background(1055, 654, 23, 20))
+
+
+def bubble():
+    return background(310, 590, 790, 100).getbbox()
+
+
+with feature_server(url, intercept) as gui.url, logged_in() as window:
+    try:
+        send('Confirm this message')
+        assert pending.wait(6)
+        assert not bubble()
+        bubble_mode()
+        wait_for(lambda: bubble() and 55 < status().histogram()[255] < 130, 'No pending indicator')
+        waiting = bubble()
+        spinner = status().tobytes()
+        wait_for(lambda: spinner != status().tobytes(), 'The sending indicator is static')
+        commit.set()
+        assert stored.wait(8)
+        wait_for(lambda: 15 < status().histogram()[255] < 52, 'Socket did not confirm delivery')
+        assert bubble() == waiting, 'Message moved on confirmation'
+        check = status().tobytes()
+        reply.set()
+        time.sleep(1.3)
+        assert status().tobytes() == check and bubble() == waiting, 'Late HTTP error replaced acceptance'
+        send('Try this message')
+        wait_for(lambda: len(attempts) == 2, 'No second attempt')
+        wait_for(lambda: 60 < status().histogram()[255] < 140, 'Missing error indicator')
+        warning = status().tobytes()
+        time.sleep(.65)
+        assert status().tobytes() == warning, 'Error indicator still animating'
+        messages = [row['message'] for row in history()]
+        assert messages.count('Confirm this message') == 1 and 'Try this message' not in messages
+        assert [p['message'] for p in attempts] == ['Confirm this message', 'Try this message']
+    finally:
+        commit.set()
+        reply.set()
+
+print('Pending, confirmed and rejected posts retained the expected delivery state')

@@ -77,3 +77,13 @@ The API 35 emulator test disables server draft sync before sign-in. It sends a d
 The Linux test `scripts/check-scheduled` uses real login, WebSocket, draft and post APIs on a disposable Mattermost Preview server. A loopback service supplies just the licensed settings and an in-memory scheduled-post API. No installation settings are changed. The test rejects an elapsed time, creates a [weekly schedule](schedule-form.png) in Europe/Paris, opens the [team list](scheduled.png), changes the content, time and repeat option, and checks delivery and cancellation separately. Core tests include stale edits, ambiguous or partial send failures, duplicate requests and local clock transitions.
 
 A licensed server, delivery by its scheduler, and recurrence across an actual time change remain unverified. The editor supports text and compatible properties. Existing entries containing unsupported metadata stay on the server and have restricted controls. Free servers keep the ordinary composer.
+
+## Server acceptance
+
+In bubble layout, your outgoing post has a spinner while Murmur sends it. A single check means **Accepted by server**. Hover over the check for that label. A warning triangle marks unconfirmed delivery. In classic layout, a pending message has a dimmed body and a sending label. Both layouts keep the message available for retry or recovery to a draft if delivery fails. When the result is uncertain, check the conversation before retrying. Recipient read status from plugins is deferred.
+
+![One confirmed post with the acceptance tooltip](delivery.png)
+
+The pending queue and visible timeline match the temporary identifier, author, channel and thread together. A server confirmation takes precedence over a later HTTP error. The encrypted cache records whether the author was a webhook without retaining its action data. Preexisting cached rows wait for refreshed server metadata before showing acceptance.
+
+On Linux, `scripts/check-delivery` holds one request, verifies the animation, submits the post to local Mattermost and waits for a WebSocket confirmation. It checks that the bubble stays in place, returns an HTTP 504, then rejects a second message and checks the warning and server history. Both default and single-core DejaVu runs passed. `scripts/check-transfers` covers cancellation, recovery and reuse of uploaded files. The Rust tests include cross-thread and cross-author collisions, deleted messages, webhook forms and late failures.

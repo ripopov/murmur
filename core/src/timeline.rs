@@ -81,17 +81,17 @@ impl Timeline {
                 && self
                     .rows
                     .iter()
-                    .any(|p| !p.id.is_empty() && p.pending == post.pending))
+                    .any(|p| !p.id.is_empty() && p.same_send(&post)))
         {
             return;
         }
         if !post.id.is_empty() && !post.pending.is_empty() {
             self.rows
-                .retain(|p| !p.id.is_empty() || p.pending != post.pending);
+                .retain(|p| !p.id.is_empty() || !p.same_send(&post));
         }
         if let Some(old) = self.rows.iter_mut().find(|p| {
             if post.id.is_empty() {
-                p.id.is_empty() && p.pending == post.pending
+                p.id.is_empty() && p.same_send(&post)
             } else {
                 p.id == post.id
             }

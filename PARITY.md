@@ -717,11 +717,11 @@ bubbleWidthSettingUpdatesExistingPost | tests/PostAuthorGroupingTest.cpp | D+A |
 bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
-desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
-bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
+desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes, [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
+bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
 modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
-modernPendingDimmingDoesNotChangeRowHeight | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+modernPendingDimmingDoesNotChangeRowHeight | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
 avatarSpacingUsesLayoutInset | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 widgetCanMutateBetweenHeadAndContinuation | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 expandedQuickBarKeepsReactionButtonStableThroughClick | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
@@ -1312,7 +1312,7 @@ Audio | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 video | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 call presentation | sources/mobile | A | Calls | deferred | Scope decision, 2026-12-17
 Snow | plugins/seasonal-snow | D | plugin | deferred | Scope decision, 2026-12-17
-Delivery indicators | README.md | D+A | base | open | Server acceptance only. Plugin receipt providers deferred.
+Delivery indicators | README.md | D+A | base | partial | [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
 read receipts | README.md | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [native chat check](docs/checks/desktop-chat.md)
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2

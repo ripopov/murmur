@@ -108,7 +108,7 @@ impl Stream {
             return Err("Missing post identifiers");
         }
         if v["event"] == "posted"
-            && (p.author != me || raw["props"]["from_webhook"] == "true")
+            && !p.authored_by(me)
             && !tx.is_closed()
             && !self.seen.contains(&p.id)
         {

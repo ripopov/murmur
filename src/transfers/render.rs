@@ -263,11 +263,13 @@ impl Murmur {
             .text_sm()
             .when(p.failed, |d| {
                 let post = p.clone();
-                d.child(
-                    Icon::new(I::TriangleAlert)
-                        .small()
-                        .text_color(cx.theme().warning),
-                )
+                d.when(!self.bubbles(), |d| {
+                    d.child(
+                        Icon::new(I::TriangleAlert)
+                            .small()
+                            .text_color(cx.theme().warning),
+                    )
+                })
                 .child(
                     div()
                         .text_xs()

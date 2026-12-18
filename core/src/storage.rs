@@ -224,9 +224,11 @@ impl Workspace {
         self.pending.insert(post.pending.clone(), post.clone());
     }
     pub fn reconcile(&mut self, post: &Post) -> bool {
-        if self.pending.get(&post.pending).is_none_or(|p| {
-            p.channel != post.channel || p.author != post.author || p.root != post.root
-        }) {
+        if self
+            .pending
+            .get(&post.pending)
+            .is_none_or(|p| !p.same_send(post))
+        {
             return false;
         }
         if post.id.is_empty() {

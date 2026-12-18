@@ -30,11 +30,13 @@ pub mod search;
 mod searches;
 pub mod security;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
+mod delivery;
 mod files;
 #[cfg(test)]
 mod fixture;
 pub mod media;
 pub mod transfer;
+pub use delivery::Delivery;
 pub mod voice;
 pub use files::{Attachment, DOCUMENT_LIMIT, Preview, Selection};
 pub mod direct;
@@ -173,6 +175,8 @@ pub struct Post {
     #[serde(default)]
     pub kind: String,
     pending: String,
+    #[serde(default)]
+    source: delivery::Source,
     revision: i64,
     pub failed: bool,
     #[serde(default)]
@@ -220,6 +224,7 @@ impl Post {
             edited: v["edit_at"].as_i64().unwrap_or_default(),
             kind: field(v, "type"),
             pending: field(v, "pending_post_id"),
+            source: delivery::Source::parse(v),
             revision: v["update_at"].as_i64().unwrap_or_default(),
             failed: false,
             files: Attachment::parse(v),
@@ -885,6 +890,7 @@ pub fn outgoing(channel: String, author: String, body: String, root: String) -> 
         original: None,
         root,
         pending,
+        source: delivery::Source::User,
         id: String::new(),
         revision: 0,
         time: i64::MAX,
