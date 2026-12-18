@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Check an actual AppImage with an isolated home, keyring and local server."""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import signal
+import subprocess as sp
+import time
+
+from gui import click_in, ensure_test_keyring, history, sign_in, wait_for, wait_for_editor, xdo
+
+image = Path(os.environ["MURMUR_TEST_BINARY"]).resolve(strict=True)
+assert image.suffix == ".AppImage"
+
+
+@contextmanager
+def opened():
+    ensure_test_keyring()
+    # With extraction enabled the runtime may remain the parent process.
+    # Restrict input and cleanup to the session that we created.
+    client = sp.Popen([image], start_new_session=True)
+    try:
+        until = time.monotonic() + 30
+        while client.poll() is None and time.monotonic() < until:
+            matches = sp.run(["xdotool", "search", "--onlyvisible", "--name", "^Murmur$"],
+                             text=True, capture_output=True, timeout=5).stdout.splitlines()
+            if matches:
+                window, = matches
+                pid = int(xdo("getwindowpid", window))
+                assert os.getpgid(pid) == client.pid
+                xdo("windowfocus", window)
+                time.sleep(2.5)
+                yield window
+                xdo("key", "ctrl+shift+q")
+                assert client.wait(timeout=15) == 0
+                return
+            time.sleep(.15)
+        raise AssertionError("AppImage did not open a window")
+    finally:
+        if client.poll() is None:
+            os.killpg(client.pid, signal.SIGTERM)
+            client.wait(timeout=8)
+
+
+draft = "AppImage draft"
+with opened() as main:
+    sign_in(main)
+    click_in(main, 531, 727)
+    xdo("type", draft)
+    time.sleep(1)
+    wait_for_editor(draft)
+
+with opened() as main:
+    time.sleep(1)
+    click_in(main, 531, 727)
+    wait_for_editor(draft)
+    xdo("key", "Return")
+    wait_for(lambda: any(p["message"] == draft for p in history()), "AppImage send failed")
+    time.sleep(.8)
+    assert sum(p["message"] == draft for p in history()) == 1
+print("AppImage relaunched, restored sign-in and draft, sent once and quit")

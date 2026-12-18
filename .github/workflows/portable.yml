@@ -1,0 +1,180 @@
+name: Portable builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep release assembly read-only. Publishing a tag is a separate step after
+# checking both archives and the regular desktop test suite on this commit.
+jobs:
+  notices:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y hunspell-en-us ffmpeg
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo install --locked --version 0.9.3 --features cli cargo-about
+          packaging/build-common target/inputs/common
+          ffmpeg -nostdin -loglevel error -f lavfi -i testsrc2=size=128x72:rate=25 \
+            -f lavfi -i sine=frequency=523 -t 0.6 -threads 1 -vcodec libx264 -acodec aac target/inputs/sample.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: common-inputs
+          path: target/inputs/
+          if-no-files-found: error
+          retention-days: 7
+
+  media:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+          packaging/build-media ${{ matrix.platform }} target/media target/sources
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media-${{ matrix.platform }}
+          path: target/media/
+          if-no-files-found: error
+          retention-days: 7
+      - if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: helper-source
+          path: target/sources/ffmpeg-*.tar.xz*
+          if-no-files-found: error
+          compression-level: 0
+
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-22.04
+            binary: target/release/murmur
+          - platform: windows
+            runner: windows-2025
+            binary: target/x86_64-pc-windows-msvc/release/murmur.exe
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev libxkbcommon-x11-dev libwayland-dev libssl-dev libfontconfig-dev libasound2-dev libxcb-xkb-dev
+          cargo build --release --locked --bin murmur
+      - if: runner.os == 'Windows'
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked --bin murmur --target x86_64-pc-windows-msvc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-${{ matrix.platform }}
+          path: ${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: [notices, media, client]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-22.04
+          - platform: windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: common-inputs
+          path: target/inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: media-${{ matrix.platform }}
+          path: target/inputs/${{ matrix.platform }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-${{ matrix.platform }}
+          path: target/inputs
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - if: runner.os == 'Linux'
+        name: Build and verify tarball and AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf squashfs-tools desktop-file-utils libxkbcommon-x11-0 libxcb-xkb1 libasound2 libdbus-1-3 \
+            libwayland-client0 libfontconfig1 fonts-dejavu-core fonts-noto-core mesa-vulkan-drivers gnome-keyring \
+            xdotool x11-utils xvfb xclip python3-requests python3-pil python3-xlib python3-wsproto libglib2.0-bin
+          python3 packaging/portable.py --support target/inputs --binary target/inputs/murmur
+          dir="$RUNNER_TEMP/Portable α"
+          mkdir -p "$dir"
+          tar -xzf target/releases/*.tar.gz -C "$dir"
+          chmod -R a-w "$dir/Murmur"
+          export MURMUR_TEST_BINARY="$dir/Murmur/murmur"
+          python3 packaging/verify-portable.py "$MURMUR_TEST_BINARY" target/inputs/sample.mp4
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test python3 scripts/check-desktop-chat --portable
+          cp target/releases/*.AppImage "$dir/"
+          export MURMUR_TEST_BINARY
+          MURMUR_TEST_BINARY=$(realpath "$dir"/*.AppImage)
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          test "$("$MURMUR_TEST_BINARY" --version)" = "$("$dir/Murmur/murmur" --version)"
+          # Exercise credential and draft restoration on two runs of the actual
+          # AppImage, without a mount, package installation or desktop integration.
+          export MURMUR_TEST_PORT=18065
+          base=http://127.0.0.1:$MURMUR_TEST_PORT
+          preview=$(docker run -d --rm -e "MM_SERVICESETTINGS_SITEURL=$base" \
+            -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -p "127.0.0.1:$MURMUR_TEST_PORT:8065" \
+            mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050)
+          trap 'docker stop "$preview"' EXIT
+          curl --retry 30 --retry-all-errors --retry-delay 2 -fsS "$base/api/v4/system/ping"
+          for _ in {1..60}; do
+            status=$(docker exec -u postgres "$preview" psql -U mmuser -d mattermost_test -Atc \
+              "SELECT count(*) FROM jobs WHERE type IN ('delete_empty_drafts_migration',
+               'delete_orphan_drafts_migration', 'delete_dms_preferences_migration') AND status = 'success'")
+            if [[ "$status" == 3 ]]; then break; fi
+            sleep 2
+          done
+          test "$status" = 3
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-appimage
+      - if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Windows'
+        name: Build and verify ZIP on a fresh Windows desktop
+        shell: pwsh
+        env:
+          MURMUR_DESKTOP_RUNNER: ${{ runner.environment }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --only-binary=:all: pywin32==311 wsproto==1.2.0 pefile==2024.8.26
+          python packaging/portable.py --support target/inputs --binary target/inputs/murmur.exe
+          $out = Join-Path $env:RUNNER_TEMP 'Portable α'
+          Expand-Archive -Path 'target/releases/*.zip' -DestinationPath $out
+          $env:MURMUR_TEST_BINARY = Join-Path $out 'Murmur/murmur.exe'
+          $binary = Get-Item -LiteralPath $env:MURMUR_TEST_BINARY
+          $version = (Get-Content (Join-Path $out 'Murmur/BUILD.txt'))[0] -replace '^Murmur ', ''
+          if ($binary.VersionInfo.ProductVersion -cne $version) { throw 'Incorrect executable version' }
+          python packaging/verify-portable.py $env:MURMUR_TEST_BINARY target/inputs/sample.mp4
+          & ./scripts/check-window.ps1 -Executable $env:MURMUR_TEST_BINARY
+          python scripts/check-desktop-chat --portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: target/releases/murmur-*
+          if-no-files-found: error
+          compression-level: 0

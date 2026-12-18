@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Build the two standalone media programs from the same unmodified source.
+# Usage: build-media linux|windows OUTPUT_DIRECTORY [SOURCE_DIRECTORY]
+set -euo pipefail
+
+target=${1:?expected linux or windows}
+mkdir -p "${2:?expected an output directory}"
+out=$(realpath "$2")
+src=$(realpath "${3:-$out/sources}")
+version=9.1
+archive="ffmpeg-$version.tar.xz"
+# FFmpeg release key FCF986EA15E6E293A5644F10B4322F04D67658D8.
+sha256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+signature=8c0bf6017492434e11766c6cc841b30e4a6b31e896eaf813de0acd05757fd50e
+mkdir -p "$src"
+if [[ ! -s "$src/$archive.asc" ]]; then
+    curl -fsSL --retry 4 --proto '=https' "https://ffmpeg.org/releases/$archive.asc" -o "$src/$archive.asc"
+fi
+printf '%s  %s\n' "$signature" "$src/$archive.asc" | sha256sum -c -
+if [[ ! -s "$src/$archive" ]]; then
+    curl -fsSL --retry 4 --proto '=https' "https://ffmpeg.org/releases/$archive" -o "$src/$archive"
+fi
+printf '%s  %s\n' "$sha256" "$src/$archive" | sha256sum -c -
+build=$(mktemp -d)
+trap 'rm -rf -- "$build"' EXIT
+tar -xJf "$src/$archive" -C "$build" --strip-components=1
+cd "$build"
+flags=()
+ext=
+case "$target" in
+    linux) ;;
+    windows)
+        flags+=(--enable-cross-compile --target-os=mingw32 --arch=x86_64
+                --cross-prefix=x86_64-w64-mingw32- --extra-ldflags=-static
+                --enable-w32threads --disable-pthreads)
+        ext=.exe
+        ;;
+    *) echo "Unsupported platform: $target" >&2; exit 1 ;;
+esac
+# Match Murmur's local, seekable input and raw output pipes. Omit network,
+# file and playlist protocols, hardware capture, playback devices and ffplay.
+./configure "${flags[@]}" --disable-autodetect --disable-network --disable-doc \
+    --disable-debug --disable-gpl --disable-nonfree --disable-version3 \
+    --disable-ffplay --disable-avdevice --disable-everything --enable-small \
+    --enable-protocol=fd,pipe \
+    --enable-demuxer=aac,aiff,asf,avi,flac,matroska,mov,mp3,mpegps,ogg,wav \
+    --enable-parser=aac,aac_latm,ac3,av1,flac,h263,h264,hevc,mjpeg,mpeg4video,mpegaudio,mpegvideo,opus,vc1,vorbis,vp8,vp9 \
+    --enable-decoder=av1,dvvideo,ffv1,flv,h261,h263,h263i,h263p,h264,hevc,huffyuv,mjpeg,mjpegb,mpeg1video,mpeg2video,mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,prores,rawvideo,theora,vc1,vp6,vp6f,vp8,vp9,wmv1,wmv2,wmv3 \
+    --enable-decoder=aac,aac_latm,ac3,adpcm_ima_wav,adpcm_ms,alac,amrnb,amrwb,eac3,flac,mp1float,mp2float,mp3float,opus,vorbis,wmalossless,wmapro,wmav1,wmav2 \
+    --enable-decoder='pcm_*' --enable-encoder=rawvideo,pcm_f32le \
+    --enable-muxer=rawvideo,pcm_f32le \
+    --enable-filter=aresample,fps,hflip,pad,rotate,scale,setsar,transpose,vflip
+grep -Fq '#define CONFIG_FD_PROTOCOL 1' config_components.h
+grep -Fq '#define CONFIG_PIPE_PROTOCOL 1' config_components.h
+grep -Fq '#define CONFIG_NETWORK 0' config.h
+grep -Fq '#define CONFIG_GPL 0' config.h
+make -j"${JOBS:-$(nproc)}" "ffmpeg$ext" "ffprobe$ext"
+install -m 755 "ffmpeg$ext" "ffprobe$ext" "$out/"
+install -Dm 644 COPYING.LGPLv2.1 "$out/licenses/FFmpeg-LGPL-2.1.txt"
+install -m 644 LICENSE.md "$out/licenses/FFmpeg-LICENSE.md"

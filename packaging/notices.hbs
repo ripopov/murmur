@@ -1,0 +1,17 @@
+Murmur desktop third-party Rust components
+==========================================
+
+The source of each unmodified Rust package below is available at the indicated
+crates.io URL. Cargo.lock in the corresponding Murmur source tree lists the
+checksums. This notice covers the combined Windows and Linux builds.
+
+{{#each licenses}}
+------------------------------------------------------------------------
+{{{name}}} ({{{id}}})
+{{#each used_by}}
+  https://crates.io/crates/{{crate.name}}/{{crate.version}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

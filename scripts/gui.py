@@ -62,7 +62,7 @@ def ensure_test_keyring():
 
 def launch(*args):
     ensure_test_keyring()
-    child = sp.Popen(["target/debug/murmur", *args])
+    child = sp.Popen([os.environ.get("MURMUR_TEST_BINARY", "target/debug/murmur"), *args])
     win = xdo('search', '--onlyvisible', '--sync', '--pid', child.pid).splitlines()[0]
     xdo('windowfocus', win)
     time.sleep(2.5)

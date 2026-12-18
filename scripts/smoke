@@ -25,7 +25,7 @@ PY
 user=$(create_account)
 other=$(create_account)
 launch(){
- target/debug/murmur &
+ "${MURMUR_TEST_BINARY:-target/debug/murmur}" &
  pid=$!
  window=$(timeout 30 xdotool search --sync --onlyvisible --name '^Murmur$' | head -1)
  xdotool windowfocus "$window"

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Produce platform-independent support files on the Linux release builder.
+set -euo pipefail
+out=${1:?expected a support directory}
+mkdir -p "$out"/{licenses,share/hunspell}
+cargo fetch --locked
+cargo-about generate --offline --locked --workspace -c packaging/about.toml \
+    packaging/notices.hbs >"$out/licenses/Rust-components.txt"
+grep -q '/crates/gpui-kit/' "$out/licenses/Rust-components.txt"
+grep -q '/crates/murmur' "$out/licenses/Rust-components.txt" && exit 1
+icon_license=$(cargo metadata --offline --locked --format-version 1 | python3 -c '
+from pathlib import Path
+import json, sys
+assets, = [pkg for pkg in json.load(sys.stdin)["packages"] if pkg["name"] == "gpui-kit-assets"]
+print(Path(assets["manifest_path"]).with_name("LICENSE-LUCIDE"))
+')
+install -m 644 "$icon_license" "$out/licenses/Lucide.txt"
+install -m 644 licenses/* assets/DejaVu.txt "$out/licenses/"
+install -m 644 /usr/share/hunspell/en_US.{aff,dic} "$out/share/hunspell/"
+install -m 644 /usr/share/doc/hunspell-en-us/copyright "$out/licenses/English-dictionary.txt"
+install -m 644 packaging/portable.txt "$out/Read me.txt"

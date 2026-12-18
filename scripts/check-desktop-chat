@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Exercise native sign-in and chat against a synthetic loopback workspace."""
+import argparse
+from contextlib import nullcontext
 import json
 import time
 from desktop import Windows, desktop, wait_for
 from feature_events import Events
-from gif_fixture import COLORS, SETTINGS, gif_server, message, source
+from gif_fixture import COLORS, GIF, SETTINGS, gif_server, message, source
 from feature_server import feature_server
 
 events = Events()
@@ -23,7 +25,11 @@ messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
 sent, loaded, views, errors = [], [], [], []
 preferences, reads, changes, configs = [], [], [], []
 default_theme = 'denim'
-gif_config = SETTINGS.copy()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--portable', action='store_true', help='Test the optimized build without a GIF provider')
+portable = parser.parse_args().portable
+gif_path = 'files/' + 'g' * 26
+gif_config = dict(EnableEmojiPicker='true', EnableGifPicker='false') if portable else SETTINGS.copy()
 mentions = {}
 
 
@@ -42,6 +48,8 @@ def service(method, resource, body, headers):
     if headers.get('Authorization') != 'Bearer ' + token:
         errors.append('Missing authorization for ' + path)
         return 401, {}
+    if path == gif_path and method == 'GET':
+        return 200, GIF, 'image/gif'
     if path == 'users/me/preferences':
         if method == 'PUT':
             updates = json.loads(body)
@@ -230,25 +238,7 @@ def check_indicators(ui, row, custom, channel):
     print('Online, away, DND and mention badge foreground and background passed', flush=True)
 
 
-def check_gifs(ui, channel):
-    count = len(sent)
-    ui.click(ui.width - 81, ui.height - 35)
-    time.sleep(.55)
-    assert not gifs.queries, 'Emoji picker made a GIF request'
-    ui.click(ui.width - 158, ui.height - 365)
-    wait_for(lambda: ('', 0) in gifs.queries, 'No trending GIFs')
-    ui.type('hello')
-    wait_for(lambda: any('/hello-0/' in p for p in gifs.previews), 'Missing GIF preview')
-    points = [(ui.width - 304, ui.height - 275)]
-    wait_for(lambda: any(matches(ui.pixels(points)[0], c) for c in COLORS), 'No GIF in the grid')
-    ui.click(*points[0])
-    wait_for(lambda: source('hello', 0) in gifs.chosen, 'Incorrect GIF chosen')
-    assert len(sent) == count, 'Click sent a post'
-    ui.type('from chat')
-    ui.key('Return')
-    wait_for(lambda: len(sent) > count, 'No outgoing GIF')
-    assert sent[-1]['message'] == message('hello', 0) + ' from chat'
-    assert sent[-1]['channel_id'] == channel and len(sent) == count + 1
+def check_frames(ui):
     points = [(x, y) for y in range(ui.height - 270, ui.height - 65, 16)
               for x in range(310, 580, 16)]
 
@@ -273,8 +263,45 @@ def check_gifs(ui, channel):
     try:
         wait_for(moving, 'GIF frame not present in the posted message')
     except AssertionError:
-        print(f'GIF sample peaks {maxima}, preview count {len(gifs.previews)}, full {len(gifs.chosen)}', flush=True)
+        print(f'GIF sample peaks {maxima}', flush=True)
         raise
+
+
+def check_uploaded_gif(ui, channel):
+    # Optimized binaries never redirect third-party GIF traffic to a fixture.
+    # Check animated playback through the normal authenticated file API.
+    count = len(sent)
+    body = '![Motion](/api/v4/' + gif_path + ')'
+    ui.click(460, ui.height - 35)
+    ui.type(body)
+    ui.key('Return')
+    wait_for(lambda: len(sent) > count, 'No inline animation sent')
+    assert len(sent) == count + 1 and sent[-1]['channel_id'] == channel
+    assert sent[-1]['message'] == body, sent[-1]['message']
+    check_frames(ui)
+    print('Authenticated upload and both animated frames passed', flush=True)
+
+
+def check_gifs(ui, channel):
+    count = len(sent)
+    ui.click(ui.width - 81, ui.height - 35)
+    time.sleep(.55)
+    assert not gifs.queries, 'Emoji picker made a GIF request'
+    ui.click(ui.width - 158, ui.height - 365)
+    wait_for(lambda: ('', 0) in gifs.queries, 'No trending GIFs')
+    ui.type('hello')
+    wait_for(lambda: any('/hello-0/' in p for p in gifs.previews), 'Missing GIF preview')
+    points = [(ui.width - 304, ui.height - 275)]
+    wait_for(lambda: any(matches(ui.pixels(points)[0], c) for c in COLORS), 'No GIF in the grid')
+    ui.click(*points[0])
+    wait_for(lambda: source('hello', 0) in gifs.chosen, 'Incorrect GIF chosen')
+    assert len(sent) == count, 'Click sent a post'
+    ui.type('from chat')
+    ui.key('Return')
+    wait_for(lambda: len(sent) > count, 'No outgoing GIF')
+    assert sent[-1]['message'] == message('hello', 0) + ' from chat'
+    assert sent[-1]['channel_id'] == channel and len(sent) == count + 1
+    check_frames(ui)
     print('Trending, GIF query, click, editable caption and both sent GIF frames passed', flush=True)
 
     # Disable the provider from another client while its tab is open.
@@ -374,7 +401,7 @@ def check_syntax(ui, row, custom, channel):
         print(f'Rendered {code} background #{bg} and foreground #{fg}', flush=True)
 
 
-with gif_server() as gifs, feature_server(None, service, downstream=events) as url, desktop() as ui:
+with (nullcontext() if portable else gif_server()) as gifs, feature_server(None, service, downstream=events) as url, desktop() as ui:
     # The sign-in column takes the right 58% of a wide window.
     ui.click(round(ui.width * .71), ui.height // 2 - 115)
     ui.type(url.removesuffix('/api/v4/'))
@@ -415,7 +442,10 @@ with gif_server() as gifs, feature_server(None, service, downstream=events) as u
     print('Sign-in, live connection, history, channel switch, draft restoration and both sends passed')
 
     check_paste(ui, first)
-    check_gifs(ui, first)
+    if portable:
+        check_uploaded_gif(ui, first)
+    else:
+        check_gifs(ui, first)
     check_workspace(ui, first)
 
     # Open Appearance from the account menu and edit the active team. These

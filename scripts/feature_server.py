@@ -38,6 +38,9 @@ class Service(BaseHTTPRequestHandler):
         fake = self.server.fixture(self.command, resource, body, headers)
         if fake is not None:
             code, data, *token = fake
+            if isinstance(data, bytes):
+                kind, = token
+                return self.send(code, data, kind)
             return self.send(code, json.dumps(data).encode(), token=token[0] if token else None)
         if site or self.server.preview is None:
             return self.send(404, b'{}')
