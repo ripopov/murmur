@@ -421,7 +421,7 @@ impl Murmur {
                 if choices.is_empty() {
                     return;
                 }
-                let pos = choices.iter().position(|t| *t == &editor.selected);
+                let pos = choices.iter().position(|t| *t == editor.preview());
                 let next = if e.keystroke.key == "right" {
                     pos.map_or(0, |i| i + 1)
                 } else {

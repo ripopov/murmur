@@ -1,33 +1,15 @@
 #!/usr/bin/env python3
 """Exercise remote themes with real preferences, WebSockets and an isolated keyring."""
 import json
-import subprocess as sp
 import time
 
 from av import region
 from gui import click_in, data, logged_in, reader, url, wait_for, wait_for_editor, xdo
+from theme_tools import clipboard, enter, expect, key, paste, path, prefs, save
 
 me = reader.get(url + 'users/me', timeout=6).json()['id']
 team = data['team']
-path = url + 'users/me/preferences'
 denim, quartz, indigo, onyx = '1e325c', 'f4f4f6', '151e32', '202228'
-
-
-def key(name):
-    xdo('key', name)
-    time.sleep(.42)
-
-
-def expect(hexcode, x=5, y=8):
-    def matches():
-        pixel = region(window, x, y, 1, 1).getpixel((0, 0))
-        return all(abs(a - b) <= 2 for a, b in zip(pixel, bytes.fromhex(hexcode)))
-    wait_for(matches, f'{hexcode} missing at {x},{y}')
-
-
-def prefs():
-    values = reader.get(path, timeout=6).json()
-    return {i['name']: json.loads(i['value']) for i in values if i['category'] == 'theme'}
 
 
 def external(theme, name='', remove=False):
@@ -37,40 +19,6 @@ def external(theme, name='', remove=False):
     else:
         response = reader.put(path, json=[row], timeout=6)
     response.raise_for_status()
-
-
-def clipboard():
-    key('ctrl+c')
-    return json.loads(sp.check_output(['xclip', '-selection', 'clipboard', '-o'], timeout=3))
-
-
-def paste(doc):
-    proc = sp.Popen(['xclip', '-selection', 'clipboard', '-in', '-quiet'],
-                    stdin=sp.PIPE, stderr=sp.DEVNULL)
-    try:
-        proc.stdin.write(json.dumps(doc).encode())
-        proc.stdin.close()
-        time.sleep(.15)
-        key('ctrl+v')
-        time.sleep(.3)
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
-        proc.wait(timeout=4)
-
-
-def enter():
-    key('ctrl+alt+a')
-    key('alt+m')
-    time.sleep(.35)
-
-
-def save():
-    before = prefs()
-    key('ctrl+Return')
-    assert prefs() == before, 'Review wrote to the server'
-    key('ctrl+Return')
-    time.sleep(.65)
 
 
 def light_text(x, y, w, h):
@@ -83,11 +31,11 @@ with logged_in() as window:
     click_in(window, 521, 726)
     xdo('type', 'Theme test draft')
     enter()
-    expect(denim)
+    expect(window, denim)
     key('ctrl+e')
     click_in(window, 288, 310)
     click_in(window, 309, 392)
-    expect('f87171')
+    expect(window, 'f87171')
     assert clipboard()['sidebarBg'] == '#f87171'
     key('alt+4')
     click_in(window, 454, 337)
@@ -99,36 +47,45 @@ with logged_in() as window:
 
     external('Indigo')
     time.sleep(.75)
-    expect('f87171')
+    expect(window, 'f87171')
     enter()
     key('alt+i')
-    expect(indigo)
+    expect(window, indigo)
+    # Both browsing and editing start from the inherited preview.
+    key('Right')
+    expect(window, onyx)
+    key('alt+i')
+    key('ctrl+e')
+    expect(window, indigo)
+    assert clipboard()['sidebarHeaderBg'] == '#182339'
+    assert prefs()[team]['sidebarBg'] == '#f87171'
+    key('alt+i')
     save()
     wait_for(lambda: list(prefs()) == [''], 'Team override not removed')
-    expect(indigo)
+    expect(window, indigo)
     external('Quartz')
-    expect(quartz)
+    expect(window, quartz)
     enter()
     key('Right')
-    expect(indigo)
+    expect(window, indigo)
     key('ctrl+Return')
     external('Denim', team)
     time.sleep(.9)
     key('ctrl+Return')
     assert prefs()[team]['type'] == 'Denim', 'A conflicting client change was lost'
     key('ctrl+r')
-    expect(denim)
+    expect(window, denim)
     exported = clipboard()
     assert 'type' not in exported, 'A preset name would override edited colors on import'
     paste(dict(exported, sidebarBg='#233853', codeTheme='Monokai'))
-    expect('233853')
+    expect(window, '233853')
     pasted = clipboard()
     assert pasted['codeTheme'] == 'monokai'
     paste({'type': 'custom', 'sidebarBg': 'not a color'})
     assert clipboard() == pasted
     key('Escape')
     key('Escape')
-    expect(denim)
+    expect(window, denim)
     wait_for_editor('Theme test draft')
     assert light_text(58, 12, 100, 38), 'Unreadable team title'
     assert light_text(25, 98, 212, 89), 'Unreadable navigation actions'
@@ -137,7 +94,7 @@ with logged_in() as window:
     enter()
     key('alt+a')
     key('Left')
-    expect(onyx)
+    expect(window, onyx)
     save()
     wait_for(lambda: {k: v['type'] for k, v in prefs().items()} == {'': 'Onyx'},
              'Account theme did not replace team overrides')
@@ -145,23 +102,23 @@ with logged_in() as window:
     time.sleep(.6)
 
 with logged_in(resume=True) as window:
-    expect(onyx)
+    expect(window, onyx)
     external('Onyx', remove=True)
-    expect(denim)
+    expect(window, denim)
     external('Quartz')
-    expect(quartz)
+    expect(window, quartz)
     key('ctrl+alt+a')
     key('alt+2')
     key('ctrl+Return')
-    expect('0e1521')
+    expect(window, '0e1521')
     external('Indigo')
     time.sleep(.7)
-    expect('0e1521')
+    expect(window, '0e1521')
     enter()
-    expect(indigo)
+    expect(window, indigo)
     key('alt+f')
     key('ctrl+Return')
-    expect(indigo)
+    expect(window, indigo)
     assert prefs() == {'': {'type': 'Indigo'}}, 'Following a theme rewrote the preference'
     wait_for_editor('Theme test draft')
 

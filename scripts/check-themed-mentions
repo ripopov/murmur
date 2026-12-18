@@ -20,11 +20,11 @@ def key(value):
     time.sleep(.5)
 
 
-def paint(rgb, x=338, y=647, width=670, height=42):
+def paint(rgb, x=338, y=647, width=670, height=42, *, tolerance=3):
     expected = bytes.fromhex(rgb)
     pixels = region(window, x, y, width, height).convert('RGB').getcolors(65536)
     return sum(count for count, pixel in pixels
-               if all(abs(a - b) <= 3 for a, b in zip(pixel, expected)))
+               if all(abs(a - b) <= tolerance for a, b in zip(pixel, expected)))
 
 
 def sidebar():
@@ -54,7 +54,25 @@ def sidebar():
     values = reader.get(url + 'users/me/preferences', timeout=6).json()
     saved = next(row for row in values if row['category'] == 'theme' and not row['name'])
     assert json.loads(saved['value']) == dict(type='custom', **colors)
-    print('Sidebar contrast, activity, unread badge, hover and presence colors passed', flush=True)
+    # Switch from dark to light while the unread filter is highlighted.
+    # Check only SVG glyphs, away from their labels and antialiased edges.
+    def inbox(ink):
+        return paint(ink, 13, 158, 23, 28, tolerance=25) > 10
+
+    assert inbox('7f7f8a'), 'Unread icon ignored corrected navigation color'
+    key('ctrl+shift+u')
+    light = dict(colors, sidebarText='#9f4d15', sidebarBg='#f1f3f5',
+                 sidebarHeaderBg='#102234', sidebarHeaderTextColor='#d3ecf8',
+                 buttonBg='#661133', buttonColor='#efdbbb')
+    theme('custom', **light)
+    wait_for(lambda: paint('661133', 13, 158, 23, 28) > 170, 'Filter lost its active state')
+    assert inbox('efdbbb'), 'Active filter icon ignored the selected button colors'
+    assert paint('d3ecf8', 230, 21, 22, 22, tolerance=35) >= 3, 'Team action tint did not change'
+    assert paint('9f4d15', 202, 195, 53, 22, tolerance=25) >= 5, 'Category actions kept stale tint'
+    key('ctrl+shift+u')
+    wait_for(lambda: inbox('9f4d15'), 'Inactive filter icon kept its selected or old tint')
+    assert paint('5b695f', 20, 230, 21, 26, tolerance=5) > 10, 'Channel icon lost active tint'
+    print('Sidebar contrast, toolbar tints, unread badge, hover and presence colors passed', flush=True)
 
 
 def copy_line():

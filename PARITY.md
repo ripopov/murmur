@@ -227,7 +227,7 @@ editorValidatesLengthAndKeepsFailedEdits | tests/ChannelTopicTest.cpp | D+A | ba
 editorClosesOnSuccessfulPatch | tests/ChannelTopicTest.cpp | D+A | base | open | —
 customStatusTooltipUsesLiveAccountScopedProfile | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 draftCountUpdatesEveryTeamOfTheOwningAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
-publicAndGroupIconsUsePaletteNotSystemTheme | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
+publicAndGroupIconsUsePaletteNotSystemTheme | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Sidebar contrast](docs/checks/appearance.md#readability), src/theme/navigation.rs, scripts/check-themed-mentions
 categoryDelegatePreservesAccountForMenuAndAction | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | partial | [Sidebar checks](docs/checks/sidebar.md)
 combinedSearchUpdatesEachBackendWithoutModelReset | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
 failedAdmissionReportsExactAccount | tests/ChannelTreeAccountIdentityTest.cpp | D+A | base | open | —
@@ -492,7 +492,7 @@ quoteParagraphsSeparatedByBlankLinesShareOneBar | tests/MessageContentWidgetTest
 shortQuoteHasNoExpandAction | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 inlineCodeRequestsInstalledFixedPitchFont | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 emojiShortcodesRemainLiteralInMarkdownCode | tests/MessageContentWidgetTest.cpp | D+A | base | partial | src/markdown.rs tests and [preview](docs/checks/compose.png)
-inlineCodeBackgroundFollowsPalette | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
+inlineCodeBackgroundFollowsPalette | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Live theme checks](docs/checks/appearance.md#theme-verification), scripts/check-theme-editor, scripts/check-themed-mentions
 longPlainTokenWrapsAnywhere | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 oneLineHeightIsStableAfterOwnerLayoutSettles | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 wrappedTextReportsSettledHeight | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
@@ -500,7 +500,7 @@ draggingExternalLinkRequestsUriDrag | tests/MessageContentWidgetTest.cpp | D+A |
 internalMentionLinkIsNotDraggable | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 richTextBackgroundLetsPostHoverShowThrough | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 markdownListRemainsStructuralAfterMaterialization | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-paletteChangeDefersContentRebuild | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
+paletteChangeDefersContentRebuild | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Live theme checks](docs/checks/appearance.md#theme-verification), scripts/check-theme-editor, scripts/check-themed-mentions
 inheritedTargetFontStillRebuildsRichText | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 chatFontChangesMaterializedContentLive | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 codeFontFamilyChangesMaterializedFences | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
@@ -718,7 +718,7 @@ bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTes
 bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
-desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes, [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
+desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes, [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery, [Live theme checks](docs/checks/appearance.md#theme-verification), scripts/check-theme-editor, scripts/check-themed-mentions
 bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
 modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 modernPendingDimmingDoesNotChangeRowHeight | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Server acceptance](docs/checks/composer.md#server-acceptance), core/src/delivery.rs, scripts/check-delivery
@@ -911,8 +911,8 @@ trayBadgePainterKeepsLogicalGeometryAtHighDpi | tests/ThemeIconWidgetsTest.cpp |
 applicationTrayIconUsesOnlyOneBadge | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 iconsRenderWithoutAnyImageformatPlugins | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 unreadFilterUsesCompassSvgInsteadOfSystemFonts | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-sidebarToolbarIconsUseSharedPaletteTinting | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-unreadFilterTintUsesToolbarPaletteNotStylesheetButtonPalette | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
+sidebarToolbarIconsUseSharedPaletteTinting | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [Sidebar contrast](docs/checks/appearance.md#readability), src/theme/navigation.rs, scripts/check-themed-mentions
+unreadFilterTintUsesToolbarPaletteNotStylesheetButtonPalette | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [Sidebar contrast](docs/checks/appearance.md#readability), src/theme/navigation.rs, scripts/check-themed-mentions
 symbolicIconTracksApplicationPalette | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 markAllReadGlyphIsCompactAndHasDistinctEnabledState | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
 svgRasterCacheUsesFinalDeviceResolution | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —

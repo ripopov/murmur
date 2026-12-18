@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Exercise all keyboard color fields and verify syntax profiles on a live post."""
 import json
-import subprocess as sp
 import time
 
 from av import region
 from gui import channel, data, logged_in, post, reader, url, wait_for, writer, xdo
+from theme_tools import clipboard, expect, path, prefs
 
 me = reader.get(url + 'users/me', timeout=6).json()['id']
-path = url + 'users/me/preferences'
 groups = [
     dict(sidebarBg='#244868', sidebarText='#ffedfb', sidebarUnreadText='#efc677',
          sidebarTextHoverBg='#1b3c58', sidebarTextActiveBorder='#70bcee',
@@ -34,24 +33,8 @@ def key(value, delay=.3):
     time.sleep(delay)
 
 
-def copy():
-    key('ctrl+c')
-    return json.loads(sp.check_output(['xclip', '-selection', 'clipboard', '-o'], timeout=3))
-
-
 def match(pixel, expected):
     return all(abs(a - b) <= 3 for a, b in zip(pixel, expected))
-
-
-def expect_color(hexcode):
-    sample = bytes.fromhex(hexcode)
-    wait_for(lambda: match(region(window, 5, 8, 1, 1).getpixel((0, 0)), sample),
-             f'Sidebar did not change to {hexcode}')
-
-
-def saved():
-    rows = reader.get(path, timeout=6).json()
-    return {r['name']: json.loads(r['value']) for r in rows if r['category'] == 'theme'}
 
 
 def code_colors(bg, fg):
@@ -76,20 +59,20 @@ post(writer, 'posts', dict(channel_id=channel, message=f'```\n{plain}\n```'))
 with logged_in() as window:
     key('ctrl+alt+a', .5)
     key('alt+m', .8)
-    expect_color('1e325c')
+    expect(window, '1e325c')
     for _ in range(3):  # Reload and the two available scopes.
         key('Tab', .17)
     for index, value in enumerate(('1e325c', '1543a3', 'f4f4f6', '151e32', '202228')):
         key('Tab', .17)
         key('space' if index % 2 else 'Return')
-        expect_color(value)
+        expect(window, value)
     key('Tab')
     key('Return')
     key('alt+1')
     edit('#eee', cancel=True)
-    expect_color('202228')
+    expect(window, '202228')
     edit('#13575400')
-    expect_color('135754')
+    expect(window, '135754')
     key('Tab')
     key('shift+Tab')
     # The last sidebar control starts below the footer at this size.
@@ -108,7 +91,7 @@ with logged_in() as window:
             assert sum(n for n, rgb in sample if match(rgb, bar)) > 40, 'Focus stayed behind footer'
             xdo('windowsize', window, 1100, 760)
             time.sleep(.55)
-        shared = copy()
+        shared = clipboard()
         for role, value in group.items():
             assert shared[role] == value, (role, value, shared[role])
     assert shared['mentionBj'] == shared['mentionBg']
@@ -117,18 +100,18 @@ with logged_in() as window:
         if index:
             key('Tab', .16)
         key('Return')
-        shared = copy()
+        shared = clipboard()
         assert shared['codeTheme'] == name, name
     for group in groups:
         assert group.items() <= shared.items()
-    expect_color('244868')
+    expect(window, '244868')
     key('ctrl+Return')
-    assert not saved(), 'Review wrote to the server'
+    assert not prefs(), 'Review wrote to the server'
     key('ctrl+Return', .7)
     assert 'type' not in shared
-    wait_for(lambda: saved() == {data['team']: dict(shared, type='custom')},
+    wait_for(lambda: prefs() == {data['team']: dict(shared, type='custom')},
              'Not all custom colors persisted')
-    expect_color('244868')
+    expect(window, '244868')
     print('Preset focus, cancel, alpha normalization and all 23 color fields passed', flush=True)
 
     # Reuse a single existing code block and change only the server preference.

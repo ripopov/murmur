@@ -75,6 +75,8 @@ impl Murmur {
         editor.clipboard = None;
         editor.message.clear();
         if matches!(editor.scope, Scope::Inherit(_)) {
+            // Start the new team override from the visible account colors.
+            editor.selected = editor.preview().clone();
             editor.scope = Scope::Team(editor.team.clone());
         }
         editor.group = group;

@@ -11,7 +11,64 @@ Use **Alt+1** for Light, **Alt+2** for Dark and **Alt+3** to follow the desktop 
 - `scripts/check-appearance` drives GPUI against local Mattermost Preview on X11. Both Noto Sans and the fallback font on one CPU passed. The test samples painted colors, changes each mapping independently, cancels, saves in a 560 × 550 window, restarts and checks that the original draft and both palettes are still present.
 - The storage test opens an earlier encrypted file with and without the legacy light flag. It checks the original file before explicitly saving and reopening a new configuration.
 - `core/src/appearance/tests.rs` exercises both reported OS modes, invalid entries, deleted overrides, catalog limits, serialization and minimum contrast for text on each palette’s surfaces. The existing `color` 0.3.3 dependency supplies sRGB luminance and interpolation. It is available under MIT or Apache 2.0 and adds no new transitive dependency. The eight imported palette definitions are attributed in [the MatterLeast notice](../../licenses/MatterLeast.txt).
-- Interactive OS changes on physical desktops, Windows theme interaction and Mattermost theme synchronization still need separate verification.
+- Interactive OS changes on physical desktops still need separate verification. See [Mattermost themes](#mattermost-themes) for editing and synchronization checks.
+
+## Mattermost themes
+
+Open **Appearance** with **Ctrl+Alt+A**, then choose **Mattermost** or press **Alt+M**. Murmur loads this account’s saved themes and current server permissions. The active team’s preference takes priority over the account theme, followed by the server default.
+
+To use the colors you already have in Mattermost, choose **Follow saved theme** (**Alt+F**) and save Appearance with **Ctrl+Enter**. This changes only Murmur. Updates from another client appear automatically, including changes made while Murmur was disconnected. Local palettes and font choices are kept. Select **Light**, **Dark** or **System** in Appearance and save to return to local colors.
+
+![The native Mattermost theme editor with Indigo selected and the sidebar colors expanded](mattermost-themes.png)
+
+### Edit and save
+
+1. Choose **This team** (**Alt+T**) or **All teams** (**Alt+A**). Choosing **All teams** replaces every team override on this account. To remove just the active team's override, choose **Use default** (**Alt+I**). The preview then shows the inherited theme. Choosing **Customize** at that point starts a new team override from those colors.
+2. Select Denim, Sapphire, Quartz, Indigo or Onyx with the mouse or arrow keys. The administrator can restrict the list or disable editing. To start from a local palette, choose **Use local palette** (**Alt+L**).
+3. Choose **Customize** (**Ctrl+E**) to change individual colors. **Tab** and **Shift+Tab** move between controls. Click a swatch for the color picker or press **Enter** on a field to select its hex value. **Enter** accepts the value, and **Esc** cancels the field edit. Colors are opaque sRGB.
+4. Choose **Review changes** (**Ctrl+Enter**). Check the destination and the number of team overrides to be removed. **Esc** returns to editing. **Save & follow** (a second **Ctrl+Enter**) updates Mattermost and saves pending Appearance changes for this account.
+
+Before confirmation, the preview is local. **Esc** backs out one level at a time. If the team, server permissions or saved theme changes during editing, use **Ctrl+R** to reload. Copy any unsaved colors first. Murmur checks permissions and the affected preferences again before writing and reads back the result. Mattermost writes the account theme and deletes overrides in separate requests, in batches of up to 100 deletions. An interrupted save can leave some changes applied. Reload to review the server state before retrying.
+
+Shortcut | Group | Controls
+---|---|---
+**Alt+1** | Sidebar | Background and text, unread text, hover, active border and text, team header and text, team bar
+**Alt+2** | Messages | Background and text, new message divider, links, button and label, errors
+**Alt+3** | Indicators | Online, away, do not disturb, badge and label, highlighted mention and text
+**Alt+4** | Code | GitHub, Monokai, Solarized Light or Solarized Dark
+
+**Copy JSON** (**Ctrl+C**) and **Paste JSON** (**Ctrl+V**) exchange a Mattermost theme with the web client. Outside a color field, shortcuts apply to the entire theme. A copied preset is editable on servers that allow custom themes. Preset-only servers keep its name. The local palette editor uses the separate MatterLeast format.
+
+### Readability
+
+Murmur checks text against the surface where it appears, including the team header, unread and selected channels, hovered rows, account bar, mentions and buttons. It adjusts low-contrast foregrounds toward white or black to reach 4.5:1 without changing the saved colors. Changing a theme repaints existing posts, including code blocks and highlighted mentions.
+
+![Denim with a dark sidebar beside a light conversation](denim.png)
+
+![The same conversation in Indigo with the draft and scroll position preserved](indigo.png)
+
+### Theme verification
+
+The reference is [Mattermost web 12.2.0](../parity/README.md) with the pinned Preview server, open signup and ordinary unlicensed users. Native captures above use Linux, X11 and synthetic data.
+
+- `scripts/check-web-theme` signs the same account into Murmur and the web interface in Chromium. It compares all five saved preset documents, the custom sharing box and the rendered sidebar. It also checks a team override and its removal without reloading either client. A final edit in the web interface checks that an unsaved color stays local and that Murmur copies the exact saved values.
+- `scripts/check-server-theme` covers the Kit picker, JSON validation, independent scopes, conflicting changes, opt-in and opt-out, draft preservation and restart.
+- `scripts/check-theme-editor` traverses the five presets and every color by keyboard, including at 560 × 550. It samples both the foreground and background of a live code block in all four profiles and checks the inline tint against black and white.
+- `scripts/check-themed-mentions` samples the active stripe, unread text, hover, badge, presence and low-contrast labels. It switches between light and dark surfaces with the unread filter active and checks icon colors after deactivation. It checks that highlighted mentions move when a post is edited and copy as normal text.
+- `scripts/check-theme-policy` uses real preferences with a local proxy for configuration responses. It covers revoked access, failed refresh, recovery, a team switch during review and independent updates across two signed-in users on the same server.
+- `scripts/check-desktop-chat` drives native Linux and Windows clients against a loopback fixture. It checks review, keyboard editing, exact writes, WebSocket updates and reconnect recovery. The [hosted Windows run](https://github.com/ripopov/murmur/actions/runs/50225352044/job/154902445524) checked all five sidebar colors and title contrast at 960 × 680 and 96 dpi. This test uses GPUI’s HWND swap chain to read only the test window’s client bitmap.
+- [Core tests](../../core/src/appearance/server/tests.rs) exercise invalid data, legacy names, clipboard conversion, permissions, conflicts and interrupted batch deletes. [Theme tests](../../src/theme.rs) check foreground contrast on each preset and deliberately conflicting custom colors.
+
+Run the checks from the repository root after [setting up the disposable Preview server](../../README.md#verification) and building with `cargo build --locked`. The two-client check also uses Google Chrome or Chromium and the Python Playwright package (1.66.0 in CI). None of these test tools ship with Murmur.
+
+```sh
+for check in server-theme theme-editor theme-policy themed-mentions web-theme
+do
+    xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test "scripts/check-$check" || exit 1
+done
+```
+
+[Preset values](../../core/src/appearance/server/presets.json) were checked against the running web client. See the [Mattermost notice](../../licenses/Mattermost-compiled.md). GPUI Kit handles color entry and code rendering. Murmur reuses the already locked Syntect backend and [two-face theme collection](../../licenses/two-face.md) for language-specific token colors. Individual token accents may differ from the browser’s syntax highlighter.
 
 ## Custom palettes
 
