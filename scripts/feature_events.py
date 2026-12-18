@@ -29,7 +29,11 @@ class Events:
 
         while True:
             if select.select([sock], [], [], .045)[0]:
-                data = sock.recv(65536)
+                try:
+                    data = sock.recv(65536)
+                except ConnectionResetError:
+                    # Windows can close the socket with a reset on process exit.
+                    return
                 if not data:
                     return
                 ws.receive_data(data)

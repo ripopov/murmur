@@ -127,8 +127,20 @@ def desktop():
             yield driver
             assert client.poll() is None
             if windows:
+                # Signed-in Windows sessions default to Keep running on close.
                 driver.post(driver.keys.WM_CLOSE)
-                assert client.wait(timeout=15) == 0
+                wait_for(lambda: not driver.gui.IsWindowVisible(driver.window),
+                         'Closing the window did not hide it to the tray')
+                assert client.poll() is None and driver.owner(driver.window) == client.pid
+                driver.gui.ShowWindow(driver.window, driver.keys.SW_SHOW)
+                wait_for(lambda: driver.gui.IsWindowVisible(driver.window),
+                         'Could not show the background window')
+                time.sleep(.8)
+                print('Close to tray and native restore passed', flush=True)
+            driver.click(241, driver.height - 35)  # Account menu
+            driver.click(232, driver.height - 103)  # Quit Murmur
+            assert client.wait(timeout=15) == 0
+            print('Explicit Quit closed the desktop client', flush=True)
         finally:
             if client.poll() is None:
                 client.kill()
