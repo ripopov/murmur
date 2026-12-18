@@ -27,6 +27,14 @@ class X11:
         self.width, self.height = 960, 680
         xdo('windowsize', self.window, self.width, self.height)
 
+    def pixels(self, points):
+        from PIL import ImageGrab
+        geometry = xdo('getwindowgeometry', '--shell', self.window)
+        fields = dict(line.split('=', 1) for line in geometry.splitlines() if '=' in line)
+        left, top = int(fields['X']), int(fields['Y'])
+        image = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+        return [image.getpixel((left + x, top + y))[:3] for x, y in points]
+
     def click(self, x, y):
         xdo('mousemove', '--window', self.window, x, y, 'click', 1)
         time.sleep(.35)
@@ -80,6 +88,21 @@ class Windows:
         self.width, self.height = round(cw / self.scale), round(ch / self.scale)
         print(f'Murmur client {self.width} x {self.height}, {dpi} dpi', flush=True)
         assert self.width >= 860 and self.height >= 620, 'Insufficient desktop area'
+
+    def pixels(self, points):
+        import ctypes
+        assert self.owner(self.window) == self.pid
+        dc = self.gui.GetDC(self.window)
+        try:
+            result = []
+            for x, y in points:
+                color = ctypes.windll.gdi32.GetPixel(ctypes.c_void_p(dc),
+                                                    round(x * self.scale), round(y * self.scale))
+                assert color >= 0, 'Could not read the client surface'
+                result.append((color & 255, (color >> 8) & 255, (color >> 16) & 255))
+            return result
+        finally:
+            self.gui.ReleaseDC(self.window, dc)
 
     def post(self, msg, wparam=0, lparam=0):
         assert self.owner(self.window) == self.pid

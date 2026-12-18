@@ -20,11 +20,41 @@ def key(value):
     time.sleep(.5)
 
 
-def paint(rgb):
+def paint(rgb, x=338, y=647, width=670, height=42):
     expected = bytes.fromhex(rgb)
-    pixels = region(window, 338, 647, 670, 42).convert('RGB').getcolors(65536)
+    pixels = region(window, x, y, width, height).convert('RGB').getcolors(65536)
     return sum(count for count, pixel in pixels
                if all(abs(a - b) <= 3 for a, b in zip(pixel, expected)))
+
+
+def sidebar():
+    # The ink choices in the first two pairs are intentionally invisible.
+    # Sample actual text after the client corrects contrast, preserving the
+    # stored values for other clients.
+    colors = dict(sidebarBg='#151529', sidebarText='#151529', sidebarHeaderBg='#ffe05c',
+                  sidebarHeaderTextColor='#ffe05c', sidebarTextHoverBg='#ddeeff',
+                  sidebarUnreadText='#fecd76', sidebarTextActiveBorder='#34ccbb',
+                  sidebarTextActiveColor='#ddffe7', mentionBg='#fdcd35', mentionColor='#121122',
+                  onlineIndicator='#49aa72', awayIndicator='#f7aa17', dndIndicator='#ec4779',
+                  mentionHighlightBg='#0d6e6e')
+    theme('custom', **colors)
+    wait_for(lambda: paint('726429', 58, 12, 118, 38) > 40, 'Low contrast in team name')
+    assert paint('7f7f8a', 60, 700, 120, 45) > 35, 'Low contrast in account label'
+    assert paint('34ccbb', 8, 217, 14, 53) > 24, 'Missing active strip'
+    assert paint('ddffe7', 22, 225, 125, 35) > 18, 'Missing active channel color'
+    post(writer, 'posts', dict(channel_id=data['channels'][1], message=name + ' Please review.'))
+    wait_for(lambda: paint('fdcd35', 202, 241, 53, 80) > 120, 'Missing mention badge')
+    assert paint('fecd76', 20, 262, 155, 37) > 25, 'Missing unread channel color'
+    xdo('mousemove', '--window', window, 94, 280)
+    wait_for(lambda: paint('ddeeff', 8, 245, 251, 85) > 4000, 'Missing hover surface')
+    for status, indicator in [('online', '49aa72'), ('away', 'f7aa17'), ('dnd', 'ec4779')]:
+        reader.put(url + f'users/{me}/status', json=dict(user_id=me, status=status),
+                   timeout=6).raise_for_status()
+        wait_for(lambda: paint(indicator, 4, 698, 55, 60) > 15, f'Missing {status} indicator')
+    values = reader.get(url + 'users/me/preferences', timeout=6).json()
+    saved = next(row for row in values if row['category'] == 'theme' and not row['name'])
+    assert json.loads(saved['value']) == dict(type='custom', **colors)
+    print('Sidebar contrast, activity, unread badge, hover and presence colors passed', flush=True)
 
 
 def copy_line():
@@ -54,6 +84,7 @@ with logged_in() as window:
     assert copy_line() == edited
     theme('Onyx')
     wait_for(lambda: paint('0d6e6e') > 5100, 'Edited mention colors did not update')
+    sidebar()
     key('ctrl+alt+a')
     key('alt+2')
     key('ctrl+Return')

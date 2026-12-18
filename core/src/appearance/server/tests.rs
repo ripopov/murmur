@@ -285,3 +285,29 @@ pub fn exercise(session: &Session, team: &str) -> Test {
     assert_eq!(applied.resolve(team, p), &PRESETS[4]);
     Ok(())
 }
+
+#[test]
+fn shared_presets_are_editable_and_legacy_colors_have_exact_defaults() -> Test {
+    for original in PRESETS.iter() {
+        let mut doc: Value =
+            serde_json::from_str(&original.share_json()).map_err(|_| "invalid JSON")?;
+        assert!(doc.get("type").is_none());
+        doc["sidebarText"] = json!("#3478F0");
+        let edited = Theme::parse(&doc.to_string())?;
+        let mut expected = original.clone();
+        expected.customize().sidebar_text = Rgb::try_from("#3478f0".to_owned())?;
+        assert_eq!(edited, expected);
+        assert_eq!(Theme::parse(&expected.json())?, expected);
+    }
+    let old = Theme::parse(
+        r##"{"type":"custom","sidebarHeaderBg":"#0102fe","sidebarTeamBarBg":null,
+        "mentionBg":null,"mentionBj":"#123","codeTheme":"Solarized-Dark","sidebarText":null}"##,
+    )?;
+    assert_eq!(old.code(), Code::SolarizedDark);
+    assert_eq!(old.colors().sidebar_team_bar_bg.to_string(), "#0001cb");
+    assert_eq!(old.colors().mention_bg.to_string(), "#112233");
+    assert_eq!(old.colors().sidebar_text, PRESETS[0].palette.sidebar_text);
+    assert!(Theme::parse(r##"{"type":[],"sidebarBg":"#fff"}"##).is_err());
+    assert!(Theme::parse(r#"{"codeTheme":42}"#).is_err());
+    Ok(())
+}

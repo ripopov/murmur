@@ -125,13 +125,15 @@ with logged_in() as window:
     key('ctrl+Return')
     assert not saved(), 'Review wrote to the server'
     key('ctrl+Return', .7)
-    wait_for(lambda: saved() == {data['team']: shared}, 'Not all custom colors persisted')
+    assert 'type' not in shared
+    wait_for(lambda: saved() == {data['team']: dict(shared, type='custom')},
+             'Not all custom colors persisted')
     expect_color('244868')
     print('Preset focus, cancel, alpha normalization and all 23 color fields passed', flush=True)
 
     # Reuse a single existing code block and change only the server preference.
     for name, bg, fg in [profiles[-1], *profiles]:
-        custom = dict(shared, codeTheme=name)
+        custom = dict(shared, type='custom', codeTheme=name)
         row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(custom))
         reader.put(path, json=[row], timeout=6).raise_for_status()
         wait_for(lambda: code_colors(bg, fg), f'Wrong code foreground or background for {name}')

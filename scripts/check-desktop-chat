@@ -96,6 +96,20 @@ def service(method, resource, body, headers):
     return 404, {}
 
 
+def expect_sidebar(ui, expected):
+    target = bytes.fromhex(expected)
+
+    def matched():
+        color, = ui.pixels([(5, 8)])
+        return all(abs(a - b) <= 3 for a, b in zip(color, target))
+
+    wait_for(matched, f'Expected rendered sidebar color #{expected}')
+    # Sample inside the title, clear of the team icon and toolbar.
+    points = [(x, y) for y in range(20, 45, 2) for x in range(59, 120, 2)]
+    assert sum(min(rgb) > 180 for rgb in ui.pixels(points)) >= 8, 'Team title lost its contrast'
+    print(f'Rendered sidebar #{expected} with a legible team title', flush=True)
+
+
 with feature_server(None, service, downstream=events) as url, desktop() as ui:
     # The sign-in column takes the right 58% of a wide window.
     ui.click(round(ui.width * .71), ui.height // 2 - 115)
@@ -155,10 +169,12 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     row = changes[0]
     assert row['user_id'] == me['id'] and row['name'] == team['id']
     assert json.loads(row['value'])['type'] == 'Sapphire'
+    expect_sidebar(ui, '1543a3')
     before = len(reads)
     preferences[:] = [dict(row, value=json.dumps(dict(type='Indigo')))]
     events.emit('preferences_changed', preferences=json.dumps(preferences))
     wait_for(lambda: len(reads) > before, 'The client ignored a remote theme update')
+    expect_sidebar(ui, '151e32')
     time.sleep(.8)
     before = len(configs)
     events.emit('config_changed')
@@ -199,5 +215,6 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     custom = json.loads(changes[-1]['value'])
     assert custom['type'] == 'custom' and custom['sidebarBg'] == '#244868', custom
     assert custom['sidebarHeaderBg'] == '#182339', 'Did not edit the live Indigo theme'
+    expect_sidebar(ui, '244868')
     time.sleep(.8)
     print('Tab traversal, direct hex entry and saving a customized remote theme passed')

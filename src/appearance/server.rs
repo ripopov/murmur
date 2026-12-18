@@ -326,7 +326,14 @@ impl Murmur {
 
     fn copy_remote(&mut self, cx: &mut Context<Self>) {
         if let Some(e) = self.edit_remote() {
-            cx.write_to_clipboard(ClipboardItem::new_string(e.preview().json()));
+            let text = if e.policy.custom {
+                e.preview().share_json()
+            } else {
+                // On preset-only servers, a typed copy can be pasted back
+                // without asking for the blocked custom theme permission.
+                e.preview().json()
+            };
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
             "Mattermost theme copied.".clone_into(&mut e.message);
             cx.notify();
         }

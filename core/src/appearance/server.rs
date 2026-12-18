@@ -116,7 +116,8 @@ impl Theme {
         }
         let v: Value = serde_json::from_str(raw).map_err(|_| INVALID)?;
         let map = v.as_object().ok_or(INVALID)?;
-        let kind = v["type"].as_str().unwrap_or_default();
+        let present = |name: &str| map.get(name).filter(|v| !v.is_null());
+        let kind = present("type").map_or(Ok(""), |v| v.as_str().ok_or(INVALID))?;
         if let Some(t) = preset(kind) {
             return Ok(t.clone());
         }
@@ -128,24 +129,27 @@ impl Theme {
         let mut colors = json!(theme.palette);
         let mut found = false;
         for (key, value) in map {
-            if let Some(color) = colors.get_mut(key) {
+            if !value.is_null()
+                && let Some(color) = colors.get_mut(key)
+            {
                 *color = json!(rgb(value)?);
                 found = true;
             }
         }
-        if !map.contains_key("mentionBg")
-            && let Some(alias) = map.get("mentionBj")
+        if present("mentionBg").is_none()
+            && let Some(alias) = present("mentionBj")
         {
             colors["mentionBg"] = json!(rgb(alias)?);
             found = true;
         }
-        if !map.contains_key("sidebarTeamBarBg")
-            && let Some(header) = map.get("sidebarHeaderBg")
+        if present("sidebarTeamBarBg").is_none()
+            && let Some(header) = present("sidebarHeaderBg")
         {
-            colors["sidebarTeamBarBg"] = json!(rgb(header)?.mix(Rgb::BLACK, 0.2));
+            colors["sidebarTeamBarBg"] = json!(rgb(header)?.legacy_team_bar());
         }
-        if let Some(code) = map.get("codeTheme") {
-            theme.code = serde_json::from_value(code.clone()).map_err(|_| INVALID)?;
+        if let Some(code) = present("codeTheme") {
+            let code = code.as_str().ok_or(INVALID)?.to_ascii_lowercase();
+            theme.code = serde_json::from_value(Value::String(code)).map_err(|_| INVALID)?;
             found = true;
         }
         if !found {
@@ -155,10 +159,27 @@ impl Theme {
         Ok(theme)
     }
 
-    #[must_use]
-    pub fn json(&self) -> String {
+    fn document(&self) -> Value {
         let mut data = json!(self);
         data["mentionBj"] = json!(self.palette.mention_bg);
+        data
+    }
+
+    /// The stored preference includes its type, so built-in themes can
+    /// retain their identity and follow future updates to their presets.
+    #[must_use]
+    pub fn json(&self) -> String {
+        self.document().to_string()
+    }
+
+    /// Mattermost's sharing box omits type. Pasting an edited copy of a
+    /// preset must honor its new colors instead of restoring the preset.
+    #[must_use]
+    pub fn share_json(&self) -> String {
+        let mut data = self.document();
+        if let Some(fields) = data.as_object_mut() {
+            fields.remove("type");
+        }
         data.to_string()
     }
 

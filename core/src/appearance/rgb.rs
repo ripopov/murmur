@@ -34,6 +34,11 @@ impl Rgb {
             .to_rgba8();
         Self([c.r, c.g, c.b])
     }
+    /// Pre-team-bar Mattermost themes shade the header 20% toward black,
+    /// rounding each channel down. floor(4c/5) = c - ceil(c/5).
+    pub(super) fn legacy_team_bar(self) -> Self {
+        Self(self.0.map(|c| c - c.div_ceil(5)))
+    }
     /// Preserve legible choices. For low contrast, blend toward the more
     /// readable endpoint and test the quantized color that will be painted.
     #[must_use]

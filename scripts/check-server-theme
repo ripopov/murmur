@@ -94,7 +94,7 @@ with logged_in() as window:
     custom = clipboard()
     assert custom['codeTheme'] == 'solarized-light'
     save()
-    wait_for(lambda: prefs() == {team: custom}, 'Missing custom team theme')
+    wait_for(lambda: prefs() == {team: dict(custom, type='custom')}, 'Missing custom team theme')
     wait_for_editor('Theme test draft')
 
     external('Indigo')
@@ -118,7 +118,9 @@ with logged_in() as window:
     assert prefs()[team]['type'] == 'Denim', 'A conflicting client change was lost'
     key('ctrl+r')
     expect(denim)
-    paste({'type': 'custom', 'sidebarBg': '#233853', 'codeTheme': 'monokai'})
+    exported = clipboard()
+    assert 'type' not in exported, 'A preset name would override edited colors on import'
+    paste(dict(exported, sidebarBg='#233853', codeTheme='Monokai'))
     expect('233853')
     pasted = clipboard()
     assert pasted['codeTheme'] == 'monokai'
