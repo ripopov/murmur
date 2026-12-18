@@ -243,7 +243,10 @@ impl RenderOnce for Formatted {
         };
         // The account-aware renderer above owns all network image requests.
         // Raw HTML and embedded data must never bypass the decoder limits.
-        view.image_source(|_| gpui_kit::ImageSource::Custom(Arc::new(|_, _| None)))
+        let (family, size) = crate::theme::fonts::chat(cx);
+        view.font_family(family)
+            .text_size(size)
+            .image_source(|_| gpui_kit::ImageSource::Custom(Arc::new(|_, _| None)))
             .selectable(true)
             .code_block_actions(|block, _, _| {
                 let text = block.code().to_string();

@@ -87,6 +87,9 @@ impl Murmur {
     pub fn history(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = self.composer.entity_id();
         let scheme = crate::theme::active(cx);
+        // GPUI borrows the list exclusively while rendering its rows.
+        // Capture the most recent pane width before entering that callback.
+        let viewport = f32::from(self.scroll.state.viewport_bounds().size.width);
         let rows = list(
             self.scroll.state.clone(),
             cx.processor(move |this, index: usize, _, cx| {
@@ -105,7 +108,7 @@ impl Murmur {
                             !post.id.is_empty() && post.id == this.scroll.reading.boundary,
                             |d| d.child(Self::unread_line(cx)),
                         )
-                        .child(this.post(post, index, cx))
+                        .child(this.post(post, index, viewport, cx))
                         .child(
                             gpui_kit::canvas(
                                 |_, _, _| (),
@@ -329,7 +332,7 @@ impl Murmur {
         if self.in_window() {
             return true;
         }
-        (!self.navigation || w.viewport_size().width >= px(680.))
+        (!self.navigation || !crate::sidebar::compact(w))
             && !self.inbox.open
             && self.notifications.is_none()
             && self.manage.is_none()

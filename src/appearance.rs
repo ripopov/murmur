@@ -1,6 +1,7 @@
 //! Live theme preview. Only the active account supplies Kit's global palette.
 mod editor;
 mod exchange;
+mod fonts;
 mod view;
 use crate::{AccountEvent, Murmur, theme};
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, Window, component::ActiveTheme};
@@ -10,6 +11,8 @@ pub struct Panel {
     focus: FocusHandle,
     draft: Settings,
     dark: bool,
+    bubbles: bool,
+    fonts: Option<fonts::Editor>,
     editor: Option<editor::Editor>,
     message: String,
     pending: Option<murmur_core::transfer::Id>,
@@ -36,6 +39,8 @@ impl Murmur {
             focus,
             draft,
             dark,
+            bubbles: self.bubbles(),
+            fonts: None,
             editor: None,
             message: String::new(),
             pending: None,
@@ -61,7 +66,10 @@ impl Murmur {
     fn appearance_done(&mut self, save: bool, w: &mut Window, cx: &mut Context<Self>) {
         if let Some(panel) = self.appearance.take() {
             if save {
+                self.state.bubbles = Some(panel.bubbles);
                 self.state.appearance = panel.draft;
+                self.for_panes(|p| p.scroll.invalidate());
+                self.scroll.invalidate();
                 self.persist();
             }
             w.blur(cx);
@@ -113,10 +121,15 @@ impl Murmur {
             self.palette_key(e, w, cx);
             return;
         }
+        if self.appearance.as_ref().is_some_and(|f| f.fonts.is_some()) {
+            self.fonts_key(e, w, cx);
+            return;
+        }
         let modifiers = e.keystroke.modifiers;
         match e.keystroke.key.as_str() {
             "escape" => self.appearance_done(false, w, cx),
             "enter" | "return" if modifiers.control => self.appearance_done(true, w, cx),
+            "t" if modifiers.alt => self.edit_fonts(false, w, cx),
             "n" if modifiers.control => self.edit_palette(true, w, cx),
             "e" if modifiers.control => self.edit_palette(false, w, cx),
             "delete" => self.remove_palette(cx),

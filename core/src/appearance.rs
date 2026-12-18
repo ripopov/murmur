@@ -1,10 +1,12 @@
 //! Account-specific appearance choices. Mode changes never overwrite a palette.
 mod exchange;
 mod rgb;
+mod typography;
 pub use rgb::Rgb;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock};
+pub use typography::{Bubble, Face, Layout, Typography};
 
 type Schemes = BTreeMap<String, Scheme>;
 static BUILTINS: LazyLock<Schemes> = LazyLock::new(|| {
@@ -88,6 +90,8 @@ impl Scheme {
 #[serde(default)]
 pub struct Settings {
     pub mode: Mode,
+    pub typography: Typography,
+    pub layout: Layout,
     dark: String,
     light: String,
     custom: Arc<Schemes>,

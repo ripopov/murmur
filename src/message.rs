@@ -79,6 +79,7 @@ impl Murmur {
     }
     fn user_line(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let author = p.author.clone();
+        let (family, size) = crate::theme::fonts::chat(cx);
         let profile = self.contacts.people.get(&author);
         let name = profile.map_or_else(|| "…".into(), Profile::display);
         let status = profile
@@ -97,6 +98,8 @@ impl Murmur {
             .child(
                 div()
                     .id(("author", i))
+                    .font_family(family)
+                    .text_size(size)
                     .cursor_pointer()
                     .hover(gpui_kit::Styled::underline)
                     .truncate()
@@ -383,9 +386,20 @@ impl Murmur {
                     .child(self.post_actions(p, i, cx)),
             )
     }
-    fn bubble(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn bubble(
+        &self,
+        p: &Post,
+        i: usize,
+        viewport: f32,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let own = self.own_bubble(p);
         let scheme = crate::theme::active(cx);
+        let shape = self
+            .state
+            .appearance
+            .layout
+            .measure(crate::theme::fonts::average(cx), viewport);
         let background = if own {
             scheme.chat.outgoing
         } else {
@@ -398,7 +412,7 @@ impl Murmur {
             .gap_2()
             .px_3()
             .py_1()
-            .when(own, Styled::justify_end)
+            .when(own && shape.opposite, Styled::justify_end)
             .when(!own, |d| {
                 d.child(
                     div()
@@ -413,6 +427,7 @@ impl Murmur {
             .child(
                 v_flex()
                     .max_w(relative(0.87))
+                    .when(viewport > 0., |d| d.max_w(px(shape.maximum)))
                     .min_w_0()
                     .rounded_lg()
                     .px_3()
@@ -435,7 +450,13 @@ impl Murmur {
                     .child(self.content(p, i, cx)),
             )
     }
-    pub fn post(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn post(
+        &self,
+        p: &Post,
+        i: usize,
+        viewport: f32,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         if p.protected() {
             return h_flex()
                 .mx_5()
@@ -472,7 +493,7 @@ impl Murmur {
                 .into_any_element();
         }
         if self.bubbles() {
-            self.bubble(p, i, cx).into_any_element()
+            self.bubble(p, i, viewport, cx).into_any_element()
         } else {
             self.classic(p, i, cx).into_any_element()
         }

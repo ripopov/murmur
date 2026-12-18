@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Exercise font picking, layout, draft safety and a small window at large UI size."""
+import time
+from PIL import Image, ImageChops
+from av import region
+from gui import click_in, logged_in, wait_for, wait_for_editor, xdo
+
+
+def key(name):
+    xdo('key', name)
+    time.sleep(.42)
+
+
+def bounds(box, color):
+    image = region(window, *box).convert('RGB')
+    r, g, b = ImageChops.difference(image, Image.new('RGB', image.size, color)).split()
+    return ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda c: 255 if c <= 2 else 0).getbbox()
+
+
+def outgoing():
+    return bounds((150, 360, 800, 247), '#163e44')
+
+
+def width(rect):
+    return rect[2] - rect[0]
+
+
+def check_chat():
+    wait_for_editor('Layout test')
+    wait_for(lambda: bounds((280, 80, 805, 580), '#163e44'), 'Outgoing bubble missing in chat')
+
+
+with logged_in() as window:
+    click_in(window, 456, 725)
+    xdo('type', 'Layout test')
+    key('ctrl+alt+a')
+    key('alt+t')
+    key('alt+2')
+    wait_for(outgoing, 'Expected a bubble preview')
+    before = outgoing()
+    click_in(window, 300, 247)
+    key('Escape')
+    assert outgoing() == before, 'Esc should close just the font menu'
+    click_in(window, 300, 247)
+    xdo('type', 'DejaVu Serif')
+    time.sleep(.55)
+    key('Return')
+    wait_for(lambda: outgoing() and outgoing() != before, 'Font search failed')
+    serif = outgoing()
+    click_in(window, 702, 247)
+    wait_for(lambda: outgoing() and width(outgoing()) > width(serif) + 35, 'Text did not enlarge')
+    assert outgoing()[0] > 350
+    key('alt+a')
+    same_side = outgoing()
+    assert same_side and same_side[0] < 60
+    key('ctrl+Return')
+    key('ctrl+Return')
+    check_chat()
+    time.sleep(.8)
+
+with logged_in(resume=True) as window:
+    check_chat()
+    key('ctrl+alt+a')
+    key('alt+t')
+    wait_for(lambda: outgoing() == same_side, 'Lost font size, family or alignment on restart')
+    key('ctrl+r')
+    assert outgoing() is None
+    click_in(window, 849, 238)
+    key('ctrl+Return')
+    key('ctrl+Return')
+    wait_for_editor('Layout test')
+    xdo('windowsize', window, 760, 565)
+    time.sleep(.6)
+    key('ctrl+alt+a')
+    key('alt+t')
+    # Both sides of the primary button must remain inside this narrow window.
+    button = bounds((380, 488, 380, 77), '#5ee1cd')
+    assert button and 110 <= width(button) and button[2] < 378, button
+    key('ctrl+r')
+    key('ctrl+Return')
+    key('ctrl+Return')
+    wait_for_editor('Layout test')
+
+print('Font selection, measured bubbles, layout, reset and restart with a draft passed')

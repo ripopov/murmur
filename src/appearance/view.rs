@@ -221,12 +221,62 @@ impl Panel {
             .child(Icon::new(I::Palette).text_color(cx.theme().primary))
             .child(label("Appearance").text_xl().flex_1())
             .child(
+                Button::new("appearance-fonts")
+                    .ghost()
+                    .small()
+                    .icon(I::Type)
+                    .label("Text & layout")
+                    .tooltip("Fonts and chat layout (Alt+T)")
+                    .on_click(cx.listener(|v, _, w, cx| v.edit_fonts(false, w, cx))),
+            )
+            .child(
                 icon("close-appearance", I::X, "Cancel (Esc)")
                     .on_click(cx.listener(|v, _, w, cx| v.appearance_done(false, w, cx))),
             )
     }
 
-    pub fn render(&self, compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn footer(compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let muted = cx.theme().muted_foreground;
+        h_flex()
+            .flex_shrink_0()
+            .gap_2()
+            .px_5()
+            .py_3()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(
+                div()
+                    .flex_1()
+                    .text_sm()
+                    .text_color(muted)
+                    .min_w_0()
+                    .truncate()
+                    .when(!compact, |d| d.child("← →  Browse palettes")),
+            )
+            .child(
+                Button::new("discard-appearance")
+                    .ghost()
+                    .label("Cancel")
+                    .on_click(cx.listener(|v, _, w, cx| v.appearance_done(false, w, cx))),
+            )
+            .child(
+                Button::new("save-appearance")
+                    .primary()
+                    .label("Save changes")
+                    .tooltip("Save for this account (Ctrl+Enter)")
+                    .on_click(cx.listener(|v, _, w, cx| v.appearance_done(true, w, cx))),
+            )
+    }
+
+    pub fn render(
+        &self,
+        w: &gpui_kit::Window,
+        compact: bool,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
+        if let Some(fonts) = &self.fonts {
+            return fonts.render(self, w, compact, cx).into_any_element();
+        }
         if let Some(editor) = &self.editor {
             return editor.render(self, compact, cx).into_any_element();
         }
@@ -290,39 +340,7 @@ impl Panel {
                             ),
                     )
                     .child(self.feedback(cx))
-                    .child(
-                        h_flex()
-                            .flex_shrink_0()
-                            .gap_2()
-                            .px_5()
-                            .py_3()
-                            .border_t_1()
-                            .border_color(cx.theme().border)
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .text_sm()
-                                    .text_color(muted)
-                                    .when(!compact, |d| d.child("← →  Browse palettes")),
-                            )
-                            .child(
-                                Button::new("discard-appearance")
-                                    .ghost()
-                                    .label("Cancel")
-                                    .on_click(
-                                        cx.listener(|v, _, w, cx| v.appearance_done(false, w, cx)),
-                                    ),
-                            )
-                            .child(
-                                Button::new("save-appearance")
-                                    .primary()
-                                    .label("Save changes")
-                                    .tooltip("Save for this account (Ctrl+Enter)")
-                                    .on_click(
-                                        cx.listener(|v, _, w, cx| v.appearance_done(true, w, cx)),
-                                    ),
-                            ),
-                    ),
+                    .child(Self::footer(compact, cx)),
             )
             .into_any_element()
     }

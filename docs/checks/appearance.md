@@ -26,3 +26,17 @@ Open **Appearance** and choose **Customize** or press **Ctrl+N** to copy the sel
 ![Bubble conversation in the Forest palette](wall-live.png)
 
 `scripts/check-palettes` verifies slider and color changes, independent copies, cancellation, reset, clipboard exchange, wallpaper and restart on X11. The optional `MURMUR_TEST_PORTAL=1` run also exercised both native JSON dialogs in an isolated home. The reading, thread, composer and dock checks passed with the tiled timeline. Windows file pickers still need verification.
+
+## Text and message layout
+
+In **Appearance**, choose **Text & layout** or press **Alt+T**. Each account can use different interface, chat and code fonts. Search the installed families by name. **Automatic** uses the platform defaults, preferring Noto Sans on Linux when available. Missing choices keep their stored name and temporarily fall back to the default. Code follows the chat size. A larger interface size gives the sidebar more room and switches to one pane on narrower windows.
+
+Choose **Classic** with **Alt+1** or **Bubbles** with **Alt+2**. In Bubbles, set the width in columns and toggle **Opposite sides** with **Alt+A**. Both the sample and conversation use the measured width of mixed Latin and Cyrillic prose in the selected font. On very wide panes the messages stay together on the left. Smaller panes cap each bubble at 87% of the pane.
+
+**Esc** closes an open font list first. **Ctrl+R** resets the text and layout preview. **Ctrl+Enter** applies the preview in Appearance. Save there with another **Ctrl+Enter** or cancel with **Esc**. A draft stays in the composer across both actions.
+
+![Independent font and layout controls](typography.png)
+
+![A 22 px serif conversation with 16 px interface text](typography-chat.png)
+
+On Linux, `scripts/check-typography` checks the preview width before and after a font search and size change, outgoing bubble position, draft recovery and matching controls after restart. It also checks that the primary button fits the 760 × 565 window at 23 px. Both default and DejaVu-only font configurations passed. Windows font discovery and behavior with missing fonts still need an interactive comparison.

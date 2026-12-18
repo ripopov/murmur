@@ -28,15 +28,15 @@ aiSettingsMatchBuildFlag | tests/AiCompileTimeGateTest.cpp | D+A | base | open |
 appearancePaletteRoundTrip | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 applicationSettingsPageOrderAndAppearanceTabs | tests/ApplicationFontTest.cpp | D+A | base | open | —
 customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
-restoresSavedSizeAndUpdatesExistingAndNewWidgets | tests/ApplicationFontTest.cpp | D+A | base | open | —
-genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A | base | open | —
+restoresSavedSizeAndUpdatesExistingAndNewWidgets | tests/ApplicationFontTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [appearance](docs/checks/appearance.md), scripts/check-appearance
 describedControlsHaveCompactHelpAndAlignedFields | tests/ApplicationFontTest.cpp | D+A | base | open | —
 inlineSettingsLayoutSettlesAfterChangingValue | tests/ApplicationFontTest.cpp | D+A | base | open | —
 soundVolumeUsesSliderWithLivePercentage | tests/ApplicationFontTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 cacheSectionsShareEditorGeometry | tests/ApplicationFontTest.cpp | D+A | base | open | —
-fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A | base | open | —
-importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
+fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
 activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry, [X11 and Wayland evidence](docs/checks/signals.md#desktop-activity-sources)
@@ -502,9 +502,9 @@ richTextBackgroundLetsPostHoverShowThrough | tests/MessageContentWidgetTest.cpp 
 markdownListRemainsStructuralAfterMaterialization | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 paletteChangeDefersContentRebuild | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 inheritedTargetFontStillRebuildsRichText | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-chatFontChangesMaterializedContentLive | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-codeFontFamilyChangesMaterializedFences | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
-fencedCodeUsesExplicitChatFontSize | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
+chatFontChangesMaterializedContentLive | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+codeFontFamilyChangesMaterializedFences | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+fencedCodeUsesExplicitChatFontSize | tests/MessageContentWidgetTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 markdownHeadingAndCodeScaleWithChatText | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 inlineUnicodeEmojiUsesLargerFont | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
 emojiToolTipsSurviveMessageRendering | tests/MessageContentWidgetTest.cpp | D+A | base | open | —
@@ -712,10 +712,10 @@ unreadDividerIsOutsideBubbleAndIndependentOfDate | tests/PostAuthorGroupingTest.
 existingReactionCountFollowsPalette | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
 dateDividerCaptionFollowsLightAndDarkPalettes | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 meaningfulBoundariesBreakRun | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | src/message.rs tests
-authorUsesSameSizeAsConfiguredChatFont | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-bubbleWidthSettingUpdatesExistingPost | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+authorUsesSameSizeAsConfiguredChatFont | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+bubbleWidthSettingUpdatesExistingPost | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
@@ -862,7 +862,7 @@ hoverStartsOnlyInStatusEmojiRect | tests/SidebarItemDelegateTest.cpp | D+A | bas
 categoryUppercaseIsPresentationOnly | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 savedSearchIconUsesLivePaletteAndSelection | tests/SidebarItemDelegateTest.cpp | D+A | base | partial | [Search](docs/checks/search.md), scripts/check-search
 channelOpacityMatchesMattermost | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
-sidebarRowsShareHeightForNormalAndLargeFonts | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
+sidebarRowsShareHeightForNormalAndLargeFonts | tests/SidebarItemDelegateTest.cpp | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 ignoresPresenceForNonUserRows | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 unreadRoleMakesConversationVisuallyBold | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
 dragGapParticipatesInRowGeometry | tests/SidebarItemDelegateTest.cpp | D+A | base | open | —
@@ -1248,11 +1248,11 @@ Setting appearance/systemLightScheme | sources/Settings.h | D+A | base | partial
 Setting appearance/systemDarkScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting appearance/chatTheme | sources/Settings.h | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
 Setting modern | sources/Settings.h | D+A | base | open | —
-Setting appearance/bubbleColumns | sources/Settings.h | D+A | base | open | —
-Setting appearance/bubbleAllowTrailing | sources/Settings.h | D+A | base | open | —
-Setting font.chat | sources/Settings.h | D+A | base | open | —
-Setting font.interface | sources/Settings.h | D+A | base | open | —
-Setting chat/codeFontFamily | sources/Settings.h | D+A | base | open | —
+Setting appearance/bubbleColumns | sources/Settings.h | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+Setting appearance/bubbleAllowTrailing | sources/Settings.h | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+Setting font.chat | sources/Settings.h | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+Setting font.interface | sources/Settings.h | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
+Setting chat/codeFontFamily | sources/Settings.h | D+A | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 Setting emoji/defaultSkinTone | sources/Settings.h | D+A | base | open | —
 Setting emoji/defaultGender | sources/Settings.h | D+A | base | open | —
 Setting emoji/renderClassicSmileys | sources/Settings.h | D+A | base | open | —
@@ -1286,7 +1286,7 @@ Setting cache/posts/memory/sweepSeconds | sources/Settings.h | D+A | base | open
 GPUI window | README.md | D | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Kit themes | README.md | D | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 classic layout | README.md | D | base | open | —
-bubbles | README.md | D | base | open | —
+bubbles | README.md | D | base | partial | [Text and message layout](docs/checks/appearance.md#text-and-message-layout), scripts/check-typography
 tray | README.md | D | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 notifications | README.md | D | base | open | —
 DEB | README.md | D | base | open | —

@@ -984,20 +984,35 @@ impl Murmur {
         cx.notify();
     }
 }
+impl Murmur {
+    fn attachment_width(&self, width: f32, cx: &Context<Self>) -> f32 {
+        let max = if self.bubbles() {
+            self.state
+                .appearance
+                .layout
+                .measure(theme::fonts::average(cx), width)
+                .maximum
+        } else {
+            width
+        };
+        (max - 100.).clamp(48., 648.)
+    }
+}
 impl Render for Murmur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        theme::fonts::measure(window, cx);
         self.gallery.release(cx);
         self.scroll.sync(&self.timeline.rows);
         self.tools.result_list.sync(&self.tools.feed);
         self.observe_reads(window, cx);
-        let compact = window.viewport_size().width < px(680.);
-        let width = f32::from(window.viewport_size().width) - if compact { 0. } else { 270. };
-        self.gallery.available = (if self.bubbles() {
-            width.mul_add(0.87, -100.)
-        } else {
-            width - 100.
-        })
-        .clamp(48., 648.);
+        let compact = sidebar::compact(window);
+        let width = f32::from(window.viewport_size().width)
+            - if compact {
+                0.
+            } else {
+                f32::from(sidebar::width(cx.theme().font_size))
+            };
+        self.gallery.available = self.attachment_width(width, cx);
         let root = h_flex()
             .size_full()
             .when(cfg!(target_os = "android"), |d| d.pt(px(30.)).pb(px(32.)))
@@ -1018,7 +1033,7 @@ impl Render for Murmur {
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))
         } else if let Some(form) = &self.appearance {
-            root.child(form.render(compact, cx))
+            root.child(form.render(window, compact, cx))
         } else if let Some(form) = &self.security {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.groups {
@@ -1057,7 +1072,9 @@ impl Render for Murmur {
                     d.child(self.threads_view(compact, cx))
                 } else {
                     d.child(self.chat(
-                        compact || width < 645. || self.dock_id().is_some(),
+                        compact
+                            || width < (40. * f32::from(cx.theme().font_size)).max(645.)
+                            || self.dock_id().is_some(),
                         compact,
                         cx,
                     ))

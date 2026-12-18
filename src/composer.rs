@@ -380,6 +380,10 @@ impl Murmur {
                     .on_action(self.listen(cx, Self::spelling_action))
                     .child(
                         Textarea::new(&self.composer)
+                            .map(|field| {
+                                let (family, size) = crate::theme::fonts::chat(cx);
+                                field.font_family(family).text_size(size)
+                            })
                             .context_menu(self.spelling_menu(cx))
                             .appearance(false)
                             .bordered(false)

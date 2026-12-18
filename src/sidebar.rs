@@ -1,6 +1,6 @@
 use crate::{AccountEvent, Murmur, status::status_label, theme::icon};
 use gpui_kit::{
-    App, FontWeight, SharedString, Window,
+    App, FontWeight, Pixels, SharedString, Window,
     assets::IconName as I,
     component::{
         ActiveTheme, Icon, Sizable,
@@ -19,6 +19,16 @@ use murmur_core::mentions::Filters;
 use murmur_core::{
     Category, Collection, Command, Directory, Item, Membership, Organize, Section, Sort,
 };
+
+// Reserve enough room for both quick actions at larger UI font sizes.
+// Use the same breakpoint in the read tracker and the actual sidebar.
+pub fn width(rem: Pixels) -> Pixels {
+    (rem * (270. / 16.)).max(px(270.))
+}
+
+pub fn compact(w: &Window) -> bool {
+    w.viewport_size().width < width(w.rem_size()) + (w.rem_size() * 24.).max(px(410.))
+}
 
 #[derive(Default, PartialEq, Eq)]
 pub enum Popup {
@@ -599,7 +609,7 @@ impl Murmur {
     }
     pub fn sidebar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
-            .w(px(270.))
+            .w(width(cx.theme().font_size))
             .when(compact, Styled::w_full)
             .h_full()
             .flex_shrink_0()
@@ -679,7 +689,8 @@ impl Murmur {
                             .cursor_pointer()
                             .flex_1()
                             .min_w_0()
-                            .h(px(if compact { 40. } else { 30. }))
+                            .h(px(if compact { 40. } else { 30. })
+                                .max(cx.theme().font_size * 1.875))
                             .px_1()
                             .gap_1()
                             .rounded_md()
@@ -811,7 +822,7 @@ impl Murmur {
                 "room-{}-{}",
                 self.account_key, row.id
             )))
-            .h(px(if compact { 48. } else { 36. }))
+            .h(px(if compact { 48. } else { 36. }).max(cx.theme().font_size * 2.25))
             .gap_2()
             .px_2()
             .rounded_md()

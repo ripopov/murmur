@@ -1,4 +1,5 @@
 //! Shared Kit theme for shell, overlays, inputs and controls.
+pub mod fonts;
 use gpui_kit::{
     App, ElementId, Hsla,
     assets::IconName,
@@ -22,6 +23,7 @@ use murmur_core::appearance::{Rgb, Scheme, Settings};
 struct Applied {
     id: String,
     scheme: Scheme,
+    fonts: fonts::Fonts,
 }
 impl gpui_kit::Global for Applied {}
 
@@ -39,17 +41,13 @@ pub fn color(value: Rgb) -> Hsla {
 
 pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
     let (id, scheme) = settings.resolve(system_dark);
-    if cx
-        .try_global::<Applied>()
-        .is_some_and(|a| a.id == id && a.scheme == *scheme)
-    {
+    if cx.try_global::<Applied>().is_some_and(|a| {
+        a.id == id && a.scheme == *scheme && a.fonts.settings == settings.typography
+    }) {
         return;
     }
     let light = !scheme.dark;
-    cx.set_global(Applied {
-        id: id.to_owned(),
-        scheme: scheme.clone(),
-    });
+    let fonts = fonts::Fonts::new(&settings.typography, cx);
     Theme::change(
         if light {
             ThemeMode::Light
@@ -59,17 +57,8 @@ pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
         None,
         cx,
     );
-    #[cfg(target_os = "linux")]
-    let noto = cx
-        .text_system()
-        .all_font_names()
-        .iter()
-        .any(|name| name == "Noto Sans");
     Theme::update(cx, |theme| {
-        #[cfg(target_os = "linux")]
-        if noto {
-            theme.font_family = "Noto Sans".into();
-        }
+        fonts.apply(theme);
         theme.radius = px(7.);
         theme.radius_lg = px(12.);
         surfaces(theme, id, scheme);
@@ -93,6 +82,11 @@ pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
         // The highlight color also appears as text on the content surface.
         c.primary = color(scheme.colors.accent.readable_on(scheme.colors.surface));
         c.list_active_border = c.primary;
+    });
+    cx.set_global(Applied {
+        id: id.to_owned(),
+        scheme: scheme.clone(),
+        fonts,
     });
 }
 
