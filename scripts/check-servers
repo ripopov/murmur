@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Exercise explicit disconnect and credential replacement on two loopback endpoints."""
+import json
+import os
+import time
+
+import gui
+from feature_server import feature_server, session_token
+from gui import click_in, data, logged_in, password, url, wait_for, wait_for_editor, xdo
+
+
+class Endpoint:
+    def __init__(self):
+        self.requests = []
+        self.sessions = []
+        self.tokens = set()
+        self.passwords = []
+        self.ready = 0
+        self.logout = 0
+
+    def observe(self, method, path, body, headers):
+        token = session_token(headers)
+        if token:
+            self.tokens.add(token)
+        self.requests.append(path)
+        if path == 'users/login':
+            self.passwords.append(json.loads(body)['login_id'])
+        if path == 'users/me':
+            self.sessions.append(token)
+        if path == 'users/me/teams':
+            self.ready += 1
+        if path == 'users/logout':
+            self.logout += 1
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.28)
+
+
+def shot(name):
+    if folder := os.environ.get('MURMUR_NETWORK_SHOTS'):
+        from PIL import ImageGrab
+        ImageGrab.grab(xdisplay=os.environ['DISPLAY']).save(os.path.join(folder, name + '.png'))
+
+
+def disconnect():
+    key('ctrl+alt+w')
+    shot('server-settings')
+    key('ctrl+shift+d')
+    time.sleep(1)
+    shot('server-disconnected')
+
+
+def change_address():
+    key('ctrl+alt+e')
+    shot('server-edit')
+    key('ctrl+a')
+    xdo('type', new_url.removesuffix('/api/v4/'))
+    key('Tab')
+    wait_for_editor(identity['id'])
+    xdo('type', 'cannot change identity')
+    wait_for_editor(identity['id'])
+    key('Tab')
+
+
+def authenticate(name):
+    key('ctrl+a')
+    xdo('type', name)
+    key('Tab')
+    xdo('type', password)
+    key('Return')
+
+
+old, new = Endpoint(), Endpoint()
+identity = gui.reader.get(url+'users/me', timeout=6).json()
+draft = 'Draft from the original server'
+with feature_server(url, old.observe) as gui.url, feature_server(url, new.observe) as new_url:
+    with logged_in() as window:
+        assert old.ready and old.sessions[0]
+        click_in(window, 448, 726)
+        xdo('type', draft)
+        time.sleep(1.05)
+        disconnect()
+        count = len(old.requests)
+        time.sleep(1)
+        assert count == len(old.requests) and not old.logout
+
+    with logged_in(resume=True) as window:
+        assert count == len(old.requests), 'Disconnected account opened on startup'
+        change_address()
+        key('Escape')
+        assert not new.passwords and not new.tokens
+        before = old.ready
+        key('ctrl+alt+c')
+        wait_for(lambda: old.ready > before, 'Could not reconnect after canceling the edit')
+        assert old.sessions[0] == old.sessions[-1] and len(old.passwords) == 1
+        time.sleep(1.5)
+        disconnect()
+        change_address()
+        authenticate(data['author'])
+        wait_for(lambda: new.logout, 'Different account did not release its fresh session')
+        assert not new.ready and new.passwords == [data['author']]
+        time.sleep(.7)
+        shot('server-rejected')
+        key('ctrl+alt+c')
+        assert not new.ready and not old.logout
+        key('Escape')
+        change_address()
+        authenticate(identity['email'])
+        wait_for(lambda: new.ready, 'The same remote user could not change server')
+        time.sleep(2)
+        click_in(window, 448, 726)
+        wait_for_editor(draft)
+        assert new.passwords == [data['author'], identity['email']]
+        assert not old.tokens.intersection(new.tokens), 'Saved session leaked to edited endpoint'
+
+    before = new.ready
+    count = len(old.requests)
+    with logged_in(resume=True) as window:
+        wait_for(lambda: new.ready > before, 'New address not saved')
+        assert count == len(old.requests) and not old.logout
+        assert len(new.passwords) == 2 and new.sessions[-1] == new.sessions[-2]
+        click_in(window, 448, 726)
+        wait_for_editor(draft)
+print('Disconnect, resume, server edit, identity checks and draft continuity passed')

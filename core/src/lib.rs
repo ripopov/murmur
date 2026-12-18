@@ -259,6 +259,7 @@ pub enum Command {
     AlertSettings(u64, Box<alerts::Edit>),
     AlertContext(u64, Box<alerts::Incoming>),
     CheckSession,
+    Disconnect,
     Manage(u64, manage::Scope, manage::Request),
     Discover(Box<discover::Request>),
     MemberCount(String),
@@ -389,6 +390,7 @@ pub enum Event {
     Member(String, bool, Option<i64>, alerts::Override),
     Activity(Box<alerts::Incoming>),
     SignedOut,
+    Disconnected(Box<Login>),
     SignedIn(String, Box<Workspace>, Option<Writer>, Capabilities),
     Access(manage::Change),
     Enrolled(u64, Result<teams::Reply>),
@@ -432,6 +434,7 @@ pub enum Event {
 }
 
 struct Session {
+    binding: accounts::Binding,
     username: accounts::Label,
     managed: bool,
     immediate: std::sync::Mutex<std::collections::HashSet<String>>,
@@ -581,7 +584,7 @@ impl Session {
             Command::Image(job) => self.image_event(job),
             Command::Inline(job) => self.inline_event(job),
             Command::Send(p, control) => self.send_event(p, &control),
-            Command::Answer(_) | Command::Logout | Command::CheckSession => {
+            Command::Answer(_) | Command::Logout | Command::Disconnect | Command::CheckSession => {
                 return Err("Unexpected account command");
             }
         })
@@ -603,6 +606,9 @@ pub struct Login {
 }
 pub const MFA_REQUIRED: &str = auth::MFA;
 impl Login {
+    const fn fresh(&self) -> bool {
+        !self.user.is_empty() || (self.managed && self.cookies.is_some())
+    }
     fn password_request(&self) -> Value {
         let mut data = json!({"login_id":self.user,"password":self.secret});
         if !self.code.trim().is_empty() {
@@ -628,6 +634,8 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     {
         return Err(accounts::WRONG_USER.into());
     }
+    let fresh = login.fresh();
+    let binding = accounts::Binding::new(&login);
     let (token, cookies) = if login.user.is_empty() {
         if login.secret.trim().is_empty() {
             return Err("Enter an access token.".into());
@@ -641,6 +649,7 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     };
     let http = transport::Transport::new(&base, &token, cookies)?;
     let mut session = Session {
+        binding,
         username: accounts::Label::default(),
         managed: login.managed || !login.user.is_empty(),
         immediate: std::sync::Mutex::default(),
@@ -671,7 +680,7 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
         .as_ref()
         .is_some_and(|expected| !expected.matches(&session.base, &session.me))
     {
-        if !login.user.is_empty() {
+        if fresh {
             session.end_login();
         }
         return Err(accounts::WRONG_USER.into());
@@ -679,6 +688,24 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     session.config = session.configure();
     let id = session.me.clone();
     Ok((session, id))
+}
+
+impl Session {
+    fn admit_account(
+        &self,
+        tx: &Sender<Event>,
+        rx: &async_channel::Receiver<Command>,
+    ) -> Result<std::sync::Arc<accounts::Claim>> {
+        let claim = self.claim()?;
+        self.check_registration()?;
+        if let Err(message) = security::admit(self, tx, rx) {
+            if message == security::DECLINED && !self.binding.changing() {
+                let _ = self.forget();
+            }
+            return Err(message);
+        }
+        Ok(claim)
+    }
 }
 
 /// A fresh channel pair isolates each session, including late responses.
@@ -695,7 +722,7 @@ pub fn connect_with_notifications(
     let (commands, rx) = async_channel::unbounded();
     let (tx, events) = async_channel::unbounded();
     thread::spawn(move || {
-        let fresh = login.as_ref().is_some_and(|l| !l.user.is_empty());
+        let fresh = login.as_ref().is_some_and(Login::fresh);
         let (session, id) = match authenticate(login) {
             Ok(pair) => pair,
             Err(e) => {
@@ -709,28 +736,37 @@ pub fn connect_with_notifications(
             }
             return;
         }
-        let claim = match session.claim() {
+        let claim = match session.admit_account(&tx, &rx) {
             Ok(claim) => claim,
             Err(e) => {
-                if fresh {
+                if fresh || e == security::DECLINED {
                     session.end_login();
                 }
                 let _ = tx.send_blocking(Event::Rejected(e.into()));
                 return;
             }
         };
-        if let Err(message) = security::admit(&session, &tx, &rx) {
-            if fresh || message == security::DECLINED {
+        let storage = storage::Store::open(session.home(), &id)
+            .and_then(|mut store| store.load().map(|state| (store, state)));
+        if rx.is_closed() {
+            if fresh {
                 session.end_login();
             }
-            if message == security::DECLINED {
-                let _ = session.forget();
-            }
-            let _ = tx.send_blocking(Event::Rejected(message.into()));
             return;
         }
-        let storage = storage::Store::open(&session.base, &id)
-            .and_then(|mut store| store.load().map(|state| (store, state)));
+        if session.binding.changing() {
+            let committed = storage
+                .as_ref()
+                .map_err(|e| *e)
+                .and_then(|_| session.remember());
+            if let Err(message) = committed {
+                if fresh {
+                    session.end_login();
+                }
+                let _ = tx.send_blocking(Event::Rejected(message.into()));
+                return;
+            }
+        }
         let mut warning = None;
         let (mut state, saver) = match storage {
             Ok((mut store, state)) => {
@@ -769,7 +805,7 @@ pub fn connect_with_notifications(
         if let Some(e) = warning {
             let _ = tx.send_blocking(Event::Notice(e));
         }
-        let persisted = session.remember().is_ok();
+        let persisted = session.binding.changing() || session.remember().is_ok();
         if !persisted {
             let _ = tx.send_blocking(Event::Notice(
                 "Credential storage unavailable. This session is temporary.",
@@ -895,6 +931,19 @@ fn command_worker(
                 break;
             }
             continue;
+        }
+        if matches!(cmd, Command::Disconnect) {
+            match session.pause(persisted) {
+                Ok(login) => {
+                    let _ = tx.send_blocking(Event::Disconnected(Box::new(login)));
+                    tx.close();
+                    break;
+                }
+                Err(message) => {
+                    let _ = tx.send_blocking(Event::Notice(message));
+                    continue;
+                }
+            }
         }
         if matches!(cmd, Command::Logout) {
             if persisted && session.forget().is_err() {

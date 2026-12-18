@@ -335,19 +335,20 @@ impl Murmur {
         })
         .detach();
     }
-    fn start(&mut self, login: Option<Login>, window: &Window, cx: &Context<Self>) {
-        if let Some(login) = &login {
+    fn start(&mut self, mut login: Option<Login>, window: &Window, cx: &Context<Self>) {
+        self.auth.issue = None;
+        if let Some(login) = &mut login {
+            if let Err(message) = self.auth.bind(login) {
+                self.notice = message;
+                self.auth.issue = Some(message.into());
+                return;
+            }
             login
                 .server
                 .trim()
                 .trim_end_matches('/')
                 .clone_into(&mut self.host);
         }
-        self.auth.issue = None;
-        let login = login.map(|mut credentials| {
-            credentials.expected.clone_from(&self.auth.bound);
-            credentials
-        });
         let (commands, events) = connect_with_notifications(login, self.notify);
         self.commands = Some(commands);
         let main = window.window_handle();
@@ -601,7 +602,7 @@ impl Murmur {
         );
         match &event {
             Event::SignedIn(..) | Event::Rejected(_) => self.admission = None,
-            Event::SignedOut | Event::Expired(_) => {
+            Event::SignedOut | Event::Expired(_) | Event::Disconnected(_) => {
                 self.admission = None;
                 self.burn = burn::State::default();
                 self.groups = None;
@@ -680,6 +681,15 @@ impl Murmur {
             Event::Managed(ticket, scope, result) => self.managed(ticket, &scope, result, w, cx),
             Event::AlertSettings(ticket, result) => self.notification_result(ticket, result, w, cx),
             Event::Overview(ticket, data) => self.receive_overview(ticket, data, cx),
+            Event::Expired(account) => self.replace_session(
+                Login {
+                    server: account.server.clone(),
+                    expected: Some(account),
+                    ..Login::default()
+                },
+                cx,
+            ),
+            Event::Disconnected(login) => self.replace_session(*login, cx),
             other => self.apply_account(other, w, cx),
         }
     }
@@ -692,6 +702,7 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let previous = self.auth.bound.as_ref().map(|a| a.id().to_owned());
         self.auth.accepted(w, cx);
         self.inbox.collapsed = config.collapsed;
         self.config = config;
@@ -710,13 +721,21 @@ impl Murmur {
         if let Ok(base) = murmur_core::auth::address(&self.host) {
             self.host = base;
         }
-        self.account_key = murmur_core::Account::verified_id(&self.host, &self.me);
+        self.account_key =
+            previous.unwrap_or_else(|| murmur_core::Account::verified_id(&self.host, &self.me));
         cx.emit(AccountEvent::Ready);
         self.load_profiles([self.me.clone()], false);
         cx.emit(AccountEvent::Label);
         self.notice = "";
         self.request(Command::Teams(self.access_revision));
         self.sync_preferences();
+    }
+    fn replace_session(&mut self, login: Login, cx: &mut Context<Self>) {
+        self.save(cx);
+        self.commands = None;
+        self.saver = None;
+        self.end_account_session();
+        cx.emit(AccountEvent::Reconnect(Box::new(login)));
     }
     fn end_account_session(&mut self) {
         self.network = network::State::default();
@@ -761,13 +780,6 @@ impl Murmur {
             Event::Suggestions(generation, rows) => self.suggestions(generation, rows),
             Event::Executed(job, result) => self.executed(&job, result, w, cx),
             Event::Prepared(slot, n, result) => self.prepared(&slot, n, result, cx),
-            Event::Expired(account) => {
-                self.save(cx);
-                self.commands = None;
-                self.saver = None;
-                self.end_account_session();
-                cx.emit(AccountEvent::Expired(account));
-            }
             Event::SignedOut => {
                 self.end_account_session();
                 cx.emit(AccountEvent::Remove);

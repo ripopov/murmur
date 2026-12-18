@@ -112,6 +112,7 @@ pub fn run(script: Vec<Exchange>, test: impl FnOnce(&mut Session) -> Test) -> Te
     let listener = TcpListener::bind("127.0.0.1:0")?;
     listener.set_nonblocking(true)?;
     let mut session = Session {
+        binding: crate::accounts::Binding::default(),
         immediate: std::sync::Mutex::default(),
         username: "reader".into(),
         managed: false,

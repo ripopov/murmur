@@ -197,7 +197,7 @@ impl Murmur {
             Ok(Outcome::Signed(login)) => {
                 self.notice = "Signing in…";
                 self.auth.browser = None;
-                self.start(Some(login), w, cx);
+                self.start(Some(*login), w, cx);
             }
             Ok(result) => {
                 self.auth_page(Page::Password, w, cx);

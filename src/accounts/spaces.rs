@@ -129,8 +129,16 @@ impl Accounts {
                 self.spaces.issue = issue;
             }
         }
-        let profile = self.spaces.layout.profile().group.clone();
         let mut entries = vault.entries;
+        if self.spaces.writer.is_none() {
+            // An unreadable profile cannot authorize automatic network access.
+            entries.retain(|login| login.expected.is_some());
+            for account in entries.iter_mut().filter_map(|l| l.expected.as_mut()) {
+                account.paused = true;
+                self.spaces.layout.register(account.id());
+            }
+        }
+        let profile = self.spaces.layout.profile().group.clone();
         entries.sort_by_key(|l| {
             l.expected
                 .as_ref()
@@ -157,6 +165,7 @@ impl Accounts {
             && let Some(view) = self.tabs.get(self.active)
         {
             view.update(cx, |v, cx| {
+                v.notice = issue;
                 v.auth.issue = Some(issue.into());
                 cx.notify();
             });

@@ -77,3 +77,11 @@ Only a request to delete an owned top-level post marks it for local removal. A m
 Set `MURMUR_TRACE_UPLOAD=1` for one run and capture standard error. The default is off. `murmur.upload` reports the HTTP version, status code, elapsed time, numeric body length when known, content category and presence of specific headers. `murmur.tls` records TLS version and cipher suite separately at handshake time because multiple transfers can reuse one connection. Neither trace prints raw headers, identifiers, hosts, paths, bodies, certificates or credentials. A process with another logger already installed retains that logger.
 
 To check the trace with local fixtures, run `MURMUR_TRACE_UPLOAD=1 cargo test -p murmur-core --lib -- transport:: tls:: --nocapture`.
+
+## Account isolation and recovery
+
+See [Disconnect and change servers](signin.md#disconnect-and-change-servers) for the UI. A versioned credential stores the original workspace address, verified server user ID, last login identifier, current address, session token and disconnect preference together in the OS vault. A normal restore is pinned to the current address. The stable account key uses the original canonical address and the verified user ID. All accounts claim both the stable key and current endpoint identity before opening encrypted data. Only an explicit edit with a fresh sign-in can change the address. Updating an existing credential rechecks its previous token and duplicate registrations under the vault lock.
+
+The device layout and saved account index are validated before use. An unreadable layout keeps the original file and suppresses automatic connections. A damaged credential does not remove other accounts. Murmur reads its earlier single-account token and its previous multi-account entries. Migration occurs after verification and a successful vault write. A malformed legacy token is preserved.
+
+The core tests `accounts::tests::versioned_identity_and_migration`, `accounts::tests::claim_and_reauth_check_precede_private_storage`, `workspaces::tests` and the isolated `tests::local_conversation` cover URL normalization, legacy formats, account ownership, duplicate and stale changes, vault round trips and replacement. `scripts/check-session`, `scripts/check-restore`, `scripts/check-servers`, `scripts/check-workspaces` and `scripts/check-links` exercise the desktop transitions.

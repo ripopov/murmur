@@ -59,7 +59,7 @@ pub enum Outcome {
     Verified,
     Created(String),
     UsePassword,
-    Signed(Login),
+    Signed(Box<Login>),
 }
 pub fn email(value: &str) -> Result<&str> {
     let value = value.trim();
@@ -182,7 +182,7 @@ impl Action {
         }
         if sign_in {
             let (secret, cookies) = session_token(reply, &[])?;
-            return Ok(Outcome::Signed(Login {
+            return Ok(Outcome::Signed(Box::new(Login {
                 server,
                 secret,
                 cookies: Some(Box::new(cookies)),
@@ -190,7 +190,7 @@ impl Action {
                 code: String::new(),
                 managed: true,
                 ..Login::default()
-            }));
+            })));
         }
         let data = read(reply).map_err(|_| Failure::invalid(status))?;
         match self {

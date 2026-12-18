@@ -137,6 +137,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-links
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-session
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-network
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-servers
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-security
           docker stop "$preview"
           start_preview 18067

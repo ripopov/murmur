@@ -100,8 +100,19 @@ impl Murmur {
         cx.notify();
     }
 
+    fn disconnect_account(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.finish_connection_settings(false, w, cx);
+        self.save(cx);
+        self.request(murmur_core::Command::Disconnect);
+    }
+
     pub fn connection_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         match e.keystroke.key.as_str() {
+            "d" if e.keystroke.modifiers.control && e.keystroke.modifiers.shift => {
+                self.disconnect_account(w, cx);
+                cx.stop_propagation();
+                w.prevent_default();
+            }
             "escape" => self.finish_connection_settings(false, w, cx),
             "enter" | "return" if e.keystroke.modifiers.control => {
                 self.finish_connection_settings(true, w, cx);
@@ -159,6 +170,9 @@ impl Panel {
                 .child(div().text_sm().text_color(if self.invalid {cx.theme().danger} else {muted})
                     .child("Enter whole seconds from 1 to 86,400."))
                 .child(h_flex().flex_wrap().gap_2().justify_between()
+                    .child(Button::new("network-disconnect").ghost().label("Disconnect")
+                        .tooltip("Pause this account and keep its saved login (Ctrl+Shift+D)")
+                        .on_click(cx.listener(|v,_,w,cx|v.disconnect_account(w,cx))))
                     .child(Button::new("network-defaults").ghost().label("Use defaults")
                         .on_click(cx.listener(|v,_,w,cx| v.reset_intervals(w,cx))))
                     .child(h_flex().gap_2()

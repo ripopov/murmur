@@ -242,7 +242,7 @@ impl Murmur {
             return;
         };
         match event {
-            Event::SignedOut | Event::Expired(_) => self.dismiss_archive(),
+            Event::SignedOut | Event::Expired(_) | Event::Disconnected(_) => self.dismiss_archive(),
             Event::Reconnected(true) => self.archive_move(Move::Reload, cx),
             Event::Preview(..) | Event::Profiles(_) | Event::Inline(..) => panel.state.remeasure(),
             Event::LiveEdit(p) | Event::Deleted(p)

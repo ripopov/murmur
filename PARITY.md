@@ -40,16 +40,16 @@ importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | 
 forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
 activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry, [X11 and Wayland evidence](docs/checks/signals.md#desktop-activity-sources)
-invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-unsupportedVersionDoesNotRestore | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-incompleteLegacyCredentialsRemainAvailable | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-existingCatalogWithoutCredentialsRemainsUsable | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | pass | workspaces::tests::invalid_write_and_unreadable_ciphertext_preserve_the_original_file
+emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | base | partial | src/accounts/spaces.rs and scripts/check-login
+unsupportedVersionDoesNotRestore | tests/ApplicationStartupTest.cpp | D+A | base | partial | workspaces::tests::rejects_future_versions_extra_identity_fields_and_invalid_or_duplicate_views, src/accounts/spaces.rs, accounts::tests::versioned_identity_and_migration
+incompleteLegacyCredentialsRemainAvailable | tests/ApplicationStartupTest.cpp | D+A | base | pass | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
+existingCatalogWithoutCredentialsRemainsUsable | tests/ApplicationStartupTest.cpp | D+A | base | partial | workspaces::tests::incomplete_vault_reads_never_erase_membership_or_aliases, src/accounts/spaces.rs
 unavailableWebSocketRefreshesClosedChannelCountersWithoutHistory | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Polling](docs/checks/transport.md#http-fallback), core/src/fallback/tests.rs, scripts/check-network
-concurrentlyAuthenticatesTwoIndependentBackends | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+concurrentlyAuthenticatesTwoIndependentBackends | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/check-workspaces, scripts/check-links, transport::tests
 retainedPostLeaseDoesNotAffectReplacementWithSameId | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/measure-session replayed offline marker, local Preview
-explicitDisconnectSuspendsSessionWithoutLogoutOrAutoReconnect | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+explicitDisconnectSuspendsSessionWithoutLogoutOrAutoReconnect | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Server management](docs/checks/signin.md#disconnect-and-change-servers), scripts/check-servers
 preventsPathTraversalAndWindowsDeviceNames | tests/AttachmentSavePathsTest.cpp | D+A | base | pass | core/src/files.rs sanitize matches AttachmentSavePathsTest and covers directional overrides
 managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), core/src/downloads/tests.rs
 interruptedStagingRecoveryIsJournalScoped | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), core/src/downloads/tests.rs
@@ -89,24 +89,24 @@ dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | 
 networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | live::retry::tests::only_a_verified_connection_resets_backoff_and_hints_are_throttled, scripts/check-network
 savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md#expired-sessions-and-recovery), auth::tests::automatic_saved_session_retry_is_limited_to_transient_failures, scripts/check-restore, scripts/check-session
 agentSessionOwnsAndRevokesThreadCapability | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Server management](docs/checks/signin.md#disconnect-and-change-servers), scripts/check-servers, scripts/check-network
 userPageCompletionIsIndependentAcrossTwoServers | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-avatarsUseAccountDiskCacheWithoutCrossSessionReuse | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-twoUsersOnSameServerHaveSeparateBackendIdentities | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+avatarsUseAccountDiskCacheWithoutCrossSessionReuse | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | transport::tests::assets, [private media cache](docs/checks/transport.md#private-media-cache)
+twoUsersOnSameServerHaveSeparateBackendIdentities | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | accounts::tests::versioned_identity_and_migration, scripts/check-workspaces and scripts/check-links
 accountFacadeClassifiesTemporaryLoginFailure | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 accountFacadeRegistersBeforeLogin | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 candidateAccountsOwnBackendsThroughQObjectParentage | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-perViewNavigationStateSurvivesProfileSelection | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+perViewNavigationStateSurvivesProfileSelection | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | scripts/check-workspaces and core/src/storage/views.rs
 profileTransitionsKeepSharedAccountAndWaitForWidgetsTeardown | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 incomingProfileWaitsForEveryOutgoingBackend_data | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 incomingProfileWaitsForEveryOutgoingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 profileSwitchWaitsForAnAlreadyRequestedLogout_data | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 profileSwitchWaitsForAnAlreadyRequestedLogout | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-activeProfileRestoresHiddenAccountsButNotOtherProfiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
-accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+activeProfileRestoresHiddenAccountsButNotOtherProfiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | workspaces::tests::profiles_change_connections_and_views_preserve_sessions and scripts/check-workspaces
+accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Server management](docs/checks/signin.md#disconnect-and-change-servers), scripts/check-servers, core/src/accounts/binding.rs
 duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
-unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | transport::tests::anonymous_requests_cannot_poison_redirect_auth_and_only_own_401s_request_validation
 cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 sidebarWidthSurvivesPermanentWindowRestartAndHiddenShutdown | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 navigationControllerStopsObservingAreasBeforeWindowDestruction | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -381,8 +381,8 @@ commandLineEnablesDiagnostics | tests/LoggingConfigurationTest.cpp | D+A | base 
 allQtCategoriesGetMonotonicMillisecondTimestamps | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 signInTabOrderMatchesVisibleFields | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | open | —
+corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | pass | auth::tests::distinguish_vpn_outage_and_expired_session, accounts::tests::probe_can_only_invalidate_on_confirmed_expiry_or_identity_change, scripts/check-session
+migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | partial | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
 additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
 reauthenticationEditorIsBoundToSavedAccount | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 accountLoginValidatesAndRetries | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
@@ -822,11 +822,11 @@ onlySuppressExactVisibleFocusedDestination | tests/RootNotificationPolicyTest.cp
 verifiedCallRequiresCurrentMatchingUnansweredInvitation | tests/RootNotificationPolicyTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 directAndGroupMessagesUnchanged | tests/RootNotificationPolicyTest.cpp | D+A | base | pass | core/src/alerts/tests.rs
 noServerStillHasTheMainWindowServersTab | tests/ServersWorkspacePageTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
-connectionProgressAppearsInsideServersTreeWithoutReset | tests/ServersWorkspacePageTest.cpp | D+A | base | open | —
+connectionProgressAppearsInsideServersTreeWithoutReset | tests/ServersWorkspacePageTest.cpp | D+A | base | partial | src/accounts/spaces/editor/view.rs, src/signin/server.rs connection_label, scripts/check-workspaces
 addingServerSubmitsCredentialsWithoutOwningBackend | tests/ServersWorkspacePageTest.cpp | D+A | base | partial | [Workspace editor](docs/checks/workspaces.md)
-packagedKeyringRoundTrip | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
-rootSlashDoesNotChangeStoredKey | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
-differentAccountOrInstallationPathRemainsDistinct | tests/SessionTokenStoreKeyTest.cpp | D+A | base | open | —
+packagedKeyringRoundTrip | tests/SessionTokenStoreKeyTest.cpp | D+A | base | partial | scripts/check-desktop-chat fresh process, scripts/check-appimage and scripts/check-servers
+rootSlashDoesNotChangeStoredKey | tests/SessionTokenStoreKeyTest.cpp | D+A | base | pass | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
+differentAccountOrInstallationPathRemainsDistinct | tests/SessionTokenStoreKeyTest.cpp | D+A | base | pass | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
 teamProjectionPreservesOrderingSearchAndMergedMembership | tests/SidebarChannelMovePolicyTest.cpp | D+A | base | open | —
 favoritesAreAValidMoveDestinationFromAnyConversation | tests/SidebarChannelMovePolicyTest.cpp | D+A | base | open | —
 reordersBySemanticChannelIdentity | tests/SidebarChannelMovePolicyTest.cpp | D+A | base | open | —
@@ -1321,8 +1321,8 @@ Password | sources/login | D+A | base | partial | Linux scripts/smoke and core l
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, [Authenticator](docs/checks/mfa.md), scripts/check-mfa, scripts/check-login
 SSO | sources/login | D+A | base | open | —
-expired session | sources/login | D+A | base | open | —
-session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+expired session | sources/login | D+A | base | partial | scripts/check-session and auth::tests::distinguish_vpn_outage_and_expired_session
+session restore | sources/login | D+A | base | partial | [Server management](docs/checks/signin.md#disconnect-and-change-servers), scripts/check-servers, scripts/check-restore and scripts/check-desktop-chat
 Teams | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover, [native chat check](docs/checks/desktop-chat.md)
 private channels | README.md | D+A | base | open | —

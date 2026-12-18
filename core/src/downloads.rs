@@ -150,7 +150,7 @@ impl Session {
         {
             return Err(DENIED);
         }
-        let library = Library::open(storage::account(&self.base, &self.me));
+        let library = Library::open(self.account_key());
         let snapshot = match job {
             Request::Save(remote, name, destination) => {
                 return self.save_document(

@@ -60,6 +60,7 @@ impl Murmur {
             | Event::GroupsChanged
             | Event::SignedOut
             | Event::Expired(_)
+            | Event::Disconnected(_)
             | Event::Reconnected(_) => None,
             _ => return,
         };

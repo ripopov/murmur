@@ -11,7 +11,7 @@ use gpui_kit::{
     div,
     prelude::*,
 };
-use murmur_core::{Account, Login};
+use murmur_core::Login;
 
 pub enum AccountEvent {
     Parent(murmur_core::navigation::Place, bool),
@@ -21,7 +21,7 @@ pub enum AccountEvent {
     ),
     Alerts(alerts::Change),
     Link(String),
-    Expired(Account),
+    Reconnect(Box<Login>),
     Ready,
     DownloadPreferences,
     Workspaces,
@@ -202,22 +202,14 @@ impl Accounts {
                 AccountEvent::Tree(action) => this.tree_action(action, window, cx),
                 AccountEvent::Workspaces => this.open_editor(window, cx),
                 AccountEvent::Add => this.add_account(window, cx),
-                AccountEvent::Expired(account) => {
+                AccountEvent::Reconnect(login) => {
                     this.alerts.clear(source.entity_id(), cx);
                     let Some(i) = this.tabs.iter().position(|v| v == source) else {
                         return;
                     };
                     this.close_activity(window, cx);
                     let active = this.active;
-                    this.add(
-                        Some(Login {
-                            server: account.server.clone(),
-                            expected: Some(account.clone()),
-                            ..Login::default()
-                        }),
-                        window,
-                        cx,
-                    );
+                    this.add(Some(*login.clone()), window, cx);
                     if let Some(replacement) = this.tabs.pop() {
                         this.tabs[i] = replacement;
                     }
@@ -225,7 +217,7 @@ impl Accounts {
                     if active == i {
                         this.tabs[i].update(cx, |v, cx| {
                             v.foreground.set(true);
-                            v.login_rejected(murmur_core::auth::EXPIRED.into(), window, cx);
+                            v.focus_login(window, cx);
                         });
                     }
                 }

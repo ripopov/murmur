@@ -1,6 +1,8 @@
 //! Credentials and account index live in the same operating system vault.
 //! Bind restored and reauthenticated sessions to a verified server and user ID.
+mod binding;
 use super::{Login, Result, Session, storage::account};
+pub use binding::Binding;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::sync::Mutex;
@@ -16,7 +18,18 @@ fn entry(id: &str) -> Result<keyring::Entry> {
 }
 fn index() -> Result<Vec<String>> {
     match entry("accounts")?.get_password() {
-        Ok(raw) => serde_json::from_str(&raw).map_err(|_| ERROR),
+        Ok(raw) => {
+            let keys: Vec<String> = serde_json::from_str(&raw).map_err(|_| ERROR)?;
+            let mut unique = std::collections::BTreeSet::new();
+            if keys.iter().any(|key| {
+                key.len() != 64
+                    || !key.bytes().all(|b| b.is_ascii_hexdigit())
+                    || !unique.insert(key)
+            }) {
+                return Err(ERROR);
+            }
+            Ok(keys)
+        }
         Err(keyring::Error::NoEntry) => Ok(Vec::new()),
         Err(_) => Err(ERROR),
     }
@@ -27,8 +40,18 @@ fn update(keys: &[String]) -> Result<()> {
         .map_err(|_| ERROR)
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct Stored {
+    #[serde(default)]
+    version: u8,
+    #[serde(default)]
+    user_id: String,
+    #[serde(default)]
+    login_id: String,
+    #[serde(default)]
+    home: String,
+    #[serde(default)]
+    paused: bool,
     server: String,
     username: String,
     secret: String,
@@ -65,6 +88,11 @@ impl Label {
 pub struct Account {
     pub server: String,
     pub username: String,
+    pub user_id: String,
+    pub login_id: String,
+    pub paused: bool,
+    home: String,
+    changing: bool,
     key: String,
     generation: [u8; 32],
 }
@@ -77,10 +105,12 @@ impl Account {
     }
     #[must_use]
     pub fn verified_id(server: &str, user: &str) -> String {
-        account(server, user)
+        account(server.trim_end_matches('/'), user)
     }
     pub(super) fn matches(&self, base: &str, user: &str) -> bool {
-        self.server == base && self.key == account(base, user)
+        self.server == base
+            && self.key == account(&self.home, user)
+            && (self.user_id.is_empty() || self.user_id == user)
     }
     /// Run off the UI thread after explicit sign-out or local removal.
     ///
@@ -124,12 +154,28 @@ fn login(raw: &str, key: Option<&str>) -> Option<Login> {
             server: base.into(),
             username: String::new(),
             secret: token.into(),
-            managed: false,
+            ..Stored::default()
         }
     } else {
         serde_json::from_str(raw).ok()?
     };
-    if stored.secret.is_empty()
+    let home = if stored.home.is_empty() {
+        stored.server.clone()
+    } else {
+        stored.home
+    };
+    if stored.version > 1
+        || (stored.version == 1 && key.is_none())
+        || (stored.version == 0
+            && (home != stored.server
+                || stored.paused
+                || !stored.user_id.is_empty()
+                || !stored.login_id.is_empty()))
+        || (stored.version == 1
+            && (!crate::quote::safe_id(&stored.user_id)
+                || key.is_some_and(|id| id != account(&home, &stored.user_id))))
+        || crate::auth::address(&home).as_deref() != Ok(home.as_str())
+        || stored.secret.is_empty()
         || stored.secret.chars().any(char::is_control)
         || crate::auth::address(&stored.server).as_deref() != Ok(stored.server.as_str())
     {
@@ -139,6 +185,11 @@ fn login(raw: &str, key: Option<&str>) -> Option<Login> {
         expected: key.map(|key| Account {
             server: stored.server.clone(),
             username: stored.username,
+            user_id: stored.user_id,
+            login_id: stored.login_id,
+            paused: stored.paused,
+            home,
+            changing: false,
             key: key.into(),
             generation: fingerprint(raw),
         }),
@@ -204,21 +255,27 @@ pub fn saved_sessions() -> Vec<Login> {
 // Keep the claim while either the transport or its final snapshot is alive.
 static OPEN: Mutex<std::collections::BTreeSet<String>> =
     Mutex::new(std::collections::BTreeSet::new());
-pub struct Claim(String);
+pub struct Claim([String; 2]);
 impl Drop for Claim {
     fn drop(&mut self) {
-        OPEN.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&self.0);
+        let mut open = OPEN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for id in &self.0 {
+            open.remove(id);
+        }
     }
 }
 impl Session {
     pub(super) fn claim(&self) -> Result<std::sync::Arc<Claim>> {
-        let id = account(&self.base, &self.me);
-        if !OPEN.lock().map_err(|_| ERROR)?.insert(id.clone()) {
+        let ids = [self.account_key(), account(&self.base, &self.me)];
+        let mut open = OPEN.lock().map_err(|_| ERROR)?;
+        if ids.iter().any(|id| open.contains(id)) {
             return Err(DUPLICATE);
         }
-        Ok(std::sync::Arc::new(Claim(id)))
+        open.extend(ids.iter().cloned());
+        drop(open);
+        Ok(std::sync::Arc::new(Claim(ids)))
     }
     /// Require a verified server response before hiding the workspace.
     pub(super) fn invalidated(&self) -> bool {
@@ -236,7 +293,16 @@ impl Session {
     }
 
     fn encoded(&self) -> Result<String> {
+        self.encode(false)
+    }
+
+    fn encode(&self, paused: bool) -> Result<String> {
         serde_json::to_string(&Stored {
+            version: 1,
+            user_id: self.me.clone(),
+            login_id: self.binding.login_id.clone(),
+            home: self.home().to_owned(),
+            paused,
             server: self.base.clone(),
             username: self.username.current(),
             secret: self.token.clone(),
@@ -247,7 +313,12 @@ impl Session {
 
     pub(super) fn identity(&self) -> Account {
         Account {
-            key: account(&self.base, &self.me),
+            key: self.account_key(),
+            user_id: self.me.clone(),
+            login_id: self.binding.login_id.clone(),
+            home: self.home().to_owned(),
+            paused: false,
+            changing: false,
             server: self.base.clone(),
             username: self.username.current(),
             generation: fingerprint(&self.encoded().unwrap_or_default()),
@@ -257,7 +328,10 @@ impl Session {
     pub(super) fn remember(&self) -> Result<()> {
         let _guard = LOCK.lock().map_err(|_| ERROR)?;
         let mut keys = index()?;
-        let id = account(&self.base, &self.me);
+        let id = self.account_key();
+        if self.binding.changing() {
+            self.check_target(&keys)?;
+        }
         let item = entry(&id)?;
         item.set_password(&self.encoded()?).map_err(|_| ERROR)?;
         if !keys.contains(&id) {
@@ -389,12 +463,109 @@ pub mod tests {
         )
     }
 
+    #[test]
+    fn versioned_identity_and_migration() -> Result<()> {
+        let home = "https://example.invalid/team";
+        let key = Account::verified_id(home, "same");
+        assert_eq!(key, Account::verified_id(&format!("{home}/"), "same"));
+        assert_ne!(key, Account::verified_id("https://example.invalid", "same"));
+        assert_ne!(key, Account::verified_id(home, "other"));
+        let mut raw = json!({"username":"user","server":home,"secret":"token","managed":true});
+        let old = login(&raw.to_string(), Some(&key)).ok_or(ERROR)?;
+        let legacy = old.expected.ok_or(ERROR)?;
+        assert!(legacy.matches(home, "same") && !legacy.matches(home, "other"));
+        let mut entered = Login {
+            server: "https://another.invalid".into(),
+            secret: "entered".into(),
+            ..Login::default()
+        };
+        assert!(legacy.bind_edit(&mut entered).is_err());
+        raw["paused"] = json!(true);
+        assert!(login(&raw.to_string(), Some(&key)).is_none());
+        raw["version"] = json!(1);
+        assert!(login(&raw.to_string(), Some(&key)).is_none());
+        raw["user_id"] = json!("same");
+        let text = raw.to_string();
+        let mut saved = login(&text, Some(&key)).ok_or(ERROR)?;
+        let record = saved.expected.clone().ok_or(ERROR)?;
+        assert_eq!(record.identifier(), "user");
+        assert!(record.paused && record.bind_edit(&mut saved).is_err());
+        assert!(login(&text, Some("wrong")).is_none());
+        entered.server = "http://127.0.0.1:8000".into();
+        assert!(record.bind_edit(&mut entered).is_err());
+        entered.server = "new.invalid".into();
+        record.bind_edit(&mut entered)?;
+        let edit = entered.expected.ok_or(ERROR)?;
+        assert_eq!(edit.id(), key);
+        assert!(edit.matches("https://new.invalid", "same"));
+        assert!(!edit.matches(home, "same") && !edit.matches("https://new.invalid", "other"));
+        raw["version"] = json!(2);
+        assert!(login(&raw.to_string(), Some(&key)).is_none());
+        Ok(())
+    }
+
+    fn migrate(original: &Session, other: &Session, mut edited: Session) -> Result<()> {
+        original.remember()?;
+        other.remember()?;
+        let original_login = original.pause(true)?;
+        assert_eq!(original.check_registration().err(), Some(DUPLICATE));
+        let paused = original_login.expected.ok_or(ERROR)?;
+        assert!(saved_sessions().iter().any(|l| {
+            l.expected
+                .as_ref()
+                .is_some_and(|a| a.paused && a.id() == paused.id())
+        }));
+        let mut fresh = Login {
+            server: other.base.clone(),
+            user: "reader@example.invalid".into(),
+            secret: "typed".into(),
+            ..Login::default()
+        };
+        paused.bind_edit(&mut fresh)?;
+        edited.binding = Binding::new(&fresh);
+        assert_eq!(edited.check_registration().err(), Some(DUPLICATE));
+        assert_eq!(edited.remember().err(), Some(DUPLICATE));
+        other.forget()?;
+        edited.check_registration()?;
+        let active = edited.claim()?;
+        for duplicate in [original, other] {
+            assert_eq!(duplicate.claim().err(), Some(DUPLICATE));
+        }
+        drop(active);
+        edited.remember()?;
+        assert_eq!(edited.account_key(), original.account_key());
+        assert_eq!(original.check_registration().err(), Some(WRONG_USER));
+        assert_eq!(other.check_registration().err(), Some(DUPLICATE));
+        assert!(original.pause(true).is_err());
+        assert!(
+            edited.remember().is_err(),
+            "stale edit should not commit twice"
+        );
+        paused.forget()?;
+        let mut records = saved_sessions();
+        assert_eq!(records.len(), 1);
+        let saved = records.pop().ok_or(ERROR)?;
+        assert_eq!(saved.secret, edited.token);
+        assert_eq!(saved.server, edited.base);
+        let identity = saved.expected.ok_or(ERROR)?;
+        assert!(!identity.paused && identity.matches(&edited.base, &edited.me));
+        assert_eq!(identity.identifier(), "reader@example.invalid");
+        identity.forget()?;
+        assert!(saved_sessions().is_empty());
+        assert!(edited.check_registration().is_err());
+        update(&["../foreign".to_owned()])?;
+        assert!(Accounts::load().issue.is_some());
+        assert!(edited.check_registration().is_err());
+        update(&[])
+    }
+
     pub fn account_isolation() -> Result<()> {
         if std::env::var("MURMUR_TEST_KEYRING").as_deref() != Ok("isolated") {
             return Ok(());
         }
         let make = |host: &str, token: &str| -> Result<Session> {
             Ok(Session {
+                binding: crate::accounts::Binding::default(),
                 immediate: std::sync::Mutex::default(),
                 username: "reader".into(),
                 managed: false,
@@ -408,6 +579,10 @@ pub mod tests {
         let a = make("https://a.invalid", "one")?;
         let b = make("https://b.invalid", "two")?;
         let old = super::super::vault().map_err(|_| ERROR)?;
+        old.set_password("incomplete").map_err(|_| ERROR)?;
+        let damaged = Accounts::load();
+        assert!(damaged.entries.is_empty() && damaged.issue.is_some());
+        assert_eq!(old.get_password().map_err(|_| ERROR)?, "incomplete");
         old.set_password("https://a.invalid\none")
             .map_err(|_| ERROR)?;
         let legacy = saved_sessions();
@@ -455,6 +630,6 @@ pub mod tests {
         refreshed.remember()?;
         refreshed.forget()?;
         b.forget()?;
-        Ok(())
+        migrate(&a, &b, make(&b.base, "moved")?)
     }
 }

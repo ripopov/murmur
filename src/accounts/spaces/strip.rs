@@ -164,7 +164,7 @@ impl Accounts {
         let title = if view.me.is_empty() {
             view.auth.bound.as_ref().map_or_else(
                 || "Sign in".to_owned(),
-                |user| format!("Sign in · {}", user.username),
+                |user| format!("{} · {}", view.connection_label(), user.username),
             )
         } else if let Some(alias) = self.spaces.alias(view.account_key()) {
             alias.to_owned()

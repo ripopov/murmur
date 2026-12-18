@@ -220,7 +220,11 @@ impl Murmur {
                 )
             })
             .child(div().text_3xl().font_weight(FontWeight::BOLD).child(
-                if form.bound.is_some() && form.page.main() {
+                if form.edit.is_some() && form.page.main() {
+                    "Edit server"
+                } else if form.paused() && form.page.main() {
+                    "Connect to server"
+                } else if form.bound.is_some() && form.page.main() {
                     "Sign in again"
                 } else {
                     form.page.title()
@@ -255,12 +259,15 @@ impl Murmur {
                             )
                             .child(
                                 self.auth_input(&form.server)
-                                    .disabled(self.signing_in() || form.bound.is_some())
+                                    .disabled(self.signing_in() || (form.bound.is_some() && form.edit.is_none()))
                                     .aria_label("Server address")
                                     .prefix(Icon::new(I::Globe).small())
                                     .tab_index(1),
                             ),
                     )
+                    .when_some(form.edit.as_ref(), |d, edit| d
+                        .child(field("Server user ID", Input::new(&edit.id).readonly(true).tab_index(9)))
+                        .child(help("Sign in again to verify this account before saving the new address or login.", cx)))
                     .child(self.auth_methods(cx))
                 } else {
                     d.child(
@@ -481,7 +488,12 @@ impl Murmur {
                 d.child(
                     Button::new("retry-session")
                         .icon(I::RotateCcw)
-                        .label("Retry saved session")
+                        .label(if form.paused() {
+                            "Connect"
+                        } else {
+                            "Retry saved session"
+                        })
+                        .tooltip("Connect with the saved session (Ctrl+Alt+C)")
                         .on_click(cx.listener(|v, _, w, cx| v.retry_session(w, cx))),
                 )
             })
@@ -584,15 +596,18 @@ impl Murmur {
         v_flex().gap_2()
             .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label(if form.automatic.is_some() {"Retrying in 3 seconds · Cancel"} else {"Cancel sign-in"}).on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
             .when(retry, |d| {
-                if form.mode==Mode::ConfirmRemoval{
+                if form.edit.is_some() {
+                    d.child(Button::new("cancel-edit").ghost().label("Cancel edit").on_click(cx.listener(|v,_,w,cx|v.cancel_server_edit(w,cx))))
+                }else if form.mode==Mode::ConfirmRemoval{
                     d.child(help("Forget this account on this device? Your drafts will stay encrypted for the next sign-in.",cx))
                     .child(h_flex().gap_2()
                         .child(Button::new("keep-login").label("Keep account").on_click(cx.listener(|v,_,_,cx|{v.auth.cancel_forget();cx.notify();})))
                         .child(Button::new("confirm-forget").danger().label("Forget account").on_click(cx.listener(|v,_,w,cx|v.forget_login(w,cx)))))
                 }else {
-                    d.child(h_flex().justify_between()
-                        .child(Button::new("new-account").ghost().icon(I::UserPlus).label("Add account").on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Add))))
-                        .child(Button::new("forget-login").ghost().label("Forget account").on_click(cx.listener(|v,_,w,cx|v.forget_login(w,cx)))))
+                    d.child(h_flex().flex_wrap().justify_between()
+                        .child(Button::new("new-account").ghost().small().icon(I::UserPlus).label("Add account").on_click(cx.listener(|_,_,_,cx|cx.emit(crate::AccountEvent::Add))))
+                        .when(form.can_edit(),|d|d.child(Button::new("edit-login").ghost().small().label("Edit server").tooltip("Edit server (Ctrl+Alt+E)").on_click(cx.listener(|v,_,w,cx|v.edit_server(w,cx)))))
+                        .child(Button::new("forget-login").ghost().small().label("Forget account").on_click(cx.listener(|v,_,w,cx|v.forget_login(w,cx)))))
                 }
             })
     }

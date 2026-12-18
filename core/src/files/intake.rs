@@ -104,7 +104,7 @@ impl Attachment {
 
 impl Session {
     pub(super) fn capture_dir(&self) -> Result<PathBuf> {
-        let account = storage::account(&self.base, &self.me);
+        let account = self.account_key();
         Ok(storage::account_path(&account)?.with_extension("files"))
     }
     pub(crate) fn voice_attachment(

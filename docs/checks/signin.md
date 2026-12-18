@@ -64,3 +64,14 @@ Murmur checks the current identity on window activation, after authentication fa
 - `scripts/check-session` injects a gateway error, revokes a real test session, tries a different user, checks draft recovery and verifies remote logout after restart.
 - `scripts/check-restore` delays a successful response past cancellation, retries, restores a draft and checks that a second login for the same account leaves the first workspace intact.
 - Core tests check vault generations, malformed credentials, temporary failures, separate tokens, wrong users and server changes. A single worker owns the encrypted writer through the final snapshot. Earlier credential entries migrate on a successful login.
+
+## Disconnect and change servers
+
+1. Open **Account → Connection settings** (**Ctrl+Alt+W**). Click **Disconnect** or press **Ctrl+Shift+D** in that panel. Murmur closes the workspace and stops its network requests. Other accounts stay online. The server session remains valid and the saved account stays disconnected after restarting.
+2. Select **Connect** (**Ctrl+Alt+C**) to use the saved session. To change only the display name in the account strip, open **Manage workspaces** (**Ctrl+Shift+L**) and edit the alias.
+3. If an installation has moved, choose **Edit server** (**Ctrl+Alt+E**) while disconnected. Verify the destination before typing credentials. This also lets you switch between a username and email on the same server. The server user ID is read-only and can be copied. An account saved by an earlier release needs one successful connection to record this ID.
+4. Sign in with a fresh password, personal token or browser grant. Murmur never forwards the previous saved token to the proposed endpoint. **Cancel edit** or **Esc** returns to the previous account. A different user ID, duplicate account, downgrade from HTTPS or failed vault update leaves the original credential in place.
+
+After a successful change, Murmur reuses the same encrypted drafts, local files and workspace memberships. The previous token is replaced locally. If the old server remains accessible, review its active sessions separately. Use **Add account** when the new server is a different installation.
+
+`scripts/check-servers` runs the desktop against two loopback addresses for a disposable Mattermost Preview installation. It verifies disconnection through a restart, cancellation, credential isolation, rejection of a different user, changing both address and login, and restoring an unsent draft through a second restart. `scripts/check-desktop-chat` checks saved-token sign-in and posting after an explicit Quit on both desktop platforms.

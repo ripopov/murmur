@@ -438,6 +438,7 @@ mod tests {
         let api = std::net::TcpListener::bind("127.0.0.1:0")?;
         let origin = format!("http://{}", api.local_addr()?);
         let session = Session {
+            binding: crate::accounts::Binding::default(),
             immediate: std::sync::Mutex::default(),
             username: "reader".into(),
             managed: false,

@@ -149,7 +149,9 @@ impl Editor {
             .iter()
             .map(|tab| tab.read(cx))
             .find(|v| v.account_key() == key);
-        let known = owner.spaces.known.get(key);
+        let known = source
+            .and_then(|v| v.auth.bound.as_ref())
+            .or_else(|| owner.spaces.known.get(key));
         let (name, host) = source.filter(|v| !v.me.is_empty()).map_or_else(
             || {
                 known.map_or_else(
@@ -161,13 +163,7 @@ impl Editor {
         );
         let label = format!("@{name}");
         let member = key.to_owned();
-        let status = if source.is_some_and(|v| !v.me.is_empty()) {
-            "Connected"
-        } else if source.is_some() {
-            "Sign in"
-        } else {
-            "Offline"
-        };
+        let status = source.map_or("Offline", |v| v.connection_label());
         let identity = h_flex()
             .gap_2()
             .flex_1()

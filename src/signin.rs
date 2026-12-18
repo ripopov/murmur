@@ -1,6 +1,7 @@
 //! Public sign-in controls live outside the authenticated workspace. Changing
 //! the server invalidates both discovery results and one-time challenges.
 mod actions;
+mod server;
 mod view;
 pub use view::field;
 
@@ -53,6 +54,7 @@ pub struct Form {
     site_issue: Option<auth::Failure>,
     busy: bool,
     restored: Option<Login>,
+    edit: Option<server::Edit>,
     automatic: Option<Task<()>>,
     pub bound: Option<murmur_core::Account>,
     mode: Mode,
@@ -116,6 +118,7 @@ impl Form {
             site_issue: None,
             busy: false,
             restored: None,
+            edit: None,
             automatic: None,
             bound: None,
             mode: Mode::Main,
@@ -136,6 +139,7 @@ impl Form {
     pub fn accepted(&mut self, w: &mut Window, cx: &mut Context<Murmur>) {
         self.clear_secrets(w, cx);
         self.restored = None;
+        self.edit = None;
         self.automatic = None;
         self.bound = None;
         self.cancel_forget();
@@ -159,7 +163,7 @@ impl Murmur {
         self.auth.bound.clone_from(&login.expected);
         if let Some(record) = &self.auth.bound {
             self.host.clone_from(&record.server);
-            let name = record.username.clone();
+            let name = record.identifier().to_owned();
             self.auth
                 .user
                 .update(cx, |field, cx| field.set_value(name, w, cx));
@@ -168,7 +172,12 @@ impl Murmur {
             self.login_rejected(auth::EXPIRED.into(), w, cx);
         } else {
             self.auth.restored = Some(login);
-            self.retry_session(w, cx);
+            if self.auth.paused() {
+                self.notice =
+                    "Disconnected. Connect with your saved session or enter new credentials.";
+            } else {
+                self.retry_session(w, cx);
+            }
         }
     }
     pub fn cancel_login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -230,6 +239,7 @@ impl Murmur {
     fn retry_session(&mut self, w: &Window, cx: &mut Context<Self>) {
         self.auth.automatic = None;
         if let Some(saved) = &self.auth.restored
+            && self.auth.edit.is_none()
             && !self.signing_in()
         {
             self.notice = "Restoring session…";
@@ -253,7 +263,7 @@ impl Murmur {
         if reason == auth::WRONG_USER
             && let Some(record) = &self.auth.bound
         {
-            let original = record.username.clone();
+            let original = record.identifier().to_owned();
             self.auth
                 .user
                 .update(cx, |field, cx| field.set_value(original, w, cx));
@@ -283,7 +293,7 @@ impl Murmur {
         }
     }
     fn server_changed(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        if self.auth.bound.is_some() {
+        if self.auth.bound.is_some() && self.auth.edit.is_none() {
             return;
         }
         self.auth.automatic = None;
@@ -408,6 +418,9 @@ impl Murmur {
     pub fn auth_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.admission.is_some() {
             self.setup_key(e, w, cx);
+        } else if self.server_key(e, w, cx) {
+            w.prevent_default();
+            cx.stop_propagation();
         } else if e.keystroke.key == "escape"
             && (self.commands.is_some() || self.auth.automatic.is_some())
         {

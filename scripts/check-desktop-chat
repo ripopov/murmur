@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise native sign-in and chat against a synthetic loopback workspace."""
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import json
 import time
 from desktop import Windows, desktop, wait_for
@@ -24,6 +24,7 @@ messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
             for n, ch in enumerate(channels)]
 sent, loaded, views, errors, rejected = [], [], [], [], []
 preferences, reads, changes, configs = [], [], [], []
+restoring = False
 default_theme = 'denim'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--portable', action='store_true', help='Test the optimized build without a GIF provider')
@@ -46,6 +47,9 @@ def service(method, resource, body, headers):
         return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true',
                          **gif_config, EnableThemeSelection='true', AllowCustomThemes='true', DefaultTheme=default_theme)
     if path == 'users/login':
+        if restoring:
+            errors.append('A saved session resubmitted a password')
+            return 403, {}
         if method == 'POST' and json.loads(body) == dict(login_id='reader', password='bad-secret'):
             rejected.append(True)
             return 401, dict(id='api.user.login.invalid_credentials', status_code=401,
@@ -60,6 +64,10 @@ def service(method, resource, body, headers):
     if headers.get('X-CSRF-Token') != (None if method == 'GET' else 'fixture-csrf'):
         errors.append('Incorrect CSRF header for ' + path)
         return 403, {}
+    if path == 'users/me' and restoring:
+        # A resumed session starts with the vault token. Reissue cookies only
+        # after verifying that token, before any write or WebSocket attempt.
+        return 200, me, token
     if path == gif_path and method == 'GET':
         return 200, GIF, 'image/gif'
     if path == 'users/me/preferences':
@@ -413,7 +421,29 @@ def check_syntax(ui, row, custom, channel):
         print(f'Rendered {code} background #{bg} and foreground #{fg}', flush=True)
 
 
-with (nullcontext() if portable else gif_server()) as gifs, feature_server(None, service, downstream=events) as url, desktop() as ui:
+@contextmanager
+def account_session():
+    global restoring
+    with desktop() as ui:
+        yield ui
+    restoring = True
+    events.connected.clear()
+    before = len(loaded)
+    with desktop() as resumed:
+        wait_for(lambda: errors or len(loaded) > before, 'Vault login did not restore history')
+        assert events.connected.wait(10), 'Live connection did not resume after restart'
+        assert not errors, errors
+        time.sleep(1)
+        resumed.click(445, resumed.height - 35)
+        count = len(sent)
+        resumed.type('Restored login')
+        resumed.key('Return')
+        wait_for(lambda: errors or len(sent) > count, 'Could not post after restart')
+        assert not errors and sent[-1]['message'] == 'Restored login', errors
+        print('Saved token, keyring round trip, WebSocket and posting after restart passed', flush=True)
+
+
+with (nullcontext() if portable else gif_server()) as gifs, feature_server(None, service, downstream=events) as url, account_session() as ui:
     # The sign-in column takes the right 58% of a wide window.
     ui.click(round(ui.width * .71), ui.height // 2 - 115)
     ui.type(url.removesuffix('/api/v4/'))
