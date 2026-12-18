@@ -20,7 +20,7 @@ previews=[]
 def observe(method,path,body,_headers):
     if method=='POST' and path.endswith('/search'):
         searches.append((path,json.loads(body)))
-    if method=='GET' and path==f'files/{file}/preview':
+    if method=='GET' and path==f'files/{file}':
         previews.append(file)
     return None
 
@@ -62,7 +62,7 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     click(505,253)
     wait_for(lambda:previews,'Did not load real preview')
     time.sleep(.6)
-    click(506,253)
+    key('Escape')
     click(762,123)
     query(3,'ext:png')
     click(394,123)
