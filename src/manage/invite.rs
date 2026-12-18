@@ -179,10 +179,11 @@ impl Murmur {
             self.manage_send(batch, cx);
             return;
         }
+        let page = f.page;
         if !f.scope.team() && !self.channel.is_empty() {
             self.load_members(self.channel.clone());
         }
-        self.manage_page(0, cx);
+        self.manage_page(page, cx);
         if let Some(f) = &mut self.manage {
             f.message = format!(
                 "{} added  ·  {} already members",

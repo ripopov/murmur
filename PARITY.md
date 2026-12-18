@@ -173,19 +173,19 @@ effectivePermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial |
 permissionFailuresAndArchivedChannelsHideTheAction_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 memberDialogOffersSharedPickerWhenAllowed | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
-memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
-channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
-searchLoadsUncachedChannelRolesInOneBatch | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
+channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
+searchLoadsUncachedChannelRolesInOneBatch | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
 channelRolePermissionRequiresBothRights_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 channelRolePermissionRequiresBothRights | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
-channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
 sharedMembershipSearchAndBatchCanRunWithoutPicker | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
+existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs, scripts/check-member-profile, core/src/manage/tests.rs
 multipleAdditionsRetainFailuresAndRetryOnlyRemainingPeople | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 conversationPickerKeepsItsOwnActionsAndSizeLimit | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-inlineCustomStatusUpdatesAndEscapesUserText | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+inlineCustomStatusUpdatesAndEscapesUserText | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-member-profile, core/src/manage/tests.rs
 outOfChannelMentionIsTransientAndInvitable | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 rawEphemeralDispatchRoutesToConsumerOrFallback | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 ephemeralHandlerOwnersAreGuardedDuringDispatch | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —

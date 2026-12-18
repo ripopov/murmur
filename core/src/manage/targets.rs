@@ -168,7 +168,7 @@ mod tests {
         );
         let known = Exchange::new("POST", "teams/team/members/ids", json!([])).expect(json!(["x"]));
         fixture::run(
-            vec![users, lookup(), members, present, in_team, next, known],
+            vec![users,Exchange::new("POST","users/search",json!([])).expect(json!({"in_channel_id":"room","term":"writers","limit":100,"allow_inactive":false})), lookup(), members, present, in_team, next, known],
             |s| {
                 let room = Scope::Channel("room".into());
                 let next = Request::Roster {

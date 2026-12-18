@@ -338,7 +338,7 @@ impl Murmur {
                     ),
             )
     }
-    fn contact_info(&self, p: &Profile, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub fn contact_info(&self, p: &Profile, cx: &Context<Self>) -> impl IntoElement + use<> {
         let user = p.id.clone();
         let name = format!("@{}", p.username);
         let role = if p.active {
@@ -407,6 +407,7 @@ impl Murmur {
                         .label("Send a message")
                         .on_click(cx.listener(move |v, _, _, cx| {
                             v.contacts.close();
+                            v.manage = None;
                             v.directory(Directory::Direct(vec![user.clone()]));
                             cx.notify();
                         })),

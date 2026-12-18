@@ -16,6 +16,7 @@ pub struct Member {
     pub profile: Profile,
     pub admin: bool,
     pub guest: bool,
+    pub joined: bool,
 }
 #[derive(Default)]
 pub struct Page {
@@ -67,6 +68,71 @@ impl Query {
     }
 }
 impl Session {
+    pub(super) fn verify_member_action(
+        &self,
+        scope: &Scope,
+        path: &str,
+        user: &str,
+        admin: Option<bool>,
+    ) -> Result<()> {
+        let row = response(self.get(&format!("{path}/members/{user}")))?;
+        if row["user_id"] != user
+            || row[if scope.team() {
+                "team_id"
+            } else {
+                "channel_id"
+            }] != scope.id()
+            || row["delete_at"].as_i64().unwrap_or_default() != 0
+        {
+            return Err("This membership changed. Reload to review it.");
+        }
+        let right = if let Some(on) = admin {
+            if row["scheme_guest"] == true
+                || row["scheme_user"] != true
+                || row["scheme_admin"].as_bool() != Some(!on)
+            {
+                return Err("The member’s role changed. Reload before editing.");
+            }
+            super::Right::Roles
+        } else {
+            super::Right::Remove
+        };
+        if !self.inspect(scope, path)?.allows(right) {
+            return Err("Could not verify permission to change this membership.");
+        }
+        Ok(())
+    }
+
+    // A user outside the displayed page can already belong. If membership
+    // changed between requests, the more recent positive match wins.
+    fn already_joined(&self, scope: &Scope, q: &Query, rows: &mut Vec<Member>) -> Result<bool> {
+        let current = Query {
+            invite: false,
+            ..q.clone()
+        }
+        .fetch(scope, self)?;
+        let matches = current.as_array().ok_or("Malformed members")?;
+        let mut known = HashSet::new();
+        let mut joined = vec![];
+        for profile in matches.iter().map(Profile::parse) {
+            if profile.active
+                && profile.id != self.me
+                && safe_id(&profile.id)
+                && known.insert(profile.id.clone())
+            {
+                joined.push(Member {
+                    admin: false,
+                    guest: profile.role == crate::Role::Guest,
+                    joined: true,
+                    profile,
+                });
+            }
+        }
+        rows.retain(|row| !known.contains(&row.profile.id));
+        rows.extend(joined);
+        Ok(matches.len() >= 100)
+    }
+
     pub(super) fn managed_members(&self, scope: &Scope, path: &str, q: &Query) -> Result<Page> {
         let users = q.fetch(scope, self)?;
         let rows = users.as_array().ok_or("Malformed users")?;
@@ -109,7 +175,7 @@ impl Session {
                 })
                 .collect()
         };
-        let entries = people
+        let mut entries: Vec<Member> = people
             .into_iter()
             .filter_map(|profile| {
                 let (admin, guest) = if q.invite {
@@ -119,19 +185,25 @@ impl Session {
                 };
                 let guest = guest || profile.role == crate::Role::Guest;
                 Some(Member {
+                    joined: !q.invite,
                     profile,
                     admin: admin && !guest,
                     guest,
                 })
             })
             .collect();
+        let searching = !q.term.trim().trim_start_matches(['@', '＠']).is_empty();
+        let mut truncated = searching && rows.len() >= 100;
+        if q.invite && searching {
+            truncated |= self.already_joined(scope, q, &mut entries)?;
+        }
         let (groups, warning) = self.invite_groups(scope, q);
         Ok(Page {
             rows: entries,
             groups,
             warning,
-            more: q.term.trim().is_empty() && rows.len() == PAGE,
-            truncated: !q.term.trim().is_empty() && rows.len() >= 100,
+            more: !searching && rows.len() == PAGE,
+            truncated,
         })
     }
 }

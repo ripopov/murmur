@@ -57,3 +57,13 @@ Guest and bot labels use Mattermost account roles. In [direct messages](guest-di
 Ctrl+K gives an exact username or direct-message display name priority over a partial group conversation match in the same section. Recency and the selected sorting mode still decide equal matches.
 
 Run `scripts/isolated-test scripts/check-guests` in Xvfb at 1280×900. It overlays a guest identity on Preview responses and exercises the real direct, group, profile, members, mentions and people flows. Automated checks measure the rendered role chips and verify the roster and mention requests. The group and mention text were also inspected in the running app. This test does not grant guest permissions or verify licensed-server behavior. The core suite checks duplicate display names, extra or missing members, stale memberships, mismatched channels and exact DM search ordering.
+
+## Viewing people and checking membership
+
+Open **Members** or **Add people** from channel or team details. Rosters use the same avatars and presence as the conversation. The first line includes the current custom status. System administrators retain their account badge separately from their team or channel role. The server role check runs again before changing a role or removing someone.
+
+Click an avatar or press Ctrl+P on a filtered list to open the [first matching profile](member-profile.png). Escape or **Back to list** returns to the same selection and filter. Changes to a person's custom status update both the card and the underlying [selection](member-selection.png). **Send a message** opens a direct conversation.
+
+An Add people search asks for nonmembers and existing members separately. [Already joined people](member-joined.png) remain visible without an Add button. A membership found by the second lookup overrides an earlier candidate result. The client also checks current membership before sending a batch.
+
+`scripts/check-member-profile` uses real Preview accounts and a loopback observer. It updates a custom status from the second session while the card is visible, checks the rendered change and the retained selection, then verifies one membership request and opens the updated entry by keyboard. Core tests cover both scopes, conflicting responses, hidden permissions, wrong or deleted memberships, and roles that changed after review. Windows interaction and custom schemes still need comparison.

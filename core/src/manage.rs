@@ -319,17 +319,12 @@ impl Session {
             }
             Request::Add(users) => return self.invite_people(&path, scope, users),
             Request::Remove(user) if safe_id(user) && *user != self.me => {
+                self.verify_member_action(scope, &path, user, None)?;
                 response(self.request(Method::DELETE, &format!("{path}/members/{user}")))?;
             }
             Request::Admin(user, on) if safe_id(user) && *user != self.me => {
                 let endpoint = format!("{path}/members/{user}");
-                let row = response(self.get(&endpoint))?;
-                if row["user_id"] != *user
-                    || row["scheme_guest"] == true
-                    || row["scheme_user"] != true
-                {
-                    return Err("Cannot change this member’s role");
-                }
+                self.verify_member_action(scope, &path, user, Some(*on))?;
                 response(
                     self.request(Method::PUT, &format!("{endpoint}/schemeRoles"))
                         .json(&json!({"scheme_user":true,"scheme_guest":false,"scheme_admin":on})),

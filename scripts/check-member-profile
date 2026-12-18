@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Profile cards, live status and member search on a disposable Preview."""
+import json
+import time
+import gui
+from av import region
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, reader, url, wait_for, writer, xdo
+
+peer=writer.get(url+'users/me',timeout=6).json()['id']
+room=f'channels/{channel}/members'
+path=room+'/'+peer
+reader.delete(url+path,timeout=6).raise_for_status()
+profiles=[]
+outside=[]
+inside=[]
+writes=[]
+
+
+def observe(method,path,body,headers):
+    if method=='POST':
+        if path=='users/ids' and peer in json.loads(body):
+            profiles.append(True)
+        if path=='users/search':
+            query=json.loads(body)
+            if query['term']==data['author']:
+                if query.get('not_in_channel_id')==channel:
+                    outside.append(True)
+                if query.get('in_channel_id')==channel:
+                    inside.append(True)
+        if path==room:
+            writes.append(json.loads(body)['user_id'])
+    return None
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.53)
+
+
+def status(text):
+    writer.put(url+'users/'+peer+'/status/custom',
+               json=dict(emoji='calendar',text=text,duration=''),
+               timeout=6).raise_for_status()
+
+
+status('Focus time')
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    key('ctrl+shift+i')
+    time.sleep(.6)
+    click_in(window,370,80)
+    time.sleep(.55)
+    key('ctrl+f')
+    xdo('type',data['author'])
+    key('Return')
+    wait_for(lambda:inside and outside and profiles,'No paired member search')
+    time.sleep(.8)
+    def visible(x,y,w,h):
+        pixels=region(window,x,y,w,h).convert('RGB').getcolors(w*h)
+        return any(color in ((94,225,205),(133,239,219)) and count>220 for count,color in pixels)
+
+    assert visible(874,170,63,51)
+    click_in(window,843,193)
+    wait_for(lambda:visible(790,167,97,54),'Candidate selection missing')
+    click_in(window,184,194)
+    wait_for(lambda:visible(301,450,484,88),'Member profile missing')
+    time.sleep(.5)
+    before=len(profiles)
+    def description():
+        return region(window,307,408,325,51).tobytes()
+    old=description()
+    status('Annual planning')
+    wait_for(lambda:len(profiles)>before,'No live profile refresh')
+    wait_for(lambda:old!=description(),'Custom status did not change')
+    key('Escape')
+    assert visible(790,167,97,54)
+    assert not writes
+    key('ctrl+Return')
+    wait_for(lambda:len(inside)>1 and len(outside)>1,'Membership not refreshed')
+    time.sleep(.67)
+    assert not visible(790,167,140,54)
+    assert reader.get(url+path,timeout=6).ok
+    assert writes==[peer]
+    key('ctrl+p')
+    wait_for(lambda:visible(301,450,484,88),'Keyboard lookup missing on existing member')
+    key('Escape')
+    key('ctrl+Return')
+    assert writes==[peer]
+    print('Member search, profile lookup, live custom status, selection retention and existing member verified')

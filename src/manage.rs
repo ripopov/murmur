@@ -4,6 +4,7 @@ mod access;
 mod icon;
 mod invite;
 mod mail;
+mod member;
 mod targets;
 mod view;
 use crate::{Murmur, input};
@@ -51,6 +52,8 @@ pub struct Panel {
     purpose: Entity<TextareaState>,
     filter: Entity<InputState>,
     people: Page,
+    shown: Option<Query>,
+    peek: Option<String>,
     selection: murmur_core::manage::Selection,
     archives: Vec<Item>,
     page: u32,
@@ -89,6 +92,8 @@ impl Panel {
             purpose,
             filter,
             people: Page::default(),
+            shown: None,
+            peek: None,
             selection: murmur_core::manage::Selection::default(),
             archives: vec![],
             page: 0,
@@ -249,15 +254,17 @@ impl Murmur {
                 Request::EmailOptions
             }
             Tab::Members | Tab::Invite => {
-                if page == 0 {
-                    form.people = Page::default();
-                }
-                Request::Members(Query {
+                let query = Query {
                     team: info.team_id.clone(),
                     term: form.filter.read(cx).value().trim().to_owned(),
                     invite: form.tab == Tab::Invite,
                     page,
-                })
+                };
+                if form.shown.as_ref() != Some(&query) {
+                    form.people = Page::default();
+                    form.shown = None;
+                }
+                Request::Members(query)
             }
             Tab::Archives => {
                 if page == 0 {
@@ -294,6 +301,14 @@ impl Murmur {
         cx.notify();
     }
     pub fn manage_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.manage.as_ref().is_some_and(|p| p.peek.is_some()) {
+            if e.keystroke.key == "escape" {
+                self.back_to_members(w, cx);
+                cx.stop_propagation();
+                w.prevent_default();
+            }
+            return;
+        }
         if self.mail_key(e, w, cx) {
             return;
         }
@@ -315,6 +330,7 @@ impl Murmur {
             "escape" => self.manage_close(w, cx),
             _ if form.confirm.is_some() || form.writing() => return,
             "enter" | "return" if m.control && form.tab == Tab::Invite => self.invite_selected(cx),
+            "p" if m.control && form.tab.directory() => self.peek_member(None, w, cx),
             "u" if m.control && form.can_change_icon() => self.pick_team_icon(cx),
             "delete" if m.control && m.shift && form.can_change_icon() => self.remove_icon(w, cx),
             "enter" | "return"
@@ -338,6 +354,42 @@ impl Murmur {
         cx.notify();
     }
 
+    fn changed_scope(&mut self, scope: &Scope, request: &Request, cx: &mut Context<Self>) {
+        let Some(form) = self.manage.as_mut() else {
+            return;
+        };
+        let page = if matches!(request, Request::Remove(_)) && form.people.rows.len() == 1 {
+            form.page.saturating_sub(1)
+        } else {
+            form.page
+        };
+        let details = form.tab == Tab::Details;
+        if matches!(request, Request::Remove(_))
+            && let Some(count) = form.info.as_deref_mut().and_then(|i| i.count.as_mut())
+        {
+            *count = count.saturating_sub(1);
+        }
+        if !scope.team() && !self.team.is_empty() {
+            self.request(Command::Channels(self.access_revision, self.team.clone()));
+            self.load_members(self.channel.clone());
+        }
+        if details {
+            self.manage_send(Request::Inspect, cx);
+        } else {
+            self.manage_page(page, cx);
+        }
+        if let Some(f) = &mut self.manage {
+            f.message = match request {
+                Request::Remove(_) => "Member removed",
+                Request::Admin(..) => "Role updated",
+                Request::Restore => "Channel restored",
+                Request::Edit { .. } => "Changes saved",
+                _ => "Updated",
+            }
+            .into();
+        }
+    }
+
     pub fn managed(
         &mut self,
         ticket: u64,
@@ -355,7 +407,14 @@ impl Murmur {
             return;
         };
         match result {
-            Err(e) => form.message = e.into(),
+            Err(e) => {
+                if matches!(request, Request::Members(_)) {
+                    form.people = Page::default();
+                    form.shown = None;
+                    form.peek = None;
+                }
+                form.message = e.into();
+            }
             Ok(Reply::Audience(audience)) => form.recipients(audience, w, cx),
             Ok(Reply::Delivery(report)) => form.delivery(report, w, cx),
             Ok(Reply::Icon(version)) => {
@@ -386,7 +445,16 @@ impl Murmur {
                 }
             }
             Ok(Reply::Members(page)) => {
+                let ids = page
+                    .rows
+                    .iter()
+                    .map(|r| r.profile.id.clone())
+                    .collect::<Vec<_>>();
+                if let Request::Members(query) = request {
+                    form.shown = Some(query);
+                }
                 form.people = page;
+                self.load_profiles(ids, false);
             }
             Ok(Reply::Archives(rows, more)) => {
                 form.people.more = more;
@@ -399,33 +467,7 @@ impl Murmur {
                 form.message = "Invitation link replaced. Copy the new link to share it.".into();
             }
             Ok(Reply::Invited(outcome)) => self.invited(&request, &outcome, cx),
-            Ok(Reply::Changed) => {
-                let details = form.tab == Tab::Details;
-                if matches!(request, Request::Remove(_))
-                    && let Some(count) = form.info.as_deref_mut().and_then(|i| i.count.as_mut())
-                {
-                    *count = count.saturating_sub(1);
-                }
-                if !scope.team() && !self.team.is_empty() {
-                    self.request(Command::Channels(self.access_revision, self.team.clone()));
-                    self.load_members(self.channel.clone());
-                }
-                if details {
-                    self.manage_send(Request::Inspect, cx);
-                } else {
-                    self.manage_page(0, cx);
-                }
-                if let Some(f) = &mut self.manage {
-                    f.message = match request {
-                        Request::Remove(_) => "Member removed",
-                        Request::Admin(..) => "Role updated",
-                        Request::Restore => "Channel restored",
-                        Request::Edit { .. } => "Changes saved",
-                        _ => "Updated",
-                    }
-                    .into();
-                }
-            }
+            Ok(Reply::Changed) => self.changed_scope(scope, &request, cx),
             Ok(Reply::Left | Reply::Archived) => {
                 self.manage_close(w, cx);
                 self.forget_scope(scope, w, cx);

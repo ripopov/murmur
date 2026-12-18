@@ -25,6 +25,7 @@ pub enum Role {
 #[derive(Default, Clone)]
 pub struct Profile {
     pub token_role: bool,
+    pub system_admin: bool,
     pub keywords: Option<crate::alerts::Keywords>,
     pub alerts: crate::alerts::Preferences,
     pub id: String,
@@ -68,6 +69,9 @@ impl Profile {
             picture: row["last_picture_update"].as_i64().unwrap_or_default(),
             active: row["delete_at"].as_i64().unwrap_or_default() == 0,
             token_role: crate::security::tokens::granted(row),
+            system_admin: field(row, "roles")
+                .split_ascii_whitespace()
+                .any(|r| r == "system_admin"),
             role: Role::parse(row),
         }
     }

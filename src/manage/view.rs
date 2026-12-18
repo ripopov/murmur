@@ -285,75 +285,51 @@ impl Panel {
         app: &Murmur,
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
-        let user = &row.profile;
-        let me = user.id == app.me;
+        let user = app
+            .contacts
+            .people
+            .get(&row.profile.id)
+            .unwrap_or(&row.profile);
         let invite = self.tab == Tab::Invite;
-        let controls = !invite && !me;
+        let controls = !invite && user.id != app.me;
         let busy = self.pending.is_some();
-        let label = if row.admin { " · Admin" } else { "" };
-        let badge = if row.guest {
-            Some("Guest")
-        } else {
-            user.role.label()
-        };
-        let suffix = if me { " · You" } else { "" };
-        let username = format!("@{}{label}{suffix}", user.username);
+        let guest = row.guest || user.role == murmur_core::Role::Guest;
         let role = if row.admin {
             "Make member"
         } else {
             "Make admin"
         };
-        let name = user.display();
         h_flex()
             .flex_wrap()
             .gap_2()
             .py_2()
             .border_b_1()
             .border_color(cx.theme().border)
-            .child(
-                gpui_kit::component::avatar::Avatar::new()
-                    .with_size(px(34.))
-                    .name(name.clone()),
-            )
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w(px(130.))
-                    .child(
-                        div()
-                            .truncate()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(name),
-                    )
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .flex_wrap()
-                            .child(note(username, cx))
-                            .when_some(badge, |d, role| {
-                                d.child(crate::profiles::role_badge(role, cx))
-                            }),
-                    ),
-            )
-            .when(invite, |d| d.child(self.add_controls(user, cx)))
-            .when(controls && !row.guest && info.allows(Right::Roles), |d| {
-                d.child(
-                    confirm_button(
-                        gpui_kit::SharedString::from(format!("role-{}", user.id)),
-                        Confirm {
-                            title: format!("Change the role of @{}?", user.username),
-                            message: format!(
-                                "This changes their administrative permissions in {}.",
-                                self.title()
-                            ),
-                            label: role,
-                            request: Request::Admin(user.id.clone(), !row.admin),
-                        },
-                        cx,
-                    )
-                    .disabled(busy),
-                )
+            .child(self.member_name(row, user, app, cx))
+            .when(invite && !row.joined && user.active, |d| {
+                d.child(self.add_controls(user, cx))
             })
+            .when(
+                controls && user.active && !guest && info.allows(Right::Roles),
+                |d| {
+                    d.child(
+                        confirm_button(
+                            gpui_kit::SharedString::from(format!("role-{}", user.id)),
+                            Confirm {
+                                title: format!("Change the role of @{}?", user.username),
+                                message: format!(
+                                    "This changes their administrative permissions in {}.",
+                                    self.title()
+                                ),
+                                label: role,
+                                request: Request::Admin(user.id.clone(), !row.admin),
+                            },
+                            cx,
+                        )
+                        .disabled(busy),
+                    )
+                },
+            )
             .when(controls && info.allows(Right::Remove), |d| {
                 d.child(
                     confirm_button(
@@ -614,6 +590,9 @@ impl Panel {
                 } else {
                     d.child(main)
                 }
+            })
+            .when_some(self.peek.as_deref(), |d, id| {
+                d.child(self.peek_card(id, app, cx))
             })
     }
 }

@@ -165,6 +165,10 @@ fn check_members(s: &Session, scope: &Scope, team: &str, peer: &str, name: &str)
     let add = Request::Add(vec![peer.into(), peer.into()]);
     assert!(matches!(s.manage(scope,&add)?,Reply::Invited(r) if r.added==1 && r.failed.is_empty()));
     assert!(matches!(s.manage(scope,&add)?,Reply::Invited(r) if r.existing==1 && r.added==0));
+    let Reply::Members(joined) = members(true, name)? else {
+        return Err("existing search");
+    };
+    assert!(joined.rows.iter().any(|r| r.profile.id == peer && r.joined));
     let Reply::Members(all) = members(false, "")? else {
         return Err("members");
     };
@@ -205,4 +209,101 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     assert!(matches!(peer.manage(&t, &Request::Leave)?, Reply::Left));
     crate::teams::tests::exercise(s, &peer)?;
     Ok(())
+}
+
+#[test]
+fn existing_members_win_races_and_never_appear_as_addable() -> Test {
+    let other = json!({"id":"peer","username":"peer","roles":"system_admin"});
+    let first=Exchange::new("POST","users/search",json!([
+        {"id":"reader"},other,{"id":"new","username":"new"}
+    ])).expect(json!({"not_in_channel_id":"c","team_id":"t","term":"pe","limit":100,"allow_inactive":false}));
+    let second = Exchange::new(
+        "POST",
+        "users/search",
+        json!([
+            other,other,{"id":"reader"},{"id":"gone","delete_at":1},
+            {"id":"guest","roles":"system_guest","username":"guest"}
+        ]),
+    )
+    .expect(json!({"in_channel_id":"c","term":"pe","limit":100,"allow_inactive":false}));
+    fixture::run(vec![first, second], |s| {
+        let query = Query {
+            term: "@pe".into(),
+            team: "t".into(),
+            invite: true,
+            page: 0,
+        };
+        let Reply::Members(found) =
+            s.manage(&Scope::Channel("c".into()), &Request::Members(query))?
+        else {
+            return Err("no members".into());
+        };
+        let rows: Vec<_> = found
+            .rows
+            .iter()
+            .map(|r| {
+                (
+                    r.profile.id.as_str(),
+                    r.joined,
+                    r.guest,
+                    r.profile.system_admin,
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("new", false, false, false),
+                ("peer", true, false, true),
+                ("guest", true, true, false)
+            ]
+        );
+        Ok(())
+    })
+}
+
+#[test]
+fn stale_and_unprivileged_member_controls_send_no_changes() -> Test {
+    let peer = "teams/t/members/peer";
+    let valid = json!({"team_id":"t","user_id":"peer","scheme_user":true,"scheme_admin":false});
+    let mut list = vec![
+        Exchange::new("GET", peer, json!({"team_id":"x","user_id":"peer"})),
+        Exchange::new(
+            "GET",
+            peer,
+            json!({"team_id":"t","user_id":"peer","delete_at":4}),
+        ),
+        Exchange::new("GET", peer, valid.clone()),
+    ];
+    for _ in 0..2 {
+        list.extend([
+            Exchange::new("GET", peer, valid.clone()),
+            Exchange::new("GET", "teams/t", json!({"id":"t"})),
+            Exchange::new("GET", "teams/t/stats", json!({})),
+            Exchange::new(
+                "GET",
+                "teams/t/members/reader",
+                json!({"user_id":"reader","team_id":"t","roles":"team"}),
+            ),
+            Exchange::new("GET", "users/me", json!({"id":"reader","roles":"user"})),
+            Exchange::new(
+                "POST",
+                "roles/names",
+                json!([{"name":"team","permissions":[]},{"name":"user","permissions":[]}]),
+            ),
+        ]);
+    }
+    fixture::run(list, |s| {
+        let target = Scope::Team("t".into());
+        for request in [
+            Request::Remove("peer".into()),
+            Request::Remove("peer".into()),
+            Request::Admin("peer".into(), false),
+            Request::Admin("peer".into(), true),
+            Request::Remove("peer".into()),
+        ] {
+            assert!(s.manage(&target, &request).is_err());
+        }
+        Ok(())
+    })
 }

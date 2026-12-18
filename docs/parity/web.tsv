@@ -338,7 +338,7 @@ restrict dm channels · allow direct messages between any users RestrictDirectMe
 restrict dm channels · restrict direct messages team members RestrictDirectMessage set team	e2e-tests/cypress/tests/integration/channels/channel/restrict_dm_channels_spec.ts:55	D+A	base	open	—
 restrict dm channels · not allow direct messages users no longer share	e2e-tests/cypress/tests/integration/channels/channel/restrict_dm_channels_spec.ts:105	D+A	base	open	—
 user to admin updates manage channel members rhs · MM-20164 - Going Member Admin update modal	e2e-tests/cypress/tests/integration/channels/channel/user_to_admin_updates_manage_channel_members_rhs_spec.ts:14	D+A	base	open	—
-MM-T4174 · User role channel admin member updates channel member	e2e-tests/cypress/tests/integration/channels/channel/user_to_channel_admin_member_updates_manage_channel_members_rhs_spec.ts:79	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
+MM-T4174 · User role channel admin member updates channel member	e2e-tests/cypress/tests/integration/channels/channel/user_to_channel_admin_member_updates_manage_channel_members_rhs_spec.ts:79	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs, docs/checks/manage.md, scripts/check-member-profile
 MM-T856_1 · Add existing users public channel drop-down Add Members	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:103	D+A	base	open	—
 MM-T856_2 · Existing users cannot added public channel drop-down Add	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:154	D+A	base	open	—
 add users to channel · Add group members channel	e2e-tests/cypress/tests/integration/channels/channel_settings/add_users_to_channel_spec.ts:185	D+A	base	open	—
@@ -479,8 +479,8 @@ MM-T3850_2 · display custom status emoji LHS header	e2e-tests/cypress/tests/int
 MM-T3850_3 · show custom status emoji post header	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:52	D+A	custom status enabled	open	—
 MM-T3850_4 · show custom status emoji RHS post header	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:60	D+A	custom status enabled	open	—
 MM-T3850_5 · show full custom status user popover	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:72	D+A	custom status enabled	open	—
-MM-T3850_6 · show custom status emoji next username channel members	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:82	D+A	custom status enabled	open	—
-MM-T3850_7 · show custom status emoji next username channel members	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:91	D+A	custom status enabled	open	—
+MM-T3850_6 · show custom status emoji next username channel members	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:82	D+A	custom status enabled	partial	docs/checks/manage.md, scripts/check-member-profile
+MM-T3850_7 · show custom status emoji next username channel members	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:91	D+A	custom status enabled	partial	docs/checks/manage.md, scripts/check-member-profile
 MM-T3850_8 · show custom status emoji next username team members	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:106	D+A	custom status enabled	open	—
 MM-T3850_9 · show custom status emoji next username more direct	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:121	D+A	custom status enabled	open	—
 MM-T3850_10 · show custom status emoji next username DM LHS	e2e-tests/cypress/tests/integration/channels/custom_status/custom_status_5_spec.ts:133	D+A	custom status enabled	open	—
@@ -538,7 +538,7 @@ MM-T1455 · Verify Accessibility Support Message Autocomplete	e2e-tests/cypress/
 MM-T1458 · Verify Accessibility Support Main Post Input	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_input_fields_spec.ts:169	D+A	licensed feature	open	—
 MM-T1490 · Verify Accessibility Support RHS Input	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_input_fields_spec.ts:224	D+A	licensed feature	open	—
 MM-T1454 · Accessibility Support Different Modals Dialog screen	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_modals_dialogs_1_spec.ts:46	D+A	licensed feature	open	—
-MM-T1487 · Accessibility Support Manage Channel Members Dialog screen	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_modals_dialogs_1_spec.ts:70	D+A	licensed feature	open	—
+MM-T1487 · Accessibility Support Manage Channel Members Dialog screen	e2e-tests/cypress/tests/integration/channels/enterprise/accessibility/accessibility_modals_dialogs_1_spec.ts:70	D+A	licensed feature	partial	docs/checks/manage.md, scripts/check-member-profile
 MM-T1855 · Bot cannot login	e2e-tests/cypress/tests/integration/channels/enterprise/bot_accounts/managing_bot_accounts_spec.ts:27	D+A	licensed feature	deferred	Integration management, 2026-12-17
 channel groups · limits listed groups if parent team group-constrained	e2e-tests/cypress/tests/integration/channels/enterprise/channel/channel_groups_spec.ts:53	D+A	licensed feature	open	—
 notify admin · test trial notifications	e2e-tests/cypress/tests/integration/channels/enterprise/cloud/billing/notify_admin_spec.ts:334	D+A	licensed feature	deferred	Server administration, 2026-12-17
@@ -653,8 +653,8 @@ MM-T1360 · Taken login screen removed last channel	e2e-tests/cypress/tests/inte
 MM-T1323 · Verify UI Elements Members Invitation Flow - Accessing	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:51	D+A	licensed feature, guest accounts	partial	docs/checks/manage.md, scripts/check-email
 MM-T1324 · Invite Members - Team Link - New User	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:89	D+A	licensed feature, guest accounts	open	—
 MM-T1325 · Invite Members - Team Link - Existing User	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:121	D+A	licensed feature, guest accounts	open	—
-MM-T1326 · Verify Invite Members - Existing Team Member	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:157	D+A	licensed feature, guest accounts	open	—
-MM-T1328 · Invite Members - Existing Member not team	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:170	D+A	licensed feature, guest accounts	open	—
+MM-T1326 · Verify Invite Members - Existing Team Member	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:157	D+A	licensed feature, guest accounts	partial	docs/checks/manage.md, scripts/check-member-profile
+MM-T1328 · Invite Members - Existing Member not team	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:170	D+A	licensed feature, guest accounts	partial	docs/checks/manage.md, scripts/check-member-profile
 MM-T1329 · Invite Members - Invite People - Existing Guest	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:183	D+A	licensed feature, guest accounts	open	—
 MM-T4450 · Invite Member via Email containing upper case letters	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:197	D+A	licensed feature, guest accounts	partial	docs/checks/manage.md, scripts/check-email
 MM-T1330 · Invite Members - New User not system	e2e-tests/cypress/tests/integration/channels/enterprise/guest_accounts/member_invitation_ui_spec.ts:209	D+A	licensed feature, guest accounts	partial	docs/checks/manage.md, scripts/check-email
@@ -2785,7 +2785,7 @@ shared channel configuration · User manage shared channels but not manage chann
 MM-T842 · highlights public channel direct message items hover	e2e-tests/playwright/specs/functional/channels/sidebar_left/channel_hover_highlight.spec.ts:17	D+A	base	open	—
 dm gm profiles on load · renders DM GM sidebar rows channel list arrives	e2e-tests/playwright/specs/functional/channels/sidebar_left/dm_gm_profiles_on_load.spec.ts:115	D+A	base	open	—
 dm gm profiles on load · renders DM GM sidebar rows channel memberships arrive	e2e-tests/playwright/specs/functional/channels/sidebar_left/dm_gm_profiles_on_load.spec.ts:145	D+A	base	open	—
-channel members profile popover · open close profile popover channel members RHS	e2e-tests/playwright/specs/functional/channels/sidebar_right/channel_members_profile_popover.spec.ts:6	D+A	base	open	—
+channel members profile popover · open close profile popover channel members RHS	e2e-tests/playwright/specs/functional/channels/sidebar_right/channel_members_profile_popover.spec.ts:6	D+A	base	partial	docs/checks/manage.md, scripts/check-member-profile
 page up down scroll · scroll RHS page up down	e2e-tests/playwright/specs/functional/channels/sidebar_right/page_up_down_scroll.spec.ts:8	D+A	base	open	—
 MM-T2552 · redirects demoted admin out System Console	e2e-tests/playwright/specs/functional/channels/system_console/demoted_admin_redirect.spec.ts:10	D+A	admin	deferred	Server administration, 2026-12-17
 invite people autocomplete · MM-66937 Invite modal results match current input state	e2e-tests/playwright/specs/functional/channels/team_settings/invite_people_autocomplete.spec.ts:21	D+A	base	open	—
