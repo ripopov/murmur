@@ -303,8 +303,20 @@ impl Stream {
             }
             match socket.read() {
                 Ok(Message::Text(text)) => {
-                    let value =
+                    let value: Value =
                         serde_json::from_str(&text).map_err(|_| "Malformed WebSocket event")?;
+                    if matches!(
+                        value["event"].as_str(),
+                        Some(
+                            "user_removed"
+                                | "leave_team"
+                                | "channel_deleted"
+                                | "post_deleted"
+                                | "post_burned"
+                        )
+                    ) {
+                        session.http.clear_cache();
+                    }
                     self.dispatch(&value, me, tx, notify)?;
                 }
                 Ok(Message::Pong(_)) => ping = None,

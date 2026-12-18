@@ -725,6 +725,7 @@ pub fn connect_with_notifications(
         let mut warning = None;
         let (mut state, saver) = match storage {
             Ok((mut store, state)) => {
+                store.enable_media_cache(&session.http);
                 let notices = tx.clone();
                 let owner = claim.clone();
                 let save = Writer::new(move |next: &Workspace| {

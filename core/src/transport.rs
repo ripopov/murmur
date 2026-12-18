@@ -1,6 +1,7 @@
 //! Each authenticated account owns its HTTP pool, session cookies and cancellation.
 //! A route change retires only that pool. Reads can move to its replacement,
 //! while a mutation that might have reached the server is never sent twice.
+pub mod cache;
 mod cookies;
 mod request;
 use crate::Result;
@@ -124,6 +125,7 @@ struct Account {
     base: Url,
     state: Mutex<State>,
     verify: AtomicBool,
+    cache: std::sync::OnceLock<cache::Cache>,
 }
 
 #[derive(Clone)]
@@ -141,6 +143,7 @@ impl Transport {
             base,
             state: Mutex::new(state),
             verify: AtomicBool::new(false),
+            cache: std::sync::OnceLock::new(),
         })))
     }
 

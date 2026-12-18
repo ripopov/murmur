@@ -160,7 +160,7 @@ impl Session {
         }
         let data = self
             .get(&format!("emoji/{}/image", row.id))
-            .send()
+            .asset()
             .and_then(|reply| reply.error_for_status().map_err(|_| "Request failed"))
             .map_err(|_| "Emoji image unavailable")?;
         Ok((row, decode(limited(data)?)?))

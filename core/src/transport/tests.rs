@@ -232,3 +232,156 @@ fn anonymous_requests_cannot_poison_redirect_auth_and_only_own_401s_request_vali
     assert_eq!(wait(upload)?, Ok(200));
     Ok(())
 }
+
+mod assets {
+    use super::*;
+    use chacha20poly1305::{KeyInit, XChaCha20Poly1305};
+    use std::{fs, path::Path};
+    const FRESH: &str = "Cache-Control: private, max-age=3600\r\nETag: \"asset\"\r\n";
+    type Worker = thread::JoinHandle<Result<(u16, String)>>;
+
+    fn start(client: &Transport, url: &str) -> Worker {
+        let request = client.request(Method::GET, url.into());
+        thread::spawn(move || {
+            let r = request.asset()?;
+            Ok((
+                r.status().as_u16(),
+                r.text().map_err(|_| "incomplete body")?,
+            ))
+        })
+    }
+
+    fn result(worker: Worker) -> Check<(u16, String)> {
+        Ok(worker.join().map_err(|_| "stopped")??)
+    }
+
+    fn client(base: &str, folder: &Path, key: u8) -> Check<Transport> {
+        let transport = Transport::new(base, &format!("token{key}"), Cookies::default())?;
+        let cache = cache::Cache::open(folder.into(), XChaCha20Poly1305::new(&[key; 32].into()))
+            .ok_or("cache")?;
+        assert!(transport.0.cache.set(cache).is_ok());
+        Ok(transport)
+    }
+
+    fn respond(
+        listener: &TcpListener,
+        client: &Transport,
+        url: &str,
+        status: u16,
+        headers: &str,
+    ) -> Check<String> {
+        let worker = start(client, url);
+        let (socket, request) = receive(listener)?;
+        answer(socket, status, headers)?;
+        assert_eq!(result(worker)?, (status, "OK".into()));
+        Ok(request)
+    }
+
+    #[test]
+    fn encrypted_media_survives_restart_but_never_crosses_user_version_or_cache_key() -> Test {
+        let root = tempfile::tempdir()?;
+        let one = root.path().join("a");
+        let two = root.path().join("b");
+        let server = TcpListener::bind("127.0.0.1:0")?;
+        let base = format!("http://{}", server.local_addr()?);
+        let avatar = format!("{base}/api/v4/users/peer/image?_=7");
+        let newer = avatar.replace("=7", "=8");
+        let a = client(&base, &one, 1)?;
+        let b = client(&base, &two, 2)?;
+        let request = respond(&server, &a, &avatar, 200, FRESH)?;
+        assert!(request.contains("MMAUTHTOKEN=token1"));
+        let path = fs::read_dir(&one)?.next().ok_or("missing")??.path();
+        let data = fs::read(&path)?;
+        assert!(!String::from_utf8_lossy(&data).contains("/api/v4/"));
+        a.restart()?;
+        assert_eq!(result(start(&a, &avatar))?, (200, "OK".into()));
+        a.shutdown();
+        assert!(a.request(Method::GET, avatar.clone()).asset().is_err());
+        let again = client(&base, &one, 1)?;
+        assert_eq!(result(start(&again, &avatar))?, (200, "OK".into()));
+        assert!(server.accept().is_err());
+        let request = respond(&server, &b, &avatar, 200, FRESH)?;
+        assert!(request.contains("MMAUTHTOKEN=token2"));
+        let request = respond(&server, &again, &newer, 200, FRESH)?;
+        assert!(!request.contains("if-none-match"));
+        let second = fs::read_dir(&one)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p != &path)
+            .ok_or("new version")?;
+        fs::copy(&path, second)?;
+        respond(&server, &again, &newer, 403, "")?;
+        fs::write(&path, b"tampered")?;
+        respond(&server, &again, &avatar, 200, FRESH)?;
+        let wrong_key = client(&base, &one, 9)?;
+        respond(&server, &wrong_key, &avatar, 403, "")?;
+        b.clear_cache();
+        assert_eq!(fs::read_dir(&two)?.count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn private_file_revalidates_its_own_variant_and_never_falls_back_on_denial() -> Test {
+        let root = tempfile::tempdir()?;
+        let server = TcpListener::bind("127.0.0.1:0")?;
+        let base = format!("http://{}", server.local_addr()?);
+        let a = client(&base, root.path(), 1)?;
+        let file = format!("{base}/api/v4/files/receipt");
+        respond(&server, &a, &file, 200, FRESH)?;
+        let view = respond(&server, &a, &format!("{file}/preview"), 200, FRESH)?;
+        assert!(!view.contains("if-none-match"));
+        assert_eq!(fs::read_dir(root.path())?.count(), 2);
+        let worker = start(&a, &file);
+        let (mut socket, req) = receive(&server)?;
+        assert!(req.contains("if-none-match: \"asset\""));
+        write!(
+            socket,
+            "HTTP/1.1 304 Not Modified\r\n{FRESH}Connection: close\r\n\r\n"
+        )?;
+        assert_eq!(result(worker)?, (200, "OK".into()));
+        let denied = respond(&server, &a, &file, 403, "")?;
+        assert!(denied.contains("if-none-match: \"asset\""));
+        let fresh = respond(&server, &a, &file, 200, "Cache-Control: no-store\r\n")?;
+        assert!(!fresh.contains("if-none-match"));
+        assert_eq!(fs::read_dir(root.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn uncacheable_incomplete_or_revoked_while_reading_never_populates_the_cache() -> Test {
+        let root = tempfile::tempdir()?;
+        let server = TcpListener::bind("127.0.0.1:0")?;
+        let base = format!("http://{}", server.local_addr()?);
+        let a = client(&base, root.path(), 1)?;
+        let icon = format!("{base}/api/v4/teams/studio/image?_=2");
+        for url in [
+            format!("{base}/api/v4/users/me"),
+            format!("{icon}&token=omit"),
+        ] {
+            respond(&server, &a, &url, 200, FRESH)?;
+        }
+        for headers in [
+            "Cache-Control: no-store\r\nETag: \"a\"\r\n",
+            "Cache-Control: private, max-age=3600\r\nVary: Cookie\r\n",
+            "Content-Range: bytes 0-1/4\r\n",
+            "Content-Encoding: gzip\r\n",
+        ] {
+            respond(&server, &a, &icon, 200, headers)?;
+        }
+        let worker = start(&a, &icon);
+        let (mut socket, _) = receive(&server)?;
+        write!(
+            socket,
+            "HTTP/1.1 200 OK\r\n{FRESH}Content-Length: 42\r\nConnection: close\r\n\r\nOK"
+        )?;
+        drop(socket);
+        assert!(result(worker).is_err());
+        let worker = start(&a, &icon);
+        let (socket, _) = receive(&server)?;
+        a.clear_cache();
+        answer(socket, 200, FRESH)?;
+        assert_eq!(result(worker)?.0, 200);
+        assert_eq!(fs::read_dir(root.path())?.count(), 0);
+        Ok(())
+    }
+}

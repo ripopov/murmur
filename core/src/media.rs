@@ -293,7 +293,7 @@ impl Session {
         crate::Event::Inline(job, result)
     }
     fn raster(&self, path: &str, thumbnail: bool) -> Result<Raster> {
-        let reply = self.get(path).send().map_err(|_| "Cannot load image")?;
+        let reply = self.get(path).asset().map_err(|_| "Cannot load image")?;
         if !reply.status().is_success() {
             return Err(if reply.status() == reqwest::StatusCode::NOT_FOUND {
                 INVALID

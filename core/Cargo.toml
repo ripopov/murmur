@@ -48,6 +48,7 @@ unicode-segmentation="1.14"
 lru={version="0.19.2",default-features=false}
 file-id = { version = "0.2.3", features = ["serde"] }
 email_address = { version = "0.3.0", default-features = false }
+http-cache-semantics = "3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 spellkit="0.5"

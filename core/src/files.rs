@@ -310,12 +310,12 @@ impl Session {
         let path = format!("files/{id}");
         let mut data = self
             .get(&format!("{path}/preview"))
-            .send()
+            .asset()
             .map_err(|_| FILE_ERROR)?;
         // A missing derivative may be read from the original. Never retry
         // a permission failure through a different route.
         if matches!(data.status().as_u16(), 400 | 404 | 415 | 501) {
-            data = self.get(&path).send().map_err(|_| FILE_ERROR)?;
+            data = self.get(&path).asset().map_err(|_| FILE_ERROR)?;
         }
         let data = data.error_for_status().map_err(|_| FILE_ERROR)?;
         let mut bytes = Vec::new();

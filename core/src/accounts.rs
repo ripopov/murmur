@@ -98,6 +98,7 @@ impl Account {
             Err(keyring::Error::NoEntry) => {}
             Err(_) => return Err(ERROR),
         }
+        crate::transport::cache::forget(&self.key);
         keys.retain(|key| key != &self.key);
         update(&keys)
     }
@@ -310,6 +311,7 @@ impl Session {
         }
     }
     pub(super) fn forget(&self) -> Result<()> {
+        self.http.clear_cache();
         self.identity().forget()
     }
 }

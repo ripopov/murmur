@@ -360,7 +360,7 @@ standaloneModeDoesNotDropAttachments | tests/ForwardPostDialogTest.cpp | D+A | b
 privateOriginOnlyOffersItsOwnChannel | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
+completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
 anonymousConnectorDoesNotReplayResponseCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 postDeletionTrackingDoesNotCrossHttpConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
 accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
@@ -624,7 +624,7 @@ mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | parti
 isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 perSessionLogoutAndOriginChecksRemainIsolated | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | open | —
+accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | partial | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
 unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications

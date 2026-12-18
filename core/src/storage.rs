@@ -365,6 +365,12 @@ impl Store {
             .map_err(|_| CORRUPT)?;
         serde_json::from_slice(&plain).map_err(|_| CORRUPT)
     }
+    pub(crate) fn enable_media_cache(&self, http: &crate::transport::Transport) {
+        if let Some(id) = self.path.file_name().and_then(|v| v.to_str()) {
+            http.enable_cache(id, self.cipher.clone());
+        }
+    }
+
     pub fn load(&mut self) -> Result<Workspace> {
         let mut state: Workspace = self.read()?;
         if std::mem::take(&mut state.legacy_light) {

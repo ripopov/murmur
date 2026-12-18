@@ -94,7 +94,7 @@ impl Session {
         let image = self
             .get(&format!("teams/{}/image", stamp.team))
             .query(&[("_", stamp.updated)])
-            .send()
+            .asset()
             .and_then(|reply| reply.error_for_status().map_err(|_| "Request failed"))
             .map_err(|_| DENIED)?;
         media::team_icon(image, 1024 * 1024)

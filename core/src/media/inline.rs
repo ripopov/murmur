@@ -81,7 +81,7 @@ impl Session {
             Some(Route::Ask(_)) if job.consent => self.http.external(&job.source),
             _ => return Err(DENIED),
         };
-        let response = request.send().map_err(|_| DENIED)?;
+        let response = request.asset().map_err(|_| DENIED)?;
         if !response.status().is_success() {
             return Err(DENIED);
         }

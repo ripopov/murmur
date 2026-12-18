@@ -270,7 +270,7 @@ impl Session {
         let mut data = Vec::new();
         self.get(&format!("users/{}/image", picture.user))
             .query(&[("_", picture.version)])
-            .send()
+            .asset()
             .ok()?
             .error_for_status()
             .ok()?

@@ -70,7 +70,14 @@ class Service(BaseHTTPRequestHandler):
         # Forward authenticated real-time updates from the disposable server.
         try:
             with socket.create_connection(('127.0.0.1',self.server.preview),timeout=10) as upstream:
-                upstream.sendall(self.raw_requestline + self.headers.as_bytes().replace(b'\n',b'\r\n'))
+                # Check the browser origin at the test boundary, then translate both
+                # headers to Preview's site URL for the private upstream connection.
+                assert self.headers['Origin'] == 'http://' + self.headers['Host']
+                host = f'127.0.0.1:{self.server.preview}'
+                self.headers.replace_header('Host', host)
+                self.headers.replace_header('Origin', 'http://' + host)
+                fields = ''.join(f'{k}: {v}\r\n' for k,v in self.headers.items())
+                upstream.sendall(self.raw_requestline + fields.encode('latin1') + b'\r\n')
                 while True:
                     for side in select.select([self.connection,upstream],[],[],1)[0]:
                         data = side.recv(65536)

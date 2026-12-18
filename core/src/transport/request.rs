@@ -62,12 +62,32 @@ impl RequestBuilder {
     }
 
     pub(crate) fn send_detailed(self) -> Attempt<Response> {
+        self.deliver(false)
+    }
+
+    pub(crate) fn asset(self) -> Result<Response> {
+        self.deliver(true).map_err(|e| e.summary)
+    }
+
+    fn deliver(self, cacheable: bool) -> Attempt<Response> {
         let template = self.inner.build().map_err(|_| FAILED)?;
-        let reply = runtime()?.block_on(self.transport.execute(
-            template,
-            self.authenticated,
-            self.upload,
-        ))?;
+        let fetch = |request| {
+            runtime()?.block_on(
+                self.transport
+                    .execute(request, self.authenticated, self.upload),
+            )
+        };
+        let reply = if cacheable
+            && self.authenticated
+            && let Some(cache) = self.transport.0.cache.get()
+        {
+            if self.transport.state().pool.retired.is_cancelled() {
+                return Err(INTERRUPTED.into());
+            }
+            cache.fetch(template, &self.transport.0.base, fetch)?
+        } else {
+            fetch(template)?
+        };
         // Preserve the streaming bodies used by the existing bounded decoders and
         // downloads. The reactor outlives every response, even across a route change.
         let raw: http::Response<reqwest::Body> = reply.into();
@@ -172,6 +192,10 @@ impl Transport {
                 && let Some(next) = redirect(&url, &reply, &self.0.base, authenticated)
             {
                 request = backup.ok_or(FAILED)?;
+                request.headers_mut().remove(reqwest::header::IF_NONE_MATCH);
+                request
+                    .headers_mut()
+                    .remove(reqwest::header::IF_MODIFIED_SINCE);
                 *request.url_mut() = next;
                 redirects += 1;
                 continue;
