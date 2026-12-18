@@ -1,5 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod graphics;
 mod instance;
 
 fn main() {
@@ -21,6 +23,8 @@ fn main() {
         eprintln!("Usage: murmur [--version | mattermost://…]");
         return;
     }
+    #[cfg(target_os = "linux")]
+    graphics::prepare();
     let links = match instance::launch(link) {
         Ok(instance::Launch::Window(inbox)) => Some(inbox),
         Ok(instance::Launch::Delivered) => return,

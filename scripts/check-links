@@ -20,7 +20,7 @@ def address(base, path):
 
 
 def visit(path, base=url):
-    sp.run(['target/debug/murmur',address(base,path)],timeout=6,check=True)
+    sp.run([gui.BINARY,address(base,path)],timeout=6,check=True)
     time.sleep(1.05)
 
 

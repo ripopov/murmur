@@ -8,6 +8,7 @@ import requests
 
 assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
 os.environ.pop('WAYLAND_DISPLAY', None)
+BINARY = os.environ.get('MURMUR_TEST_BINARY', 'target/debug/murmur')
 scenario = runpy.run_path('scripts/scenario')
 data = scenario['seed'](12)
 url = scenario['URL']
@@ -62,7 +63,7 @@ def ensure_test_keyring():
 
 def launch(*args):
     ensure_test_keyring()
-    child = sp.Popen([os.environ.get("MURMUR_TEST_BINARY", "target/debug/murmur"), *args])
+    child = sp.Popen([BINARY, *args])
     win = xdo('search', '--onlyvisible', '--sync', '--pid', child.pid).splitlines()[0]
     xdo('windowfocus', win)
     time.sleep(2.5)

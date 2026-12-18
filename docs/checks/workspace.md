@@ -1,6 +1,6 @@
 # Desktop workspace
 
-![Murmur in a 1280 × 800 window with a docked thread](workspace.png)
+![Murmur at 1440 × 862 on Wayland with window controls and a docked thread](workspace.png)
 
 **Auto** uses the standard workspace when at least 1180 × 600 logical pixels are available. The global search, activity, mentions, saved messages, settings and profile stay above the two conversations. The left filter narrows the channel list. Ctrl+F searches posts. A docked thread has its own draft and send button.
 

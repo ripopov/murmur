@@ -4,7 +4,9 @@ This snapshot covers [03838f6](https://github.com/ripopov/murmur/tree/03838f6) o
 
 There were **3,222 open and 655 partial checks** at this revision. The total includes 1,201 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
 
-## Implementation gaps
+Since that snapshot, the [portable alpha](../checks/portable.md) adds a Windows ZIP, Linux AppImage and tarball. The [workspace](../checks/workspace.md) and [composer](../checks/composer.md) checks cover the new desktop layout, window controls, rich paste and GIF support. See [measurements](../benchmarks/README.md) for the current performance gaps.
+
+## Implementation gaps at the snapshot
 
 Area | Remaining work
 ---|---

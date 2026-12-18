@@ -1,5 +1,9 @@
 # Murmur
 
+**[Download the 0.1.0 alpha](https://github.com/ripopov/murmur/releases/tag/v0.1.0-alpha)** for Windows x64 (ZIP) or Linux x86-64 (AppImage or tarball). No installer is needed. See the [portable guide](docs/checks/portable.md) for checksums, first launch and updates.
+
+[![Murmur with a channel and thread side by side](docs/checks/workspace.png)](docs/checks/workspace.md)
+
 Early Rust Mattermost client for Linux and Windows. See the [remaining feature inventory](docs/parity/remaining.md). [Parity tracking](PARITY.md) records remaining work against MatterLeast a6ca36e7 and the [official Mattermost clients](docs/parity/README.md). Do not migrate a working profile yet.
 
 Run `cargo run --locked` with rustup on Linux. See [.github/workflows/check.yml](.github/workflows/check.yml) for Linux dependencies and the Windows build job. Kit 1.0 reexports GPUI 0.3.0. Check with `cargo tree -i gpui`. The workspace pins stable Rust 1.100.1.

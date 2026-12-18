@@ -26,9 +26,22 @@ Murmur | 120/120 | 29.15 ms | 47.20 ms | 0.96 s | pass
 
 The gap in scroll latency warrants profiling. A single sequence cannot establish a stable distribution of reconnect times.
 
-### Reproduce
+## Portable alpha candidate, 18 December 2026
 
-Use the disposable server and Linux test dependencies from the [build guide](../../README.md), plus python3-xlib and python3-pil. Run from the Murmur root with an independent release build of the baseline. Use a new work directory for each run. The scripts exercise the sign-in layout and coordinates at these revisions. A local wallet prompt can require dismissal on desktops with KDE Wallet.
+The same host, Xvfb settings and reference binary were used for a local optimized build of [2cc2992](https://github.com/ripopov/murmur/commit/2cc2992). These measurements describe the local build. The published Linux packages are built on Ubuntu 22.04. Each startup figure is the median of ten launches.
+
+Configuration | MatterLeast startup | Murmur startup | MatterLeast steady RSS | Murmur steady RSS
+---|---:|---:|---:|---:
+[Default drivers](alpha-startup.json) | 0.22 s | 0.64 s | 138.28 MiB | 291.54 MiB
+[Mesa software control](alpha-mesa.json) | 0.21 s | 0.22 s | 138.21 MiB | 208.31 MiB
+
+Restricting both test processes to Mesa reduced Murmur's startup time by about 0.42 s and steady RSS by 83 MiB. Default startup and memory remain above the 40% budget. Memory also exceeded it under Mesa. Both measurements use the host's available render devices. The [legacy software rendering workaround](../checks/portable.md#linux-tarball) does not apply on this machine.
+
+In the 600-post test, both clients produced all 120 visible changes and displayed the message sent while disconnected. Murmur's wheel-to-pixel latency was 28.27 ms at the median and 44.71 ms at p95. MatterLeast measured 4.52 and 6.27 ms. Murmur reconnected in 0.93 s and MatterLeast in 3.33 s. The single reconnect sample and virtual display limit comparisons with everyday desktop use.
+
+## Reproduce
+
+Use the disposable server and Linux test dependencies from the [build guide](../../README.md), plus python3-xlib and python3-pil. Run from the Murmur root with an independent release build of the baseline. Use a new work directory for each run. Set `MURMUR_TEST_PORT` to the disposable server's port (default 18065). Leave the test server's Site URL empty so it accepts the loopback relay's WebSocket origin. The scripts exercise the sign-in layout and coordinates at these revisions. A local wallet prompt can require dismissal on desktops with KDE Wallet.
 
 ```sh
 cargo build --locked --release

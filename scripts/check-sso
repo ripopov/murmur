@@ -9,7 +9,7 @@ import time
 from urllib.parse import urlsplit, parse_qs
 
 from feature_server import feature_server
-from gui import click_in, history, launch, reader, url, wait_for, xdo
+from gui import BINARY, click_in, history, launch, reader, url, wait_for, xdo
 
 config = reader.get(url+'config/client?format=old', timeout=6).json()
 config.update(EnableSignUpWithOpenId="true", OpenIdButtonText="Studio account")
@@ -34,7 +34,7 @@ def observe(method, path, body, headers):
 def browser():
     # Capture the synthetic login URL inside the disposable test home.
     home = Path.home()
-    (home / 'murmur').symlink_to(Path('target/debug/murmur').resolve())
+    (home / 'murmur').symlink_to(Path(BINARY).resolve())
     opener = home / 'xdg-open'
     opener.write_text('#!/bin/sh\nprintf "%s" "$1" > "$HOME/opened"\n')
     opener.chmod(0o700)
@@ -49,7 +49,7 @@ def browser():
 
 
 def deliver(link):
-    result = sp.run(['target/debug/murmur',link], check=True, timeout=5, capture_output=True)
+    result = sp.run([BINARY,link], check=True, timeout=5, capture_output=True)
     assert not result.stdout and not result.stderr
     time.sleep(.25)
 

@@ -5,7 +5,7 @@ import subprocess as sp
 import time
 from gi.repository import Gio, GLib
 from Xlib import X, display, protocol
-from gui import click_in, data, launch, post, reader, sign_in, url, wait_for, writer, xdo
+from gui import BINARY, click_in, data, launch, post, reader, sign_in, url, wait_for, writer, xdo
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 panel = 'org.kde.StatusNotifierWatcher'
@@ -154,7 +154,7 @@ try:
     badge('1 conversation ', (True, False))
     activate()
     visible(False)
-    sp.run(['target/debug/murmur'], timeout=6, check=True)
+    sp.run([BINARY], timeout=6, check=True)
     visible(True)
     choose('Keep running on close')
     assert menu()['Keep running on close'][1]['toggle-state'] == 0

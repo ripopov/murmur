@@ -8,7 +8,7 @@ import uuid
 from Xlib import X, display, protocol
 from Xlib.error import BadWindow
 
-from gui import channel, click_in, data, history, launch, post, reader, sign_in, url, wait_for, wait_for_editor, writer, xdo
+from gui import BINARY, channel, click_in, data, history, launch, post, reader, sign_in, url, wait_for, wait_for_editor, writer, xdo
 
 root = data['root']
 thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
@@ -26,7 +26,7 @@ second = post(reader,'teams',dict(name='zeta'+uuid.uuid4().hex[:8],
 
 def visit(team,slug):
     target = f'mattermost://{urlsplit(url).netloc}/{team}/channels/{slug}'
-    sp.run(['target/debug/murmur',target],timeout=8,check=True)
+    sp.run([BINARY,target],timeout=8,check=True)
     time.sleep(1.25)
 
 

@@ -1291,9 +1291,9 @@ tray | README.md | D | base | partial | [System tray](docs/checks/tray.md), scri
 notifications | README.md | D | base | open | —
 DEB | README.md | D | base | open | —
 RPM | README.md | D | base | open | —
-AppImage | README.md | D | base | open | —
+AppImage | README.md | Linux | base | pass | [Linux AppImage](docs/checks/portable.md#linux-appimage), scripts/check-appimage and packaging/verify-portable.py
 Installer | docs/windows-auto-update.md | Windows | base | open | —
-portable ZIP | docs/windows-auto-update.md | Windows | base | open | —
+portable ZIP | docs/windows-auto-update.md | Windows | base | pass | [Windows ZIP](docs/checks/portable.md#windows-zip), packaging/verify-portable.py, scripts/check-window.ps1 and scripts/check-desktop-chat
 stable updates | docs/windows-auto-update.md | Windows | base | open | —
 nightly updates | docs/windows-auto-update.md | Windows | base | open | —
 Touch | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke, API 35 translated ARM64

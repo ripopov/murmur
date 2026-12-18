@@ -21,6 +21,8 @@ jobs:
           packaging/build-common target/inputs/common
           ffmpeg -nostdin -loglevel error -f lavfi -i testsrc2=size=128x72:rate=25 \
             -f lavfi -i sine=frequency=523 -t 0.6 -threads 1 -vcodec libx264 -acodec aac target/inputs/sample.mp4
+          ffmpeg -nostdin -loglevel error -f lavfi -i sine=frequency=523 \
+            -f lavfi -i testsrc2=size=128x72:rate=25 -t 0.6 -threads 1 -c:v mpeg1video -c:a mp2 target/inputs/sample.mpg
       - uses: actions/upload-artifact@v4
         with:
           name: common-inputs
@@ -116,7 +118,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y patchelf squashfs-tools desktop-file-utils libxkbcommon-x11-0 libxcb-xkb1 libasound2 libdbus-1-3 \
-            libwayland-client0 libfontconfig1 fonts-dejavu-core fonts-noto-core mesa-vulkan-drivers gnome-keyring \
+            libwayland-client0 libfontconfig1 fonts-dejavu-core fonts-noto-core mesa-vulkan-drivers libegl1 libegl-mesa0 libgl1-mesa-dri gnome-keyring \
             xdotool x11-utils xvfb xclip python3-requests python3-pil python3-xlib python3-wsproto libglib2.0-bin
           python3 packaging/portable.py --support target/inputs --binary target/inputs/murmur
           dir="$RUNNER_TEMP/Portable α"
@@ -124,7 +126,7 @@ jobs:
           tar -xzf target/releases/*.tar.gz -C "$dir"
           chmod -R a-w "$dir/Murmur"
           export MURMUR_TEST_BINARY="$dir/Murmur/murmur"
-          python3 packaging/verify-portable.py "$MURMUR_TEST_BINARY" target/inputs/sample.mp4
+          python3 packaging/verify-portable.py "$MURMUR_TEST_BINARY" target/inputs/sample.mp4 target/inputs/sample.mpg
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test python3 scripts/check-desktop-chat --portable
           cp target/releases/*.AppImage "$dir/"
           export MURMUR_TEST_BINARY
@@ -169,7 +171,7 @@ jobs:
           $binary = Get-Item -LiteralPath $env:MURMUR_TEST_BINARY
           $version = (Get-Content (Join-Path $out 'Murmur/BUILD.txt'))[0] -replace '^Murmur ', ''
           if ($binary.VersionInfo.ProductVersion -cne $version) { throw 'Incorrect executable version' }
-          python packaging/verify-portable.py $env:MURMUR_TEST_BINARY target/inputs/sample.mp4
+          python packaging/verify-portable.py $env:MURMUR_TEST_BINARY target/inputs/sample.mp4 target/inputs/sample.mpg
           & ./scripts/check-window.ps1 -Executable $env:MURMUR_TEST_BINARY
           python scripts/check-desktop-chat --portable
       - uses: actions/upload-artifact@v4

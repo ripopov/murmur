@@ -51,6 +51,12 @@ Before implementation, create a parity checklist with one row per behavior, refe
 - Before committing, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace --all-features`. Run incompatible feature sets separately. Enforce the same checks in CI across supported platforms.
 - Add tests alongside each behavior change and a regression test for every bug fix. Measure line coverage with `cargo llvm-cov` in CI. Require at least 90% line coverage for the shared Rust core and prevent coverage regressions. Document any exclusions. Exercise UI and platform workflows with integration and smoke tests, including failure and recovery paths.
 
+## Releases
+
+Decide explicitly when to create each GitHub release. Pushes, pull requests and tags may run checks. They must never publish a release automatically. The manually dispatched portable build workflow only prepares and verifies artifacts.
+
+For the 0.1.0 alpha, stabilize the current desktop features and ship installation-free x86-64 packages for Windows (ZIP) and Linux (AppImage and tarball). Supply checksums, usage instructions, license notices and corresponding source. Installers, system packages and automatic updates remain future work.
+
 ## Delivery sequence
 
 Each milestone should produce a runnable build with tests. Expand these milestones using the parity checklist.

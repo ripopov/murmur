@@ -16,7 +16,7 @@ Run `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-
 
 ![Video playing inside the conversation](video.png)
 
-For video and audio formats unavailable in Symphonia, install FFmpeg with ffprobe (6.1 or later) on PATH or next to Murmur. No runtime installer is used. Supported formats depend on installed codecs. Use the pop-out button or double-click the video. Space toggles playback, Left and Right move five seconds, F11 toggles fullscreen, Ctrl+S saves a copy and Esc returns to the conversation. Right-click a video for Save as.
+The [portable desktop packages](portable.md) include FFmpeg and ffprobe for video and for audio formats unavailable in Symphonia. For a source build, provide both programs (6.1 or later) on PATH or alongside Murmur. Supported formats depend on the available codecs. Use the pop-out button or double-click the video. Space toggles playback, Left and Right move five seconds, F11 toggles fullscreen, Ctrl+S saves a copy and Esc returns to the conversation. Right-click a video for Save as.
 
 The FFmpeg subprocess only accepts an inherited file descriptor. Format, allocation, stream count and probe time are bounded. The player decodes up to 768 × 432 at 24 frames per second for inline and detached playback. It retains two queued frames, limits the audio queue, and releases replaced frames from GPUI's atlas. Seeking restarts the decoder on the same local file. The signed request is never given to FFmpeg.
 

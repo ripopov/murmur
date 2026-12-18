@@ -22,7 +22,7 @@ def geometry(w):
 
 @contextmanager
 def opened():
-    app=sp.Popen(['target/debug/murmur'])
+    app=sp.Popen([os.environ.get('MURMUR_TEST_BINARY', 'target/debug/murmur')])
     try:
         wid=sp.check_output(['xdotool','search','--onlyvisible','--sync','--pid',str(app.pid)],
                             text=True,timeout=12).splitlines()[0]

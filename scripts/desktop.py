@@ -27,6 +27,14 @@ class X11:
         self.width, self.height = 960, 680
         xdo('windowsize', self.window, self.width, self.height)
 
+    def wait_for_content(self):
+        # A software Vulkan device can accept input with a completely blank
+        # surface. Check the actual client before driving the sign-in form.
+        grid = [(x, y) for y in range(20, self.height, 29)
+                for x in range(20, self.width, 31)]
+        wait_for(lambda: len(set(self.pixels(grid))) >= 3, 'Blank X11 sign-in window')
+        print('X11 sign-in window rendered', flush=True)
+
     def pixels(self, points):
         from PIL import ImageGrab
         geometry = xdo('getwindowgeometry', '--shell', self.window)
@@ -248,6 +256,8 @@ def desktop():
         try:
             driver = (Windows if windows else X11)(client)
             time.sleep(2.5)
+            if isinstance(driver, X11):
+                driver.wait_for_content()
             yield driver
             assert client.poll() is None
             if windows:

@@ -67,16 +67,15 @@ def play(ffmpeg, probe, sample):
     frames, extra = divmod(len(result.stdout), frame_size)
     assert not extra and 12 <= frames <= 16 and result.stdout[:frame_size] != result.stdout[-frame_size:]
     assert 180000 <= len(result.stderr) <= 270000 and any(result.stderr)
-    print(f"Decoded {frames} frames and {len(result.stderr) // 8} stereo samples")
+    print(f"{sample.name} decoded {frames} frames and {len(result.stderr) // 8} stereo samples")
 
 
 def verify():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
-    parser.add_argument("sample", type=Path)
+    parser.add_argument("samples", type=Path, nargs="+")
     args = parser.parse_args()
     exe = args.executable.resolve(strict=True)
-    sample = args.sample.resolve(strict=True)
     root = exe.parent
     platform = "windows" if os.name == "nt" else "linux"
     release = version()
@@ -99,7 +98,8 @@ def verify():
         if platform == "linux" or result.stdout:
             assert result.stdout.strip() == f"Murmur {release}", result
         assert not list(Path(work).iterdir())
-    play(*helpers, sample)
+    for sample in args.samples:
+        play(*helpers, sample.resolve(strict=True))
     digest = hashlib.sha256()
     with exe.open("rb") as binary:
         while chunk := binary.read(1 << 20):

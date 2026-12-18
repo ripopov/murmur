@@ -54,7 +54,7 @@ def key(value):
 
 def visit(path):
     link='mattermost://'+urlsplit(gui.url).netloc+'/'+slug+'/'+path
-    sp.run(['target/debug/murmur',link],timeout=8,check=True)
+    sp.run([gui.BINARY,link],timeout=8,check=True)
     time.sleep(.87)
 
 

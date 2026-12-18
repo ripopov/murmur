@@ -23,6 +23,8 @@ from PIL import ImageGrab
 from Xlib import X, display
 from Xlib.ext import xtest
 
+PORT = int(os.environ.get('MURMUR_TEST_PORT', '18065'))
+
 
 class Relay(socketserver.ThreadingTCPServer):
     daemon_threads = True
@@ -41,7 +43,7 @@ class Link(socketserver.BaseRequestHandler):
         try:
             upgraded = False
             suffix = b""
-            with socket.create_connection(('127.0.0.1', 18065), timeout=5) as upstream:
+            with socket.create_connection(('127.0.0.1', PORT), timeout=5) as upstream:
                 client = self.request
                 while self.server.online.is_set():
                     for source in select.select([client, upstream], [], [], .05)[0]:
@@ -94,11 +96,11 @@ def login(pid, reference, url, user):
             click(827, 566)
         click(80, 376)
     else:
-        def field(x, y, value):
-            xdo('mousemove', '--window', windows[0], x, y, 'click', 1, 'type', value)
-        field(734, 265, url)
-        field(734, 384, user)
-        field(734, 455, 'Test47Example!')
+        xdo('mousemove', '--window', windows[0], 734, 265, 'click', 1, 'type', url)
+        xdo('key', 'Tab')
+        xdo('type', user)
+        xdo('key', 'Tab')
+        xdo('type', 'Test47Example!')
         xdo('key', 'Return')
         time.sleep(2)
         click(169, 312)
@@ -159,7 +161,7 @@ def measure(settings, relay, process):
     relay.online.clear()
     time.sleep(1)
     relay.welcome.clear()
-    origin = 'http://127.0.0.1:18065/api/v4/'
+    origin = f'http://127.0.0.1:{PORT}/api/v4/'
     login_response = requests.post(origin+'users/login', timeout=10,
                                    json=dict(login_id=dataset['author'], password='Test47Example!'))
     login_response.raise_for_status()

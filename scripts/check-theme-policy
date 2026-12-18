@@ -115,7 +115,7 @@ with feature_server(url, service) as gui.url, logged_in() as window:
     expect('1e325c')
     key('ctrl+Return')
     target = 'mattermost://' + urlsplit(gui.url).netloc + '/' + original + '/channels/design'
-    sp.run(['target/debug/murmur', target], timeout=6, check=True)
+    sp.run([gui.BINARY, target], timeout=6, check=True)
     time.sleep(1.3)
     key('ctrl+Return')
     time.sleep(.6)
