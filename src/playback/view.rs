@@ -105,7 +105,7 @@ impl Deck {
 impl Render for Deck {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let popped = self.stage.window == Some(w.window_handle());
-        v_flex()
+        let body = v_flex()
             .w_full()
             .gap_1()
             .when(popped, |d| {
@@ -113,7 +113,7 @@ impl Render for Deck {
                     .p_3()
                     .bg(cx.theme().background)
                     .text_color(cx.theme().foreground)
-                    .child(self.header(cx))
+                    .child(self.header(!crate::chrome::visible(w), cx))
             })
             .when(self.kind == Kind::Video, |d| {
                 d.child(self.screen(popped, cx))
@@ -132,7 +132,16 @@ impl Render for Deck {
             })
             .when_some(self.status, |d, message| {
                 d.child(div().text_sm().text_color(cx.theme().danger).child(message))
+            });
+        if popped {
+            crate::chrome::frame("Murmur · Media", body, w, cx, |_, w, cx| {
+                crate::placement::Surface::Media.capture(w, cx);
+                w.remove_window();
             })
+            .into_any_element()
+        } else {
+            body.into_any_element()
+        }
     }
 }
 

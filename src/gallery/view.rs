@@ -325,7 +325,7 @@ impl Murmur {
         button.on_click(cx.listener(|v, _, _, cx| v.save_image(cx)))
     }
     pub fn gallery_view(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let size = w.viewport_size();
+        let size = crate::chrome::viewport(w);
         let area = (
             (f32::from(size.width) - 44.).max(1.),
             (f32::from(size.height) - 162.).max(1.),

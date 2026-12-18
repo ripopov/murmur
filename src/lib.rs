@@ -8,6 +8,7 @@ mod burn;
 use accounts::AccountEvent;
 mod chat;
 mod chats;
+mod chrome;
 mod complete;
 mod composer;
 mod conversation;
@@ -1021,13 +1022,13 @@ impl Render for Murmur {
         self.tools.result_list.sync(&self.tools.feed);
         self.observe_reads(window, cx);
         let compact = sidebar::compact(window);
-        let width = f32::from(window.viewport_size().width)
+        let viewport = crate::chrome::viewport(window);
+        let width = f32::from(viewport.width)
             - if compact {
                 0.
             } else {
                 f32::from(sidebar::width(cx.theme().font_size))
             };
-        let viewport = window.viewport_size();
         let standard = self
             .state
             .appearance

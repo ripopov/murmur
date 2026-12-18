@@ -95,15 +95,28 @@ impl Render for ThreadWindow {
                 if v.gallery.visible(w) {
                     v.gallery_view(w, cx).into_any_element()
                 } else {
-                    v.pane_view(self.input, w.viewport_size().width.into(), w, cx)
+                    v.pane_view(self.input, crate::chrome::viewport(w).width.into(), w, cx)
                 }
             })
             .ok();
-        div()
+        let body = div()
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
-            .when_some(child, ParentElement::child)
+            .when_some(child, ParentElement::child);
+        crate::chrome::frame(
+            "Murmur · Thread",
+            body,
+            w,
+            cx,
+            cx.listener(|v, _, w, cx| {
+                v.capture(w, cx);
+                let _ = v.owner.update(cx, |app, cx| {
+                    app.retire_window(v.input, w.window_handle(), cx);
+                });
+                w.remove_window();
+            }),
+        )
     }
 }
 

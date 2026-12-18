@@ -288,7 +288,7 @@ fn options(
         window_bounds: Some(bounds),
         display_id: display.map(|d| d.id()),
         window_min_size: Some(minimum),
-        ..Default::default()
+        ..crate::chrome::options()
     }
 }
 

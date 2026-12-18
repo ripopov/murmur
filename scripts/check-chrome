@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Exercise Murmur's real Wayland title bar in a private Weston compositor."""
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+
+from PIL import ImageGrab
+from desktop import wait_for, xdo
+
+if (os.environ.get('MURMUR_TEST_KEYRING') != 'isolated'
+        or os.environ['XDG_RUNTIME_DIR'] != os.environ['HOME']):
+    raise RuntimeError('Run in Xvfb with scripts/isolated-test')
+os.environ.pop('WAYLAND_DISPLAY', None)
+width, height = 1320, 920
+socket = 'murmur-test'
+config = Path.home() / 'weston.ini'
+config.write_text('[shell]\nlocking=false\nbackground-color=0xff794372\n'
+                  'background-image=\npanel-position=none\nbinding-modifier=super\n'
+                  '[core]\nidle-time=0\n[keyboard]\nkeymap_layout=us\n')
+weston = sp.Popen(['weston', '--backend=x11-backend.so', '--use-pixman',
+                   f'--width={width}', f'--height={height}', f'--socket={socket}',
+                   f'--config={config}'])
+
+
+def compositor():
+    assert weston.poll() is None, 'Weston exited'
+    tree = sp.check_output(['xwininfo', '-root', '-tree'], text=True)
+    return next((line.split()[0] for line in tree.splitlines() if 'Weston Compositor' in line), None)
+
+
+def title():
+    assert client.poll() is None, 'Murmur exited'
+    # Identify the solid band at the top of the default sign-in screen.
+    # Exclude drop shadows and allow Weston to choose the initial position.
+    image = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+    pixels = image.load()
+    color = (14, 21, 33)
+    top = next((y for y in range(height) if pixels[width // 2, y] == color), None)
+    if top is None:
+        return None
+    row = [x for x in range(width) if pixels[x, top + 3] == color]
+    if len(row) > width // 2:
+        return min(row), top, max(row) + 1
+    return None
+
+
+def move(x, y):
+    xdo('mousemove', '--window', host, x, y)
+    time.sleep(.1)
+
+
+def drag(x, y, dx, dy):
+    move(x, y)
+    xdo('mousedown', 1)
+    try:
+        for i in range(1, 9):
+            move(x + dx * i // 8, y + dy * i // 8)
+    finally:
+        xdo('mouseup', 1)
+    time.sleep(.6)
+
+
+def button(bar, offset):
+    move(bar[2] - offset, bar[1] + 17)
+    xdo('click', 1)
+    time.sleep(.8)
+
+
+client = None
+try:
+    host = wait_for(compositor, 'Missing nested Weston display')
+    xdo('windowfocus', host)
+    time.sleep(1.5)
+    env = dict(os.environ, XDG_SESSION_TYPE='wayland', WAYLAND_DISPLAY=socket)
+    del env['DISPLAY']
+    client = sp.Popen([env.get('MURMUR_TEST_BINARY', 'target/debug/murmur')], env=env)
+    wait_for(title, 'Missing Wayland title bar', seconds=45)
+    time.sleep(1)
+    left, top, right = title()
+    drag(width // 2, top + 17, -45 if left > 70 else 45, 45 if top < 125 else -45)
+    moved = title()
+    assert abs(moved[0] - left) > 15 and abs(moved[1] - top) > 15, 'Could not move window'
+    drag(moved[2] - 1, moved[1] + 160, -55, 0)
+    resized = title()
+    assert moved[2] - resized[2] > 30, 'Could not resize from the right edge'
+    button(resized, 51)
+    maximized = (0, 0, width)
+    wait_for(lambda: title() == maximized, 'Maximize failed')
+    button(maximized, 51)
+    wait_for(lambda: title() == resized, 'Restore failed')
+    button(resized, 85)
+    wait_for(lambda: title() is None, 'Minimize failed')
+    xdo('key', 'Super_L+Tab')
+    wait_for(lambda: title() == resized, 'Could not restore minimized window')
+    button(resized, 17)
+    assert client.wait(timeout=10) == 0
+    print('Wayland title, drag, edge resize, maximize, restore, minimize and close passed')
+finally:
+    for child in client, weston:
+        if child and child.poll() is None:
+            child.terminate()
+            child.wait(timeout=6)

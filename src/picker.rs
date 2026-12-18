@@ -311,7 +311,7 @@ impl Murmur {
             }
             return false;
         }
-        let (cols, rows) = size(w.viewport_size().width < px(680.));
+        let (cols, rows) = size(crate::chrome::viewport(w).width < px(680.));
         match key {
             "escape" => {
                 self.picker = None;

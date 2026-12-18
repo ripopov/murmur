@@ -77,7 +77,8 @@ class Windows:
         dpi = ctypes.windll.user32.GetDpiForWindow(ctypes.c_void_p(self.window))
         assert dpi > 0
         self.scale = dpi / 96
-        width, height = round(960 * self.scale), round(680 * self.scale)
+        self.top = 34  # GPUI Kit TitleBar in logical pixels
+        width, height = round(960 * self.scale), round((680 + self.top) * self.scale)
         x, y, r, b = gui.GetWindowRect(self.window)
         _, _, cw, ch = gui.GetClientRect(self.window)
         gui.MoveWindow(self.window, 10, 10, width + r - x - cw, height + b - y - ch, True)
@@ -85,7 +86,7 @@ class Windows:
         # Measure the actual client in logical pixels after the resize settles.
         time.sleep(1)
         _, _, cw, ch = gui.GetClientRect(self.window)
-        self.width, self.height = round(cw / self.scale), round(ch / self.scale)
+        self.width, self.height = round(cw / self.scale), round(ch / self.scale) - self.top
         print(f'Murmur client {self.width} x {self.height}, {dpi} dpi', flush=True)
         assert self.width >= 860 and self.height >= 620, 'Insufficient desktop area'
 
@@ -110,7 +111,7 @@ class Windows:
             assert ok, 'Could not render the client surface'
             result = []
             for x, y in points:
-                color = gui.GetPixel(dc, round(x * self.scale), round(y * self.scale))
+                color = gui.GetPixel(dc, round(x * self.scale), round((y + self.top) * self.scale))
                 assert 0 <= color <= 0xffffff, 'Could not read the client bitmap'
                 result.append((color & 255, (color >> 8) & 255, (color >> 16) & 255))
             return result
@@ -118,6 +119,46 @@ class Windows:
             gui.SelectObject(dc, previous)
             gui.DeleteObject(bitmap)
             gui.DeleteDC(dc)
+
+    def caption(self, distance, expected, *, click=True):
+        # A caption click travels through WM_NCHITTEST and non-client input.
+        # Resolve the hit through the real frame instead of sending WM_CLOSE.
+        gui, keys = self.gui, self.keys
+        assert self.owner(self.window) == self.pid
+        width = gui.GetClientRect(self.window)[2]
+        x, y = width - round(distance * self.scale), round(self.top / 2 * self.scale)
+        sx, sy = gui.ClientToScreen(self.window, (x, y))
+        pos = (sx & 0xffff) | ((sy & 0xffff) << 16)
+        for _ in range(8):
+            self.post(keys.WM_MOUSEMOVE, 0, x | (y << 16))
+            time.sleep(.15)
+            hit = gui.SendMessage(self.window, keys.WM_NCHITTEST, 0, pos)
+            if hit == expected:
+                break
+        assert hit == expected, f'Caption at ({x}, {y}) hit {hit}, expected {expected}'
+        if click:
+            self.post(keys.WM_NCLBUTTONDOWN, hit, pos)
+            time.sleep(.1)
+            self.post(keys.WM_NCLBUTTONUP, hit, pos)
+            time.sleep(.6)
+
+    def check_caption(self):
+        gui, keys = self.gui, self.keys
+
+        def state():
+            return gui.GetWindowPlacement(self.window)[1]
+
+        self.caption(260, keys.HTCAPTION, click=False)
+        self.caption(51, keys.HTMAXBUTTON)
+        wait_for(lambda: state() == keys.SW_SHOWMAXIMIZED, 'Maximize failed')
+        self.caption(51, keys.HTMAXBUTTON)
+        wait_for(lambda: state() == keys.SW_SHOWNORMAL, 'Restore failed')
+        self.caption(85, keys.HTMINBUTTON)
+        wait_for(lambda: gui.IsIconic(self.window), 'Minimize failed')
+        gui.ShowWindow(self.window, keys.SW_RESTORE)
+        wait_for(lambda: state() == keys.SW_SHOWNORMAL, 'Could not restore minimized window')
+        time.sleep(1)
+        print('Native title bar drag area, maximize, restore and minimize passed', flush=True)
 
     def check_theme_accessibility(self, page):
         assert self.owner(self.window) == self.pid
@@ -130,7 +171,7 @@ class Windows:
         self.gui.PostMessage(self.window, msg, wparam, lparam)
 
     def click(self, x, y):
-        pos = round(x * self.scale) | (round(y * self.scale) << 16)
+        pos = round(x * self.scale) | (round((y + self.top) * self.scale) << 16)
         self.post(self.keys.WM_MOUSEMOVE, 0, pos)
         time.sleep(.08)
         self.post(self.keys.WM_LBUTTONDOWN, self.keys.MK_LBUTTON, pos)
@@ -198,7 +239,8 @@ def desktop():
         if os.environ.get('MURMUR_TEST_KEYRING') != 'isolated':
             raise RuntimeError('Run under Xvfb with scripts/isolated-test')
         os.environ.pop('WAYLAND_DISPLAY', None)
-    binary = Path('target/debug') / ('murmur.exe' if windows else 'murmur')
+    default = Path('target/debug') / ('murmur.exe' if windows else 'murmur')
+    binary = Path(os.environ.get('MURMUR_TEST_BINARY', default))
     # DirectComposition's WS_EX_NOREDIRECTIONBITMAP windows do not keep
     # a GDI-readable surface. Use GPUI's HWND swap chain for this test.
     env = dict(os.environ, GPUI_DISABLE_DIRECT_COMPOSITION='1') if windows else None
@@ -210,7 +252,8 @@ def desktop():
             assert client.poll() is None
             if windows:
                 # Signed-in Windows sessions default to Keep running on close.
-                driver.post(driver.keys.WM_CLOSE)
+                driver.check_caption()
+                driver.caption(17, driver.keys.HTCLOSE)
                 wait_for(lambda: not driver.gui.IsWindowVisible(driver.window),
                          'Closing the window did not hide it to the tray')
                 assert client.poll() is None and driver.owner(driver.window) == client.pid

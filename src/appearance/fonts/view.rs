@@ -154,8 +154,9 @@ impl Editor {
         layout.opposite = self.opposite;
         layout.set_columns(value(&self.columns, cx));
         let padding = cx.theme().font_size * if compact { 0. } else { 2. };
-        let available =
-            (w.viewport_size().width - padding).min(px(818.)) - cx.theme().font_size * 3.5 - px(4.);
+        let available = (crate::chrome::viewport(w).width - padding).min(px(818.))
+            - cx.theme().font_size * 3.5
+            - px(4.);
         let metrics = layout.measure(advance, f32::from(available));
         let bubble = |outgoing: bool, message: &'static str| {
             h_flex()

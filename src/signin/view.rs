@@ -518,7 +518,7 @@ impl Murmur {
             })
     }
     pub fn sign_in(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let narrow = w.viewport_size().width < px(860.);
+        let narrow = crate::chrome::viewport(w).width < px(860.);
         let form = &self.auth;
         h_flex().size_full().relative()
             .when(!narrow,|d|d.child(cover()))

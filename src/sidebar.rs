@@ -34,7 +34,7 @@ pub fn width(rem: Pixels) -> Pixels {
 }
 
 pub fn compact(w: &Window) -> bool {
-    w.viewport_size().width < width(w.rem_size()) + (w.rem_size() * 24.).max(px(410.))
+    crate::chrome::viewport(w).width < width(w.rem_size()) + (w.rem_size() * 24.).max(px(410.))
 }
 
 #[derive(Default, PartialEq, Eq)]

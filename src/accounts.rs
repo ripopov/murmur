@@ -250,6 +250,23 @@ impl Accounts {
 }
 impl Render for Accounts {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let body = self.content(w, cx);
+        crate::chrome::frame(
+            "Murmur",
+            body,
+            w,
+            cx,
+            cx.listener(|v, _, w, cx| {
+                if v.request_close(w, cx) {
+                    w.remove_window();
+                }
+            }),
+        )
+    }
+}
+
+impl Accounts {
+    fn content(&mut self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         self.update_tray(cx);
         for (i, account) in self.tabs.iter().enumerate() {
             account.read(cx).foreground.set(
@@ -278,7 +295,9 @@ impl Render for Accounts {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground);
-        if let Some(editor) = self.editor_view(w.viewport_size().width < gpui_kit::px(830.), cx) {
+        if let Some(editor) =
+            self.editor_view(crate::chrome::viewport(w).width < gpui_kit::px(830.), cx)
+        {
             return root.child(editor);
         }
         let Some(tab) = self.tabs.get(self.active) else {
@@ -291,7 +310,7 @@ impl Render for Accounts {
             return root.child(Self::activity_view(panel, cx));
         }
         root.when_some(
-            self.account_strip(w.viewport_size().width, cx),
+            self.account_strip(crate::chrome::viewport(w).width, cx),
             ParentElement::child,
         )
         .child(div().min_h_0().flex_1().child(tab.clone()))

@@ -76,16 +76,8 @@ impl Tray {
         .detach();
         let owner = cx.weak_entity();
         w.on_window_should_close(cx, move |w, cx| {
-            crate::placement::Surface::Main.capture(w, cx);
             owner
-                .update(cx, |v, cx| {
-                    if v.tray.online && v.tray.menu.background {
-                        v.hide_to_tray(w, cx);
-                        false
-                    } else {
-                        true
-                    }
-                })
+                .update(cx, |v, cx| v.request_close(w, cx))
                 .unwrap_or(true)
         });
         Self {
@@ -134,6 +126,16 @@ impl Accounts {
         if self.tray.menu != menu {
             self.tray.native.update(&menu);
             self.tray.menu = menu;
+        }
+    }
+
+    pub(super) fn request_close(&mut self, w: &Window, cx: &mut Context<Self>) -> bool {
+        crate::placement::Surface::Main.capture(w, cx);
+        if self.tray.online && self.tray.menu.background {
+            self.hide_to_tray(w, cx);
+            false
+        } else {
+            true
         }
     }
 

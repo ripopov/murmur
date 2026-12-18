@@ -142,7 +142,7 @@ impl Deck {
         })
         .detach();
     }
-    pub(super) fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn header(&self, show_close: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         h_flex()
             .gap_2()
             .child(
@@ -162,11 +162,13 @@ impl Deck {
                     .small()
                     .on_click(|_, w, _| w.toggle_fullscreen()),
             )
-            .child(
-                icon("back-media", I::X, "Return to conversation (Esc)")
-                    .small()
-                    .on_click(|_, w, _| w.remove_window()),
-            )
+            .when(show_close, |d| {
+                d.child(
+                    icon("back-media", I::X, "Return to conversation (Esc)")
+                        .small()
+                        .on_click(|_, w, _| w.remove_window()),
+                )
+            })
     }
     pub(super) fn screen(&self, popped: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let weak = cx.weak_entity();
