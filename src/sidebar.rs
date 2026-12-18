@@ -427,7 +427,7 @@ impl Murmur {
                     ),
             )
     }
-    fn account_actions(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn account_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .gap_1()
             .rounded_lg()
@@ -450,20 +450,33 @@ impl Murmur {
                     .on_click(cx.listener(|v, _, w, cx| v.notification_form(false, w, cx))),
             )
             .child(
-                Button::new("theme")
-                    .ghost()
-                    .icon(if self.state.light { I::Moon } else { I::Sun })
-                    .label(if self.state.light {
-                        "Dark theme"
-                    } else {
-                        "Light theme"
-                    })
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.state.light = !v.state.light;
-                        crate::theme::apply(v.state.light, cx);
-                        v.persist();
-                        cx.notify();
-                    })),
+                h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new("appearance")
+                            .flex_1()
+                            .ghost()
+                            .icon(I::Palette)
+                            .label("Appearance")
+                            .tooltip("Appearance (Ctrl+Alt+A)")
+                            .on_click(cx.listener(|v, _, w, cx| v.open_appearance(w, cx))),
+                    )
+                    .child(
+                        icon(
+                            "theme",
+                            if cx.theme().is_dark() {
+                                I::Sun
+                            } else {
+                                I::Moon
+                            },
+                            if cx.theme().is_dark() {
+                                "Use light theme"
+                            } else {
+                                "Use dark theme"
+                            },
+                        )
+                        .on_click(cx.listener(|v, _, _, cx| v.toggle_appearance(cx))),
+                    ),
             )
             .child(
                 h_flex()
@@ -606,7 +619,7 @@ impl Murmur {
             .when(!self.browser.panel, |d| d.child(self.filters(cx)))
             .child(self.navigation_rows(compact, cx))
             .when(self.browser.popup == Popup::Account, |d| {
-                d.child(self.account_actions(cx))
+                d.child(Self::account_actions(cx))
             })
             .when(
                 compact && !self.notice.is_empty() && !self.browser.panel,
@@ -1194,6 +1207,10 @@ impl Murmur {
             self.bookmark_key(e, w, cx);
             return true;
         }
+        if self.appearance.is_some() {
+            self.appearance_key(e, w, cx);
+            return true;
+        }
         if self.security.is_some() {
             self.security_key(e, w, cx);
             return true;
@@ -1285,6 +1302,7 @@ impl Murmur {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         match key {
+            "a" if m.control && m.alt => self.open_appearance(w, cx),
             "," | "comma" if m.control => self.notification_form(false, w, cx),
             "r" if m.control && m.alt && self.can_burn() && self.chat_visible(w) => {
                 self.compose_burn(w, cx);

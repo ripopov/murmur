@@ -1989,7 +1989,7 @@ team menu · close menu using Escape key	e2e-tests/playwright/specs/accessibilit
 team menu · accessibility scan aria-snapshot team menu	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:192	D+A	base	open	—
 team menu · verify ARIA attributes screen reader support	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:232	D+A	base	open	—
 team menu · verify visual indicators icon accessibility	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:291	D+A	base	open	—
-theme settings · Theme settings keyboard accessible	e2e-tests/playwright/specs/accessibility/channels/theme_settings.spec.ts:6	D+A	base	open	—
+theme settings · Theme settings keyboard accessible	e2e-tests/playwright/specs/accessibility/channels/theme_settings.spec.ts:6	D+A	base	partial	docs/checks/appearance.md, scripts/check-appearance
 login · login accessibility quick check	e2e-tests/playwright/specs/accessibility/common/login.spec.ts:6	D+A	base	open	—
 login · login accessibility tab support	e2e-tests/playwright/specs/accessibility/common/login.spec.ts:21	D+A	base	open	—
 reset password · reset_password accessibility quick check	e2e-tests/playwright/specs/accessibility/common/reset_password.spec.ts:6	D+A	base	open	—

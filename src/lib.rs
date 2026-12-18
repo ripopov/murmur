@@ -1,4 +1,5 @@
 mod accounts;
+mod appearance;
 mod archive;
 mod art;
 mod attention;
@@ -90,6 +91,7 @@ struct Murmur {
     team_picker: Option<teams::Picker>,
     discovery: Option<discover::Picker>,
     archive: Option<archive::Panel>,
+    appearance: Option<appearance::Panel>,
     chat_picker: Option<chats::Picker>,
     groups: Option<groups::Panel>,
     security: Option<security::Panel>,
@@ -240,6 +242,7 @@ impl Murmur {
             team_picker: None,
             discovery: None,
             archive: None,
+            appearance: None,
             chat_picker: None,
             groups: None,
             security: None,
@@ -594,6 +597,7 @@ impl Murmur {
                 self.admission = None;
                 self.burn = burn::State::default();
                 self.groups = None;
+                self.appearance = None;
                 self.security = None;
             }
             Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
@@ -1013,6 +1017,8 @@ impl Render for Murmur {
             root.child(self.gallery_view(window, cx))
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))
+        } else if let Some(form) = &self.appearance {
+            root.child(form.render(compact, cx))
         } else if let Some(form) = &self.security {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.groups {
@@ -1133,7 +1139,7 @@ pub fn run_with_links(
             gpui_kit::init(cx);
             pending.install(cx);
             install_quit(cx);
-            theme::apply(false, cx);
+            theme::apply(&murmur_core::appearance::Settings::default(), true, cx);
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
                     cx.quit();

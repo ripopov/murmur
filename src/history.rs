@@ -132,6 +132,9 @@ impl Murmur {
         )
         .flex_1()
         .w_full()
+        .bg(crate::theme::color(
+            crate::theme::active(cx).chat.background,
+        ))
     }
 }
 
@@ -329,6 +332,7 @@ impl Murmur {
             && self.chat_picker.is_none()
             && self.groups.is_none()
             && self.security.is_none()
+            && self.appearance.is_none()
             && !self.drafts.open
             && !self.contacts.open()
             && self.tools.feed.query.is_none()

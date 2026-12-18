@@ -57,6 +57,8 @@ impl Accounts {
     ) -> Self {
         // Intercept before Kit dispatches Enter, Tab and cursor actions to the
         // text area. Only the active account in this window may consume a key.
+        cx.observe_window_appearance(w, |this, w, cx| this.refresh_theme(w, cx))
+            .detach();
         let input = crate::signals::InputClock::default();
         let idle = input.watch(cx);
         let keys = input.clone();
@@ -150,6 +152,13 @@ impl Accounts {
             });
         }
     }
+    fn refresh_theme(&self, w: &Window, cx: &mut Context<Self>) {
+        if let Some(active) = self.tabs.get(self.active) {
+            let settings = active.read(cx).display_settings().clone();
+            crate::theme::apply(&settings, crate::theme::system_dark(w), cx);
+        }
+    }
+
     fn add(&mut self, login: Option<Login>, window: &mut Window, cx: &mut Context<Self>) {
         let extra = login.is_none() && !self.tabs.is_empty();
         let owner = cx.weak_entity();
@@ -230,12 +239,7 @@ impl Accounts {
                 AccountEvent::Label => {}
             }
             this.update_tray(cx);
-            if let Some(active) = this.tabs.get(this.active) {
-                let light = active.read(cx).state.light;
-                if light == cx.theme().is_dark() {
-                    crate::theme::apply(light, cx);
-                }
-            }
+            this.refresh_theme(window, cx);
             cx.notify();
         })
         .detach();

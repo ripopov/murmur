@@ -61,7 +61,7 @@ impl Accounts {
                 }
             });
         }
-        crate::theme::apply(self.tabs[i].read(cx).state.light, cx);
+        self.refresh_theme(w, cx);
         cx.notify();
     }
 

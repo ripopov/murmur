@@ -369,6 +369,12 @@ impl Murmur {
     }
     fn bubble(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let own = p.author == self.me && !p.presentation.as_ref().is_some_and(|p| p.webhook);
+        let scheme = crate::theme::active(cx);
+        let background = if own {
+            scheme.chat.outgoing
+        } else {
+            scheme.chat.incoming
+        };
         let author = p.author.clone();
         h_flex()
             .w_full()
@@ -395,11 +401,10 @@ impl Murmur {
                     .rounded_lg()
                     .px_3()
                     .py_2()
-                    .bg(if own {
-                        cx.theme().sidebar_accent
-                    } else {
-                        cx.theme().muted
-                    })
+                    .bg(crate::theme::color(background))
+                    .text_color(crate::theme::color(
+                        scheme.colors.text.readable_on(background),
+                    ))
                     .when(self.scroll.is_target(&p.id), |d| {
                         d.border_1().border_color(cx.theme().primary)
                     })

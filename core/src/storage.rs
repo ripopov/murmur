@@ -45,7 +45,9 @@ pub struct Workspace {
     #[serde(default)]
     pub spelling: crate::spelling::Settings,
     #[serde(default)]
-    pub light: bool,
+    pub appearance: crate::appearance::Settings,
+    #[serde(default, rename = "light", skip_serializing)]
+    legacy_light: bool,
     #[serde(default)]
     pub skip_reveal_warning: bool,
     #[serde(default)]
@@ -358,6 +360,9 @@ impl Store {
     }
     pub fn load(&mut self) -> Result<Workspace> {
         let mut state: Workspace = self.read()?;
+        if std::mem::take(&mut state.legacy_light) {
+            state.appearance.mode = crate::appearance::Mode::Light;
+        }
         // An interrupted POST may already be on the server. Never replay it automatically.
         for post in state.pending.values_mut() {
             post.failed = true;
@@ -413,6 +418,14 @@ mod tests {
         let mut recovered = store.load()?;
         assert_eq!(std::fs::read(&store.path)?, file);
         assert!(recovered.alerts.enabled);
+        assert_eq!(recovered.appearance.mode, crate::appearance::Mode::Dark);
+        let mut previous: serde_json::Value = serde_json::from_slice(original)?;
+        previous["light"] = true.into();
+        store.write(&previous)?;
+        recovered = store.load()?;
+        assert_eq!(recovered.appearance.mode, crate::appearance::Mode::Light);
+        recovered.appearance.mode = crate::appearance::Mode::System;
+        recovered.appearance.select("nordic")?;
         assert!(!recovered.quit_on_close);
         assert_eq!(recovered.drafts["design"], "unfinished");
         assert_eq!(recovered.drafts["design:thread"], "private reply");
@@ -420,6 +433,7 @@ mod tests {
         recovered.quit_on_close = true;
         store.save(&recovered)?;
         let saved = store.load()?;
+        assert_eq!(saved.appearance, recovered.appearance);
         assert!(!saved.alerts.enabled);
         assert!(saved.quit_on_close);
         assert_eq!(saved.drafts, recovered.drafts);

@@ -30,14 +30,14 @@ applicationSettingsPageOrderAndAppearanceTabs | tests/ApplicationFontTest.cpp | 
 customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 restoresSavedSizeAndUpdatesExistingAndNewWidgets | tests/ApplicationFontTest.cpp | D+A | base | open | —
 genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A | base | open | —
-systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [appearance](docs/checks/appearance.md), scripts/check-appearance
 describedControlsHaveCompactHelpAndAlignedFields | tests/ApplicationFontTest.cpp | D+A | base | open | —
 inlineSettingsLayoutSettlesAfterChangingValue | tests/ApplicationFontTest.cpp | D+A | base | open | —
 soundVolumeUsesSliderWithLivePercentage | tests/ApplicationFontTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
 cacheSectionsShareEditorGeometry | tests/ApplicationFontTest.cpp | D+A | base | open | —
 fontGroupsUseIndependentColumnsAndStretch | tests/ApplicationFontTest.cpp | D+A | base | open | —
 importedSizesOutsideNormalRangeRemainEditable | tests/ApplicationFontTest.cpp | D+A | base | open | —
-forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | open | —
+forcedModesApplyActualPaletteAndRestoreNative | tests/ApplicationFontTest.cpp | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 runtimeOwnsServicesAndPreservesPluginLookup | tests/ApplicationStartupTest.cpp | D+A | base | open | Plugin lookup deferred. Service ownership still required.
 activityUsesOnlyObservedInputOrNativeIdle | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Typing](docs/checks/signals.md), profile load independent of expiry, [X11 and Wayland evidence](docs/checks/signals.md#desktop-activity-sources)
 invalidCatalogPreserved | tests/ApplicationStartupTest.cpp | D+A | base | open | —
@@ -902,8 +902,8 @@ fencedCodeHasNoFormatting | tests/SpellCheckTest.cpp | D+A | base | partial | [S
 narrowingTabsKeepsServersReachable | tests/TeamToolbarTest.cpp | D+A | base | open | —
 mergedToolbarUsesExplicitAccountAndTeam | tests/TeamToolbarTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 teamButtonsSwitchAndPersistThroughExistingController | tests/TeamToolbarTest.cpp | D+A | base | open | —
-manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
-systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [appearance](docs/checks/appearance.md), scripts/check-appearance
+systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [appearance](docs/checks/appearance.md), scripts/check-appearance
 namedSchemesHaveReadableChatColors | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 trayBadgePriorityAndChannelEligibility | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 trayBadgesCutAnActualTransparentHalo | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
@@ -1240,12 +1240,12 @@ Setting appearance/emojiAnimationMode | sources/Settings.h | D+A | base | open |
 Setting chat/threadRelativeTimestamps | sources/Settings.h | D+A | base | open | —
 Setting appearance/interfaceLanguage | sources/Settings.h | D+A | base | open | —
 Setting system | sources/Settings.h | D+A | base | open | —
-Setting appearance/colorScheme | sources/Settings.h | D+A | base | open | —
+Setting appearance/colorScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting default | sources/Settings.h | D+A | base | open | —
 Setting appearance/customSchemes | sources/Settings.h | D+A | base | open | —
-Setting appearance/desktopMode | sources/Settings.h | D+A | base | open | —
-Setting appearance/systemLightScheme | sources/Settings.h | D+A | base | open | —
-Setting appearance/systemDarkScheme | sources/Settings.h | D+A | base | open | —
+Setting appearance/desktopMode | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
+Setting appearance/systemLightScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
+Setting appearance/systemDarkScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting appearance/chatTheme | sources/Settings.h | D+A | base | partial | [Classic](docs/checks/classic.png) and [bubbles](docs/checks/bubble.png)
 Setting modern | sources/Settings.h | D+A | base | open | —
 Setting appearance/bubbleColumns | sources/Settings.h | D+A | base | open | —
@@ -1284,7 +1284,7 @@ Setting cache/posts/memory/sweepSeconds | sources/Settings.h | D+A | base | open
 `Ctrl+PgDn` → Activate the next navigation tab (wrap-around) | docs/navigation-shortcuts.md | D | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 `Ctrl+Shift+Q` → Quit the application | docs/navigation-shortcuts.md | D | base | partial | scripts/check-exit on Linux, [Quit and recover](docs/checks/navigation.md#quit-and-recover)
 GPUI window | README.md | D | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-Kit themes | README.md | D | base | open | —
+Kit themes | README.md | D | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 classic layout | README.md | D | base | open | —
 bubbles | README.md | D | base | open | —
 tray | README.md | D | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray

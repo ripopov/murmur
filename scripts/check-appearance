@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Check account theme preview, cancellation and encrypted restart."""
+import time
+import gui
+from av import region
+from gui import click_in,logged_in,xdo,wait_for
+
+def key(name):
+    xdo('key',name)
+    time.sleep(.42)
+
+def expect_color(hexcode, x=5, y=8):
+    expected=bytes.fromhex(hexcode)
+    def matches():
+        pixel=region(window,x,y,1,1).getpixel((0,0))
+        return all(abs(actual-want)<=2 for actual,want in zip(pixel,expected))
+    wait_for(matches, f'{hexcode} missing at {x},{y}')
+
+night,forest,lagoon='0e1521','233830','d8ebe9'
+with logged_in() as window:
+    click_in(window,456,725)
+    xdo('type','Colors test')
+    key('ctrl+alt+a')
+    key('Right')
+    key('Right')
+    expect_color(forest)
+    key('alt+1')
+    key('Right')
+    expect_color(lagoon)
+    key('alt+2')
+    expect_color(forest)
+    key('Escape')
+    expect_color(night)
+    gui.wait_for_editor('Colors test')
+
+    key('ctrl+alt+a')
+    key('Right')
+    key('Right')
+    expect_color(forest)
+    key('alt+l')
+    key('Right')
+    expect_color(forest)
+    key('alt+1')
+    expect_color(lagoon)
+    xdo('windowsize',window,560,550)
+    time.sleep(.5)
+    expect_color(lagoon,20,78)
+    key('alt+3')
+    key('alt+2')
+    expect_color(forest,20,78)
+    key('ctrl+Return')
+    xdo('windowsize',window,1100,760)
+    time.sleep(.6)
+    expect_color(forest)
+    gui.wait_for_editor('Colors test')
+    time.sleep(.8)
+
+with logged_in(resume=True) as window:
+    expect_color(forest)
+    key('ctrl+alt+a')
+    key('alt+1')
+    expect_color(lagoon)
+    key('Escape')
+    expect_color(forest)
+    gui.wait_for_editor('Colors test')
+print('Independent palette choices, cancel, compact layout, save and draft-preserving restart passed')
