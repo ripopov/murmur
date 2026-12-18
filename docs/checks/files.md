@@ -18,13 +18,13 @@ Run the following via `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-t
 
 ## Transfers and recovery
 
-Press Ctrl+J in a conversation or select the arrow above the timeline to see [current activity](transfers.png). The list belongs to that account and retains up to 20 finished transfers for the current session. Clear finished removes rows without deleting files. Downloads use Save as and the last successful folder in that account. Show in folder reveals the result. Unavailable folders fall back to Downloads or Home on startup.
+Press Ctrl+J in a conversation or select the arrow above the timeline to see [current activity](transfers.png). The list belongs to that account and retains up to 128 finished transfers. Indexed downloads persist across sessions. Clear finished removes rows without deleting files. The download arrow [saves or reuses a verified copy](downloads.md). Save as uses the last successful folder in that account. Show in folder reveals the result. Unavailable folders fall back to Downloads or Home on startup.
 
 The percentage measures bytes read from the source. When all bytes have been read, the client waits for server acceptance or the final disk operation. Cancel prevents the final post or file publication until that step begins. A blocking network operation may take time to finish. A partially uploaded server file can remain unattached. [Retry a cancelled upload](upload-cancelled.png) from the message or [move the message to a draft](upload-recovery.png) for editing. A newer draft is never replaced. Check the conversation before retrying an ambiguous delivery. Separate upload and download workers keep navigation and history requests available.
 
 `check-transfers` holds the second file request on a loopback relay. It changes channels, verifies a real history request, cancels and then releases the request. The test rejects the first post attempt with HTTP 403, moves both files back to the draft, allows time for sync, then checks the exact file IDs and bytes after sending. It also checks that only two file uploads occurred. Mattermost sorts draft file IDs and can omit metadata. The regression test `reordered_upload_ack_without_filenames_keeps_local_order_and_labels` checks that neither case triggers a false conflict.
 
-`check-download` is a local Nautilus portal check. It cancels during a delayed response, verifies no destination exists, retries and compares bytes. The core suite checks no-overwrite publication, cancellation racing final confirmation, mismatched server receipts and outbox recovery. Resume from a byte offset, automatic local file reuse and Windows portal interaction still need verification.
+`check-download` is a local Nautilus portal check. It cancels during a delayed response, verifies no destination exists, retries and compares bytes. The core suite checks no-overwrite publication, cancellation racing final confirmation, mismatched server receipts and outbox recovery. Resume from a byte offset and Windows file picker interaction still need verification.
 
 ## Image gallery
 

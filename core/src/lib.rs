@@ -272,7 +272,6 @@ pub enum Command {
     WriteSearch(SearchWrite),
     PrepareVoice(transfer::Id, voice::Recording),
     PrepareAttachments(String, Selection),
-    Download(String, std::path::PathBuf, transfer::Control),
     Downloads(downloads::Request, transfer::Control),
     Playback(String, transfer::Control),
     Preview(String),
@@ -529,7 +528,6 @@ impl Session {
             Command::PrepareAttachments(slot, items) => {
                 Event::Prepared(slot, items.count(), self.prepare_selection(items))
             }
-            Command::Download(id, path, control) => self.export_event(&id, &path, &control),
             Command::Downloads(job, control) => self.downloads_event(job, &control),
             Command::Playback(id, control) => {
                 Event::Playback(control.id(), self.playback(&id, &control))
@@ -774,8 +772,7 @@ fn command_worker(
             }
             Command::Bookmarks(_, _, control)
             | Command::Playback(_, control)
-            | Command::Downloads(_, control)
-            | Command::Download(_, _, control) => {
+            | Command::Downloads(_, control) => {
                 control.observe(tx);
                 Some(&downloads)
             }

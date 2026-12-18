@@ -12,6 +12,7 @@ murmur-core={path="core"}
 murmur-documents={path="documents"}
 async-channel="2"
 dirs="6"
+open="5.4.5"
 raw-window-handle="0.6"
 resvg={version="0.49",default-features=false,features=["text"]}
 # Read a seekable descriptor with local FFmpeg. Never download binaries at runtime.

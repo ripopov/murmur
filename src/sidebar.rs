@@ -1182,7 +1182,7 @@ impl Murmur {
             self.forward_key(e, w, cx);
             return true;
         }
-        if self.voice_key(e, w, cx) {
+        if self.transfer_key(e, w, cx) || self.voice_key(e, w, cx) {
             return true;
         }
         if self.search_key(e, w, cx)
@@ -1231,7 +1231,7 @@ impl Murmur {
             "f5" if self.drafts.open => self.sync_drafts(),
             "g" if m.control && m.shift && self.groups_enabled() => self.open_groups(w, cx),
             "j" if m.control && m.shift => self.choose_team(w, cx),
-            "j" if m.control => self.toggle_transfers(cx),
+            "j" if m.control => self.toggle_transfers(w, cx),
             "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
             "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
             "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),

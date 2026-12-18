@@ -79,6 +79,7 @@ pub struct Saved {
     pub managed: bool,
     pub bytes: u64,
     pub state: Availability,
+    pub indexed: bool,
 }
 #[derive(Default)]
 pub struct Snapshot {
@@ -107,6 +108,7 @@ pub enum Reply {
 }
 
 impl Session {
+    #[cfg(test)]
     pub(super) fn download(
         &self,
         id: &str,
@@ -136,6 +138,13 @@ impl Session {
     }
     fn downloads(&self, job: Request, control: &Control) -> Result<Reply> {
         control.check()?;
+        if matches!(job, Request::History)
+            && !storage::account_path("downloads-v1")?
+                .try_exists()
+                .map_err(|_| INDEX)?
+        {
+            return Ok(Reply::History(Snapshot::default()));
+        }
         let owner = storage::account(&self.base, &self.me);
         let library = Library::open(owner);
         if let Request::Save(remote, name, destination) = job {

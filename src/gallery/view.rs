@@ -311,6 +311,18 @@ impl Murmur {
                 )
             })
     }
+    fn save_gallery_button(saved: bool, cx: &Context<Self>) -> Button {
+        let button = if saved {
+            icon("show-image", I::FolderOpen, "Show in folder (Ctrl+S)")
+        } else {
+            Button::new("save-image")
+                .small()
+                .ghost()
+                .label("Save as")
+                .tooltip("Save original as (Ctrl+S)")
+        };
+        button.on_click(cx.listener(|v, _, _, cx| v.save_image(cx)))
+    }
     pub fn gallery_view(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let size = w.viewport_size();
         let area = (
@@ -324,11 +336,10 @@ impl Murmur {
                 let slide = &viewer.slide;
                 let saved = self.transfers.saved(&file.id).is_some();
                 let ready = slide.image.is_some() || viewer.text();
-                let save_label = if saved {
-                    "Show in folder (Ctrl+S)"
-                } else {
-                    "Save original as (Ctrl+S)"
-                };
+                let progress = self.transfers.downloading(&file.id).map_or_else(
+                    || slide.status.to_owned(),
+                    |(_, p)| crate::transfers::label(p),
+                );
                 d.child(
                     h_flex()
                         .px_4()
@@ -342,7 +353,7 @@ impl Murmur {
                                 div()
                                     .text_sm()
                                     .text_color(cx.theme().primary)
-                                    .child(slide.status),
+                                    .child(progress),
                             )
                         })
                         .when(
@@ -378,14 +389,8 @@ impl Murmur {
                                 cx.notify();
                             })),
                         )
-                        .child(
-                            icon(
-                                "save-image",
-                                if saved { I::FolderOpen } else { I::Download },
-                                save_label,
-                            )
-                            .on_click(cx.listener(|v, _, _, cx| v.save_image(cx))),
-                        )
+                        .child(self.download_button(file, cx))
+                        .child(Self::save_gallery_button(saved, cx))
                         .child(
                             icon("close-image", I::X, "Close gallery (Escape)")
                                 .on_click(cx.listener(|v, _, w, cx| v.close_image(w, cx))),

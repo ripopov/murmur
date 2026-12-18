@@ -374,11 +374,19 @@ impl Murmur {
         self.gallery.close();
         self.return_from_gallery(origin, w, cx);
     }
-    fn save_image(&self, cx: &Context<Self>) {
+    pub fn download_feedback(&mut self, remote: &str, result: Result<(), &'static str>) {
+        if let Some(viewer) = &mut self.gallery.viewer
+            && viewer.current().id == remote
+            && (viewer.slide.image.is_some() || viewer.text())
+        {
+            viewer.slide.status = result.err().unwrap_or("Saved");
+        }
+    }
+    fn save_image(&mut self, cx: &Context<Self>) {
         if let Some(viewer) = &self.gallery.viewer {
             let file = viewer.current();
-            if let Some(path) = self.transfers.saved(&file.id).filter(|p| p.is_file()) {
-                cx.reveal_path(path);
+            if let Some(saved) = self.transfers.saved(&file.id) {
+                self.locate_download(saved.key, murmur_core::downloads::Action::Reveal, cx);
             } else {
                 self.choose_destination(file, cx);
             }

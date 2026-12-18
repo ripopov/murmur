@@ -29,6 +29,7 @@ impl Record {
     pub fn saved(&self) -> Saved {
         Saved {
             key: self.key,
+            indexed: true,
             remote: self.remote.clone(),
             name: self.name.clone(),
             path: self.path.clone(),

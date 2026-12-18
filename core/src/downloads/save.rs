@@ -227,20 +227,29 @@ impl Session {
         }
         let total = expected.or_else(|| response.content_length());
         control.check()?;
-        let mut slot = if let Some(library) = library {
-            library.reserve(remote, &name, total, dest)?
-        } else {
-            let path = Catalog::default().destination(dest, &name)?;
-            let temp = pending(path.parent().ok_or(FILE)?)?;
-            Slot {
-                temp,
-                path,
-                key: Id::new_v4(),
+        let slot = library
+            .map(|lib| lib.reserve(remote, &name, total, dest))
+            .transpose();
+        let (mut slot, record) = match slot {
+            Ok(Some(s)) => (s, library),
+            Err(INDEX) | Ok(None) if *dest != Destination::Managed => {
+                let path = Catalog::default().destination(dest, &name)?;
+                let temp = pending(path.parent().ok_or(FILE)?)?;
+                (
+                    Slot {
+                        temp,
+                        path,
+                        key: Id::new_v4(),
+                    },
+                    None,
+                )
             }
+            Err(msg) => return Err(msg),
+            Ok(None) => return Err(INDEX),
         };
         let input = control.reader(response, total, 0, 1);
         let (bytes, sha) = disk::write(input, slot.temp.as_file_mut(), total, control)?;
-        if let Some(library) = library {
+        if let Some(library) = record {
             return library.publish(slot, bytes, sha, control);
         }
         control.commit()?;
@@ -256,6 +265,7 @@ impl Session {
                 managed: false,
                 bytes,
                 state: Availability::Ready,
+                indexed: false,
             },
             false,
         ))

@@ -15,7 +15,7 @@ use gpui_kit::{
 use murmur_core::Post;
 use murmur_core::transfer;
 
-fn bytes(n: u64) -> String {
+pub(super) fn bytes(n: u64) -> String {
     match n {
         0..=1023 => format!("{n} B"),
         1024..=1_048_575 => format!("{} KiB", n.div_ceil(1024)),
@@ -56,7 +56,10 @@ pub fn label(progress: Progress) -> String {
 impl Task {
     fn status(&self) -> String {
         match self.result {
-            Some(Ok(())) => if self.save.is_some() { "Saved" } else { "Sent" }.to_owned(),
+            Some(Ok(())) => self
+                .save
+                .as_ref()
+                .map_or_else(|| "Sent".to_owned(), super::downloads::Download::status),
             Some(Err(error)) => error.to_owned(),
             None if self.control.cancelled() => "Stopping…".to_owned(),
             None if matches!(self.progress,Progress::Bytes{sent,total:Some(size),..} if size>0 && sent==size) =>
@@ -105,7 +108,11 @@ impl Task {
                 )
             })
     }
-    fn entry(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn entry(
+        &self,
+        confirm: Option<transfer::Id>,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
         let id = self.control.id();
         h_flex()
             .id(SharedString::from(id.to_string()))
@@ -139,13 +146,8 @@ impl Task {
                 )
             })
             .when_some(self.save.as_ref(), |d, file| {
-                let path = file.path.clone();
-                d.when(self.result == Some(Ok(())), |d| {
-                    d.child(
-                        icon("show", I::FolderOpen, "Show in folder")
-                            .small()
-                            .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&path))),
-                    )
+                d.when_some(file.saved.as_ref(), |d, receipt| {
+                    d.child(self.download_actions(receipt, confirm, cx))
                 })
                 .when(self.result.is_some_and(|r| r.is_err()), |d| {
                     d.child(
@@ -163,7 +165,7 @@ impl Murmur {
     pub fn transfer_button(&self, cx: &Context<Self>) -> Button {
         icon("transfer-list", I::ArrowDownToLine, "Transfers (Ctrl+J)")
             .when(self.shelf == Shelf::Transfers, ButtonVariants::primary)
-            .on_click(cx.listener(|v, _, _, cx| v.toggle_transfers(cx)))
+            .on_click(cx.listener(|v, _, w, cx| v.toggle_transfers(w, cx)))
     }
     pub fn transfer_view(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
@@ -177,12 +179,25 @@ impl Murmur {
                     .px_3()
                     .py_1()
                     .gap_2()
+                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Transfers"))
                     .child(
                         div()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .truncate()
                             .flex_1()
-                            .child("Transfers"),
+                            .min_w_0()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(self.transfers.library.summary()),
                     )
+                    .child(
+                        icon("refresh-transfers", I::RotateCw, "Refresh transfers (F5)")
+                            .small()
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.reload_downloads();
+                                cx.notify();
+                            })),
+                    )
+                    .child(self.transfers.library.button(cx))
                     .when(
                         self.transfers
                             .rows
@@ -195,7 +210,7 @@ impl Murmur {
                                     .small()
                                     .label("Clear finished")
                                     .on_click(cx.listener(|v, _, _, cx| {
-                                        v.transfers.rows.retain(|r| r.result.is_none());
+                                        v.clear_downloads(None);
                                         cx.notify();
                                     })),
                             )
@@ -204,9 +219,10 @@ impl Murmur {
                     .child(
                         icon("close-transfers", I::X, "Close transfers")
                             .small()
-                            .on_click(cx.listener(|v, _, _, cx| v.toggle_transfers(cx))),
+                            .on_click(cx.listener(|v, _, w, cx| v.toggle_transfers(w, cx))),
                     ),
             )
+            .children(self.transfers.library.form(cx))
             .child(
                 v_flex()
                     .id("transfers")
@@ -219,7 +235,7 @@ impl Murmur {
                                 .py_2()
                                 .text_color(cx.theme().muted_foreground)
                                 .text_sm()
-                                .child("No files transferred in this session"),
+                                .child("No transfers yet"),
                         )
                     })
                     .children(
@@ -227,7 +243,7 @@ impl Murmur {
                             .rows
                             .iter()
                             .filter(|r| !r.name.is_empty())
-                            .map(|r| r.entry(cx)),
+                            .map(|r| r.entry(self.transfers.library.confirm, cx)),
                     ),
             )
     }

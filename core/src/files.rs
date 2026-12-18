@@ -11,11 +11,7 @@ use reqwest::{Method, blocking::multipart};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 pub use staged::Manifest;
-use std::{
-    io::Read,
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{io::Read, path::PathBuf, time::Duration};
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Attachment {
@@ -309,12 +305,6 @@ impl Session {
         }
         *p = confirmed;
         Ok(())
-    }
-    pub(super) fn export_event(&self, id: &str, path: &Path, control: &Control) -> Event {
-        Event::Transfer(transfer::Update::Saved(
-            control.id(),
-            self.download(id, path, control),
-        ))
     }
     pub(super) fn preview(&self, id: String) -> Result<Event> {
         if !crate::quote::safe_id(&id) {

@@ -33,7 +33,6 @@ pub enum Update {
     Progress(Id, Progress),
     Checkpoint(Id, Vec<Attachment>),
     Sent(Id, Box<Post>, Result<()>),
-    Saved(Id, Result<()>),
 }
 
 #[derive(Clone)]
@@ -263,12 +262,15 @@ mod tests {
             assert_eq!(control.id(), id);
             let dir = tempfile::tempdir()?;
             assert!(matches!(
-                s.execute(Command::Download(
-                    "file".into(),
-                    dir.path().join("copy"),
+                s.execute(Command::Downloads(
+                    crate::downloads::Request::Save(
+                        "file".into(),
+                        "copy".into(),
+                        crate::downloads::Destination::Exact(dir.path().join("copy"))
+                    ),
                     control
                 ))?,
-                Event::Transfer(Update::Saved(_, Err(CANCELLED)))
+                Event::Downloads(_, Err(CANCELLED))
             ));
             assert_eq!(dir.path().read_dir()?.count(), 0);
             Ok(())

@@ -255,12 +255,21 @@ impl Murmur {
             Some(&remote.name),
         );
         let id = remote.id.clone();
+        let name = remote.name.clone();
+        let owner = self.account_key.clone();
         cx.spawn(async move |this, cx| {
             let result = prompt.await;
             let _ = this.update(cx, |v, cx| {
+                if v.account_key != owner || v.commands.is_none() {
+                    return;
+                }
                 match result {
                     Ok(Ok(Some(path))) => {
-                        v.start_download(id, path);
+                        v.start_download(
+                            id,
+                            name,
+                            murmur_core::downloads::Destination::Exact(path),
+                        );
                     }
                     Ok(Ok(None)) => {}
                     _ => v.notice = "Cannot open file picker",
@@ -318,6 +327,7 @@ impl Murmur {
                         )
                         .when(!cfg!(target_os = "android"), |d| {
                             d.child(Self::save_file(file, cx))
+                                .child(self.download_button(file, cx))
                         })
                     }),
             )

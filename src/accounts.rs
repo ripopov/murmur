@@ -23,6 +23,7 @@ pub enum AccountEvent {
     Link(String),
     Expired(Account),
     Ready,
+    DownloadPreferences,
     Workspaces,
     Tree(spaces::TreeAction),
     Add,
@@ -219,6 +220,13 @@ impl Accounts {
                 AccountEvent::Activity => this.open_activity(window, cx),
                 AccountEvent::Remove => this.account_removed(source, window, cx),
                 AccountEvent::Link(url) => this.open_link(url, window, cx),
+                AccountEvent::DownloadPreferences => {
+                    for other in &this.tabs {
+                        if other != source && !other.read(cx).me.is_empty() {
+                            other.update(cx, |v, _| v.reload_downloads());
+                        }
+                    }
+                }
                 AccountEvent::Label => {}
             }
             this.update_tray(cx);

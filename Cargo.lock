@@ -4877,6 +4877,7 @@ dependencies = [
  "murmur-core",
  "murmur-documents",
  "notify-rust",
+ "open",
  "quick-xml 0.41.0",
  "raw-window-handle",
  "resvg",

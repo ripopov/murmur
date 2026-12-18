@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Real managed download, on-disk conflict and two launches with an isolated home."""
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+import gui
+from av import share
+from feature_server import feature_server
+from gui import click_in, logged_in, wait_for, xdo
+
+home=Path.home()
+folder=home/'Downloads'/'Murmur'
+folder.mkdir(parents=True)
+config=Path(os.environ['XDG_CONFIG_HOME'])
+config.mkdir(exist_ok=True)
+(config/'user-dirs.dirs').write_text('XDG_DOWNLOAD_DIR="$HOME/Downloads"\n')
+protected=folder/'Agenda.txt'
+protected.write_text('Keep me')
+copy=folder/'Agenda (1).txt'
+another=folder/'Agenda (2).txt'
+# Observe the path supplied to the default viewer without launching one.
+opener=home/'xdg-open'
+opened=home/'opened'
+opener.write_text('#!/bin/sh\nprintf "%s" "$1" > "$HOME/opened"\n')
+opener.chmod(0o700)
+os.environ['PATH']=str(home)+':'+os.environ['PATH']
+
+body=b'The final team agenda\n'
+item=share('Agenda.txt','text/plain',body,'Ready for review')
+remote='files/'+item['file_ids'][0]
+traffic=[]
+
+
+def observe(method,path,_body,headers):
+    if method=='GET' and path in (remote,remote+'/info'):
+        assert headers.get('Authorization','').startswith('Bearer ')
+        traffic.append(path)
+    return None
+
+
+def key(name):
+    xdo('key',name)
+    time.sleep(.45)
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def download():
+    click(591,668)
+
+
+def copied(path):
+    def ready():
+        result=sp.run(['xclip','-selection','clipboard','-out'],capture_output=True,timeout=4)
+        return result.stdout.decode()==str(path)
+    wait_for(ready,'Unexpected clipboard path')
+
+
+with feature_server(gui.url,observe) as gui.url:
+    with logged_in() as window:
+        download()
+        wait_for(copy.exists,'No managed copy')
+        assert copy.read_bytes()==body
+        assert protected.read_text()=='Keep me'
+        click(1003,138)
+        copied(copy)
+        click(974,138)
+        assert not opened.exists()
+        click(1009,138)
+        wait_for(opened.exists,'Could not hand off to the default reader')
+        assert opened.read_text()==str(copy)
+        key('ctrl+comma')
+        key('ctrl+a')
+        xdo('type','16')
+        key('ctrl+s')
+        time.sleep(.5)
+        key('ctrl+j')
+        xdo('type','Focus restored')
+        key('ctrl+a')
+        key('ctrl+c')
+        copied('Focus restored')
+        key('BackSpace')
+        download()
+        time.sleep(.6)
+        assert traffic==[remote+'/info',remote,remote+'/info'],traffic
+        assert sorted(folder.iterdir())==sorted([copy,protected])
+    with logged_in(resume=True) as window:
+        time.sleep(1.2)
+        key('ctrl+j')
+        click(1003,138)
+        copied(copy)
+        key('ctrl+comma')
+        key('ctrl+a')
+        key('ctrl+c')
+        copied('16')
+        key('Escape')
+        key('ctrl+j')
+        copy.write_bytes(b'X'*len(body))
+        download()
+        wait_for(another.exists,'Same-size replacement was mistaken for a cached copy')
+        assert another.read_bytes()==body
+        assert copy.read_bytes()==b'X'*len(body)
+        another.unlink()
+        key('F5')
+        click(1030,138)
+        wait_for(another.exists,'Missing file could not be downloaded again')
+        assert another.read_bytes()==body
+        click(984,88)
+        assert another.read_bytes()==body and protected.read_text()=='Keep me'
+        assert traffic.count(remote)==3
+print('Managed download, restart, preferences, launch, reuse, recovery and history clearing passed')

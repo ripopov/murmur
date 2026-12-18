@@ -200,7 +200,8 @@ impl Murmur {
                             .on_click(move |_, _, cx| view.update(cx, Deck::expand)),
                         )
                     })
-                    .child(Self::save_file(file, cx)),
+                    .child(Self::save_file(file, cx))
+                    .child(self.download_button(file, cx)),
             )
             .children(deck.filter(|_| separate.is_none()))
     }

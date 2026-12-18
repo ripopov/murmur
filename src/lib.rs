@@ -289,6 +289,7 @@ impl Murmur {
         view
     }
     fn cover_private(&mut self) {
+        self.transfers.leave_downloads();
         if let Some(p) = &mut self.security {
             p.cover_token();
         }
@@ -629,6 +630,7 @@ impl Murmur {
             Event::BookmarksChanged(channel) if channel.is_empty() || self.channel == channel => {
                 self.load_bookmarks();
             }
+            Event::Downloads(id, result) => self.download_reply(id, result, cx),
             Event::Transfer(update) => {
                 if let Some(form) = self.burn.form.as_mut() {
                     form.progress(&update);
@@ -667,6 +669,8 @@ impl Murmur {
         }
         self.saver = saver;
         self.me = me;
+        self.transfers = transfers::Transfers::default();
+        self.reload_downloads();
         if let Ok(base) = murmur_core::auth::address(&self.host) {
             self.host = base;
         }
@@ -711,6 +715,7 @@ impl Murmur {
                 self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
+                self.transfers = transfers::Transfers::default();
                 self.integrations = integration::Interactions::default();
                 self.proof = spelling::Proof::default();
                 cx.emit(AccountEvent::Expired(account));
@@ -719,6 +724,7 @@ impl Murmur {
                 self.cancel_recording();
                 self.stop_playback();
                 self.gallery.clear();
+                self.transfers = transfers::Transfers::default();
                 self.integrations = integration::Interactions::default();
                 self.proof = spelling::Proof::default();
                 cx.emit(AccountEvent::Remove);

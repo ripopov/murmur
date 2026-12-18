@@ -361,3 +361,94 @@ fn concurrent_reservations_cannot_exceed_budget() -> Test {
     assert_eq!(local(folder, "x").snapshot()?.reserved, 0);
     Ok(())
 }
+
+#[test]
+fn damaged_catalog_allows_only_explicit_untracked_exports() -> Test {
+    let dir = tempdir()?;
+    let lib = local(dir.path(), "owner");
+    let index = dir.path().join("index");
+    fs::write(&index, b"damaged")?;
+    let path = dir.path().join("report.txt");
+    let copy = || Exchange::new("GET", "files/doc", json!(1234));
+    fixture::run(
+        vec![
+            Exchange::new(
+                "GET",
+                "files/doc/info",
+                json!({"id":"doc","name":"report.txt","size":4}),
+            ),
+            copy(),
+            copy(),
+        ],
+        |s| {
+            let save = |library, target: &Destination| {
+                s.save_document(library, "doc", "../report.txt", target, &Control::default())
+            };
+            assert!(matches!(
+                save(Some(&lib), &Destination::Managed),
+                Err(INDEX)
+            ));
+            assert!(!path.exists());
+            let Reply::Saved(receipt, false) = save(Some(&lib), &Destination::Exact(path.clone()))?
+            else {
+                return Err(FILE.into());
+            };
+            assert!(!receipt.indexed);
+            assert_eq!(receipt.path, path);
+            assert_eq!(fs::read(&path)?, b"1234");
+            let Reply::Saved(second, false) = save(None, &Destination::Folder(dir.path().into()))?
+            else {
+                return Err(FILE.into());
+            };
+            assert!(!second.indexed);
+            assert_eq!(second.path, dir.path().join("report (1).txt"));
+            assert_eq!(fs::read(second.path)?, b"1234");
+            assert_eq!(fs::read(&index)?, b"damaged");
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn refuse_invalid_folders_wrong_lengths_and_exhausted_names() -> Test {
+    let dir = tempdir()?;
+    let lib = local(dir.path(), "owner");
+    lib.configure(settings(dir.path()))?;
+    let missing = Destination::Folder(dir.path().join("missing"));
+    assert!(matches!(
+        lib.reserve("id", "name", None, &missing),
+        Err(FILE)
+    ));
+    let item = lib.reserve("id", "name", Some(3), &Destination::Managed)?;
+    let path = item.path.clone();
+    assert!(matches!(write(&lib, item, b"wrong"), Err(FILE)));
+    assert!(!path.exists());
+    assert_eq!(lib.snapshot()?.reserved, 0);
+    assert_eq!(disk::unique(dir.path(), "name", |_| true), Err(FILE));
+    Ok(())
+}
+
+#[test]
+fn interrupted_writes_report_cancellation_only_when_requested() -> Test {
+    struct Broken<'a>(Option<&'a Control>);
+    impl std::io::Read for Broken<'_> {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            if let Some(task) = self.0 {
+                let _ = task.cancel();
+            }
+            Err(std::io::ErrorKind::ConnectionReset.into())
+        }
+    }
+
+    let mut file = tempfile::tempfile()?;
+    let control = Control::default();
+    assert_eq!(
+        disk::write(Broken(None), &mut file, None, &control),
+        Err(FILE)
+    );
+    assert_eq!(
+        disk::write(Broken(Some(&control)), &mut file, None, &control),
+        Err(crate::transfer::CANCELLED)
+    );
+    Ok(())
+}

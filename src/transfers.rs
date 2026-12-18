@@ -4,16 +4,15 @@ mod render;
 use crate::{Murmur, chat::Shelf};
 use gpui_kit::{Context, Focusable, Window};
 use murmur_core::{
-    Command, Post, Workspace,
+    Post, Workspace,
     transfer::{Control, Id, Progress, Update},
 };
 pub use render::label;
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
 
-struct Download {
-    remote: String,
-    path: PathBuf,
-}
+mod downloads;
+use downloads::{Download, Library};
+use murmur_core::downloads::{Availability, Saved};
 struct Task {
     control: Control,
     name: String,
@@ -24,11 +23,13 @@ struct Task {
 }
 #[derive(Default)]
 pub struct Transfers {
+    library: Library,
     rows: Vec<Task>,
     errors: HashMap<String, &'static str>,
 }
 impl Drop for Transfers {
     fn drop(&mut self) {
+        self.library.stop_verifying();
         for row in &self.rows {
             if row.result.is_none() {
                 let _ = row.control.cancel();
@@ -37,10 +38,10 @@ impl Drop for Transfers {
     }
 }
 impl Transfers {
-    pub fn saved(&self, id: &str) -> Option<&std::path::Path> {
+    pub fn saved(&self, id: &str) -> Option<&Saved> {
         self.rows.iter().find_map(|r| {
-            let save = r.save.as_ref()?;
-            (save.remote == id && r.result == Some(Ok(()))).then_some(save.path.as_path())
+            let item = r.save.as_ref()?.saved.as_ref()?;
+            (item.remote == id && item.state == Availability::Ready).then_some(item)
         })
     }
     fn add(&mut self, name: String, pending: String, save: Option<Download>) -> Control {
@@ -66,7 +67,7 @@ impl Transfers {
                 return true;
             }
             complete += 1;
-            complete <= 20
+            complete <= 128
         });
     }
     pub fn upload(&mut self, post: &Post) -> Control {
@@ -94,31 +95,13 @@ impl Transfers {
 }
 
 impl Murmur {
-    pub fn start_download(&mut self, remote: String, path: PathBuf) {
-        let name = path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .to_string();
-        let control = self.transfers.add(
-            name,
-            String::new(),
-            Some(Download {
-                remote: remote.clone(),
-                path: path.clone(),
-            }),
-        );
-        self.request(Command::Download(remote, path, control));
-        if self.tools.feed.query.is_none() {
-            self.shelf = Shelf::Transfers;
-        } else {
-            self.notice = "Downloading • Ctrl+J for transfers";
-        }
-    }
-    pub fn toggle_transfers(&mut self, cx: &mut Context<Self>) {
+    pub fn toggle_transfers(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if self.shelf == Shelf::Transfers {
             self.shelf = Shelf::None;
+            self.transfers.library.dismiss();
+            self.composer.read(cx).focus_handle(cx).focus(w, cx);
         } else {
+            self.reload_downloads();
             self.navigation = false;
             self.inbox.open = false;
             self.contacts.close();
@@ -140,21 +123,6 @@ impl Murmur {
                     && self.state.checkpoint(&row.pending, files)
                 {
                     self.persist();
-                }
-            }
-            Update::Saved(id, result) => {
-                let Some(row) = self.transfers.find(id) else {
-                    return;
-                };
-                row.result = Some(result);
-                if result.is_ok()
-                    && let Some(file) = &row.save
-                {
-                    self.state.save_dir = file.path.parent().map(std::path::Path::to_path_buf);
-                    self.persist();
-                }
-                if self.shelf != Shelf::Transfers {
-                    self.notice = result.err().unwrap_or("File saved • Ctrl+J for transfers");
                 }
             }
             Update::Sent(id, post, result) => {
@@ -216,17 +184,5 @@ impl Murmur {
             self.notice = "Already confirming with the server or saving to disk";
         }
         cx.notify();
-    }
-    fn retry_download(&mut self, id: Id, cx: &mut Context<Self>) {
-        if let Some(i) = self
-            .transfers
-            .rows
-            .iter()
-            .position(|row| row.control.id() == id && row.result.is_some_and(|r| r.is_err()))
-            && let Some(download) = self.transfers.rows.remove(i).save
-        {
-            self.start_download(download.remote, download.path);
-            cx.notify();
-        }
     }
 }

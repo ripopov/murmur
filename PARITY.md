@@ -55,7 +55,7 @@ managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsT
 interruptedStagingRecoveryIsJournalScoped | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), core/src/downloads/tests.rs
 providerReferencesAreScopedAndCountedWithoutFakePaths_data | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 providerReferencesAreScopedAndCountedWithoutFakePaths | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
-duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md)
+duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 recycledRowReleasesItsPostId | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 completedAnimationDisconnectsOldRow | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 contextDiesBeforeBaseClassDestroysRows | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
@@ -105,7 +105,7 @@ profileSwitchWaitsForAnAlreadyRequestedLogout | tests/BackendMultiServerLoginTes
 activeProfileRestoresHiddenAccountsButNotOtherProfiles | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
-savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
+savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 sidebarWidthSurvivesPermanentWindowRestartAndHiddenShutdown | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -1216,8 +1216,8 @@ snowSettingsScaleSizeAndPopulation | tests/plugins/SeasonalSnowTest.cpp | D+A | 
 spritesRepeatAndReuseExactlyOneRotationSector | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 sharedVisibilityMonitorTracksWindowWithoutPolling | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 overlayStaysClickThroughAndCanBeUnloaded | tests/plugins/SeasonalSnowTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
-Setting config/downloadLocation | sources/Settings.h | D+A | base | open | —
-Setting config/downloadAsk | sources/Settings.h | D+A | base | open | —
+Setting config/downloadLocation | sources/Settings.h | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), scripts/check-managed
+Setting config/downloadAsk | sources/Settings.h | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 Setting config/managedDownloadMaxMB | sources/Settings.h | D+A | base | open | —
 Setting config/imagePreviews | sources/Settings.h | D+A | base | open | —
 Setting config/directExternalImagePreviews | sources/Settings.h | D+A | base | open | —
@@ -1348,7 +1348,7 @@ reminders | README.md | D+A | base | partial | [priority and reminders](docs/che
 priority | README.md | D+A | base | partial | [priority and reminders](docs/checks/composer.md), core/src/attention.rs
 voice messages | README.md | D+A | base | partial | [Voice messages](docs/checks/playback.md#voice-messages)
 upload | README.md | D+A | base | open | —
-download | README.md | D+A | base | open | —
+download | README.md | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 gallery | README.md | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 playback | README.md | D+A | base | partial | [Inline audio](docs/checks/playback.md), [Video playback](docs/checks/playback.md#video-and-other-codecs)
 encrypted cache | README.md | D+A | base | partial | cache_bounds_and_delete, Linux restart smoke
@@ -1366,7 +1366,7 @@ Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories A
 Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise
 Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise
 File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
-Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip, [Managed downloads](docs/checks/downloads.md)
+Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
 Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
 Fill a gap larger than one page | docs/long-list-architecture.md | D+A | base | partial | timeline::tests::missing_page recovers 103 posts on Preview
