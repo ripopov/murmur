@@ -152,12 +152,15 @@ impl Murmur {
 }
 
 impl Murmur {
-    pub fn connected(&mut self, resumed: bool) {
+    pub fn connected(&mut self, reconnect: Option<bool>) {
+        self.network.connected();
         if self.notice.starts_with("Disconnected") {
             self.notice = "";
         }
-        if resumed {
-            self.request(Command::Teams(self.access_revision));
+        if let Some(gap) = reconnect {
+            if gap {
+                self.request(Command::Teams(self.access_revision));
+            }
             self.sync_preferences();
             self.request(Command::RefreshConfig);
             self.refresh_people();
@@ -165,7 +168,7 @@ impl Murmur {
             self.refresh_scheduled();
             self.load_bookmarks();
             self.inspect_thread();
-            if !self.team.is_empty() {
+            if gap && !self.team.is_empty() {
                 self.request(Command::Channels(self.access_revision, self.team.clone()));
             }
             if let Some(query) = self.tools.feed.query.clone() {

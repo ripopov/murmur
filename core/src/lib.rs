@@ -48,6 +48,7 @@ pub mod downloads;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
+pub use live::Connection;
 mod tls;
 mod transport;
 pub use directory::{Directory, Membership, Memberships};
@@ -418,6 +419,8 @@ pub enum Event {
     RecentStatuses(u64, Vec<Status>),
     Notice(&'static str),
     Rejected(auth::Failure),
+    Network(Connection),
+    Reconnecting(Duration, &'static str),
     Connected,
     Reconnected(bool),
     Reaction(String, String, String, bool),
@@ -778,24 +781,45 @@ pub fn connect_with_notifications(
 fn socket_worker(ws: std::sync::Arc<Session>, updates: Sender<Event>, id: String, notify: fn()) {
     thread::spawn(move || {
         let mut stream = live::Stream::default();
-        while !updates.is_closed() {
-            let _ = stream.listen(&ws, &updates, &id, notify);
-            if updates.is_closed() {
+        let link = ws.http.connection();
+        if updates.send_blocking(Event::Network(link.clone())).is_err() {
+            return;
+        }
+        while !updates.is_closed() && !link.closed() {
+            let failure = stream.listen(&ws, &updates, &id, notify).err();
+            if updates.is_closed() || link.closed() {
                 break;
             }
+            ws.http.socket_id("");
             let _ = updates.send_blocking(Event::Socket(None));
-            if ws.invalidated() {
+            if failure == Some(auth::EXPIRED)
+                || ((ws.http.must_verify() || failure == Some("Authentication failed"))
+                    && ws.invalidated())
+            {
                 let _ = updates.send_blocking(Event::Expired(ws.identity()));
                 break;
             }
+            let delay = link.schedule();
             if updates
-                .send_blocking(Event::Notice("Disconnected. Reconnecting…"))
+                .send_blocking(Event::Reconnecting(
+                    delay,
+                    failure.unwrap_or("Live connection closed."),
+                ))
                 .is_err()
             {
                 break;
             }
-            thread::sleep(Duration::from_secs(3));
-            let _ = ws.http.restart();
+            match link.wait(delay, || ws.invalidated()) {
+                live::Retry::Expired => {
+                    let _ = updates.send_blocking(Event::Expired(ws.identity()));
+                    break;
+                }
+                live::Retry::Closed => break,
+                live::Retry::Immediate => {
+                    let _ = ws.http.restart();
+                }
+                live::Retry::Scheduled => {}
+            }
         }
     });
 }

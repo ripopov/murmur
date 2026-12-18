@@ -10,7 +10,7 @@ use reqwest::{
     multipart::Form,
 };
 use serde::Serialize;
-use std::{sync::atomic::Ordering, time::Duration};
+use std::time::Duration;
 
 pub struct RequestBuilder {
     transport: Transport,
@@ -183,7 +183,7 @@ impl Transport {
                 if reply.status() == reqwest::StatusCode::UNAUTHORIZED
                     && !url.path().ends_with("/api/v4/users/me")
                 {
-                    self.0.verify.store(true, Ordering::Release);
+                    self.connection().request_verification();
                 }
             }
             drop(state);

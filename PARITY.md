@@ -1113,7 +1113,7 @@ genericProjectionPreservesResidentIdentity | tests/VirtualListModelTest.cpp | D+
 microphoneOnlyForEmptyComposer | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
-authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
+authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | [Live recovery](docs/checks/transport.md#live-connection-recovery), live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
 rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
 materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
 doesNotDownloadOwnNightlyBuild | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —

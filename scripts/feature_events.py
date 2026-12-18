@@ -48,6 +48,10 @@ class Events:
                         return
                     if isinstance(event, Ping):
                         sock.sendall(ws.send(event.response()))
+                    if isinstance(event, TextMessage) and seq > 0:
+                        action = json.loads(event.data)
+                        if action['action'] == 'ping':
+                            send(status='OK', seq_reply=action['seq'], data=dict(text='pong'))
                     if isinstance(event, TextMessage) and seq == 0:
                         challenge = json.loads(event.data)
                         assert challenge['action'] == 'authentication_challenge'

@@ -1,8 +1,13 @@
 //! A cursor belongs to one session. Carry it across socket attempts, including
 //! the recent delivery IDs used to suppress duplicate alerts on server replay.
+mod endpoint;
+mod retry;
 use crate::{Event, Post, Result, Session, field};
 use async_channel::Sender;
+pub use endpoint::resolve;
 use reqwest::Url;
+pub use retry::Connection;
+pub use retry::Retry;
 use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
@@ -40,6 +45,7 @@ pub struct Stream {
     seen: VecDeque<String>,
     connected_once: bool,
     ready: bool,
+    endpoint: Option<Url>,
 }
 
 impl Stream {
@@ -50,11 +56,11 @@ impl Stream {
     }
 
     fn url(&self, base: &str) -> Result<Url> {
-        let mut url = Url::parse(&format!(
-            "{}/api/v4/websocket",
-            base.replacen("http", "ws", 1)
-        ))
-        .map_err(|_| OFFLINE)?;
+        let mut url = if let Some(url) = &self.endpoint {
+            url.clone()
+        } else {
+            resolve(&Url::parse(base).map_err(|_| OFFLINE)?, &Value::Null).ok_or(OFFLINE)?
+        };
         if !self.id.is_empty() {
             url.query_pairs_mut()
                 .append_pair("connection_id", &self.id)
@@ -65,7 +71,7 @@ impl Stream {
 
     fn accept(&mut self, v: &Value) -> Result<Option<Event>> {
         if v["seq_reply"].is_number() {
-            if v["status"] == "FAIL" && v["seq_reply"] == 1 {
+            if (v["status"] == "FAIL" || !v["error"].is_null()) && v["seq_reply"] == 1 {
                 self.reset();
                 return Err("Authentication failed");
             }
@@ -247,7 +253,17 @@ impl Stream {
         session.http.socket_headers(request.headers_mut(), &url)?;
         let (mut socket, _) =
             tungstenite::client_tls_with_config(request, tcp, None, Some(crate::tls::websocket()?))
-                .map_err(|_| OFFLINE)?;
+                .map_err(|e| match e {
+                    tungstenite::HandshakeError::Failure(Error::Http(response))
+                        if response.status().as_u16() == 401 =>
+                    {
+                        "Authentication failed"
+                    }
+                    tungstenite::HandshakeError::Failure(Error::Tls(_)) => {
+                        "WebSocket TLS handshake failed."
+                    }
+                    _ => OFFLINE,
+                })?;
         timeout
             .set_read_timeout(Some(Duration::from_millis(450)))
             .map_err(|_| OFFLINE)?;
@@ -268,13 +284,19 @@ impl Stream {
         notify: fn(),
     ) -> Result<()> {
         self.ready = false;
+        let endpoint = session.http.endpoint();
+        if self.endpoint != endpoint {
+            self.reset();
+            self.endpoint = endpoint;
+        }
         let mut socket = self.connect(session)?;
         let (output, mut pipe) = crate::signals::Pipe::open();
         let mut control = Some(output);
         let start = Instant::now();
         let mut last = start;
         let mut ping = None;
-        while !tx.is_closed() {
+        let connection = session.http.connection();
+        while !tx.is_closed() && !connection.closed() {
             if session.http.must_verify() && session.invalidated() {
                 return Err(crate::auth::EXPIRED);
             }
@@ -282,20 +304,23 @@ impl Stream {
                 self.reset();
                 return Err(OFFLINE);
             }
-            if ping.is_some_and(|at: Instant| at.elapsed() >= TIMEOUT) {
-                return Err(OFFLINE);
-            }
-            if ping.is_none() && last.elapsed() >= Duration::from_secs(30) {
-                socket
-                    .send(Message::Ping(Vec::new().into()))
-                    .map_err(|_| OFFLINE)?;
-                ping = Some(Instant::now());
+            if ping.is_some_and(|(_, at): (u64, Instant)| at.elapsed() >= TIMEOUT) {
+                return Err("WebSocket heartbeat timed out.");
             }
             if self.ready {
                 if let Some(output) = control.take() {
+                    connection.verified();
                     session.http.socket_id(&self.id);
                     tx.send_blocking(Event::Socket(Some(output)))
                         .map_err(|_| "Closed")?;
+                }
+                if ping.is_none()
+                    && (connection.probe() || last.elapsed() >= Duration::from_secs(30))
+                {
+                    let (seq, frame) = pipe.ping();
+                    socket.send(Message::text(frame)).map_err(|_| OFFLINE)?;
+                    ping = Some((seq, Instant::now()));
+                    last = Instant::now();
                 }
                 for frame in pipe.drain(Instant::now()) {
                     socket.send(Message::text(frame)).map_err(|_| OFFLINE)?;
@@ -317,19 +342,17 @@ impl Stream {
                     ) {
                         session.http.clear_cache();
                     }
+                    if ping.is_some_and(|(seq, _)| value["seq_reply"] == seq) {
+                        ping = None;
+                    }
                     self.dispatch(&value, me, tx, notify)?;
                 }
-                Ok(Message::Pong(_)) => ping = None,
                 Ok(Message::Close(_)) => break,
                 Ok(_) => {}
                 Err(Error::Io(e))
-                    if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) =>
-                {
-                    continue;
-                }
+                    if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
                 Err(_) => return Err(OFFLINE),
             }
-            last = Instant::now();
         }
         Ok(())
     }
@@ -412,21 +435,24 @@ mod tests {
     }
     #[test]
     fn loopback_resume_and_sequence_loss() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        use tungstenite::handshake::server::{Request, Response};
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let api = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let origin = format!("http://{}", api.local_addr()?);
         let session = Session {
             immediate: std::sync::Mutex::default(),
             username: "reader".into(),
             managed: false,
             me: "person".into(),
             config: crate::Capabilities::default(),
-            http: crate::transport::Transport::new(
-                &format!("http://{}", listener.local_addr()?),
-                "test",
-                crate::Cookies::default(),
-            )?,
+            http: crate::transport::Transport::new(&origin, "test", crate::Cookies::default())?,
             token: "test".into(),
-            base: format!("http://{}", listener.local_addr()?),
+            base: origin.clone(),
         };
+        session.http.configure_socket(
+            &json!({"WebsocketURL":format!("ws://{}/sub",listener.local_addr()?)}),
+        );
+        let link = session.http.connection().clone();
         let fake = std::thread::spawn(move || -> Result<()> {
             for messages in [
                 vec![hello("test", 0)],
@@ -436,7 +462,20 @@ mod tests {
                 ],
             ] {
                 let (tcp, _) = listener.accept().map_err(|_| OFFLINE)?;
-                let mut ws = tungstenite::accept(tcp).map_err(|_| OFFLINE)?;
+                tcp.set_read_timeout(Some(Duration::from_secs(5)))
+                    .map_err(|_| OFFLINE)?;
+                let initial = messages.len() == 1;
+                let mut ws = tungstenite::accept_hdr(tcp, |req: &Request, response: Response| {
+                    assert_eq!(req.uri().path(), "/sub/api/v4/websocket");
+                    assert_eq!(
+                        req.uri().query(),
+                        (!initial).then_some("connection_id=test&sequence_number=1")
+                    );
+                    assert_eq!(req.headers()["origin"], origin);
+                    assert!(!req.headers().contains_key("cookie"));
+                    Ok(response)
+                })
+                .map_err(|_| OFFLINE)?;
                 let first = ws.read().map_err(|_| OFFLINE)?;
                 assert!(
                     first
@@ -446,6 +485,22 @@ mod tests {
                 for msg in messages {
                     ws.send(Message::text(msg.to_string()))
                         .map_err(|_| OFFLINE)?;
+                }
+                if initial {
+                    let start = Instant::now();
+                    while !link.online() && start.elapsed() < Duration::from_secs(3) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    assert!(link.online());
+                    link.network_changed();
+                    let ping = ws.read().map_err(|_| OFFLINE)?;
+                    let value: Value =
+                        serde_json::from_slice(&ping.into_data()).map_err(|_| OFFLINE)?;
+                    assert_eq!(value, json!({"seq":2,"action":"ping"}));
+                    ws.send(Message::text(
+                        json!({"seq_reply":2,"status":"OK","data":{"text":"pong"}}).to_string(),
+                    ))
+                    .map_err(|_| OFFLINE)?;
                 }
                 let _ = ws.close(None);
             }

@@ -112,6 +112,13 @@ impl Pipe {
         let (sender, queue) = async_channel::bounded(12);
         (Output(sender), Self { queue, sequence: 1 })
     }
+    pub fn ping(&mut self) -> (u64, String) {
+        self.sequence = self.sequence.saturating_add(1);
+        (
+            self.sequence,
+            json!({"seq":self.sequence,"action":"ping"}).to_string(),
+        )
+    }
     pub fn drain(&mut self, now: Instant) -> Vec<String> {
         let mut frames = Vec::new();
         while let Ok(Packet(at, action)) = self.queue.try_recv() {

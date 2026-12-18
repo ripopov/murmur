@@ -30,6 +30,7 @@ use murmur_core::markup;
 mod mentions;
 mod message;
 mod navigation;
+mod network;
 mod notifications;
 mod overview;
 mod panes;
@@ -90,6 +91,7 @@ struct Murmur {
     mentions: mentions::Panel,
     overview: overview::Overview,
     signals: signals::Session,
+    network: network::State,
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
     discovery: Option<discover::Picker>,
@@ -239,6 +241,7 @@ impl Murmur {
             mentions: mentions::Panel::default(),
             overview: overview::Overview::default(),
             signals: signals::Session::default(),
+            network: network::State::default(),
             manage: None,
             team_picker: None,
             discovery: None,
@@ -320,6 +323,7 @@ impl Murmur {
                 v.cancel_recording();
             }
             if w.is_window_active() && !v.me.is_empty() {
+                v.network.hint();
                 v.request(Command::CheckSession);
             }
             cx.notify();
@@ -715,6 +719,7 @@ impl Murmur {
         self.sync_preferences();
     }
     fn end_account_session(&mut self) {
+        self.network = network::State::default();
         self.server_themes = murmur_core::appearance::server::Themes::default();
         self.appearance = None;
         self.cancel_recording();
@@ -769,8 +774,10 @@ impl Murmur {
             }
             Event::Rejected(e) => self.login_rejected(e, w, cx),
             Event::Notice(e) => self.notice = e,
-            Event::Connected => self.connected(false),
-            Event::Reconnected(_) => self.connected(true),
+            Event::Network(link) => self.network.link = Some(link),
+            Event::Reconnecting(delay, reason) => self.network.disconnected(delay, reason),
+            Event::Connected => self.connected(None),
+            Event::Reconnected(gap) => self.connected(Some(gap)),
             Event::Teams(rev, rows, icons) if rev == self.access_revision => {
                 self.team_icons.replace(icons);
                 self.team_list(rows, w, cx);

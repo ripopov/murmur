@@ -46,6 +46,7 @@ impl Accounts {
             tab.update(cx, |v, cx| {
                 v.foreground.set(index == i && !editing);
                 if index == i && !editing {
+                    v.network.hint();
                     if let Some(gate) = &v.admission {
                         gate.focus(w, cx);
                     } else if v.me.is_empty() {

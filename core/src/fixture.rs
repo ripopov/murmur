@@ -58,7 +58,12 @@ impl Exchange {
                 {
                     std::thread::sleep(Duration::from_millis(2));
                 }
-                Err(e) => return Err(e),
+                Err(e) => {
+                    return Err(io::Error::new(
+                        e.kind(),
+                        format!("Waiting for {}: {e}", self.request),
+                    ));
+                }
             }
         };
         stream.set_nonblocking(false)?;
@@ -126,6 +131,14 @@ pub fn run(script: Vec<Exchange>, test: impl FnOnce(&mut Session) -> Test) -> Te
             .try_for_each(|row| row.respond(&listener))
     });
     let result = test(&mut session);
-    task.join().map_err(|_| "Unexpected request")??;
+    let served = task.join().map_err(|_| "Unexpected request")?;
+    // The test may have stopped before its final request. Preserve the client
+    // failure as well as the route that the fixture was still waiting for.
+    if let Err(e) = served {
+        if let Err(reason) = result {
+            return Err(format!("{reason} ({e})").into());
+        }
+        return Err(e.into());
+    }
     result
 }

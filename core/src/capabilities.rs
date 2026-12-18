@@ -171,6 +171,7 @@ impl Session {
         if !config.is_object() {
             return Err("Invalid server configuration");
         }
+        self.http.configure_socket(&config);
         Ok(ClientUpdate {
             themes: crate::appearance::server::Policy::parse(&config),
             gifs: crate::media::giphy::Provider::parse(&config),
@@ -179,6 +180,7 @@ impl Session {
     }
     pub(super) fn configure(&self) -> Capabilities {
         let config = response(self.get("config/client?format=old")).unwrap_or_default();
+        self.http.configure_socket(&config);
         let kind = field(&config, "CollapsedThreads");
         let value = if matches!(kind.as_str(), "default_on" | "default_off") {
             let pref =

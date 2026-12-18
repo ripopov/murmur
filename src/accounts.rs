@@ -44,6 +44,7 @@ pub struct Accounts {
     input: crate::signals::InputClock,
     _idle: gpui_kit::Task<()>,
     _expiry: gpui_kit::Task<()>,
+    _routes: gpui_kit::Task<()>,
     active: usize,
     activity: Option<activity::Panel>,
     notify: fn(),
@@ -136,6 +137,7 @@ impl Accounts {
             _shortcuts: shortcuts,
             _idle: idle,
             _expiry: expiry,
+            _routes: Self::observe_routes(cx),
             input,
             active: 0,
             activity: None,
@@ -314,5 +316,47 @@ impl Accounts {
             ParentElement::child,
         )
         .child(div().min_h_0().flex_1().child(tab.clone()))
+    }
+}
+
+impl Accounts {
+    // One observer for all tabs. Only local interface changes are relevant.
+    // Avoid DNS probes or requests to unrelated connectivity services.
+    fn observe_routes(cx: &Context<Self>) -> gpui_kit::Task<()> {
+        cx.spawn(async move |this, cx| {
+            let mut last = None;
+            loop {
+                let current = cx
+                    .background_executor()
+                    .spawn(async {
+                        let mut addresses = if_addrs::get_if_addrs()
+                            .ok()?
+                            .into_iter()
+                            .filter(|interface| !interface.is_loopback())
+                            .map(|interface| (interface.ip(), interface.name))
+                            .collect::<Vec<_>>();
+                        addresses.sort_unstable();
+                        Some(addresses)
+                    })
+                    .await;
+                if let Some(addresses) = current {
+                    if last.as_ref().is_some_and(|old| old != &addresses)
+                        && this
+                            .update(cx, |v, cx| {
+                                for view in &v.tabs {
+                                    view.read(cx).network.hint();
+                                }
+                            })
+                            .is_err()
+                    {
+                        break;
+                    }
+                    last = Some(addresses);
+                }
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(5))
+                    .await;
+            }
+        })
     }
 }

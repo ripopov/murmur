@@ -716,6 +716,9 @@ impl Murmur {
             )
             .when(!self.browser.panel, |d| d.child(self.filters(cx)))
             .child(self.navigation_rows(compact, cx))
+            .when(self.network.waiting(), |d| {
+                d.child(self.connection_status(cx))
+            })
             .when(
                 !self.frame.standard && self.browser.popup == Popup::Account,
                 |d| d.child(Self::account_actions(cx)),

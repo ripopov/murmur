@@ -12,10 +12,7 @@ use reqwest::{
     Client, Method, Url,
     header::{ACCEPT, ACCEPT_LANGUAGE, HeaderMap, HeaderValue, USER_AGENT},
 };
-use std::sync::{
-    Arc, LazyLock, Mutex, MutexGuard,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::runtime::Runtime;
 use tokio_util::sync::CancellationToken;
@@ -119,12 +116,13 @@ struct State {
     pool: Pool,
     identity: Identity,
     connection_id: String,
+    endpoint: Option<Url>,
 }
 
 struct Account {
     base: Url,
     state: Mutex<State>,
-    verify: AtomicBool,
+    connection: crate::Connection,
     cache: std::sync::OnceLock<cache::Cache>,
 }
 
@@ -138,11 +136,12 @@ impl Transport {
             identity: Identity::new(&base, token, jar)?,
             pool: Pool::new(&base)?,
             connection_id: String::new(),
+            endpoint: None,
         };
         Ok(Self(Arc::new(Account {
             base,
             state: Mutex::new(state),
-            verify: AtomicBool::new(false),
+            connection: crate::Connection::default(),
             cache: std::sync::OnceLock::new(),
         })))
     }
@@ -167,7 +166,20 @@ impl Transport {
         Ok(())
     }
 
+    pub fn connection(&self) -> &crate::Connection {
+        &self.0.connection
+    }
+
+    pub fn configure_socket(&self, config: &serde_json::Value) {
+        self.state().endpoint = crate::live::resolve(&self.0.base, config);
+    }
+
+    pub fn endpoint(&self) -> Option<Url> {
+        self.state().endpoint.clone()
+    }
+
     pub fn shutdown(&self) {
+        self.connection().close();
         let mut state = self.state();
         state.pool.retired.cancel();
         state.identity.clear();
@@ -182,7 +194,7 @@ impl Transport {
     }
 
     pub fn must_verify(&self) -> bool {
-        self.0.verify.swap(false, Ordering::AcqRel)
+        self.connection().must_verify()
     }
 
     pub fn socket_headers(&self, headers: &mut HeaderMap, endpoint: &Url) -> Result<()> {
