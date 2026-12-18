@@ -4,7 +4,7 @@ This snapshot covers [03838f6](https://github.com/ripopov/murmur/tree/03838f6) o
 
 There were **3,222 open and 655 partial checks** at this revision. The total includes 1,201 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
 
-Since that snapshot, [portable builds](../checks/portable.md) provide a Windows ZIP, Linux AppImage and tarball. Version 0.1.1 adds [bundled certificate trust, account-specific HTTP sessions, live connection recovery and polling](../checks/transport.md), plus [sign-in diagnostics and server editing](../checks/signin.md). The [workspace](../checks/workspace.md) and [composer](../checks/composer.md) checks cover the new desktop layout, window controls, rich paste and GIF support. See [measurements](../benchmarks/README.md) for the current performance gaps.
+Since that snapshot, [portable builds](../checks/portable.md) provide a Windows ZIP, Linux AppImage and tarball. Version 0.1.2 improves [chat image detail](../checks/files.md#image-gallery), sign-in diagnostics and [browser recovery](../checks/signin.md). Version 0.1.1 adds [bundled certificate trust, account-specific HTTP sessions, live connection recovery and polling](../checks/transport.md), plus [sign-in diagnostics and server editing](../checks/signin.md). The [workspace](../checks/workspace.md) and [composer](../checks/composer.md) checks cover the new desktop layout, window controls, rich paste and GIF support. See [measurements](../benchmarks/README.md) for the current performance gaps.
 
 ## Implementation gaps at the snapshot
 

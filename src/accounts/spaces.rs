@@ -187,12 +187,16 @@ impl Accounts {
     pub(super) fn registered(
         &mut self,
         source: &Entity<Murmur>,
+        alias: Option<&str>,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let key = source.read(cx).account_key().to_owned();
         if !key.is_empty() {
             self.spaces.layout.register(&key);
+            if let Some(name) = alias {
+                self.spaces.layout.set_alias(&key, name);
+            }
             if self.spaces.writer.is_none() {
                 // An unavailable device catalog cannot prove any view was removed.
                 // Keep all account-local navigation and the original catalog intact.

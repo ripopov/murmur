@@ -14,7 +14,7 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.signing_in() {
+        if self.signing_in() || !self.validate_options(w, cx) {
             return;
         }
         let Some(browser) = self.auth.site.as_ref().and_then(|site| site.begin(index)) else {
@@ -77,10 +77,11 @@ impl Murmur {
     }
     fn credentials(&mut self, server: String, w: &mut Window, cx: &mut Context<Self>) {
         let token = self.auth.page == Page::Token;
-        let user = if token {
-            String::new()
+        let identifier = self.auth.user.read(cx).value().trim().to_owned();
+        let (user, token_identifier) = if token {
+            (String::new(), identifier)
         } else {
-            self.auth.user.read(cx).value().trim().to_owned()
+            (identifier, String::new())
         };
         let secret = self.auth.password.read(cx).value().to_string();
         let code = self.auth.code.read(cx).value().trim().to_owned();
@@ -106,6 +107,7 @@ impl Murmur {
                 Some(Login {
                     server,
                     user,
+                    token_identifier,
                     secret,
                     code,
                     ..Login::default()
@@ -167,6 +169,9 @@ impl Murmur {
         }
         self.auth.automatic = None;
         self.auth.issue = None;
+        if !self.validate_options(w, cx) {
+            return;
+        }
         let server = match self.auth.address(cx) {
             Ok(server) => server,
             Err(error) => {

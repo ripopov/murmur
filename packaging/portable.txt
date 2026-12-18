@@ -1,4 +1,4 @@
-Murmur 0.1.1
+Murmur 0.1.2
 ============
 
 A native desktop client for existing Mattermost accounts. Keep your regular
@@ -17,7 +17,9 @@ with the application. This build is unsigned. Verify the SHA256SUMS on the
 GitHub release page before running the build.
 
 Enter your server's base address, for example https://chat.example.org,
-and sign in. Use a graphical desktop with a working graphics driver.
+and sign in. Options lets you name the server or keep a session in memory
+until Quit. Use HTTPS. Plain HTTP exposes credentials and messages.
+Use a graphical desktop with a working graphics driver.
 On Linux use a session D-Bus with an unlocked Secret Service keyring.
 On Windows use your normal Windows profile and Credential Manager.
 
@@ -25,7 +27,7 @@ Murmur includes the Russian Trusted Root CA and both Russian Trusted Sub CA
 certificates for HTTPS and secure WebSockets. The extra trust applies to
 all hostnames within the application. Your operating system and browser
 trust stores remain unchanged. For details and source build options, see
-https://github.com/ripopov/murmur/blob/v0.1.1/docs/checks/transport.md
+https://github.com/ripopov/murmur/blob/v0.1.2/docs/checks/transport.md
 
 The downloads are portable programs. Your sign-in and encrypted local state
 stay in your current OS account, outside this folder. They do not travel
@@ -37,6 +39,7 @@ Ctrl+K          Switch conversations
 Ctrl+F          Search messages
 Ctrl+Shift+T    Open followed threads when enabled
 Ctrl+Alt+A      Appearance and workspace layout
+Ctrl+Alt+O      Display name and saved sign-in on a new login form
 Ctrl+Alt+W      Connection settings and disconnect
 Ctrl+Alt+C      Connect a saved account from the sign-in screen
 Ctrl+Alt+E      Edit a disconnected server after verifying your account

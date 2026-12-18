@@ -1,6 +1,6 @@
 # Desktop login and transport
 
-The v0.1.1 comparison uses MatterLeast a6ca36e7 on Linux and Windows. The reference includes [the CA bundle change](https://github.com/Ri0n/matterleast/commit/d95cec87f2f6cf84b88176d5759922b6686563a0). The portable v0.1.0-alpha files predate this work.
+The v0.1.2 comparison uses MatterLeast a6ca36e7 on Linux and Windows. The reference includes [the CA bundle change](https://github.com/Ri0n/matterleast/commit/d95cec87f2f6cf84b88176d5759922b6686563a0). The portable v0.1.0-alpha files predate this work.
 
 | Behavior | MatterLeast reference | Exercise on both desktops |
 |---|---|---|
@@ -35,6 +35,8 @@ Run `cargo test --locked -p murmur-core --lib tls::` for the fingerprints, bundl
 
 ## HTTP sessions and sign-in errors
 
+Use HTTPS whenever possible. A bare hostname always selects HTTPS. Legacy HTTP requires explicit permission for the normalized server name, port and installation path. Murmur blocks discovery, credential entry and saved-session retries before confirmation. The exception stays in the current connection attempt. It cannot be supplied by a link, saved in the OS vault, transferred by editing the address or used to downgrade a saved HTTPS account. A remembered HTTP account opens disconnected. For local testing, only the loopback names `localhost`, `127.0.0.1` and `::1` bypass the prompt.
+
 Each account owns a reqwest connection pool and an in-memory `cookie_store` jar. Its requests carry the Mattermost Desktop 6.3.0 profile, Murmur version, locale and XMLHttpRequest header. TLS supports HTTP/2 and HTTP/1.1. A validated login supplies the session cookie or Token header. A saved token can also supply MMAUTHTOKEN. MMCSRF supplies the mutation header when available. Uploads include the current socket ID. WebSocket upgrades use the server Origin and attach cookies only on the matching origin. The application rejects credentialed redirects on login or writes. It follows at most five API redirects for same-origin reads inside the installation.
 
 External artwork does not receive session headers or contribute cookies. A change of transport cancels pending requests for only the affected account. A pending GET can be sent again through the replacement pool. A write may already have reached the server, so it is never automatically repeated. Logout clears credentials and prevents reuse of the old transport.
@@ -53,7 +55,7 @@ The directory name is derived from the verified account, and the full URL includ
 
 ## Live connection recovery
 
-The authenticated server configuration can select a separate WebSocket URL or port. Murmur keeps the API origin for the upgrade. It sends the challenge to the configured endpoint and includes the session cookie only on the API origin. HTTPS sign-in requires WSS. A plain HTTP loopback test server may use a second port on the same host. Configured queries, fragments and user information cannot supply credentials.
+The authenticated server configuration can select a separate WebSocket URL or port. Murmur keeps the API origin for the upgrade. It sends the challenge to the configured endpoint and includes the session cookie only on the API origin. HTTPS sign-in requires WSS. A plain HTTP loopback test server may use a second port on the same host. For an explicitly confirmed remote HTTP server the socket uses the confirmed host, port and path. Server overrides cannot move that plaintext connection. Configured queries, fragments and user information cannot supply credentials.
 
 An authenticated hello or a contiguous replay on a known stream marks the connection ready. A changed stream or sequence gap forces reconciliation of the account catalog. Heartbeats run every 30 seconds with a 10-second timeout. Failed connections retry after 1.5, 4, 15, 30, 60 and then 120 seconds. **Retry now** advances the next attempt. An interface change or window activation can request a probe or advance a retry once per interval. One local interface observer uses `if-addrs` for all accounts. It never contacts an external connectivity service. A suspected expired login wakes the account worker even during backoff. Only a verified session check can expire the account.
 

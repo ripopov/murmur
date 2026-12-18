@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Exercise display names, temporary sessions and token hints through the real UI."""
+import json
+import os
+import time
+from feature_server import feature_server, session_token
+from gui import click_in, data, logged_in, password, reader, url, wait_for, wait_for_editor, xdo
+
+alias = 'Work account'
+updated = 'Studio account'
+identifier = 'Corporate.Login'
+token = reader.headers['Authorization'].removeprefix('Bearer ')
+attempts, sessions, ready = [], [], []
+leaks = []
+
+
+def observe(method, path, body, headers):
+    for text in [alias, updated, identifier]:
+        if text in path or text.encode() in body or text in str(headers):
+            leaks.append(path)
+    if path == 'users/login':
+        assert not session_token(headers)
+        attempts.append(json.loads(body))
+    if path == 'users/me':
+        sessions.append(session_token(headers))
+    if path == 'users/me/teams':
+        ready.append(True)
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.35)
+
+
+def server():
+    xdo('type',base)
+    key('Tab')
+    time.sleep(.5)
+
+
+def shot(name):
+    if folder := os.environ.get('MURMUR_NETWORK_SHOTS'):
+        from av import region
+        region(window,0,0,1100,760).save(os.path.join(folder, name+'.png'))
+
+
+def disconnect():
+    key('ctrl+alt+w')
+    key('ctrl+shift+d')
+    time.sleep(1)
+
+
+with feature_server(url,observe) as proxy:
+    base = proxy.removesuffix('/api/v4/')
+    with logged_in(resume=True) as window:
+        server()
+        key('ctrl+alt+o')
+        xdo('type', 'N'*65)
+        key('Return')
+        wait_for_editor('N'*65)
+        key('ctrl+a')
+        xdo('type',alias)
+        key('ctrl+alt+o')
+        key('ctrl+alt+o')
+        shot('login-options')
+        click_in(window,605,321)
+        shot('login-temporary')
+        key('ctrl+alt+o')
+        xdo('type',data['user'])
+        key('Tab')
+        xdo('type',password)
+        key('Return')
+        wait_for(lambda:ready, 'Temporary account did not connect')
+        time.sleep(1.5)
+        assert len(attempts)==1 and attempts[0]==dict(login_id=data['user'],password=password)
+        disconnect()
+        shot('login-disconnected')
+        count = len(ready)
+        key('ctrl+alt+c')
+        wait_for(lambda:len(ready)>count,'Temporary session cannot reconnect in memory')
+        assert sessions[0]==sessions[-1] and len(attempts)==1
+        time.sleep(1.4)
+
+    count = len(sessions)
+    with logged_in(resume=True) as window:
+        assert len(sessions)==count, 'A temporary session was restored after exit'
+        server()
+        key('ctrl+alt+o')
+        xdo('type',alias)
+        key('ctrl+alt+o')
+        click_in(window,889,315)
+        xdo('type',token)
+        key('Tab')
+        xdo('type',identifier)
+        key('Return')
+        wait_for(lambda:len(sessions)>count and sessions[-1]==token, 'Missing personal token check')
+        assert len(attempts)==1, 'Personal token submitted as a password'
+        time.sleep(1.8)
+        key('ctrl+shift+l')
+        shot('login-alias')
+        click_in(window,818,306)
+        wait_for_editor(alias)
+        key('ctrl+a')
+        xdo('type',updated)
+        key('ctrl+Return')
+        time.sleep(1)
+
+    count = len(sessions)
+    with logged_in(resume=True) as window:
+        wait_for(lambda:len(sessions)>count and sessions[-1]==token, 'Token was not restored')
+        time.sleep(1)
+        key('ctrl+shift+l')
+        shot('login-restored')
+        click_in(window,818,306)
+        wait_for_editor(updated)
+        key('Escape')
+        disconnect()
+        shot('login-token-disconnected')
+        key('ctrl+alt+e')
+        key('Tab')
+        key('Tab')
+        wait_for_editor(identifier)
+        assert not leaks and len(attempts)==1
+print('Temporary session, token identity binding and restart passed')

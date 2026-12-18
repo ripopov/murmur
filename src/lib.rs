@@ -711,7 +711,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         let previous = self.auth.bound.as_ref().map(|a| a.id().to_owned());
-        self.auth.accepted(w, cx);
+        let alias = self.auth.accepted(w, cx);
         self.inbox.collapsed = config.collapsed;
         self.config = config;
         self.server_themes = murmur_core::appearance::server::Themes::default();
@@ -731,7 +731,7 @@ impl Murmur {
         }
         self.account_key =
             previous.unwrap_or_else(|| murmur_core::Account::verified_id(&self.host, &self.me));
-        cx.emit(AccountEvent::Ready);
+        cx.emit(AccountEvent::Ready(alias));
         self.load_profiles([self.me.clone()], false);
         cx.emit(AccountEvent::Label);
         self.notice = "";

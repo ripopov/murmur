@@ -22,7 +22,7 @@ pub enum AccountEvent {
     Alerts(alerts::Change),
     Link(String),
     Reconnect(Box<Login>),
-    Ready,
+    Ready(Option<String>),
     DownloadPreferences,
     Workspaces,
     Tree(spaces::TreeAction),
@@ -198,7 +198,7 @@ impl Accounts {
                         source.update(cx, |v, cx| v.present_thread(place, *surface, window, cx));
                     }
                 }
-                AccountEvent::Ready => this.registered(source, window, cx),
+                AccountEvent::Ready(alias) => this.registered(source, alias.as_deref(), window, cx),
                 AccountEvent::Tree(action) => this.tree_action(action, window, cx),
                 AccountEvent::Workspaces => this.open_editor(window, cx),
                 AccountEvent::Add => this.add_account(window, cx),

@@ -291,7 +291,9 @@ impl Layout {
     }
 }
 
-fn valid_name(name: &str) -> bool {
+/// Names displayed in workspace navigation share one validation rule.
+#[must_use]
+pub fn valid_name(name: &str) -> bool {
     name.trim() == name
         && !name.is_empty()
         && name.chars().count() <= 64

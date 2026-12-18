@@ -146,16 +146,20 @@ pub fn field(text: impl Into<String>, input: Input) -> impl IntoElement {
         )
         .child(input.aria_label(label))
 }
-fn help<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
+pub(super) fn help<T: Into<String>>(text: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
     div()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
         .child(text.into())
 }
 impl Murmur {
-    fn auth_input(&self, field: &Entity<InputState>) -> Input {
+    pub(super) fn auth_input(&self, field: &Entity<InputState>) -> Input {
         Input::new(field).disabled(self.signing_in())
     }
+    fn credential_input(&self, field: &Entity<InputState>, cx: &Context<Self>) -> Input {
+        Input::new(field).disabled(self.signing_in() || self.auth.waiting_for_http(cx))
+    }
+
     fn page_link(&self, label: &'static str, page: Page, cx: &Context<Self>) -> Button {
         Button::new(label)
             .tab_index(7)
@@ -228,7 +232,8 @@ impl Murmur {
                     ),
                 )
             })
-            .child(div().text_3xl().font_weight(FontWeight::BOLD).child(
+            .child(h_flex().justify_between()
+                .child(div().text_3xl().font_weight(FontWeight::BOLD).child(
                 if form.edit.is_some() && form.page.main() {
                     "Edit server"
                 } else if form.paused() && form.page.main() {
@@ -239,6 +244,7 @@ impl Murmur {
                     form.page.title()
                 },
             ))
+                .when(form.page.main() && form.bound.is_none(), |d| d.child(self.options_button(cx))))
             .map(|d| {
                 if form.page.main() {
                     d.child(
@@ -274,6 +280,8 @@ impl Murmur {
                                     .tab_index(1),
                             ),
                     )
+                    .when_some(form.legacy_http(cx), |d, server| d.child(self.http_warning(server, cx)))
+                    .when(form.options.open && form.bound.is_none(), |d| d.child(self.sign_in_options(cx)))
                     .when_some(form.edit.as_ref(), |d, edit| d
                         .child(field("Server user ID", Input::new(&edit.id).readonly(true).tab_index(9)))
                         .child(help("Sign in again to verify this account before saving the new address or login.", cx)))
@@ -295,13 +303,13 @@ impl Murmur {
             .site
             .as_ref()
             .map_or_else(|| "Username or email".into(), |s| s.hint.clone());
-        let reset = form.site.as_ref().is_none_or(|s| s.reset);
+        let reset = form.legacy_http(cx).is_none() && form.site.as_ref().is_none_or(|s| s.reset);
         let reset_url = form.site.as_ref().and_then(|s| s.reset_url.clone());
         v_flex()
             .gap_3()
             .child(field(
                 hint,
-                self.auth_input(&form.user)
+                self.credential_input(&form.user, cx)
                     .prefix(Icon::new(I::UserRound).small())
                     .tab_index(2),
             ))
@@ -340,7 +348,7 @@ impl Murmur {
                             }),
                     )
                     .child(
-                        self.auth_input(&form.password)
+                        self.credential_input(&form.password, cx)
                             .aria_label("Password")
                             .mask_toggle()
                             .prefix(Icon::new(I::LockKeyhole).small())
@@ -463,6 +471,45 @@ impl Murmur {
                 }))
     }
 
+    fn provider_buttons(
+        &self,
+        providers: &[murmur_core::auth::Provider],
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let busy = self.signing_in();
+        h_flex()
+            .gap_1()
+            .flex_wrap()
+            .children(providers.iter().enumerate().map(|(index, provider)| {
+                h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new(("provider", index))
+                            .outline()
+                            .icon(I::ExternalLink)
+                            .label(provider.title.clone())
+                            .tooltip(format!("Sign in with {}", provider.service))
+                            .disabled(busy)
+                            .on_click(cx.listener(move |v, _, w, cx| {
+                                v.provider_login(index, BrowserLaunch::Open, w, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new(("copy-provider", index))
+                            .ghost()
+                            .icon(I::Copy)
+                            .tooltip(format!(
+                                "Copy a {} sign-in link for another browser",
+                                provider.service
+                            ))
+                            .disabled(busy)
+                            .on_click(cx.listener(move |v, _, w, cx| {
+                                v.provider_login(index, BrowserLaunch::Copy, w, cx);
+                            })),
+                    )
+            }))
+    }
+
     fn auth_footer(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = &self.auth;
         let register = form.site.as_ref().map_or(Signup::Disabled, |s| s.signup);
@@ -479,74 +526,49 @@ impl Murmur {
                         .w_full()
                         .h(px(38.))
                         .loading(busy)
-                        .disabled(busy)
+                        .disabled(busy || form.waiting_for_http(cx))
                         .on_click(cx.listener(|v, _, w, cx| v.auth_submit(w, cx))),
                 )
             })
-            .when(form.page == Page::Password, |d| {
-                d.when_some(form.site.as_ref(), |d, site| {
-                    d.when(!site.providers.is_empty(), |d| {
-                        d.child(h_flex().gap_1().flex_wrap().children(
-                            site.providers.iter().enumerate().map(|(index, provider)| {
-                                h_flex()
-                                    .gap_1()
-                                    .child(
-                                        Button::new(("provider", index))
-                                            .outline()
-                                            .icon(I::ExternalLink)
-                                            .label(provider.title.clone())
-                                            .tooltip(format!("Sign in with {}", provider.service))
-                                            .disabled(busy)
-                                            .on_click(cx.listener(move |v, _, w, cx| {
-                                                v.provider_login(index, BrowserLaunch::Open, w, cx);
-                                            })),
-                                    )
-                                    .child(
-                                        Button::new(("copy-provider", index))
-                                            .ghost()
-                                            .icon(I::Copy)
-                                            .tooltip(format!(
-                                                "Copy a {} sign-in link for another browser",
-                                                provider.service
-                                            ))
-                                            .disabled(busy)
-                                            .on_click(cx.listener(move |v, _, w, cx| {
-                                                v.provider_login(index, BrowserLaunch::Copy, w, cx);
-                                            })),
-                                    )
-                            }),
-                        ))
-                    })
-                    .when(site.magic, |d| {
-                        d.child(self.page_link(
-                            "Sign in as a guest",
-                            Page::Request(Topic::Guest),
-                            cx,
-                        ))
-                    })
-                })
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .justify_between()
-                        .gap_1()
-                        .when(register != Signup::Disabled && form.bound.is_none(), |b| {
-                            b.child(self.page_link(
-                                if register == Signup::Open {
-                                    "Create account"
-                                } else {
-                                    "Use an invitation"
-                                },
-                                Page::Create,
+            .when(
+                form.page == Page::Password && form.legacy_http(cx).is_none(),
+                |d| {
+                    d.when_some(form.site.as_ref(), |d, site| {
+                        d.when(!site.providers.is_empty(), |d| {
+                            d.child(self.provider_buttons(&site.providers, cx))
+                        })
+                        .when(site.magic, |d| {
+                            d.child(self.page_link(
+                                "Sign in as a guest",
+                                Page::Request(Topic::Guest),
                                 cx,
                             ))
                         })
-                        .child(self.page_link("Verify email", Page::Request(Topic::Email), cx)),
-                )
-            })
+                    })
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .justify_between()
+                            .gap_1()
+                            .when(register != Signup::Disabled && form.bound.is_none(), |b| {
+                                b.child(self.page_link(
+                                    if register == Signup::Open {
+                                        "Create account"
+                                    } else {
+                                        "Use an invitation"
+                                    },
+                                    Page::Create,
+                                    cx,
+                                ))
+                            })
+                            .child(self.page_link("Verify email", Page::Request(Topic::Email), cx)),
+                    )
+                },
+            )
             .when(form.restored.is_some() && !busy, |d| {
                 d.child(
                     Button::new("retry-session")
+                        .disabled(form.waiting_for_http(cx))
                         .icon(I::RotateCcw)
                         .label(if form.paused() {
                             "Connect"
@@ -626,13 +648,13 @@ impl Murmur {
                                 .id("signin-details")
                                 .min_w_0()
                                 .w_full()
-                                .max_h(px(144.))
+                                .max_h(px(196.))
                                 .overflow_y_scroll()
                                 .text_sm()
                                 .child(message.to_owned())
                                 .when(error.summary == murmur_core::auth::MASKED_LOGIN, |d| {
                                     d.child(div().mt_1().child(
-                                        "Use the same sign-in details as on the website. This error can appear even when your account accepts a password."
+                                        "SSO may be optional. Try the same login you use on the website."
                                     ))
                                 })
                                 .when_some(metadata, |d, info| {
@@ -691,9 +713,11 @@ impl Murmur {
                         .child(self.access_header(cx))
                         .map(|d|match form.page{
                             Page::Password=>d.when(form.site.as_ref().is_none_or(|s|s.password),|d|d.child(self.password_fields(cx))),
-                            Page::Token=>d.child(field("Personal access token",self.auth_input(&form.password).aria_label("Access token")
+                            Page::Token=>d.child(field("Personal access token",self.credential_input(&form.password,cx).aria_label("Access token")
                                 .prefix(Icon::new(I::KeyRound).small()).mask_toggle().tab_index(2)))
-                                .child(help("Use a token generated in your Mattermost account settings.",cx)),
+                                .child(help("Use a token generated in your Mattermost account settings.",cx))
+                                .child(field("Username or email (optional)",self.credential_input(&form.user,cx).tab_index(3)))
+                                .child(help("Saved as a hint for password sign-in. Only the token is sent.",cx)),
                             Page::Create=>d.child(self.account_creation(cx)),
                             _=>d.child(self.recovery(cx)),
                         })

@@ -83,8 +83,8 @@ pub mod mentions;
 pub mod navigation;
 pub mod teams;
 pub mod workspaces;
+use auth::origin;
 pub use collections::Collection;
-use reqwest::Url;
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
 pub use storage::{ComposerOptions, Drain, Workspace, Writer};
@@ -92,21 +92,6 @@ pub use storage::{ComposerOptions, Drain, Workspace, Writer};
 use uuid::Uuid;
 
 type Result<T> = std::result::Result<T, &'static str>;
-
-fn origin(input: &str) -> Result<String> {
-    let url = Url::parse(input.trim()).map_err(|_| "Enter the full server URL")?;
-    if !url.username().is_empty()
-        || url.password().is_some()
-        || url.query().is_some()
-        || url.fragment().is_some()
-        || !(url.scheme() == "https"
-            || url.scheme() == "http"
-                && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
-    {
-        return Err("Use HTTPS or a local test server without embedded credentials");
-    }
-    Ok(url.as_str().trim_end_matches('/').to_owned())
-}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Item {
@@ -598,7 +583,14 @@ pub struct Login {
     /// User-entered personal tokens are never revoked on logout.
     pub managed: bool,
     pub server: String,
+    /// Nonempty only for password authentication.
     pub user: String,
+    /// Optional local identifier for a personal token. Never sent to the server.
+    pub token_identifier: String,
+    /// Explicit confirmation for this exact legacy HTTP server. Never saved.
+    pub http: Option<auth::HttpServer>,
+    /// Do not write this new session to the operating system credential store.
+    pub temporary: bool,
     pub secret: String,
     #[doc(hidden)]
     pub cookies: Option<Box<Cookies>>,
@@ -626,7 +618,7 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     } else {
         saved_sessions().into_iter().next().ok_or("")?
     };
-    let base = auth::address(&login.server)?;
+    let base = auth::approved_address(&login.server, login.http.as_ref())?;
     if login
         .expected
         .as_ref()
@@ -810,8 +802,9 @@ pub fn connect_with_notifications(
         if let Some(e) = warning {
             let _ = tx.send_blocking(Event::Notice(e));
         }
-        let persisted = session.binding.changing() || session.remember().is_ok();
-        if !persisted {
+        let persisted = !session.binding.temporary()
+            && (session.binding.changing() || session.remember().is_ok());
+        if !persisted && !session.binding.temporary() {
             let _ = tx.send_blocking(Event::Notice(
                 "Credential storage unavailable. This session is temporary.",
             ));

@@ -1,34 +1,34 @@
 # Portable desktop builds
 
-Choose one x86-64 download from the [Murmur 0.1.1 release](https://github.com/ripopov/murmur/releases/tag/v0.1.1). The application includes the English dictionary and the FFmpeg programs it uses for playback. You can run it from your home directory without an installer, administrator access or a Rust toolchain.
+Choose one x86-64 download from the [Murmur 0.1.2 release](https://github.com/ripopov/murmur/releases/tag/v0.1.2). The application includes the English dictionary and the FFmpeg programs it uses for playback. You can run it from your home directory without an installer, administrator access or a Rust toolchain.
 
-The 0.1.1 builds include the same [three Russian CA certificates](transport.md#certificate-trust) as MatterLeast. This expands trust for all hostnames in Murmur. Your operating system and browser trust stores remain unchanged.
+The 0.1.2 builds include the same [three Russian CA certificates](transport.md#certificate-trust) as MatterLeast. This expands trust for all hostnames in Murmur. Your operating system and browser trust stores remain unchanged.
 
 ## Windows ZIP
 
-1. Download `murmur-0.1.1-windows-x86_64.zip` and `SHA256SUMS`. In PowerShell, compare the hash from `Get-FileHash .\murmur-0.1.1-windows-x86_64.zip -Algorithm SHA256` with the corresponding entry.
+1. Download `murmur-0.1.2-windows-x86_64.zip` and `SHA256SUMS`. In PowerShell, compare the hash from `Get-FileHash .\murmur-0.1.2-windows-x86_64.zip -Algorithm SHA256` with the corresponding entry.
 2. Use **Extract All**. Open the **Murmur** folder and run **murmur.exe**. Leave the other files in place. The build is unsigned and Windows may display a publisher warning.
 3. Enter your Mattermost server address and sign in. The portable client leaves the default `mattermost://` handler unchanged. If your identity provider returns a desktop link, use the [browser sign-in instructions](signin.md).
 
 ## Linux AppImage
 
-Download `murmur-0.1.1-linux-x86_64.AppImage` and `SHA256SUMS` to the same directory. Check for an `OK` result for the file you chose.
+Download `murmur-0.1.2-linux-x86_64.AppImage` and `SHA256SUMS` to the same directory. Check for an `OK` result for the file you chose.
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-chmod +x murmur-0.1.1-linux-x86_64.AppImage
-./murmur-0.1.1-linux-x86_64.AppImage
+chmod +x murmur-0.1.2-linux-x86_64.AppImage
+./murmur-0.1.2-linux-x86_64.AppImage
 ```
 
-If the desktop cannot mount AppImages, start this build with `APPIMAGE_EXTRACT_AND_RUN=1 ./murmur-0.1.1-linux-x86_64.AppImage` or use the tarball.
+If the desktop cannot mount AppImages, start this build with `APPIMAGE_EXTRACT_AND_RUN=1 ./murmur-0.1.2-linux-x86_64.AppImage` or use the tarball.
 
 ## Linux tarball
 
-Download `murmur-0.1.1-linux-x86_64.tar.gz` and `SHA256SUMS`. Use an empty directory to avoid mixing two versions.
+Download `murmur-0.1.2-linux-x86_64.tar.gz` and `SHA256SUMS`. Use an empty directory to avoid mixing two versions.
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf murmur-0.1.1-linux-x86_64.tar.gz
+tar -xzf murmur-0.1.2-linux-x86_64.tar.gz
 ./Murmur/murmur
 ```
 

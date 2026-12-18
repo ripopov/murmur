@@ -2,11 +2,15 @@
 
 See [certificate trust](transport.md#certificate-trust) for the extra certificates in the standard desktop builds, their scope and how to opt out when building from source.
 
-Enter your server address and press Tab or Enter. Murmur adds HTTPS when you enter a hostname. Include any path used by your installation. Only local loopback addresses can use unencrypted HTTP. The server name, available providers, directory login label and password rules come from its public configuration.
+Enter your server address and press Tab or Enter. Murmur adds HTTPS when you enter a hostname. Include any path used by your installation. The server name, available providers, directory login label and password rules come from its public configuration.
 
-![Password sign-in](sign-in.png)
+Use **Options** (**Ctrl+Alt+O**) when adding an account to give the server a display name of up to 64 characters. This name is local to Murmur. Turn off **Remember sign-in on this device** to keep the session token in memory until you quit. Disconnecting still allows a reconnect during the same run. Encrypted drafts and settings can remain on the device. Sign out on shared machines.
 
-Choose **Password** for an email address, username or directory login. The field above the password is your sign-in identifier. Use the same one as on the website. Murmur trims spaces around that identifier, preserves its capitalization for directory servers and leaves your entire password unchanged. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. Use Escape to go back.
+![Server name and session options](login-options.png)
+
+Prefer HTTPS. On a legacy HTTP server, anyone who can read the connection can see passwords, session tokens and messages. Outside localhost, Murmur asks for permission before contacting that exact address. Changing the address, disconnecting or restarting requires fresh confirmation. A saved HTTPS account cannot switch to HTTP. Browser sign-in and recovery require HTTPS outside localhost.
+
+Choose **Password** for an email address, username or directory login. The field above the password is your sign-in identifier. Use the same one as on the website. Murmur trims spaces around that identifier, preserves its capitalization for directory servers and leaves your entire password unchanged. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. You can enter a username or email as a local hint for later password sign-in. This hint stays out of the token request. Use Escape to go back.
 
 If sign-in fails, read the message under the form. **Copy sign-in error** copies the displayed text for a support request. Certificate failures include the TLS verifier's reason. A Mattermost rejection includes its public message, HTTP status and error ID, plus the request ID if supplied. Some servers intentionally give the same answer for a wrong username and a wrong password. Gateway HTML and private server diagnostics stay hidden. Murmur redacts submitted secrets and limits diagnostic length. Review the text before sharing it because it can still include hostnames or account information.
 
@@ -38,16 +42,26 @@ On Windows, run [Register-Murmur.ps1](../../packaging/windows/Register-Murmur.ps
 
 ![A provider in the server sign-in form](providers.png)
 
+## MatterLeast compatibility
+
+The comparison uses [MatterLeast's login dialog](https://github.com/Ri0n/matterleast/blob/6fd92b2a6d8bdaa8fbe12bdb578dc5c0cc43bfa2/sources/login/LoginDialog.cpp) and [authentication backend](https://github.com/Ri0n/matterleast/blob/6fd92b2a6d8bdaa8fbe12bdb578dc5c0cc43bfa2/sources/backend/Backend.cpp). Both clients use the password form for directory sign-in and a separate personal token mode. A side-by-side Linux run with MatterLeast a6ca36e7 and Murmur used one loopback service and synthetic inputs. Both sent the same trimmed, mixed-case identifier and the exact Unicode password including spaces to the login endpoint without old cookies. Both validated a token with an authenticated `GET /users/me` and the session cookie. The clients share the desktop request profile. Murmur appends its version to the user agent. In Murmur the token form's identifier is optional.
+
+Murmur also supports browser sign-in and MFA challenges. The connection checks use disposable accounts. A production directory, identity provider or account policy can still respond differently.
+
 ## Verification
 
 Run the following command after the [local test setup](../../README.md#verification).
 
 ```sh
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-login
+xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-login-options
+xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-login-http
 xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-sso
 ```
 
 The Linux test uses keyboard navigation and a disposable Mattermost Preview server with email registration enabled. It checks access-token isolation, authentication failure, retry, a repeated MFA challenge, the confirmation and consent guards, creating a user and posting as the signed-in user. A loopback proxy supplies the email endpoints, site terms and MFA challenge. The registration, login and post go to Preview. The smoke and Activity tests exercise additional accounts and restart recovery. Core tests in `core/src/auth/tests.rs` check provider URL construction, origin and replay rejection, site restrictions, guest links and gateway responses. Live email, external identity providers, actual MFA enrollment and Windows UI coverage remain separate checks.
+
+The options test checks temporary connection and disconnection, a clean restart, a personal token with a local hint, a display name change and a second restart. The HTTP test uses a second loopback address to exercise the remote-server rules. It checks keyboard consent, changes of port, restart, the connect shortcut and explicit reconnection with the saved token.
 
 The SSO test intercepts the external browser request in a temporary home. It checks a signed browser error, the copied diagnostic, an explicit email hint, provider selection on the website and an OpenID response with a simulated token exchange. GIO launches the packaged desktop entry to send the response to the first process. The test verifies a real post and rejects a different server, wrong challenge, canceled attempt and replay. No system handler preferences change during the test.
 

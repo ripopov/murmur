@@ -89,20 +89,22 @@ class Service(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def feature_server(url, fixture, *, websocket=nullcontext, downstream=None):
+def feature_server(url, fixture, *, websocket=nullcontext, downstream=None, alternate_loopback=False):
     if url is None:
         # Completely synthetic server. There is no upstream for unknown routes.
         assert downstream is not None
     else:
         assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
         assert urlsplit(url).hostname == '127.0.0.1'
-    with ThreadingHTTPServer(('127.0.0.1',0), Service) as server:
+    # Exercise non-localhost policy without sending any traffic off the machine.
+    host = '127.0.0.2' if alternate_loopback else '127.0.0.1'
+    with ThreadingHTTPServer((host,0), Service) as server:
         server.preview = urlsplit(url).port if url else None
         server.fixture = fixture
         server.websocket = websocket
         server.downstream = downstream
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
-            yield f'http://127.0.0.1:{server.server_port}/api/v4/'
+            yield f'http://{host}:{server.server_port}/api/v4/'
         finally:
             server.shutdown()

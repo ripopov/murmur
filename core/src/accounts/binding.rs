@@ -12,21 +12,33 @@ pub struct Binding {
     home: Option<String>,
     pub(super) login_id: String,
     editing: Option<[u8; 32]>,
+    temporary: bool,
 }
 
 impl Binding {
     pub const fn changing(&self) -> bool {
         self.editing.is_some()
     }
+    pub const fn temporary(&self) -> bool {
+        self.temporary
+    }
     pub fn new(input: &Login) -> Self {
         let expected = input.expected.as_ref();
+        let identifier = if !input.user.is_empty() {
+            input.user.trim()
+        } else if !input.managed {
+            input.token_identifier.trim()
+        } else {
+            ""
+        };
         Self {
             home: expected.map(|a| a.home.clone()),
-            login_id: if input.user.is_empty() {
+            login_id: if identifier.is_empty() {
                 expected.map_or_else(String::new, |a| a.login_id.clone())
             } else {
-                input.user.clone()
+                identifier.to_owned()
             },
+            temporary: expected.map_or(input.temporary, |account| account.temporary),
             editing: expected.filter(|a| a.changing).map(|a| a.generation),
         }
     }
@@ -40,12 +52,15 @@ impl Account {
     /// # Errors
     /// Legacy entries must first prove their identity on the original server.
     pub fn bind_edit(&self, fresh: &mut Login) -> Result<()> {
+        if self.temporary || fresh.temporary {
+            return Err("Add a saved account before changing the server.");
+        }
         if fresh.expected.is_some() || self.user_id.is_empty() || fresh.secret.is_empty() {
             return Err(
                 "Connect to the original server before editing and enter fresh credentials.",
             );
         }
-        let target = crate::auth::address(&fresh.server)?;
+        let target = crate::auth::approved_address(&fresh.server, fresh.http.as_ref())?;
         if self.server.starts_with("https://") && !target.starts_with("https://") {
             return Err("An HTTPS account requires a secure server address.");
         }
@@ -129,8 +144,11 @@ impl Session {
     pub(crate) fn pause(&self, persisted: bool) -> Result<Login> {
         let raw = self.encode(true)?;
         let key = self.account_key();
-        let paused = login(&raw, Some(&key)).ok_or(ERROR)?;
-        if persisted {
+        let mut paused = login(&raw, Some(&key)).ok_or(ERROR)?;
+        if self.binding.temporary() {
+            paused.expected.as_mut().ok_or(ERROR)?.temporary = true;
+            paused.temporary = true;
+        } else if persisted {
             let _guard = LOCK.lock().map_err(|_| ERROR)?;
             let item = entry(&key)?;
             let current = item.get_password().map_err(|_| ERROR)?;

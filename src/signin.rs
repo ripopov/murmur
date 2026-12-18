@@ -1,6 +1,7 @@
 //! Public sign-in controls live outside the authenticated workspace. Changing
 //! the server invalidates both discovery results and one-time challenges.
 mod actions;
+mod options;
 mod server;
 mod view;
 pub use view::field;
@@ -46,6 +47,8 @@ enum BrowserLaunch {
 
 pub struct Form {
     pub server: Entity<InputState>,
+    options: options::Options,
+    http: Option<auth::HttpServer>,
     user: Entity<InputState>,
     password: Entity<InputState>,
     repeat: Entity<InputState>,
@@ -82,6 +85,7 @@ impl Form {
     pub fn new(w: &mut Window, cx: &mut Context<Murmur>) -> Self {
         let server = input("chat.example.com", w, cx);
         let user = input("Username or email", w, cx);
+        let alias = input("For example, Work", w, cx);
         let email = input("you@example.com", w, cx);
         let sso_email = input("you@work.com", w, cx);
         let mut secret =
@@ -91,7 +95,7 @@ impl Form {
         let code = secret("Authentication code");
         let link = secret("Paste link or code");
         for field in [
-            &server, &user, &email, &sso_email, &password, &repeat, &code, &link,
+            &server, &alias, &user, &email, &sso_email, &password, &repeat, &code, &link,
         ] {
             cx.subscribe_in(field, w, |v, source, e: &InputEvent, w, cx| {
                 if !v.me.is_empty() || v.signing_in() {
@@ -101,6 +105,12 @@ impl Form {
                     InputEvent::PressEnter { .. } => v.sign_in_enter(source, w, cx),
                     InputEvent::Change if *source == v.auth.server => v.server_changed(w, cx),
                     InputEvent::Blur if *source == v.auth.server => v.probe(w, cx),
+                    InputEvent::Change
+                        if *source == v.auth.options.alias && v.notice == options::NAME_ERROR =>
+                    {
+                        v.notice = "";
+                        cx.notify();
+                    }
                     InputEvent::Change
                         if v.auth.automatic.is_some()
                             && (*source == v.auth.user || !source.read(cx).value().is_empty()) =>
@@ -115,6 +125,12 @@ impl Form {
         }
         Self {
             server,
+            http: None,
+            options: options::Options {
+                alias,
+                open: false,
+                remember: true,
+            },
             user,
             email,
             sso_email,
@@ -149,9 +165,15 @@ impl Form {
         }
     }
     fn address(&self, cx: &Context<Murmur>) -> Result<String, &'static str> {
-        auth::address(&self.server.read(cx).value())
+        auth::approved_address(&self.server.read(cx).value(), self.http.as_ref())
     }
-    pub fn accepted(&mut self, w: &mut Window, cx: &mut Context<Murmur>) {
+    pub fn accepted(&mut self, w: &mut Window, cx: &mut Context<Murmur>) -> Option<String> {
+        let name = self.display_name(cx);
+        self.http = None;
+        self.options
+            .alias
+            .update(cx, |v, cx| v.set_value("", w, cx));
+        self.options.open = false;
         self.clear_secrets(w, cx);
         self.restored = None;
         self.edit = None;
@@ -165,6 +187,7 @@ impl Form {
         self.issue = None;
         self.site_issue = None;
         self.challenge = false;
+        name
     }
 }
 
@@ -204,6 +227,14 @@ impl Murmur {
         self.auth.challenge = false;
         self.auth.clear_secrets(w, cx);
         self.auth.issue = None;
+        if self.auth.http.take().is_some() {
+            self.auth.lookup = None;
+            self.auth.site = None;
+            self.auth.site_issue = None;
+            self.auth.user.update(cx, |field, cx| {
+                field.set_placeholder("Username or email", w, cx);
+            });
+        }
         self.notice = "Sign-in canceled.";
         if self.auth.bound.is_some() {
             self.auth.password.read(cx).focus_handle(cx).focus(w, cx);
@@ -264,6 +295,11 @@ impl Murmur {
             && self.auth.edit.is_none()
             && !self.signing_in()
         {
+            if let Err(message) = self.auth.address(cx) {
+                self.notice = message;
+                cx.notify();
+                return;
+            }
             self.notice = "Restoring session…";
             self.start(Some(saved.clone()), w, cx);
             cx.notify();
@@ -321,6 +357,7 @@ impl Murmur {
         self.auth.automatic = None;
         self.pending_link = None;
         self.host.clear();
+        self.auth.http = None;
         self.auth.site = None;
         self.auth
             .user
@@ -343,7 +380,9 @@ impl Murmur {
             return;
         };
         let at = url.clone();
-        let task = cx.background_spawn(async move { Site::discover(&url) });
+        let approved = self.auth.http.clone();
+        let task =
+            cx.background_spawn(async move { Site::discover_approved(&url, approved.as_ref()) });
         self.auth.lookup = Some(cx.spawn_in(w, async move |this, cx| {
             let site = task.await;
             let _ = this.update_in(cx, |v, w, cx| {
@@ -373,7 +412,10 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if *field == self.auth.server {
+        if *field == self.auth.server || *field == self.auth.options.alias {
+            if !self.validate_options(w, cx) {
+                return;
+            }
             if let Err(e) = self.auth.address(cx) {
                 self.notice = e;
                 cx.notify();
@@ -400,6 +442,9 @@ impl Murmur {
     fn auth_page(&mut self, page: Page, w: &mut Window, cx: &mut Context<Self>) {
         self.auth.automatic = None;
         if self.signing_in() {
+            return;
+        }
+        if !page.main() && !self.validate_options(w, cx) {
             return;
         }
         if !page.main()
@@ -461,6 +506,15 @@ impl Murmur {
     pub fn auth_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.admission.is_some() {
             self.setup_key(e, w, cx);
+        } else if e.keystroke.key == "o"
+            && e.keystroke.modifiers.control
+            && e.keystroke.modifiers.alt
+            && self.auth.page.main()
+            && self.auth.bound.is_none()
+        {
+            self.toggle_options(w, cx);
+            w.prevent_default();
+            cx.stop_propagation();
         } else if self.server_key(e, w, cx) {
             w.prevent_default();
             cx.stop_propagation();

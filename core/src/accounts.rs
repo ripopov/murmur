@@ -91,6 +91,8 @@ pub struct Account {
     pub user_id: String,
     pub login_id: String,
     pub paused: bool,
+    /// A session explicitly kept in memory cannot overwrite a saved login.
+    pub temporary: bool,
     home: String,
     changing: bool,
     key: String,
@@ -117,6 +119,9 @@ impl Account {
     /// # Errors
     /// The vault is unavailable, corrupt or write-protected.
     pub fn forget(&self) -> Result<()> {
+        if self.temporary {
+            return Ok(());
+        }
         let _guard = LOCK.lock().map_err(|_| ERROR)?;
         let mut keys = index()?;
         let item = entry(&self.key)?;
@@ -174,10 +179,10 @@ fn login(raw: &str, key: Option<&str>) -> Option<Login> {
         || (stored.version == 1
             && (!crate::quote::safe_id(&stored.user_id)
                 || key.is_some_and(|id| id != account(&home, &stored.user_id))))
-        || crate::auth::address(&home).as_deref() != Ok(home.as_str())
+        || !crate::auth::saved_address(&home, stored.version == 1)
         || stored.secret.is_empty()
         || stored.secret.chars().any(char::is_control)
-        || crate::auth::address(&stored.server).as_deref() != Ok(stored.server.as_str())
+        || !crate::auth::saved_address(&stored.server, stored.version == 1)
     {
         return None;
     }
@@ -187,7 +192,8 @@ fn login(raw: &str, key: Option<&str>) -> Option<Login> {
             username: stored.username,
             user_id: stored.user_id,
             login_id: stored.login_id,
-            paused: stored.paused,
+            paused: stored.paused || crate::auth::HttpServer::from_input(&stored.server).is_some(),
+            temporary: false,
             home,
             changing: false,
             key: key.into(),
@@ -318,6 +324,7 @@ impl Session {
             login_id: self.binding.login_id.clone(),
             home: self.home().to_owned(),
             paused: false,
+            temporary: self.binding.temporary(),
             changing: false,
             server: self.base.clone(),
             username: self.username.current(),
@@ -326,6 +333,9 @@ impl Session {
     }
 
     pub(super) fn remember(&self) -> Result<()> {
+        if self.binding.temporary() {
+            return Err("This session is set to stay in memory.");
+        }
         let _guard = LOCK.lock().map_err(|_| ERROR)?;
         let mut keys = index()?;
         let id = self.account_key();
@@ -409,6 +419,61 @@ pub mod tests {
         ] {
             assert!(login(value, None).is_none());
         }
+    }
+
+    #[test]
+    fn temporary_token_hint_stays_local_and_cannot_replace_saved_logins() -> fixture::Test {
+        fixture::run(vec![], |session| {
+            let mut input = Login {
+                server: session.base.clone(),
+                token_identifier: "  Directory.User  ".into(),
+                temporary: true,
+                secret: "test".into(),
+                ..Login::default()
+            };
+            session.binding = Binding::new(&input);
+            assert_eq!(session.identity().identifier(), "Directory.User");
+            assert!(session.remember().is_err());
+            let mut paused = session.pause(false)?;
+            let record = paused.expected.as_ref().ok_or(ERROR)?;
+            assert!(paused.temporary && record.paused && record.temporary);
+            assert_eq!(record.identifier(), "Directory.User");
+            record.forget()?;
+            input.temporary = false;
+            assert!(record.bind_edit(&mut input).is_err());
+            paused.temporary = false;
+            assert!(Binding::new(&paused).temporary());
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn a_pinned_legacy_address_never_restores_permission_to_connect() -> Result<()> {
+        let home = "http://intranet.invalid:8065/team";
+        let key = Account::verified_id(home, "same");
+        let text = json!({"username":"user","server":home,"secret":"token",
+            "managed":true,"version":1,"user_id":"same","paused":false})
+        .to_string();
+        let saved = login(&text, Some(&key)).ok_or(ERROR)?;
+        assert!(saved.http.is_none());
+        assert!(saved.expected.as_ref().is_some_and(|a| a.paused));
+        assert!(crate::auth::approved_address(&saved.server, saved.http.as_ref()).is_err());
+        let secure = "https://intranet.invalid/team";
+        let pinned = login(
+            &text.replace(home, secure),
+            Some(&Account::verified_id(secure, "same")),
+        )
+        .and_then(|l| l.expected)
+        .ok_or(ERROR)?;
+        assert!(!pinned.paused);
+        let mut downgrade = Login {
+            server: home.into(),
+            http: crate::auth::HttpServer::from_input(home),
+            secret: "entered".into(),
+            ..Login::default()
+        };
+        assert!(pinned.bind_edit(&mut downgrade).is_err());
+        Ok(())
     }
 
     #[test]

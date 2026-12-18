@@ -17,8 +17,8 @@ fn websocket(mut url: Url) -> Option<Url> {
 }
 
 /// Only read this override from the account's authenticated client config.
-/// Insecure connections are confined to the same loopback host as the local
-/// HTTP development server. Never downgrade a secure login.
+/// Only loopback HTTP can use a separate plaintext socket port. A legacy
+/// HTTP exception is scoped to the confirmed endpoint. Never downgrade HTTPS.
 pub fn resolve(base: &Url, config: &Value) -> Option<Url> {
     let custom = config["WebsocketURL"]
         .as_str()
@@ -34,7 +34,7 @@ pub fn resolve(base: &Url, config: &Value) -> Option<Url> {
         url
     } else {
         let mut url = websocket(base.clone())?;
-        if url.port().is_none() {
+        if url.port().is_none() && !crate::auth::remote_http(base) {
             let key = if url.scheme() == "wss" {
                 "WebsocketSecurePort"
             } else {
@@ -69,6 +69,11 @@ mod tests {
         let normal = "wss://chat.test/studio/api/v4/websocket";
         for (base, config, expected) in [
             (secure, json!({}), normal),
+            (
+                "http://intranet.invalid/studio",
+                json!({"WebsocketURL":"ws://events.invalid", "WebsocketPort":8081}),
+                "ws://intranet.invalid/studio/api/v4/websocket",
+            ),
             (
                 secure,
                 json!({"WebsocketSecurePort":"8443"}),

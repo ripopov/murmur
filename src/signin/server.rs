@@ -11,12 +11,16 @@ pub(super) struct Edit {
 
 impl Form {
     pub(crate) fn bind(&self, login: &mut Login) -> Result<(), &'static str> {
+        login.http.clone_from(&self.http);
         if self.edit.is_some() {
             return self
                 .bound
                 .as_ref()
                 .ok_or("Select a saved account.")?
                 .bind_edit(login);
+        }
+        if self.bound.is_none() {
+            login.temporary = !self.options.remember;
         }
         login.expected.clone_from(&self.bound);
         Ok(())
@@ -29,7 +33,9 @@ impl Form {
     }
 
     pub(super) fn can_edit(&self) -> bool {
-        self.bound.as_ref().is_some_and(|a| !a.user_id.is_empty())
+        self.bound
+            .as_ref()
+            .is_some_and(|a| !a.user_id.is_empty() && !a.temporary)
             && self.edit.is_none()
             && self.page.main()
             && self.mode == Mode::Main
@@ -106,6 +112,7 @@ impl Murmur {
             .update(cx, |v, cx| v.set_placeholder("Password", w, cx));
         self.auth.clear_secrets(w, cx);
         self.auth.restored = edit.saved;
+        self.auth.http = None;
         self.auth.page = Page::Password;
         self.auth.browser = None;
         self.auth.challenge = false;

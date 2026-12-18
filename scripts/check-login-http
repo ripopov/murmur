@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Check that network access to a legacy HTTP site requires fresh consent."""
+import json
+import os
+import time
+
+from feature_server import feature_server, session_token
+from gui import click_in, data, logged_in, password, url, wait_for, wait_for_editor, xdo
+
+requests, passwords, sessions, teams = [], [], [], []
+discovery = 'config/client?format=old'
+
+
+def observe(method, path, body, headers):
+    requests.append(path)
+    if path == 'users/login':
+        assert not session_token(headers)
+        passwords.append(json.loads(body))
+    if path == 'users/me':
+        sessions.append(session_token(headers))
+    if path == 'users/me/teams':
+        teams.append(True)
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.4)
+
+
+def address(proxy):
+    key('ctrl+a')
+    xdo('type', proxy.removesuffix('/api/v4/'))
+    key('Tab')
+
+
+# Both hosts are loopback-only. 127.0.0.2 takes the same policy path as a
+# remote host, including on machines with system proxy settings.
+os.environ['NO_PROXY'] = os.environ['no_proxy'] = '127.0.0.1,127.0.0.2'
+with (feature_server(url, observe, alternate_loopback=True) as first,
+      feature_server(url, observe, alternate_loopback=True) as second):
+    with logged_in(resume=True) as window:
+        address(first)
+        assert not requests
+        key('space')
+        wait_for(lambda: discovery in requests, 'No discovery after explicit confirmation')
+        click_in(window, 704, 212)
+        address(second)
+        assert requests == [discovery], 'Permission followed a change of port'
+        click_in(window, 704, 212)
+        address(first)
+        assert requests == [discovery], 'Previous consent survived a server edit'
+        key('space')
+        wait_for(lambda: requests.count(discovery) == 2, 'No discovery after reconfirmation')
+        xdo('type', data['user'])
+        wait_for_editor(data['user'])
+        key('Tab')
+        xdo('type', password)
+        key('Return')
+        wait_for(lambda: teams, 'Account did not sign in after confirmation')
+        time.sleep(1.5)
+        assert passwords == [dict(login_id=data['user'], password=password)]
+        assert sessions and sessions[0]
+
+    count, ready = len(requests), len(teams)
+    with logged_in(resume=True) as window:
+        assert len(requests) == count, 'Legacy HTTP session connected on startup'
+        key('ctrl+alt+c')
+        assert len(requests) == count, 'Keyboard shortcut bypassed approval'
+        click_in(window, 617, 296)
+        wait_for(lambda: len(requests) > count, 'No discovery after saved account confirmation')
+        key('ctrl+alt+c')
+        wait_for(lambda: len(teams) > ready, 'Session did not reconnect')
+        assert sessions[-1] == sessions[0] and len(passwords) == 1
+print('HTTP approval, address change, restart and explicit reconnect passed')

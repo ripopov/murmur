@@ -11,7 +11,8 @@ pub(crate) use password::Rules;
 mod tests;
 
 pub use crate::accounts::WRONG_USER;
-use crate::{Login, Result, field, origin};
+use crate::{Login, Result, field};
+mod server;
 pub use access::{Action, Outcome, Topic};
 pub use browser::{Browser, Provider};
 use reqwest::{
@@ -19,6 +20,8 @@ use reqwest::{
     blocking::{Client, Response},
 };
 use serde_json::Value;
+pub use server::{HttpServer, address, approved_address};
+pub(crate) use server::{origin, remote_http, saved_address};
 use std::{
     io::Read,
     time::{Duration, Instant},
@@ -35,25 +38,6 @@ pub const VERIFY: &str = "Verify your email address before signing in.";
 pub const MASKED_LOGIN: &str = "Check your username, email or password.";
 pub const MFA: &str = "Enter a current authentication code to continue.";
 
-/// Accept a hostname or a full server URL, preserving installation subpaths.
-///
-/// # Errors
-/// Invalid addresses, credentials, query strings and insecure remote schemes are rejected.
-pub fn address(input: &str) -> Result<String> {
-    let value = input.trim();
-    if value.is_empty()
-        || value.starts_with('/')
-        || value.contains(['\\', '?', '#', '@'])
-        || value.chars().any(|c| c.is_control() || c.is_whitespace())
-    {
-        return Err("Enter a server address without credentials or a query");
-    }
-    if value.contains("://") {
-        origin(value)
-    } else {
-        origin(&format!("https://{value}"))
-    }
-}
 pub(super) fn client() -> Result<Client> {
     crate::tls::http()?
         .default_headers(crate::transport::profile())
@@ -178,7 +162,16 @@ impl Site {
     /// # Errors
     /// Invalid addresses, unsafe redirects, network and configuration failures.
     pub fn discover(input: &str) -> Attempt<Self> {
-        let server = address(input)?;
+        Self::discover_approved(input, None)
+    }
+
+    /// Probe a server with the exception explicitly selected in the form.
+    /// Additional browser and account recovery flows require secure transport.
+    ///
+    /// # Errors
+    /// Invalid addresses, unsafe redirects, network and configuration failures.
+    pub fn discover_approved(input: &str, confirmed: Option<&HttpServer>) -> Attempt<Self> {
+        let server = approved_address(input, confirmed)?;
         let mut at = Url::parse(&format!("{server}/api/v4/config/client?format=old"))
             .map_err(|_| INVALID)?;
         let http = client()?;
@@ -240,7 +233,16 @@ impl Site {
                     status,
                 ));
             }
-            return Ok(Self::parse(server, &data));
+            let mut site = Self::parse(server, &data);
+            if remote_http(&at) {
+                site.providers.clear();
+                site.signing_key = None;
+                site.signup = Signup::Disabled;
+                site.magic = false;
+                site.reset = false;
+                site.reset_url = None;
+            }
+            return Ok(site);
         }
         Err("Too many server redirects".into())
     }
