@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Exercise restricted, stale and temporarily unreachable theme settings."""
+import json
+import time
+import uuid
+from urllib.parse import urlsplit
+import subprocess as sp
+
+import gui
+from av import region
+from gui import click_in, data, logged_in, reader, sign_in, url, wait_for, writer, xdo
+from feature_server import feature_server
+
+config = reader.get(url + 'config/client?format=old', timeout=6).json()
+config.update(EnableThemeSelection='false', AllowCustomThemes='false', DefaultTheme='indigo')
+offline = False
+writes = []
+refreshes = []
+
+
+def service(method, path, body, _headers):
+    if path == 'config/client?format=old':
+        refreshes.append(time.monotonic())
+        if offline:
+            return 503, {}
+        return 200, config.copy()
+    if path.startswith('users/me/preferences') and method in ('PUT', 'POST'):
+        for row in json.loads(body):
+            if row['category'] == 'theme':
+                writes.append(row)
+    return None
+
+
+def key(name):
+    xdo('key', name)
+    time.sleep(.48)
+
+
+def expect(hexcode, y=8):
+    def matches():
+        pixel = region(window, 5, y, 1, 1).getpixel((0, 0))
+        return all(abs(a - b) <= 2 for a, b in zip(pixel, bytes.fromhex(hexcode)))
+    wait_for(matches, f'{hexcode} missing at 5,{y}')
+
+
+def enter():
+    key('ctrl+alt+a')
+    key('alt+m')
+    time.sleep(.4)
+
+
+def save():
+    key('ctrl+Return')
+    key('ctrl+Return')
+    time.sleep(.55)
+
+
+def reload():
+    old = len(refreshes)
+    key('ctrl+r')
+    wait_for(lambda: len(refreshes) > old, 'No fresh policy request')
+    time.sleep(.5)
+
+
+with feature_server(url, service) as gui.url, logged_in() as window:
+    enter()
+    expect('151e32')
+    key('Right')
+    key('alt+l')
+    key('ctrl+e')
+    save()
+    assert not writes
+    expect('151e32')
+    config.update(EnableThemeSelection='true', AllowedThemes='denim,onyx')
+    reload()
+    key('Right')
+    expect('1e325c')
+    key('Right')
+    expect('202228')
+    key('alt+l')
+    expect('202228')
+    key('ctrl+Return')
+    config['EnableThemeSelection'] = 'false'
+    key('ctrl+Return')
+    time.sleep(.7)
+    assert not writes, 'Revoked permission was ignored'
+    config['EnableThemeSelection'] = 'true'
+    offline = True
+    reload()
+    save()
+    assert not writes, 'The failed reload left a writable editor'
+    offline = False
+    reload()
+    key('Right')
+    save()
+    wait_for(lambda: len(writes) == 1, 'Saving did not recover')
+    assert writes[0]['name'] == data['team']
+    assert json.loads(writes[0]['value'])['type'] == 'Denim'
+    expect('1e325c')
+    print('Policy, revocation on review, offline refusal and refresh recovery passed', flush=True)
+
+    # A new team inherits the account default. Keep the existing override
+    # intact, even if a link switches teams between review and confirmation.
+    original = reader.get(url + 'teams/' + data['team'], timeout=6).json()['name']
+    other = 'atelier' + uuid.uuid4().hex[:8]
+    key('ctrl+shift+j')
+    key('alt+3')
+    xdo('type', other)
+    time.sleep(.4)
+    key('ctrl+s')
+    expect('151e32')
+    time.sleep(.8)
+    enter()
+    key('Right')
+    expect('1e325c')
+    key('ctrl+Return')
+    target = 'mattermost://' + urlsplit(gui.url).netloc + '/' + original + '/channels/design'
+    sp.run(['target/debug/murmur', target], timeout=6, check=True)
+    time.sleep(1.3)
+    key('ctrl+Return')
+    time.sleep(.6)
+    assert len(writes) == 1, 'The edit was saved after a team change'
+    reload()
+    expect('1e325c')
+    key('Escape')
+    key('Escape')
+    expect('1e325c')
+
+    # A single server can be open under different users. Inactive notifications
+    # must not move the active account's palette.
+    def remote(session, theme, name=''):
+        user = session.get(url + 'users/me', timeout=6).json()['id']
+        value = json.dumps(dict(type=theme))
+        session.put(url + 'users/me/preferences', timeout=6, json=[
+            dict(user_id=user, category='theme', name=name, value=value)
+        ]).raise_for_status()
+
+    remote(writer, 'Quartz')
+    click_in(window, 240, 728)
+    click_in(window, 120, 621)
+    sign_in(window, data['author'], second=True)
+    expect('0e1521', 140)
+    enter()
+    expect('f4f4f6', 140)
+    key('alt+f')
+    key('ctrl+Return')
+    expect('f4f4f6', 140)
+    remote(reader, 'Onyx', data['team'])
+    time.sleep(.8)
+    expect('f4f4f6', 140)
+    key('ctrl+1')
+    expect('202228', 140)
+    remote(writer, 'Sapphire')
+    time.sleep(.8)
+    expect('202228', 140)
+    key('ctrl+2')
+    expect('1543a3', 140)
+    assert len(writes) == 1
+    print('Independent appearance and updates across two signed-in accounts passed')

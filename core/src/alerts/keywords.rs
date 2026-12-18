@@ -48,6 +48,48 @@ impl Keywords {
     pub fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0) || self.0.as_str() == other.0.as_str()
     }
+    /// Locate literal @mentions in ordinary Markdown text without touching
+    /// code, links, images, HTML, escaped names or notification delivery.
+    #[must_use]
+    pub fn mentions(&self, source: &str) -> Vec<Range<usize>> {
+        let mut spans = Vec::new();
+        if source.len() > 65_536 || !source.contains('@') || !self.0.is_match(source) {
+            return spans;
+        }
+        super::incoming::visit_message(source, |node| {
+            let Some(pos) = &node.position else { return };
+            let start = pos.start.offset;
+            let Some(raw) = source.get(start..pos.end.offset) else {
+                return;
+            };
+            if !raw.contains('@') || spans.len() >= 128 {
+                return;
+            }
+            for range in self.ranges(raw) {
+                let name = &raw[range.clone()];
+                if !name.starts_with('@')
+                    || !(2..=65).contains(&name.len())
+                    || !name[1..]
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
+                    || raw[..range.start]
+                        .bytes()
+                        .rev()
+                        .take_while(|c| *c == b'\\')
+                        .count()
+                        % 2
+                        == 1
+                {
+                    continue;
+                }
+                spans.push(start + range.start..start + range.end);
+                if spans.len() >= 128 {
+                    break;
+                }
+            }
+        });
+        spans
+    }
     pub fn ranges<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
         self.0
             .find_iter(text)
@@ -59,6 +101,33 @@ impl Keywords {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn mention_spans_are_bounded_plain_text_offsets() -> crate::Result<()> {
+        let words = Keywords::patterns(&["@alex".into(), "@team".into(), "orbit".into()])
+            .ok_or("missing")?;
+        let source = "✨ **@Alex** @team and orbit @alex-b @alex.dev \\@alex [@alex](https://a) ![@alex](x) a@alex `@alex`\n\n```\n@alex\n```";
+        let spans = words.mentions(source);
+        assert_eq!(
+            spans.iter().map(|r| &source[r.clone()]).collect::<Vec<_>>(),
+            ["@Alex", "@team"]
+        );
+        for quiet in [
+            "plain",
+            "@person",
+            "<https://a/@alex>",
+            "    @alex",
+            "[@alex][id]\n\n[id]: https://example.com",
+        ] {
+            assert_eq!(words.mentions(quiet), Vec::<Range<usize>>::new());
+        }
+        assert_eq!(words.mentions(&"@alex ".repeat(140)).len(), 128);
+        assert_eq!(
+            words.mentions(&"@alex ".repeat(12000)),
+            Vec::<Range<usize>>::new()
+        );
+        Ok(())
+    }
+
     #[test]
     fn literal_and_unicode_word_ranges() -> crate::Result<()> {
         let me = Profile::parse(

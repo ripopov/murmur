@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Check both theme mention colors, text copying, edits and repainting."""
+import json
+import subprocess as sp
+import time
+from av import region
+from gui import channel, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+me = reader.get(url + 'users/me', timeout=6).json()['id']
+name = '@' + data['user']
+
+
+def theme(kind, **colors):
+    row = dict(user_id=me, category='theme', name='', value=json.dumps(dict(type=kind, **colors)))
+    reader.put(url + 'users/me/preferences', json=[row], timeout=6).raise_for_status()
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.5)
+
+
+def paint(rgb):
+    expected = bytes.fromhex(rgb)
+    pixels = region(window, 338, 647, 670, 42).convert('RGB').getcolors(65536)
+    return sum(count for count, pixel in pixels
+               if all(abs(a - b) <= 3 for a, b in zip(pixel, expected)))
+
+
+def copy_line():
+    xdo('mousemove', '--window', window, 342, 665, 'mousedown', 1)
+    xdo('mousemove', '--window', window, 970, 665, 'mouseup', 1)
+    key('ctrl+c')
+    text = sp.check_output(['xclip', '-selection', 'clipboard', '-out'], timeout=3, text=True)
+    key('Escape')
+    return text.strip()
+
+
+theme('custom', mentionHighlightBg='#bc1346', mentionHighlightLink='#ffffa0', sidebarBg='#314478')
+item = post(writer, 'posts', dict(channel_id=channel, message=f'Hi {name} from **{name}** — copy me'))
+with logged_in() as window:
+    key('ctrl+alt+a')
+    key('alt+m')
+    key('alt+f')
+    key('ctrl+Return')
+    wait_for(lambda: paint('bc1346') > 2300 and paint('ffffa0') > 25,
+             'Custom mention background or text missing')
+    assert copy_line() == f'Hi {name} from {name} — copy me'
+    theme('Denim')
+    wait_for(lambda: paint('ffd470') > 2300, 'Existing mentions did not repaint')
+    edited = f'Revised {name} {name} 👋 {name} ok'
+    writer.put(url + 'posts/' + item['id'] + '/patch', json={'message': edited}, timeout=6).raise_for_status()
+    wait_for(lambda: paint('ffd470') > 5100, 'Edited mention tokens did not move')
+    assert copy_line() == edited
+    theme('Onyx')
+    wait_for(lambda: paint('0d6e6e') > 5100, 'Edited mention colors did not update')
+    key('ctrl+alt+a')
+    key('alt+2')
+    key('ctrl+Return')
+    wait_for(lambda: paint('0d6e6e') < 10, 'Switching to local colors kept the server palette')
+    assert copy_line() == edited
+print('Personal mentions, formatted copy, live edits and theme changes passed')

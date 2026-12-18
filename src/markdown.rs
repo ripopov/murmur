@@ -1,10 +1,12 @@
 //! Prepare display text without changing the editable Markdown or wire body.
+mod mentions;
 use crate::theme::icon;
 use gpui_kit::{
     ClipboardItem, ElementId, SharedString,
     assets::IconName as I,
     component::{Sizable, text::TextView},
 };
+use mentions::Mentions;
 
 use crate::Murmur;
 use gpui_kit::component::text::{
@@ -123,6 +125,7 @@ pub struct Formatted {
     text: String,
     marks: EmojiMarks,
     words: Option<Keywords>,
+    searching: bool,
 }
 
 // Keep only the rendered document for each visible message. Highlight ranges
@@ -131,6 +134,9 @@ struct Highlighted {
     view: Entity<TextViewState>,
     source: String,
     last: Option<(RenderedText, Keywords, Hsla)>,
+    revision: u64,
+    personal: Option<Keywords>,
+    mentions: Option<Mentions>,
 }
 
 impl Highlighted {
@@ -138,23 +144,59 @@ impl Highlighted {
         id: &ElementId,
         text: String,
         words: Keywords,
+        searching: bool,
         w: &mut Window,
         cx: &mut App,
-    ) -> TextView {
-        let color = cx.theme().primary.opacity(0.23);
+    ) -> (TextView, Option<Mentions>, u64) {
+        let palette = crate::theme::server_colors(cx).filter(|_| !searching);
+        let color = palette.map_or_else(
+            || cx.theme().primary.opacity(0.23),
+            |p| {
+                crate::theme::color(
+                    p.mention_highlight_bg
+                        .readable_on(p.center_channel_color.readable_on(p.center_channel_bg)),
+                )
+            },
+        );
+        let personal = palette.is_some() && text.contains('@');
         let state = w.use_keyed_state(
             SharedString::from(format!("highlights/{id}")),
             cx,
             |_, cx| Self {
-                view: cx.new(|cx| TextViewState::markdown(&text, cx)),
-                source: text.clone(),
+                view: cx.new(|cx| TextViewState::markdown("", cx)),
+                source: String::new(),
+                revision: 3,
+                personal: None,
+                mentions: None,
                 last: None,
             },
         );
         let view = state.read(cx).view.clone();
-        if state.read(cx).source != text {
-            view.update(cx, |v, cx| v.set_text(&text, cx));
-            state.update(cx, |s, _| s.source = text);
+        let cached = state.read(cx);
+        if cached.source != text
+            || cached
+                .personal
+                .as_ref()
+                .map_or(personal, |old| !personal || !words.same(old))
+        {
+            let marked = if personal {
+                Mentions::prepare(&text, &words)
+            } else {
+                None
+            };
+            let source = marked
+                .as_ref()
+                .map_or(text.as_str(), |(text, _)| text.as_str());
+            view.update(cx, |v, cx| v.set_text(source, cx));
+            state.update(cx, |s, _| {
+                // The inline parser captures a table of valid source offsets.
+                // Reparse after edits even if the set of plugins is unchanged.
+                s.revision = s.revision.wrapping_add(1);
+                s.source = text;
+                s.personal = personal.then(|| words.clone());
+                s.mentions = marked.map(|(_, marks)| marks);
+                s.last = None;
+            });
         }
         let rendered = view.read(cx).rendered_text();
         let same = state
@@ -167,13 +209,19 @@ impl Highlighted {
         if !same {
             let hits = words
                 .ranges(rendered.as_str())
+                .filter(|range| !personal || !rendered.as_str()[range.clone()].starts_with('@'))
                 .map(|range| RangeHighlight::new(range, color));
             view.update(cx, |v, cx| {
                 let _ = v.set_range_highlights(hits, cx);
             });
             state.update(cx, |s, _| s.last = Some((rendered, words, color)));
         }
-        TextView::new(&view)
+        let active = state.read(cx);
+        (
+            TextView::new(&view),
+            active.mentions.clone(),
+            active.revision,
+        )
     }
 }
 impl Murmur {
@@ -197,6 +245,7 @@ impl Murmur {
             id: id.into(),
             text,
             marks,
+            searching: false,
             words: self
                 .contacts
                 .people
@@ -208,6 +257,7 @@ impl Murmur {
 impl Formatted {
     pub fn search_highlights(mut self, words: Option<Keywords>) -> Self {
         self.words = words;
+        self.searching = true;
         self
     }
 }
@@ -220,24 +270,27 @@ impl RenderOnce for Formatted {
             text,
             marks,
             words,
+            searching,
         } = self;
         let pictures = text.contains("![").then(|| ImageMarks {
             owner: weak.clone(),
             refs: std::sync::OnceLock::new(),
             key: format!("{id}"),
         });
-        let view = if let Some(words) = words {
-            Highlighted::build(&id, text, words, w, cx)
+        let (view, mentions, revision) = if let Some(words) = words {
+            Highlighted::build(&id, text, words, searching, w, cx)
         } else {
-            TextView::markdown(id, text)
+            (TextView::markdown(id, text), None, 3)
         };
-        let view = if let Some(images) = pictures {
-            view.markdown_extensions(
-                MarkdownExtensions::default()
-                    .plugin(marks)
-                    .plugin(images)
-                    .parser_revision(2),
-            )
+        let view = if pictures.is_some() || mentions.is_some() {
+            let mut extensions = MarkdownExtensions::default();
+            if let Some(tags) = mentions {
+                extensions = extensions.plugin(tags);
+            }
+            if let Some(images) = pictures {
+                extensions = extensions.plugin(marks).plugin(images);
+            }
+            view.markdown_extensions(extensions.parser_revision(revision))
         } else {
             view
         };

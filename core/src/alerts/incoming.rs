@@ -81,33 +81,36 @@ fn word(text: &str, needle: &str) -> bool {
 }
 
 // A username inside code, an image or a link is not a personal
-// mention. Parse it here on the socket worker, before delivery.
-fn message_text(body: &str) -> String {
+// mention. Share this rule between notification delivery and themed chat.
+pub(super) fn visit_message(source: &str, mut visit: impl FnMut(&markdown::mdast::Text)) {
     use markdown::mdast::Node;
-    fn collect(node: &Node, out: &mut String) {
+    let Ok(doc) = markdown::to_mdast(source, &markdown::ParseOptions::gfm()) else {
+        return;
+    };
+    let mut stack = vec![&doc];
+    while let Some(node) = stack.pop() {
         match node {
-            Node::Text(t) => {
-                out.push_str(&t.value);
-                out.push(' ');
-            }
+            Node::Text(t) => visit(t),
             Node::Link(_) | Node::LinkReference(_) => {}
             _ => {
                 if let Some(children) = node.children() {
-                    for child in children {
-                        collect(child, out);
-                    }
+                    stack.extend(children.iter().rev());
                 }
             }
         }
     }
+}
+
+fn message_text(body: &str) -> String {
     let text: String = body.chars().take(16384).collect();
     if !text.contains(['@', '[', '`']) {
         return text;
     }
     let mut out = String::new();
-    if let Ok(doc) = markdown::to_mdast(&text, &markdown::ParseOptions::gfm()) {
-        collect(&doc, &mut out);
-    }
+    visit_message(&text, |t| {
+        out.push_str(&t.value);
+        out.push(' ');
+    });
     out
 }
 
