@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise font picking, layout, draft safety and a small window at large UI size."""
 import time
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 from av import region
 from gui import click_in, logged_in, wait_for, wait_for_editor, xdo
 
@@ -14,7 +14,10 @@ def key(name):
 def bounds(box, color):
     image = region(window, *box).convert('RGB')
     r, g, b = ImageChops.difference(image, Image.new('RGB', image.size, color)).split()
-    return ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda c: 255 if c <= 2 else 0).getbbox()
+    mask = ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda c: 255 if c <= 2 else 0)
+    # Antialiased lettering in Classic and Apply can contain isolated pixels
+    # of the outgoing bubble color. Require a solid patch in the preview.
+    return mask.filter(ImageFilter.MinFilter(3)).getbbox()
 
 
 def outgoing():
@@ -64,7 +67,8 @@ with logged_in(resume=True) as window:
     key('alt+t')
     wait_for(lambda: outgoing() == same_side, 'Lost font size, family or alignment on restart')
     key('ctrl+r')
-    assert outgoing() is None
+    wait_for(lambda: bounds((260, 348, 85, 32), '#5ee1cd'), 'Reset did not select Classic')
+    assert outgoing() is None, 'Reset left a bubble in the Classic preview'
     click_in(window, 849, 238)
     key('ctrl+Return')
     key('ctrl+Return')
