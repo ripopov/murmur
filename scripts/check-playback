@@ -41,18 +41,18 @@ def has_controls():
 with feature_server(url,observe) as gui.url, logged_in() as window:
     time.sleep(.8)
     assert not loads
-    click(843,662)
+    click(811,662)
     wait_for(lambda:len(loads)==1,'Play did not request the audio')
     click(805,631)
     release.set()
     time.sleep(.7)
     assert not has_controls(), 'Cancelled download reopened the player'
-    click(843,662)
+    click(811,662)
     wait_for(lambda:len(loads)==2,'Play did not retry the audio')
     time.sleep(.4)
     assert not has_controls(),'Access denial started the decoder'
     click(805,631)
-    click(843,662)
+    click(811,662)
     wait_for(has_controls,'The downloaded file did not reach the audio device')
     time.sleep(.7) # The null ALSA device consumes samples without real-time delays.
     before=seek_bar()
@@ -70,12 +70,12 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     click(120,621)
     click(86,19)
     wait_for(lambda:not has_controls(),'Opening a second account left media active')
-    click(843,662)
+    click(811,662)
     wait_for(has_controls,'Could not play after returning to the first tab')
     click(359,19)
     click(86,19)
     wait_for(lambda:not has_controls(),'Switching away left media active')
-    click(843,662)
+    click(811,662)
     wait_for(has_controls,'Playback failed after switching tabs')
     writer.delete(url+'posts/'+item['id'],timeout=8).raise_for_status()
     wait_for(lambda:not has_controls(),'Deleted media remained open')

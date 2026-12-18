@@ -20,6 +20,7 @@ const COMMITTING: u8 = 2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Progress {
     Queued,
+    Connecting,
     Bytes {
         index: usize,
         count: usize,
@@ -83,6 +84,11 @@ impl Control {
         {
             let _ = self.cancel();
         }
+    }
+    pub(super) fn connecting(&self) -> Result<()> {
+        self.check()?;
+        self.report(Update::Progress(self.id, Progress::Connecting));
+        self.check()
     }
     pub(super) fn check(&self) -> Result<()> {
         if self.cancelled() {
@@ -206,6 +212,10 @@ mod tests {
         let (tx, rx) = async_channel::unbounded();
         let mut c = Control::default();
         c.observe(&tx);
+        c.connecting()?;
+        assert!(
+            matches!(rx.try_recv()?, Event::Transfer(Update::Progress(id, Progress::Connecting)) if id == c.id())
+        );
         let mut reader = c.reader(&b"abc"[..], Some(3), 1, 2);
         let mut out = Vec::new();
         reader.read_to_end(&mut out)?;

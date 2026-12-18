@@ -293,6 +293,10 @@ pub fn exercise(s: &Session, file: &str, root: &Path) -> Result<()> {
     assert!(
         matches!(run(Request::Locate(first.key,Action::Reveal))?,Reply::Located(_,Action::Reveal,p) if p==first.path)
     );
+    let Reply::History(before_clear) = run(Request::History)? else {
+        return Err(INDEX);
+    };
+    assert_eq!(before_clear.files.len(), 1);
     let Reply::History(after) = run(Request::Clear(None))? else {
         return Err(INDEX);
     };
@@ -451,4 +455,46 @@ fn interrupted_writes_report_cancellation_only_when_requested() -> Test {
         Err(crate::transfer::CANCELLED)
     );
     Ok(())
+}
+
+#[test]
+fn unsafe_requests_and_unavailable_targets_fail_without_publication() -> Test {
+    let dir = tempdir()?;
+    assert!(disk::Identity::capture(dir.path()).is_err());
+    let lib = local(dir.path(), "owner");
+    let missing = dir.path().join("unavailable");
+    assert!(matches!(local(&missing, "owner").snapshot(), Err(INDEX)));
+    let path = dir.path().join("existing");
+    fs::write(&path, "original")?;
+    let request = || Exchange::new("GET", "files/doc", json!(42));
+    fixture::run(vec![request(), request()], |session| {
+        let control = Control::default();
+        let target = Destination::Exact(path.clone());
+        assert_eq!(session.download("../bad", &path, &control), Err(DENIED));
+        assert!(matches!(
+            session.downloads(
+                Request::Save("../bad".into(), "x".into(), target.clone()),
+                &control
+            ),
+            Err(DENIED)
+        ));
+        assert!(
+            session
+                .save_document(Some(&lib), "doc", "copy", &target, &control)
+                .is_err()
+        );
+        assert!(matches!(
+            session.save_document(
+                None,
+                "doc",
+                "copy",
+                &Destination::Exact(missing.join("new")),
+                &control
+            ),
+            Err(FILE)
+        ));
+        assert_eq!(fs::read(&path)?, b"original");
+        assert!(!missing.exists());
+        Ok(())
+    })
 }

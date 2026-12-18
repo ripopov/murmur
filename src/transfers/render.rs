@@ -33,6 +33,7 @@ fn fraction(sent: u64, total: u64) -> u16 {
 pub fn label(progress: Progress) -> String {
     match progress {
         Progress::Queued => "Queued".to_owned(),
+        Progress::Connecting => "Connecting…".to_owned(),
         Progress::Finishing => "Confirming…".to_owned(),
         Progress::Bytes {
             index,
@@ -223,6 +224,7 @@ impl Murmur {
                     ),
             )
             .children(self.transfers.library.form(cx))
+            .children(self.batch_progress(cx))
             .child(
                 v_flex()
                     .id("transfers")

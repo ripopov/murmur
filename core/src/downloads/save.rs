@@ -194,6 +194,7 @@ impl Session {
         dest: &Destination,
         control: &Control,
     ) -> Result<Reply> {
+        control.connecting()?;
         let mut name = crate::files::safe_name(name);
         let expected = if *dest == Destination::Managed {
             let library = library.ok_or(INDEX)?;

@@ -1,6 +1,7 @@
 //! The visible transfer list belongs to just one account. Restore receipts,
 //! never reissue writes, when a session resumes.
 mod actions;
+mod batch;
 mod preferences;
 use super::{Control, Id, Progress, Task, Transfers};
 use crate::{Murmur, chat::Shelf};
@@ -24,6 +25,7 @@ pub(super) struct Download {
     destination: Destination,
     pub saved: Option<Saved>,
     pub reused: bool,
+    batch: Option<Id>,
 }
 
 fn name(path: &Path) -> String {
@@ -68,6 +70,7 @@ impl Task {
                 destination,
                 saved: Some(item),
                 reused: false,
+                batch: None,
             }),
         }
     }
@@ -93,6 +96,9 @@ pub(super) struct Library {
 }
 
 impl Library {
+    fn ask(&self) -> bool {
+        self.settings.as_ref().is_some_and(|s| s.ask)
+    }
     pub fn stop_verifying(&mut self) {
         if let Some(task) = self.verifying.take() {
             let _ = task.cancel();
@@ -194,6 +200,15 @@ impl Murmur {
         self.library_request(Job::Forget(key), Request::Clear(key));
     }
     pub fn start_download(&mut self, remote: String, original: String, destination: Destination) {
+        self.queue_download(remote, original, destination, None);
+    }
+    fn queue_download(
+        &mut self,
+        remote: String,
+        original: String,
+        destination: Destination,
+        batch: Option<Id>,
+    ) {
         let title = if let Destination::Exact(path) = &destination {
             name(path)
         } else {
@@ -205,6 +220,7 @@ impl Murmur {
             destination: destination.clone(),
             saved: None,
             reused: false,
+            batch,
         };
         let control = self.transfers.add(title, String::new(), Some(download));
         self.request(Command::Downloads(
@@ -281,7 +297,15 @@ impl Murmur {
         {
             self.download_feedback(&remote, result);
         }
-        self.reload_downloads();
+        // Save jobs are serialized. Refresh once when the last queued item settles.
+        if !self
+            .transfers
+            .rows
+            .iter()
+            .any(|row| row.save.is_some() && row.result.is_none())
+        {
+            self.reload_downloads();
+        }
     }
     fn library_reply(
         &mut self,
@@ -341,12 +365,7 @@ impl Murmur {
             .on_click(cx.listener(move |v, _, _, cx| v.cancel_transfer(id, cx)));
         }
         let selected = file.clone();
-        let ask = self
-            .transfers
-            .library
-            .settings
-            .as_ref()
-            .is_some_and(|s| s.ask);
+        let ask = self.transfers.library.ask();
         crate::theme::icon(
             SharedString::from(format!("take-{}", file.id)),
             I::ArrowDownToLine,

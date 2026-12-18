@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Exercise a multi-file post, duplicate names, cancellation and reuse."""
+import os
+from pathlib import Path
+from threading import Event
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, click_in, logged_in, post, url, wait_for, writer, xdo
+
+home=Path.home()
+folder=home/'Downloads'/'Murmur'
+folder.mkdir(parents=True)
+config=Path(os.environ['XDG_CONFIG_HOME'])
+config.mkdir(exist_ok=True)
+(config/'user-dirs.dirs').write_text('XDG_DOWNLOAD_DIR="$HOME/Downloads"\n')
+protected=folder/'Report.txt'
+protected.write_text('Keep me')
+names=['Report.txt','Report.txt','Audit.txt']
+bodies=[b'Version 1',b'Version 2',b'History']
+ids=[]
+for name,body in zip(names,bodies):
+    uploaded=writer.post(url+'files',data={'channel_id':channel},
+                         files={'files':(name,body,'text/plain')},timeout=10)
+    uploaded.raise_for_status()
+    ids.append(uploaded.json()['file_infos'][0]['id'])
+post(writer,'posts',dict(channel_id=channel,file_ids=ids,message='Review these together'))
+paths=['files/'+file for file in ids]
+hold,release=Event(),Event()
+requests=[]
+
+
+def observe(method,path,_body,headers):
+    if method=='GET' and path in paths:
+        assert headers.get('Authorization','').startswith('Bearer ')
+        requests.append(path)
+        if len(requests)==2 and not release.is_set():
+            hold.set()
+            assert release.wait(25)
+    return None
+
+
+def click(x,y):
+    click_in(window,x,y)
+
+
+def key(k):
+    xdo('key',k)
+    time.sleep(.5)
+
+
+def verify(directory):
+    expected=[directory/name for name in ('Report (1).txt','Report (2).txt','Audit.txt')]
+    wait_for(lambda:all(p.is_file() for p in expected),'Incomplete export')
+    assert sorted(p.read_bytes() for p in expected)==sorted(bodies)
+    assert (directory/'Report.txt').read_text()=='Keep me'
+    assert len(list(directory.iterdir()))==4
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    click(501,592)
+    assert hold.wait(6)
+    time.sleep(.5)
+    click(1007,123)
+    time.sleep(.4)
+    release.set()
+    time.sleep(1)
+    assert len(requests)==2
+    saved=[p for p in folder.iterdir() if p!=protected]
+    assert len(saved)==1 and saved[0].read_bytes()==bodies[paths.index(requests[0])]
+    key('ctrl+j')
+    click(501,592)
+    verify(folder)
+    assert requests[0] not in requests[2:]
+    assert sorted(requests[2:])==sorted(set(paths)-{requests[0]})
+    assert requests[1] in requests[2:]
+    if os.environ.get('MURMUR_TEST_PORTAL')=='1':
+        # This branch needs a desktop folder chooser (Nautilus).
+        key('ctrl+j')
+        target=home/'Exports'
+        target.mkdir()
+        (target/'Report.txt').write_text('Keep me')
+        click(422,592)
+        time.sleep(2)
+        picker=xdo('getwindowfocus')
+        assert picker!=window
+        key('Escape')
+        xdo('windowfocus',window)
+        time.sleep(.8)
+        assert len(requests)==4
+        click(422,592)
+        time.sleep(2)
+        picker=xdo('getwindowfocus')
+        assert picker!=window
+        key('ctrl+l')
+        xdo('type',str(target))
+        key('Return')
+        time.sleep(1.)
+        if xdo('getwindowfocus')==picker:
+            key('Return')
+        verify(target)
+        assert sorted(requests[4:])==sorted(paths)
+        print('Native folder picker cancellation and batch export passed')
+print('Multi-file cancellation, reuse and unique paths passed')

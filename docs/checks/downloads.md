@@ -20,3 +20,9 @@ Click the gear in Transfers or press Ctrl+, for [download preferences](download-
 Opening a recognized document, image, audio or video requires confirmation in the transfer row. Murmur checks the saved copy before passing its absolute path to the OS using the existing open crate (5.4.5, MIT). Other extensions can be revealed in the file manager.
 
 Run `scripts/isolated-test scripts/check-managed` under Xvfb against the local Preview server. This covers collisions, persisted preferences, restart, reuse without a second body request, altered files of the same size, missing-file recovery, and clearing history without deleting files. A temporary xdg-open records the path for the handoff check. It prevents launching a personal application during the test. The separate Linux `scripts/check-download` check uses the native portal for Save as. Windows interaction still needs verification.
+
+## Multiple attachments
+
+Select **Save all** on a post to export its visible files to one folder. The adjacent download arrow uses the managed location when prompting is disabled. [Batch progress](download-batch.png) includes an overall count and individual controls. Cancel batch leaves completed files intact and stops pending work in that group. Files with duplicate names receive numeric suffixes. The panel remains available when the source message scrolls away.
+
+`scripts/check-batch` exercises a three-file post on Preview with two identically named uploads and an unrelated local file at the destination. It interrupts the second request, checks the third never started, then repeats the action to verify reuse and exact contents. On Linux with Nautilus, set `MURMUR_TEST_PORTAL=1` for the additional native folder picker cancellation and export checks.

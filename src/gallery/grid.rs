@@ -119,6 +119,13 @@ impl Murmur {
         cx: &Context<Self>,
     ) -> Vec<gpui_kit::AnyElement> {
         let mut out = vec![];
+        if !cfg!(target_os = "android")
+            && !post.is_empty()
+            && files.len() > 1
+            && files.iter().all(|f| !f.id.is_empty())
+        {
+            out.push(self.batch_actions(files, post, cx).into_any_element());
+        }
         for group in files.chunk_by(|a, b| a.image() == b.image()) {
             if !group[0].image() {
                 out.extend(

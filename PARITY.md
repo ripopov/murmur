@@ -1367,6 +1367,7 @@ Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::ex
 Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise
 File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
 Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
+Save all attachments to one folder and cancel remaining transfers | sources/chat-area/post/attachments/AttachmentBatchSave.cpp | D | files enabled | partial | [Batch downloads](docs/checks/downloads.md), scripts/check-batch
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
 Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
 Fill a gap larger than one page | docs/long-list-architecture.md | D+A | base | partial | timeline::tests::missing_page recovers 103 posts on Preview

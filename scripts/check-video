@@ -82,7 +82,7 @@ def park():
 with feature_server(url,observe) as gui.url, logged_in() as window:
     pid=xdo('getwindowpid',window)
     assert not loads
-    click(840,662)
+    click(811,662)
     wait_for(bars,'No decoded video')
     first=frame().tobytes()
     wait_for(lambda:frame().tobytes()!=first,'Video did not advance')

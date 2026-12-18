@@ -55,7 +55,7 @@ impl Form {
                 index, count, sent, ..
             }) => format!("Uploading {} of {count} · {} KiB", index + 1, sent / 1024),
             Some(Progress::Finishing) => "Sending…".into(),
-            Some(Progress::Queued) => "Checking permissions…".into(),
+            Some(Progress::Queued | Progress::Connecting) => "Checking permissions…".into(),
             None => String::new(),
         }
     }

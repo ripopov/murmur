@@ -145,30 +145,29 @@ impl Session {
         {
             return Ok(Reply::History(Snapshot::default()));
         }
-        let owner = storage::account(&self.base, &self.me);
-        let library = Library::open(owner);
-        if let Request::Save(remote, name, destination) = job {
-            if !crate::quote::safe_id(&remote) {
-                return Err(DENIED);
-            }
-            return self.save_document(
-                library.as_ref().ok(),
-                &remote,
-                &name,
-                &destination,
-                control,
-            );
+        if let Request::Save(remote, _, _) = &job
+            && !crate::quote::safe_id(remote)
+        {
+            return Err(DENIED);
         }
-        let library = library?;
+        let library = Library::open(storage::account(&self.base, &self.me));
         let snapshot = match job {
-            Request::History => library.snapshot()?,
-            Request::Clear(key) => library.clear(key)?,
-            Request::Configure(settings) => library.configure(settings)?,
+            Request::Save(remote, name, destination) => {
+                return self.save_document(
+                    library.as_ref().ok(),
+                    &remote,
+                    &name,
+                    &destination,
+                    control,
+                );
+            }
+            Request::History => library?.snapshot()?,
+            Request::Clear(key) => library?.clear(key)?,
+            Request::Configure(settings) => library?.configure(settings)?,
             Request::Locate(key, action) => {
-                let path = library.locate(key, control)?;
+                let path = library?.locate(key, control)?;
                 return Ok(Reply::Located(key, action, path));
             }
-            Request::Save(..) => return Err(FILE),
         };
         Ok(Reply::History(snapshot))
     }

@@ -246,7 +246,16 @@ impl Murmur {
                 v.choose_destination(&remote, cx);
             }))
     }
+    pub fn owns_picker(&self, owner: &async_channel::WeakSender<Command>) -> bool {
+        self.commands
+            .as_ref()
+            .zip(owner.upgrade())
+            .is_some_and(|(current, original)| current.same_channel(&original))
+    }
     pub fn choose_destination(&self, remote: &Attachment, cx: &Context<Self>) {
+        let Some(owner) = self.commands.as_ref().map(async_channel::Sender::downgrade) else {
+            return;
+        };
         let prompt = cx.prompt_for_new_path(
             self.state
                 .save_dir
@@ -256,11 +265,10 @@ impl Murmur {
         );
         let id = remote.id.clone();
         let name = remote.name.clone();
-        let owner = self.account_key.clone();
         cx.spawn(async move |this, cx| {
             let result = prompt.await;
             let _ = this.update(cx, |v, cx| {
-                if v.account_key != owner || v.commands.is_none() {
+                if !v.owns_picker(&owner) {
                     return;
                 }
                 match result {
