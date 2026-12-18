@@ -151,6 +151,9 @@ impl Panel {
     }
 }
 impl Murmur {
+    pub fn inspect_room(&mut self, id: &str, w: &mut Window, cx: &mut Context<Self>) {
+        self.manage_open(Scope::Channel(id.into()), Tab::Details, w, cx);
+    }
     pub fn manage_channel(&mut self, tab: Tab, w: &mut Window, cx: &mut Context<Self>) {
         if !self.channel.is_empty() {
             self.manage_open(Scope::Channel(self.channel.clone()), tab, w, cx);

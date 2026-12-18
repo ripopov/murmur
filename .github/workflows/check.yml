@@ -85,6 +85,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-email
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-guests
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-member-profile
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-discovery
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-invite
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-paste
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-file-list

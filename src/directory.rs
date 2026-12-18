@@ -129,6 +129,7 @@ impl Murmur {
                 .is_none_or(|m| m.unread > 0 || m.mentions > 0)
         });
         self.browser.members = members;
+        self.discovery_refresh(&rows);
         self.sort_directs();
         self.browser.loaded = true;
         if self.pending_link.is_some() {
@@ -357,7 +358,13 @@ impl Murmur {
                         )),
                 );
         }
-        panel = panel.child(self.room_options(cx));
+        panel = panel.child(self.room_options(cx)).child(
+            Button::new("all-channels")
+                .small()
+                .label("Browse all channels")
+                .tooltip("Open the channel browser (Ctrl+Shift+B)")
+                .on_click(cx.listener(|v, _, w, cx| v.browse_channels(w, cx))),
+        );
         let people = matches!(self.browser.query, Some(Directory::People(_)));
         if people && !self.browser.selected.is_empty() {
             panel = panel.child(Self::option(

@@ -696,6 +696,17 @@ impl Murmur {
                                 }
                             })),
                     )
+                    .when(g.kind == "channels", |d| {
+                        d.child(
+                            icon(
+                                ("section-browse", index),
+                                I::Plus,
+                                "Browse all channels (Ctrl+Shift+B)",
+                            )
+                            .small()
+                            .on_click(cx.listener(|v, _, w, cx| v.browse_channels(w, cx))),
+                        )
+                    })
                     .when(!g.id.is_empty(), |d| {
                         let cat = g.clone();
                         d.child(
@@ -1180,6 +1191,10 @@ impl Murmur {
             self.group_key(e, w, cx);
             return true;
         }
+        if self.discovery.is_some() {
+            self.discover_key(e, w, cx);
+            return true;
+        }
         if self.team_picker.is_some() {
             self.team_key(e, w, cx);
             return true;
@@ -1210,6 +1225,32 @@ impl Murmur {
             return true;
         }
         false
+    }
+    fn workspace_shortcut(
+        &mut self,
+        e: &gpui_kit::KeystrokeEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let m = e.keystroke.modifiers;
+        match e.keystroke.key.as_str() {
+            "g" if m.control && m.shift && self.groups_enabled() => self.open_groups(w, cx),
+            "b" if m.control && m.shift => self.browse_channels(w, cx),
+            "j" if m.control && m.shift => self.choose_team(w, cx),
+            "j" if m.control => self.toggle_transfers(w, cx),
+            "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
+            "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
+            "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),
+            "d" if m.control && m.shift => self.show_drafts(w, cx),
+            "y" if m.control && m.shift => self.personal(w, cx),
+            "m" if m.control && m.shift => {
+                self.open_results(Collection::Mentions(Filters::default()), w, cx);
+            }
+            "s" if m.control && m.shift => self.open_results(Collection::Saved, w, cx),
+            "f5" => self.reload_conversation(),
+            _ => return false,
+        }
+        true
     }
     pub fn shortcut(
         &mut self,
@@ -1243,19 +1284,7 @@ impl Murmur {
                 self.schedule_new(&self.slot(), w, cx);
             }
             "f5" if self.drafts.open => self.sync_drafts(),
-            "g" if m.control && m.shift && self.groups_enabled() => self.open_groups(w, cx),
-            "j" if m.control && m.shift => self.choose_team(w, cx),
-            "j" if m.control => self.toggle_transfers(w, cx),
-            "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),
-            "i" if m.control && m.alt => self.manage_team(crate::manage::Tab::Details, w, cx),
-            "a" if m.control && m.shift => cx.emit(AccountEvent::Activity),
-            "d" if m.control && m.shift => self.show_drafts(w, cx),
-            "y" if m.control && m.shift => self.personal(w, cx),
-            "m" if m.control && m.shift => {
-                self.open_results(Collection::Mentions(Filters::default()), w, cx);
-            }
-            "s" if m.control && m.shift => self.open_results(Collection::Saved, w, cx),
-            "f5" => self.reload_conversation(),
+            _ if self.workspace_shortcut(e, w, cx) => {}
             "k" if m.control => {
                 self.tab_view.picking = false;
                 self.navigation = true;

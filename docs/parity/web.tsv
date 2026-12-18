@@ -178,19 +178,19 @@ MM-T1832 · BOT tag visible Recent Mentions	e2e-tests/cypress/tests/integration/
 MM-T1833 · BOT tag visible Pinned Messages	e2e-tests/cypress/tests/integration/channels/bot_accounts/tags_spec.ts:81	D+A	base	open	—
 MM-T3659 · BOT tag visible Saved Messages	e2e-tests/cypress/tests/integration/channels/bot_accounts/tags_spec.ts:90	D+A	base	open	—
 MM-T1680 · Open archived channel search results permalink view another	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:38	D+A	base	open	—
-MM-T1697 · - Browse Public channels shows archived channels option	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:83	D+A	base	open	—
-MM-T1699 · - Browse Channels for all channel types shows	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:110	D+A	base	open	—
-MM-T1700 · - All archived public channels are shown Important	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:154	D+A	base	open	—
-MM-T1701 · - Only Private channels you are member are	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:204	D+A	base	open	—
-MM-T1703 · - User open archived channels	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:255	D+A	base	open	—
+MM-T1697 · - Browse Public channels shows archived channels option	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:83	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1699 · - Browse Channels for all channel types shows	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:110	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1700 · - All archived public channels are shown Important	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:154	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1701 · - Only Private channels you are member are	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:204	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1703 · - User open archived channels	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:255	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 MM-T1687 · App does not crash another user archives channel	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_2_spec.ts:37	D+A	base	open	—
 MM-T1688 · archived channels only appear search results as long	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_2_spec.ts:70	D+A	base	open	—
-browse channels · MM-19337 Verify UI Browse channels modal archived selection	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:56	D+A	base	open	—
-browse channels · MM-19337 Verify UI Browse channels modal archived selection	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:66	D+A	base	open	—
-browse channels · MM-19337 Enable users view archived channels	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:77	D+A	base	open	—
-browse channels · MM-19337 Increase channel member count user joins channel	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:162	D+A	base	open	—
-MM-T1702 · Search works changing public all options dropdown	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:194	D+A	base	open	—
-MM-T1664 · Channels do not disappear Browse Channels modal	e2e-tests/cypress/tests/integration/channels/channel/browse_public_channels_spec.ts:61	D+A	base	open	—
+browse channels · MM-19337 Verify UI Browse channels modal archived selection	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:56	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+browse channels · MM-19337 Verify UI Browse channels modal archived selection	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:66	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+browse channels · MM-19337 Enable users view archived channels	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:77	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+browse channels · MM-19337 Increase channel member count user joins channel	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:162	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1702 · Search works changing public all options dropdown	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:194	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1664 · Channels do not disappear Browse Channels modal	e2e-tests/cypress/tests/integration/channels/channel/browse_public_channels_spec.ts:61	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 channel bookmarks · bookmarks bar hidden empty	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:58	D+A	bookmarks enabled	open	—
 channel bookmarks · create link bookmark channel menu	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:70	D+A	bookmarks enabled	open	—
 channel bookmarks · create link bookmark	e2e-tests/cypress/tests/integration/channels/channel/channel_bookmarks_spec.ts:81	D+A	bookmarks enabled	partial	docs/checks/bookmarks.md, scripts/check-bookmarks, core/src/bookmarks.rs and manage/permissions.rs tests
@@ -1931,7 +1931,7 @@ account menu keyboard · MM-63451 navigate account settings menu keyboard after 
 account settings sidebar · Settings sidebar keyboard accessible	e2e-tests/playwright/specs/accessibility/channels/account_settings_sidebar.spec.ts:6	D+A	base	open	—
 MM-T1468 · Accessibility Support Add people Channel Dialog screen	e2e-tests/playwright/specs/accessibility/channels/add_people_to_channel_dialog.spec.ts:10	D+A	base	open	—
 add people to channel dialog · accessibility scan aria-snapshot Add people Channel dialog	e2e-tests/playwright/specs/accessibility/channels/add_people_to_channel_dialog.spec.ts:111	D+A	base	open	—
-MM-T1467 · Accessibility Support Browse Channels Dialog screen	e2e-tests/playwright/specs/accessibility/channels/browse_channels_dialog.spec.ts:10	D+A	base	open	—
+MM-T1467 · Accessibility Support Browse Channels Dialog screen	e2e-tests/playwright/specs/accessibility/channels/browse_channels_dialog.spec.ts:10	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 browse channels dialog · accessibility scan aria-snapshot Browse Channels dialog	e2e-tests/playwright/specs/accessibility/channels/browse_channels_dialog.spec.ts:90	D+A	base	open	—
 MM-T1466 · Accessibility Support Direct Messages Dialog screen	e2e-tests/playwright/specs/accessibility/channels/direct_messages_dialog.spec.ts:10	D+A	base	open	—
 direct messages dialog · accessibility scan aria-snapshot Direct Messages dialog	e2e-tests/playwright/specs/accessibility/channels/direct_messages_dialog.spec.ts:86	D+A	base	open	—
@@ -2693,7 +2693,7 @@ MM-T5643_3 · creates scheduled message DM channel posts at scheduled	e2e-tests/
 MM-T5648 · converts draft message scheduled message drafts page	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:480	D+A	scheduled posts	open	—
 MM-T5644_1 · edits scheduled message content while preserving scheduled time	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:526	D+A	scheduled posts	partial	scripts/check-scheduled, synthetic scheduling service on Linux
 MM-T5650 · copies scheduled message text clipboard for reuse	e2e-tests/playwright/specs/functional/channels/scheduled_messages/scheduled_messages.spec.ts:596	D+A	scheduled posts	open	—
-browse channels sorting · MM-67953 Browse Channels modal prioritizes DisplayName matches search	e2e-tests/playwright/specs/functional/channels/search/browse_channels_sorting.spec.ts:11	D+A	base	open	—
+browse channels sorting · MM-67953 Browse Channels modal prioritizes DisplayName matches search	e2e-tests/playwright/specs/functional/channels/search/browse_channels_sorting.spec.ts:11	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 MM-T5806 · cross-team search works under Onyx dark theme	e2e-tests/playwright/specs/functional/channels/search/cross_team_search.spec.ts:12	D+A	base	open	—
 MM-T5805 · team filter shows no results for non-matching query	e2e-tests/playwright/specs/functional/channels/search/cross_team_search.spec.ts:44	D+A	base	open	—
 MM-T5801 · team selector defaults active team preserves query hides	e2e-tests/playwright/specs/functional/channels/search/cross_team_search.spec.ts:92	D+A	base	open	—

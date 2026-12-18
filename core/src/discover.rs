@@ -15,6 +15,13 @@ pub enum Source {
     Archived,
 }
 
+#[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Options {
+    pub hide_joined: bool,
+    pub include_archived: bool,
+}
+
 #[derive(Clone)]
 enum Action {
     Fetch {

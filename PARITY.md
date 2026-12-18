@@ -181,7 +181,7 @@ channelRolePermissionRequiresBothRights | tests/ChannelMemberInviteTest.cpp | D+
 channelMemberInlineActionsChangeAdminRole | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
 sharedMembershipSearchAndBatchCanRunWithoutPicker | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
-quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs, scripts/check-member-profile, core/src/manage/tests.rs
 multipleAdditionsRetainFailuresAndRetryOnlyRemainingPeople | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
 conversationPickerKeepsItsOwnActionsAndSizeLimit | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
@@ -800,9 +800,9 @@ connectionIndicatorIsVisibleBeforeAvatarLoads | tests/PresenceAvatarLabelTest.cp
 connectionIndicatorAnimatesAndRestoresPresence | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —
 clickingReconnectReversesOnlyItsSpinner | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —
 reconnectRequestComesFromConnectionBadge | tests/PresenceAvatarLabelTest.cpp | D+A | base | open | —
-requestUsesExplicitPageSize | tests/PublicChannelPagingTest.cpp | D+A | base | open | —
-fullPageExposesOneProvisionalPageOnly | tests/PublicChannelPagingTest.cpp | D+A | base | open | —
-shortPageProvesExactEnd | tests/PublicChannelPagingTest.cpp | D+A | base | open | —
+requestUsesExplicitPageSize | tests/PublicChannelPagingTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
+fullPageExposesOneProvisionalPageOnly | tests/PublicChannelPagingTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
+shortPageProvesExactEnd | tests/PublicChannelPagingTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 longQuoteCanExpandAndCollapseWithoutNavigating | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
 shortQuoteNeedsNoShowMoreAndReflowsWithWidth | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
 permalinkExcerptDoesNotScrollInternally | tests/QuotedPostPreviewAttachmentLayoutTest.cpp | D+A | base | open | —
@@ -987,7 +987,7 @@ pinnedActiveTabCanReuseAnotherUnpinnedTab | tests/ThreadSidebarContextPolicyTest
 independentThreadTabsRemainIndependent | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 sameChannelIdsOnDifferentAccountsAreNotTheSameConversation | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | open | —
 unrelatedDockClosesOnlyWhenEnabled | tests/ThreadSidebarContextPolicyTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
-publicChannelDirectoryOwnsRangeAndSearchWithoutWidgets | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
+publicChannelDirectoryOwnsRangeAndSearchWithoutWidgets | tests/ThreadTabsIntegrationTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 sharedPostActionsUseAccountStateAndWireIdentity | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 pollSubmissionIsConfirmedByServiceWithoutComposer | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
 attachmentBatchReusesStagedUploadWithoutComposer | tests/ThreadTabsIntegrationTest.cpp | D+A | base | open | —
@@ -1321,7 +1321,7 @@ SSO | sources/login | D+A | base | open | —
 expired session | sources/login | D+A | base | open | —
 session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Teams | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 private channels | README.md | D+A | base | open | —
 DM | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 group DM | README.md | D+A | base | open | —
@@ -1361,7 +1361,7 @@ Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | par
 Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch
 Android custom GPUI backend | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in CI 50028865565 Android build and local scripts/android-smoke
 Search for people | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
-Create public/private channels | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
+Create public/private channels | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories API | partial | directory::tests::exercise
 Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise
 Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise

@@ -81,6 +81,7 @@ impl Murmur {
     pub fn drop_access(&mut self, scope: &Scope, w: &mut Window, cx: &mut Context<Self>) {
         self.access_revision = self.access_revision.wrapping_add(1);
         self.revoke_alerts(scope, cx);
+        self.discovery_access(scope);
         self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();

@@ -53,6 +53,8 @@ pub struct Workspace {
     #[serde(default)]
     pub bubbles: Option<bool>,
     #[serde(default)]
+    pub discovery: crate::discover::Options,
+    #[serde(default)]
     pub forward_link: Option<bool>,
     #[serde(default)]
     pub searches: crate::Searches,

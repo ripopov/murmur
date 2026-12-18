@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Browse a real multi-page directory. Reject a page, join and creation once."""
+import json
+import time
+from urllib.parse import parse_qs,urlsplit
+import gui
+from av import region
+from feature_server import feature_server
+from gui import channel,click_in,data,logged_in,post,reader,url,wait_for,writer,xdo
+
+team=data['team']
+rooms=f'teams/{team}/channels'
+me=reader.get(url+'users/me',timeout=6).json()['id']
+target=None
+for i in range(50):
+    room=post(writer,'channels',dict(team_id=team,name=f'studio-{i:02}',type='O',
+                                    display_name=f'Studio {i:02}',purpose='Product design team'))
+    if i==42:
+        target=room['id']
+archive=post(reader,'channels',dict(team_id=team,name='past',type='O',display_name='Past projects'))
+reader.delete(url+'channels/'+archive['id'],timeout=5).raise_for_status()
+archives=[]
+joined=f'channels/{target}/members'
+counts=[]
+search=[]
+pages=[]
+joins=[]
+created=[]
+reads=[]
+
+
+def observe(method,path,body,headers):
+    uri=urlsplit(path)
+    if method=='GET' and uri.path==rooms:
+        page=int(parse_qs(uri.query)['page'][0])
+        pages.append(page)
+        if page==1 and pages.count(1)==1:
+            return 503,{}
+    if method=='GET' and uri.path==rooms+'/deleted':
+        archives.append(True)
+    if method=='GET' and uri.path=='channels/'+archive['id']:
+        archives.append(False)
+    if method=='GET' and '/posts' in uri.path:
+        reads.append(uri.path)
+    if method=='POST':
+        if uri.path==rooms+'/search':
+            search.append(json.loads(body)['term'])
+        if uri.path=='channels/stats/member_count':
+            counts.append(json.loads(body))
+        if uri.path==joined:
+            joins.append(json.loads(body))
+            if len(joins)==1:
+                return 403,{}
+        if uri.path=='channels':
+            created.append(json.loads(body))
+            if len(created)==1:
+                return 403,{}
+    return None
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.48)
+
+
+def browse():
+    key('ctrl+shift+b')
+    time.sleep(.61)
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    browse()
+    wait_for(lambda:counts,'No batch counts')
+    assert pages==[0] and len(counts[0])==50
+    for _ in range(6):
+        key('Page_Down')
+    wait_for(lambda:1 in pages,'Scrolling did not demand the second page')
+    time.sleep(.5)
+    assert pages==[0,1]
+    key('ctrl+r')
+    wait_for(lambda:len(counts)==2,'Missing retry')
+    assert pages==[0,1,1] and len(counts[1])==7
+    key('ctrl+f')
+    xdo('type','Studio 42')
+    wait_for(lambda:search and counts[-1]==[target],'No filtered result')
+    time.sleep(.61)
+    key('ctrl+a')
+    key('BackSpace')
+    assert pages==[0,1,1]
+    xdo('type','Studio 42')
+    wait_for(lambda:len(search)>=2,'Missing replacement search')
+    time.sleep(.65)
+    key('Return')
+    time.sleep(.7)
+    assert joins==[dict(user_id=me)] and not reader.get(url+joined+'/'+me,timeout=6).ok
+    # The explicit mouse retry should join exactly once, then open the room.
+    click_in(window,903,211)
+    wait_for(lambda:reader.get(url+joined+'/'+me,timeout=5).ok,'Join failed')
+    wait_for(lambda:'channels/'+target+'/posts' in reads,'Joined channel not opened')
+    assert joins==[dict(user_id=me)]*2
+    time.sleep(.64)
+    browse()
+    key('ctrl+n')
+    xdo('type','Cancelled channel')
+    key('Escape')
+    assert not created
+    key('ctrl+n')
+    xdo('type','Review room')
+    key('Tab')
+    xdo('type','review-team')
+    key('Tab')
+    purpose='A quiet place to review new designs.'
+    xdo('type',purpose)
+    key('alt+p')
+    key('ctrl+Return')
+    time.sleep(.65)
+    expected=dict(team_id=team,display_name='Review room',name='review-team',purpose=purpose,type='P')
+    assert created==[expected]
+    key('ctrl+Return')
+    wait_for(lambda:len(created)==2,'No explicit creation retry')
+    time.sleep(.85)
+    assert created==[expected,expected]
+    fresh=reader.get(url+rooms+'/name/review-team',timeout=6).json()
+    assert fresh['type']=='P' and fresh['purpose']==purpose
+    wait_for(lambda:'channels/'+fresh['id']+'/posts' in reads,'New channel not opened')
+    browse()
+    key('alt+4')
+    wait_for(lambda:archives,'No archived list')
+    time.sleep(.78)
+    key('Return')
+    wait_for(lambda:False in archives,'No archive detail request')
+    key('Escape')
+    print('Paged browsing, retry, search, join, cancellation, private channel creation and archived details verified')
