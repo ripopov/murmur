@@ -12,7 +12,10 @@ from feature_server import feature_server, session_token
 from gui import BINARY, click_in, history, launch, reader, url, wait_for, xdo
 
 config = reader.get(url+'config/client?format=old', timeout=6).json()
-config.update(EnableSignUpWithOpenId="true", OpenIdButtonText="Studio account")
+# Public test key and a signed error from an isolated Mattermost instance.
+failure = json.loads(Path('core/src/auth/browser/signed-error.json').read_text())
+config.update(EnableSignUpWithOpenId="true", OpenIdButtonText="SSO",
+              AsymmetricSigningPublicKey=failure['AsymmetricSigningPublicKey'])
 grants = []
 authenticated = []
 server_code = "ab" * 32
@@ -48,6 +51,10 @@ def browser():
         client.wait(timeout=5)
 
 
+def clipboard():
+    return sp.check_output(['xclip','-selection','clipboard','-o'],text=True,timeout=4)
+
+
 def deliver(link):
     result = sp.run([BINARY,link], check=True, timeout=5, capture_output=True)
     assert not result.stdout and not result.stderr
@@ -59,7 +66,7 @@ with feature_server(url, observe) as proxy, browser() as (window, opened):
     xdo('type', base)
     xdo('key','Tab')
     time.sleep(.85)
-    click_in(window,670,527)
+    click_in(window,634,527)
     wait_for(lambda:opened.exists() and opened.stat().st_size>0, 'No browser sign-in')
     target = urlsplit(opened.read_text())
     assert target.path == '/oauth/openid/login' and target.netloc == urlsplit(base).netloc
@@ -69,12 +76,39 @@ with feature_server(url, observe) as proxy, browser() as (window, opened):
     deliver(callback.replace(nonce,'b'*64))
     deliver(callback.replace(target.netloc,'different.invalid'))
     assert not grants
-    xdo('key','Escape')
-    time.sleep(.5)
+    # A signed browser error is visible but can never mint a grant.
+    opened.unlink()
+    xdo('type','--delay',3,base+failure['path'])
+    xdo('key','Return')
+    time.sleep(.8)
+    click_in(window,966,372)
+    report = clipboard()
+    assert 'Unable to save the account.' in report
+    assert 'http' not in report and 's=' not in report and 'desktop_token' not in report
+    click_in(window,669,615)
+    email = 'existing+main@example.invalid'
+    xdo('type',email)
+    click_in(window,770,686)
+    retry = urlsplit(clipboard())
+    assert retry.path == target.path and retry.netloc == target.netloc and not opened.exists()
+    params = parse_qs(retry.query)
+    assert params['login_hint'] == [email] and params['desktop_token'] != [nonce]
     deliver(callback)
     assert not grants
+    click_in(window,636,680)
+    wait_for(lambda: opened.exists() and opened.stat().st_size>0, 'No website chooser')
+    website = urlsplit(opened.read_text())
+    assert website.path == '/login' and website.netloc == target.netloc
+    challenge = parse_qs(website.query)
+    assert set(challenge) == {'desktop_token'} and challenge['desktop_token'] != params['desktop_token']
+    deliver(callback.replace(nonce,params['desktop_token'][0]))
+    assert not grants
+    xdo('key','Escape')
+    time.sleep(.5)
+    deliver(callback.replace(nonce,challenge['desktop_token'][0]))
+    assert not grants
     opened.unlink()
-    click_in(window,670,527)
+    click_in(window,634,527)
     wait_for(lambda: opened.exists() and opened.stat().st_size>0, 'No second browser sign-in')
     fresh = parse_qs(urlsplit(opened.read_text()).query)['desktop_token'][0]
     assert fresh != nonce

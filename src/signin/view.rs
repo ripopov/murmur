@@ -1,4 +1,4 @@
-use super::{Mode, Page};
+use super::{BrowserLaunch, Mode, Page};
 use crate::Murmur;
 use gpui_kit::{
     Entity, FontWeight, Window,
@@ -167,6 +167,15 @@ impl Murmur {
     }
     fn auth_methods(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = &self.auth;
+        let method = if form
+            .site
+            .as_ref()
+            .is_some_and(|s| !s.password && !s.providers.is_empty())
+        {
+            "Single sign-on"
+        } else {
+            "Password"
+        };
         h_flex()
             .w_full()
             .rounded_lg()
@@ -174,7 +183,7 @@ impl Murmur {
             .p_1()
             .gap_1()
             .children(
-                [("Password", Page::Password), ("Access token", Page::Token)]
+                [(method, Page::Password), ("Access token", Page::Token)]
                     .into_iter()
                     .map(|(label, page)| {
                         Button::new(label)
@@ -412,15 +421,48 @@ impl Murmur {
                     .child(field("Confirm password",self.auth_input(&form.repeat).mask_toggle().tab_index(3))))
                 .child(h_flex().child(self.page_link("Request another link",Page::Request(topic),cx))),
             Page::Browser=>d.when_some(form.browser.as_ref(),|d,browser|{
-                let url=browser.url.clone();
-                d.child(help(format!("Continue with {} in your browser. If the app doesn’t open, paste the return URL here.",browser.provider),cx))
-                    .child(field("Return link",self.auth_input(&form.link)))
-                    .child(h_flex().child(Button::new("reopen-browser").small().link().label("Reopen sign-in").icon(I::ExternalLink)
-                        .on_click(move|_,_,cx|cx.open_url(&url))))
+                let provider=&browser.provider;
+                let name=if provider.title == provider.service {provider.title.clone()} else {format!("{} ({})",provider.title,provider.service)};
+                d.child(help(format!("Continue with {name}. If Murmur doesn’t reopen, paste the final address here. Keep it private."),cx))
+                    .child(field("Return link or Mattermost error page",self.auth_input(&form.link).tab_index(1)))
             }),
             _=>d,
         })
     }
+
+    fn browser_options(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let busy = self.signing_in();
+        v_flex()
+            .gap_2()
+            .pt_3()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child("Sign-in options"))
+            .child(help("Open a copied link in your work browser or a private window. Only the latest link works.", cx))
+            .when(self.auth.browser.as_ref().is_some_and(murmur_core::auth::Browser::supports_hint), |d| {
+                d.child(field("Work email (optional)", self.auth_input(&self.auth.sso_email)
+                    .prefix(Icon::new(I::Mail).small()).tab_index(6)))
+                    .child(help("Retry and Copy add this email to the sign-in URL.", cx))
+            })
+            .child(h_flex().gap_2().flex_wrap()
+                .child(Button::new("reopen-browser").outline().icon(I::ExternalLink).label("Retry SSO")
+                    .disabled(busy)
+                    .on_click(cx.listener(|v,_,w,cx|v.retry_sso(BrowserLaunch::Open,w,cx))))
+                .child(Button::new("copy-sso").outline().icon(I::Copy).label("Copy sign-in link")
+                    .disabled(busy)
+                    .on_click(cx.listener(|v,_,w,cx|v.retry_sso(BrowserLaunch::Copy,w,cx)))))
+            .child(h_flex().flex_wrap().justify_between()
+                .child(Button::new("sso-website").link().small().label("Choose SSO on website")
+                    .tooltip("Open the server’s login page without an email hint")
+                    .disabled(busy)
+                    .on_click(cx.listener(|v,_,w,cx|v.retry_sso(BrowserLaunch::Website,w,cx))))
+                .map(|d| if self.auth.site.as_ref().is_some_and(|site|site.password) {
+                    d.child(self.page_link("Use password",Page::Password,cx))
+                } else {
+                    d.child(self.page_link("Use access token",Page::Token,cx))
+                }))
+    }
+
     fn auth_footer(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = &self.auth;
         let register = form.site.as_ref().map_or(Signup::Disabled, |s| s.signup);
@@ -446,14 +488,32 @@ impl Murmur {
                     d.when(!site.providers.is_empty(), |d| {
                         d.child(h_flex().gap_1().flex_wrap().children(
                             site.providers.iter().enumerate().map(|(index, provider)| {
-                                Button::new(("provider", index))
-                                    .outline()
-                                    .icon(I::ExternalLink)
-                                    .label(provider.title.clone())
-                                    .disabled(busy)
-                                    .on_click(cx.listener(move |v, _, w, cx| {
-                                        v.provider_login(index, w, cx);
-                                    }))
+                                h_flex()
+                                    .gap_1()
+                                    .child(
+                                        Button::new(("provider", index))
+                                            .outline()
+                                            .icon(I::ExternalLink)
+                                            .label(provider.title.clone())
+                                            .tooltip(format!("Sign in with {}", provider.service))
+                                            .disabled(busy)
+                                            .on_click(cx.listener(move |v, _, w, cx| {
+                                                v.provider_login(index, BrowserLaunch::Open, w, cx);
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new(("copy-provider", index))
+                                            .ghost()
+                                            .icon(I::Copy)
+                                            .tooltip(format!(
+                                                "Copy a {} sign-in link for another browser",
+                                                provider.service
+                                            ))
+                                            .disabled(busy)
+                                            .on_click(cx.listener(move |v, _, w, cx| {
+                                                v.provider_login(index, BrowserLaunch::Copy, w, cx);
+                                            })),
+                                    )
                             }),
                         ))
                     })
@@ -498,6 +558,9 @@ impl Murmur {
                 )
             })
             .child(self.sign_in_notice(cx))
+            .when(form.page == Page::Browser && !busy, |d| {
+                d.child(self.browser_options(cx))
+            })
     }
 
     fn sign_in_notice(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -567,6 +630,11 @@ impl Murmur {
                                 .overflow_y_scroll()
                                 .text_sm()
                                 .child(message.to_owned())
+                                .when(error.summary == murmur_core::auth::MASKED_LOGIN, |d| {
+                                    d.child(div().mt_1().child(
+                                        "Use the same sign-in details as on the website. This error can appear even when your account accepts a password."
+                                    ))
+                                })
                                 .when_some(metadata, |d, info| {
                                     d.child(
                                         div()
@@ -618,7 +686,7 @@ impl Murmur {
             .when(!narrow,|d|d.child(cover()))
             .child(v_flex().id("auth-form").h_full().flex_1().min_w_0().overflow_y_scroll()
                 .child(v_flex().w_full().min_h_full().items_center().justify_center().p_6().flex_shrink_0()
-                    .child(v_flex().w(px(370.)).max_w_full().gap_4()
+                    .child(v_flex().w(px(if form.page==Page::Browser {420.} else {370.})).max_w_full().gap_4()
                         .when(narrow,|d|d.child(brand()))
                         .child(self.access_header(cx))
                         .map(|d|match form.page{

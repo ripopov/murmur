@@ -6,13 +6,21 @@ Enter your server address and press Tab or Enter. Murmur adds HTTPS when you ent
 
 ![Password sign-in](sign-in.png)
 
-Choose **Password** for an email address, username or directory login. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. Use Escape to go back.
+Choose **Password** for an email address, username or directory login. The field above the password is your sign-in identifier. Use the same one as on the website. Murmur trims spaces around that identifier, preserves its capitalization for directory servers and leaves your entire password unchanged. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. Use Escape to go back.
 
 If sign-in fails, read the message under the form. **Copy sign-in error** copies the displayed text for a support request. Certificate failures include the TLS verifier's reason. A Mattermost rejection includes its public message, HTTP status and error ID, plus the request ID if supplied. Some servers intentionally give the same answer for a wrong username and a wrong password. Gateway HTML and private server diagnostics stay hidden. Murmur redacts submitted secrets and limits diagnostic length. Review the text before sharing it because it can still include hostnames or account information.
+
+A server with SSO enabled [can return the same HTTP 401 error](https://github.com/mattermost/mattermost/blob/v12.2.0/server/channels/api4/user.go#L1977-L2019) for several different causes. The ID ending in `invalid_credentials_sso` does not tell you whether this account needs SSO. Try a single password sign-in on the same server in a private browser window. An existing web session does not test the password. If that also fails, give your administrator the time, time zone and request ID so they can check the account and directory logs. Avoid repeated attempts that might lock the account.
 
 ![Second factor after a rejected password and retry](mfa.png)
 
 Select a provider to sign in through the browser. When Murmur handles Mattermost links, the browser can open the original window directly. Otherwise paste the complete desktop return link into Murmur. Treat it as a credential. The server, installation path and one-time challenge must match the attempt in this window. A guest can request a sign-in link on servers that offer guest links.
+
+Use the copy button next to the provider to open a private browser or a different work profile. **Retry SSO** creates a fresh link. On supported providers you can enter your work email to suggest an identity. This field is optional. Only enter an email you want to send to that provider. **Choose SSO on website** opens the server’s own sign-in page with a fresh desktop challenge. Select a provider there. A password entered on that page signs in the browser only. To enter a password in Murmur, use **Use password**.
+
+A signed Mattermost error page can be pasted into the return field. Murmur verifies the server, installation path and signature before showing the public message. The error page cannot sign anyone in. A browser error such as “Unable to save the account” that also occurs directly on the website needs investigation by the server administrator. Share the displayed diagnostic only after reviewing it. Keep the full address, cookies, codes and tokens private.
+
+![Signed server error and browser recovery choices](browser-recovery.png)
 
 For password recovery, select **Forgot password?**. Your server may provide its own reset site. Otherwise request an email or choose **I already have a link**. Paste the complete link or its code and enter the new password twice. **Verify email** follows the same steps without changing the password.
 
@@ -41,7 +49,9 @@ xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-sso
 
 The Linux test uses keyboard navigation and a disposable Mattermost Preview server with email registration enabled. It checks access-token isolation, authentication failure, retry, a repeated MFA challenge, the confirmation and consent guards, creating a user and posting as the signed-in user. A loopback proxy supplies the email endpoints, site terms and MFA challenge. The registration, login and post go to Preview. The smoke and Activity tests exercise additional accounts and restart recovery. Core tests in `core/src/auth/tests.rs` check provider URL construction, origin and replay rejection, site restrictions, guest links and gateway responses. Live email, external identity providers, actual MFA enrollment and Windows UI coverage remain separate checks.
 
-The SSO test intercepts the external browser request in a temporary home. It simulates an OpenID response and token exchange. GIO launches the packaged desktop entry to send the response to the first process. The test verifies a real post and rejects a different server, wrong challenge, canceled attempt and replay. No system handler preferences change during the test.
+The SSO test intercepts the external browser request in a temporary home. It checks a signed browser error, the copied diagnostic, an explicit email hint, provider selection on the website and an OpenID response with a simulated token exchange. GIO launches the packaged desktop entry to send the response to the first process. The test verifies a real post and rejects a different server, wrong challenge, canceled attempt and replay. No system handler preferences change during the test.
+
+An additional Linux run used Mattermost Preview 12.2.0 with its GitLab OAuth code, a local test provider and a proxy advertising that provider. A controlled database rejection on the disposable server produced a signed account creation failure before any desktop exchange. Murmur verified the signed error, rejected a stale return, then exchanged a new grant for an existing test identity. Separate runs used Chromium to choose a provider on the website, and the native password form after the browser error. Each path ended with a post verified on the test server. This does not establish the cause of an error on another installation.
 
 ## Navigation from a link
 

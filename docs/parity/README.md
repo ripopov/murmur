@@ -17,7 +17,7 @@ Run `scripts/index-reference /path/to/desktop /path/to/mattermost` at these revi
 
 Behavior | Reference | Platform | Requires | Status | Evidence
 ---|---|---|---|---|---
-Desktop browser sign-in callback | webapp/channels/src/components/desktop_auth_token.tsx | D | SSO | open | —
+Desktop browser sign-in callback | webapp/channels/src/components/desktop_auth_token.tsx | D | SSO | partial | [Linux browser and protocol checks](../checks/signin.md#verification), scripts/check-sso. Windows return and enterprise providers remain unverified.
 Biometric unlock | app/screens/settings | A | local authentication policy | deferred | Android deferred, 2026-12-17
 Notification reply with the app backgrounded | app/screens/in_app_notification | A | push | deferred | Android deferred, 2026-12-17
 Channel bookmarks and file links | webapp/channels/src/components/channel_bookmarks | D+A | bookmarks | open | —

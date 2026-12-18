@@ -1,10 +1,14 @@
 use super::{Action, Result, Site, Url, Value, flag, label};
+use email_address::{EmailAddress, Options};
 use std::time::{Duration, Instant};
+
+mod error;
 
 const WRONG: &str = "Use the return link from this sign-in attempt on the same server.";
 #[derive(Clone)]
 pub struct Provider {
     pub title: String,
+    pub service: &'static str,
     route: &'static str,
 }
 impl Provider {
@@ -40,6 +44,7 @@ impl Provider {
         .filter(|(key, ..)| flag(data, key, false))
         .map(|(_, key, name, route)| Self {
             title: label(data, key, name),
+            service: name,
             route,
         })
         .collect()
@@ -52,25 +57,21 @@ pub struct Browser {
     nonce: String,
     started: Instant,
     pub url: String,
-    pub provider: String,
+    pub provider: Provider,
 }
 
 impl Site {
     #[must_use]
     pub fn begin(&self, index: usize) -> Option<Browser> {
-        let provider = self.providers.get(index)?;
-        let nonce = format!(
-            "{}{}",
-            uuid::Uuid::new_v4().simple(),
-            uuid::Uuid::new_v4().simple()
-        );
-        Some(Browser {
-            url: format!("{}/{}?desktop_token={nonce}", self.server, provider.route),
+        let mut browser = Browser {
+            url: String::new(),
             server: self.server.clone(),
-            provider: provider.title.clone(),
-            nonce,
+            provider: self.providers.get(index)?.clone(),
+            nonce: String::new(),
             started: Instant::now(),
-        })
+        };
+        browser.restart("").ok()?;
+        Some(browser)
     }
 }
 
@@ -112,6 +113,58 @@ pub struct Grant {
     pub(super) code: String,
 }
 impl Browser {
+    #[must_use]
+    pub fn supports_hint(&self) -> bool {
+        self.provider.route.starts_with("oauth/")
+    }
+
+    /// Begin a fresh attempt, invalidating any earlier callback. An OAuth
+    /// login hint is opt-in. Never infer it from another form or saved login.
+    ///
+    /// # Errors
+    /// Invalid hints and unsupported providers leave the current attempt intact.
+    pub fn restart(&mut self, work_email: &str) -> Result<()> {
+        let hint = work_email.trim();
+        let rules = Options::default()
+            .without_display_text()
+            .without_domain_literal();
+        if !hint.is_empty()
+            && (!self.supports_hint()
+                || hint.len() > 254
+                || hint.chars().any(|c| c.is_whitespace() || c.is_control())
+                || EmailAddress::parse_with_options(hint, rules).is_err())
+        {
+            return Err("Enter a work email or leave it blank.");
+        }
+        self.renew(self.provider.route, hint)
+    }
+
+    /// The website forwards its query to the user's chosen SSO provider.
+    /// Only send a fresh desktop challenge, never the previous login hint.
+    ///
+    /// # Errors
+    /// The server address must be a valid URL.
+    pub fn choose_on_website(&mut self) -> Result<()> {
+        self.renew("login", "")
+    }
+
+    fn renew(&mut self, route: &str, hint: &str) -> Result<()> {
+        let mut url = Url::parse(&format!("{}/{route}", self.server)).map_err(|_| WRONG)?;
+        let nonce = format!(
+            "{}{}",
+            uuid::Uuid::new_v4().simple(),
+            uuid::Uuid::new_v4().simple()
+        );
+        url.query_pairs_mut().append_pair("desktop_token", &nonce);
+        if !hint.is_empty() {
+            url.query_pairs_mut().append_pair("login_hint", hint);
+        }
+        self.nonce = nonce;
+        self.url = url.into();
+        self.started = Instant::now();
+        Ok(())
+    }
+
     /// Consume the nonce only after matching the complete browser response.
     ///
     /// # Errors

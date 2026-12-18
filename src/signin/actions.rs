@@ -1,4 +1,4 @@
-use super::Page;
+use super::{BrowserLaunch, Page};
 use crate::Murmur;
 use gpui_kit::{Context, Focusable, Window, prelude::*};
 use murmur_core::{
@@ -7,7 +7,13 @@ use murmur_core::{
 };
 
 impl Murmur {
-    pub(super) fn provider_login(&mut self, index: usize, w: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn provider_login(
+        &mut self,
+        index: usize,
+        launch: BrowserLaunch,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.signing_in() {
             return;
         }
@@ -15,8 +21,58 @@ impl Murmur {
             return;
         };
         self.auth_page(Page::Browser, w, cx);
-        cx.open_url(&browser.url);
         self.auth.browser = Some(browser);
+        self.launch_sso(launch, cx);
+    }
+
+    pub(super) fn retry_sso(
+        &mut self,
+        launch: BrowserLaunch,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.signing_in() || self.auth.page != Page::Browser {
+            return;
+        }
+        let Some(browser) = self.auth.browser.as_mut() else {
+            return;
+        };
+        let result = match launch {
+            BrowserLaunch::Website => browser.choose_on_website(),
+            BrowserLaunch::Open | BrowserLaunch::Copy => {
+                browser.restart(&self.auth.sso_email.read(cx).value())
+            }
+        };
+        self.auth.issue = None;
+        if let Err(message) = result {
+            self.notice = message;
+            self.auth.sso_email.read(cx).focus_handle(cx).focus(w, cx);
+            cx.notify();
+            return;
+        }
+        self.auth.link.update(cx, |v, cx| v.set_value("", w, cx));
+        self.auth.link.read(cx).focus_handle(cx).focus(w, cx);
+        self.launch_sso(launch, cx);
+    }
+
+    fn launch_sso(&mut self, launch: BrowserLaunch, cx: &mut Context<Self>) {
+        let Some(browser) = self.auth.browser.as_ref() else {
+            return;
+        };
+        self.notice = match launch {
+            BrowserLaunch::Copy => {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(browser.url.clone()));
+                "Link copied. Paste it into your chosen browser."
+            }
+            BrowserLaunch::Website => {
+                cx.open_url(&browser.url);
+                "Choose your usual SSO button on the website. A password there signs in the browser only."
+            }
+            BrowserLaunch::Open => {
+                cx.open_url(&browser.url);
+                ""
+            }
+        };
         cx.notify();
     }
     fn credentials(&mut self, server: String, w: &mut Window, cx: &mut Context<Self>) {
@@ -122,6 +178,21 @@ impl Murmur {
         };
         if self.auth.page.main() {
             self.credentials(server, w, cx);
+            return;
+        }
+        // A pasted error page contains no desktop grant. Keep automatic
+        // protocol callbacks restricted to the challenge-bound success path.
+        if self.auth.page == Page::Browser
+            && let Some(failure) = self
+                .auth
+                .site
+                .as_ref()
+                .and_then(|site| site.browser_error(&self.auth.link.read(cx).value()))
+        {
+            self.auth.link.update(cx, |v, cx| v.set_value("", w, cx));
+            self.notice = failure.summary;
+            self.auth.issue = Some(failure);
+            cx.notify();
             return;
         }
         let action = match self.access_action(cx) {

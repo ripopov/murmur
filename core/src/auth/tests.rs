@@ -52,6 +52,60 @@ fn detect_server_type_before_sending_credentials() -> fixture::Test {
     })
 }
 #[test]
+fn password_requires_a_valid_profile_and_matching_session() -> fixture::Test {
+    let sign_in = |value| {
+        public("users/login", value)
+            .header("Token: test\r\n")
+            .expect(json!({"login_id":"DirectoryUser","password":"with spaces "}))
+    };
+    fixture::run(
+        vec![
+            sign_in(json!({})),
+            sign_in(json!({"id":"../unsafe"})),
+            sign_in(json!({"id":"person"})),
+            Exchange::new("GET", "users/me", json!({"id":"other"})),
+        ],
+        |session| {
+            let attempt = || {
+                crate::authenticate(Some(Login {
+                    server: session.base.clone(),
+                    user: "DirectoryUser".into(),
+                    secret: "with spaces ".into(),
+                    ..Login::default()
+                }))
+                .err()
+                .ok_or("Unexpected success")
+            };
+            assert_eq!(attempt()?.summary, INVALID);
+            assert_eq!(attempt()?.summary, INVALID);
+            assert!(attempt()?.summary.contains("different user"));
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn discovery_understands_directory_only_and_provider_only_config() -> fixture::Test {
+    let get = |body| Exchange::new("GET", "config/client?format=old", body).public();
+    fixture::run(
+        vec![
+            get(json!({"EnableSignInWithLDAP":"true","LdapLoginFieldName":" Staff   number "})),
+            get(json!({"EnableSignUpWithOpenId":"true","OpenIdButtonText":"Company SSO"})),
+            get(json!({"error":"gateway"})),
+        ],
+        |session| {
+            let directory = Site::discover(&session.base)?;
+            assert_eq!(directory.hint, "Staff number");
+            assert!(directory.password);
+            let oauth = Site::discover(&session.base)?;
+            assert_eq!(oauth.providers[0].title, "Company SSO");
+            assert!(Site::discover(&session.base).is_err());
+            Ok(())
+        },
+    )
+}
+
+#[test]
 fn login_hints_and_private_error_messages() {
     for (data, hint) in [
         (
@@ -63,6 +117,18 @@ fn login_hints_and_private_error_messages() {
             "Username",
         ),
         (json!({"EnableLdap":true}), "LDAP login"),
+        (
+            json!({"EnableLdap":true,"EnableSignInWithUsername":true,"LdapLoginFieldName":"Employee ID"}),
+            "Username or Employee ID",
+        ),
+        (
+            json!({"EnableLdap":true,"EnableSignInWithEmail":true}),
+            "Email or LDAP login",
+        ),
+        (
+            json!({"EnableLdap":true,"EnableSignInWithEmail":true,"EnableSignInWithUsername":true,"LdapLoginFieldName":"Company ID"}),
+            "Email, username or Company ID",
+        ),
         (json!({}), "Username or email"),
     ] {
         assert_eq!(Site::parse(String::new(), &data).hint, hint);
@@ -428,6 +494,223 @@ fn temporary_outages_and_gateways_keep_saved_verification_pending() -> fixture::
                     .ok_or("Malformed identity")?;
                 assert!(failure.retry_saved_session(), "gateway response {status}");
             }
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn sso_retries_bind_to_the_selected_provider_and_rotate_credentials() -> fixture::Test {
+    let site = Site::parse(
+        "https://chat.invalid/internal".into(),
+        &json!({
+            "EnableSignUpWithGitLab":"true","GitLabButtonText":"SSO",
+            "EnableSignUpWithGoogle":true,"EnableSignUpWithOffice365":true,
+            "EnableSignUpWithOpenId":true,"OpenIdButtonText":"SSO","EnableSaml":"true"
+        }),
+    );
+    for (index, route) in [
+        "oauth/gitlab/login",
+        "oauth/google/login",
+        "oauth/office365/login",
+        "oauth/openid/login",
+        "login/sso/saml",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut attempt = site.begin(index).ok_or("provider")?;
+        let initial = Url::parse(&attempt.url)?;
+        assert_eq!(initial.path(), format!("/internal/{route}"));
+        assert_eq!(initial.query_pairs().count(), 1);
+        let token = browser::token(&initial, "desktop_token").ok_or("missing challenge")?;
+        let old = format!(
+            "{}/login/desktop?client_token={token}&server_token={}",
+            site.server,
+            "a".repeat(64)
+        );
+        for invalid in [
+            "not-an-email",
+            "a@b\nc.org",
+            "Work <me@work.invalid>",
+            "x=5&desktop_token=oops",
+        ] {
+            assert!(attempt.restart(invalid).is_err());
+            assert_eq!(attempt.url, initial.as_str());
+        }
+        let hint = "work+engineering@example.invalid";
+        if route.starts_with("oauth/") {
+            assert!(attempt.supports_hint());
+            attempt.restart(hint)?;
+            let chosen = Url::parse(&attempt.url)?;
+            assert_eq!(chosen.path(), initial.path());
+            assert_eq!(chosen.query_pairs().count(), 2);
+            assert!(
+                chosen
+                    .query_pairs()
+                    .any(|(k, v)| k == "login_hint" && v == hint)
+            );
+            assert_ne!(
+                browser::token(&chosen, "desktop_token").as_ref(),
+                Some(&token)
+            );
+        } else {
+            assert!(!attempt.supports_hint());
+            assert!(attempt.restart(hint).is_err());
+        }
+        attempt.choose_on_website()?;
+        let website = Url::parse(&attempt.url)?;
+        assert_eq!(website.path(), "/internal/login");
+        assert_eq!(website.query_pairs().count(), 1);
+        let web_token = browser::token(&website, "desktop_token").ok_or("web challenge")?;
+        assert_ne!(web_token, token);
+        attempt.restart("")?;
+        assert!(!attempt.url.contains("login_hint"));
+        let fresh = browser::token(&Url::parse(&attempt.url)?, "desktop_token")
+            .ok_or("missing fresh challenge")?;
+        assert_ne!(fresh, token);
+        assert_ne!(fresh, web_token);
+        assert!(attempt.accept(&old).is_err());
+        let reply = old.replace(&token, &fresh);
+        assert!(attempt.accept(&reply).is_ok());
+        assert!(attempt.accept(&reply).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn signed_browser_failures_are_local_diagnostics_only() -> fixture::Test {
+    // Public verification data from an isolated Mattermost 12.2 test server.
+    let server = "https://chat.invalid/install";
+    let signed: Value = serde_json::from_str(include_str!("browser/signed-error.json"))?;
+    let key = &signed["AsymmetricSigningPublicKey"];
+    let page = format!("{server}{}", signed["path"].as_str().ok_or("error path")?);
+    let site = Site::parse(
+        server.to_owned(),
+        &json!({
+            "EnableSignUpWithOpenId": true,
+            "AsymmetricSigningPublicKey": key
+        }),
+    );
+    let mut browser = site.begin(0).ok_or("provider")?;
+    let error = site.browser_error(&page).ok_or("page")?;
+    assert!(error.details.starts_with("Unable to save the account.\n"));
+    assert!(!error.details.contains("&s="));
+    assert!(!error.details.contains("chat.invalid"));
+    assert!(browser.accept(&page).is_err());
+    let token = browser::token(&Url::parse(&browser.url)?, "desktop_token").ok_or("challenge")?;
+    let callback = format!(
+        "{server}/login/desktop?client_token={token}&server_token={}",
+        "b".repeat(64)
+    );
+    assert!(site.browser_error(&callback).is_none());
+    browser.accept(&callback)?;
+    for invalid in [
+        page.replace("https:", "http:"),
+        page.replace("/install/", "/"),
+        page.replace("chat.invalid", "different.invalid"),
+        page.replace("error?", "login?"),
+    ] {
+        assert!(site.browser_error(&invalid).is_none());
+    }
+    for forged in [
+        page.replace("Unable", "Click"),
+        format!("{page}#fragment"),
+        format!("{page}&message=forged"),
+        format!("{page}&s=repeat"),
+        format!("{server}/error?message=Do+not+trust"),
+        format!("{server}/error?message=bad&s=?"),
+    ] {
+        assert_eq!(site.browser_error(&forged).ok_or("generic")?.details, "");
+    }
+    for invalid in [Value::Null, json!("not-a-key"), json!("AAAA")] {
+        let missing = Site::parse(
+            server.to_owned(),
+            &json!({"AsymmetricSigningPublicKey":invalid}),
+        );
+        assert_eq!(missing.browser_error(&page).ok_or("untrusted")?.details, "");
+    }
+    // Even correctly signed messages must pass through the login redactor.
+    let synthetic = Site::parse(
+        server.to_owned(),
+        &json!({"AsymmetricSigningPublicKey":"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEH0FpxqYN7cCUoBZ+CvRVI+v+R9/4b9xqK7owis2KuidfZ/995qgda4kzJxxpSih9bPIYOEIPkg7Yj1W1Lhezzw=="}),
+    );
+    let sensitive = format!(
+        "{server}/error?message=Contact+your+team.+https%3A%2F%2Fprivate.invalid%2F%3Fx%3Dsecret+token%3Dhunter2&s=MEUCIGyh%2B7YF%2FSQwH1ODX%2BdAuuFNmVYbSNkHxUaV0MilhVa%2FAiEAjWhTPRPCz9Ihg0ctZeSudAIgZBfk9%2BuFfCq3lJrOIQU%3D"
+    );
+    let redacted = synthetic.browser_error(&sensitive).ok_or("redaction")?;
+    assert_eq!(redacted.details, "Contact your team. [redacted] [redacted]");
+    Ok(())
+}
+
+#[test]
+fn password_login_preserves_directory_case_and_does_not_confuse_locks_with_rate_limits()
+-> fixture::Test {
+    let password = "  Keep Case & Spaces  ";
+    let denial = |id, message| {
+        public(
+            "users/login",
+            json!({
+                "id":id, "status_code":401, "message":message
+            }),
+        )
+        .status(401)
+        .expect(json!({"login_id":"Name+Work@EXAMPLE.invalid","password":password}))
+    };
+    fixture::run(
+        vec![
+            denial(
+                "api.user.login.invalid_credentials_sso",
+                "Check your credentials or sign in another way.",
+            )
+            .header("X-Request-Id: lookup-42\r\n"),
+            denial(
+                "api.user.check_user_login_attempts.too_many.app_error",
+                "Account is locked.",
+            ),
+            denial(
+                "api.user.check_user_login_attempts.too_many_ldap.app_error",
+                "Contact support.",
+            ),
+            denial(
+                "api.user.login.use_auth_service.app_error",
+                "Please sign in using OpenID.",
+            ),
+            denial(
+                "ent.ldap.do_login.unable_to_connect.app_error",
+                "Unable to connect to AD/LDAP server.",
+            ),
+        ],
+        |s| {
+            let login = Login {
+                user: "Name+Work@EXAMPLE.invalid".into(),
+                secret: password.into(),
+                ..Login::default()
+            };
+            let http = client()?;
+            let reject = || {
+                sign_in(&http, &s.base, &login)
+                    .err()
+                    .ok_or("unexpected login")
+            };
+            let generic = reject()?;
+            assert_eq!(generic.summary, MASKED_LOGIN);
+            assert!(generic.details.ends_with("Request lookup-42"));
+            assert!(
+                generic
+                    .details
+                    .contains("api.user.login.invalid_credentials_sso")
+            );
+            for _ in 0..2 {
+                let locked = reject()?;
+                assert!(locked.summary.starts_with("Account locked."));
+                assert!(!locked.summary.contains("try again"));
+            }
+            let required = reject()?;
+            assert!(required.details.starts_with("Please sign in using OpenID."));
+            assert!(required.summary.contains("required"));
+            let directory = reject()?;
+            assert!(directory.summary.contains("unavailable"));
             Ok(())
         },
     )

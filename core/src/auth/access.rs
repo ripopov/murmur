@@ -181,7 +181,7 @@ impl Action {
             }));
         }
         if sign_in {
-            let (secret, cookies) = session_token(reply, &[])?;
+            let (secret, cookies, _) = session_token(reply, &[])?;
             return Ok(Outcome::Signed(Box::new(Login {
                 server,
                 secret,

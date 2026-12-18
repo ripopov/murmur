@@ -40,7 +40,7 @@ static PRIVATE: LazyLock<Option<Regex>> = LazyLock::new(|| {
     ).ok()
 });
 
-fn clean(text: &str, secrets: &[&str]) -> String {
+pub(super) fn clean(text: &str, secrets: &[&str]) -> String {
     // Replace before folding whitespace, including secrets containing newlines.
     let mut value = Zeroizing::new(text.to_owned());
     for secret in secrets.iter().copied().filter(|s| !s.is_empty()) {
@@ -80,8 +80,8 @@ fn clean(text: &str, secrets: &[&str]) -> String {
     result
 }
 
-fn identifier(value: &Value) -> Option<&str> {
-    value.as_str().filter(|s| {
+fn identifier(value: &str) -> Option<&str> {
+    Some(value).filter(|s| {
         !s.is_empty()
             && s.len() <= 180
             && s.bytes()
@@ -154,6 +154,12 @@ impl Failure {
                 hidden.push(cookie.value().to_owned());
             }
         }
+        let request_id = reply
+            .headers()
+            .get("X-Request-ID")
+            .and_then(|value| value.to_str().ok())
+            .and_then(identifier)
+            .map(str::to_owned);
         let data = read(reply).unwrap_or_default();
         let mut failure = Self::status(classify(&data), status);
         // Only recognize Mattermost error objects, never HTML gateway pages,
@@ -161,7 +167,7 @@ impl Failure {
         if !(status.is_client_error() || status.is_server_error()) {
             return failure;
         }
-        let Some(id) = identifier(&data["id"]).filter(|id| {
+        let Some(id) = data["id"].as_str().and_then(identifier).filter(|id| {
             id.starts_with("api.")
                 || id.starts_with("model.")
                 || id.ends_with(".app_error")
@@ -174,7 +180,11 @@ impl Failure {
         let message = clean(data["message"].as_str().unwrap_or_default(), &sensitive);
         failure.details.push_str(" · ");
         failure.details.push_str(&clean(id, &sensitive));
-        if let Some(request) = identifier(&data["request_id"]) {
+        if let Some(request) = data["request_id"]
+            .as_str()
+            .and_then(identifier)
+            .or(request_id.as_deref())
+        {
             failure.details.push_str(" · Request ");
             failure.details.push_str(&clean(request, &sensitive));
         }

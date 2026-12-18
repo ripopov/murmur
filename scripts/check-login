@@ -133,7 +133,8 @@ with feature_server(url, observe) as proxy:
         assert 'private-signin' not in report and 'must never' not in report
         print('Visible sign-in error and redacted diagnostic copy passed', flush=True)
     with signin() as window:
-        xdo('type',data['user'])
+        # Like MatterLeast, trim the identifier once and preserve case across MFA.
+        xdo('type',' '+data['user'].upper()+' ')
         xdo('key','Tab')
         enter('incorrect')
         assert len(attempts) == 1
@@ -142,7 +143,7 @@ with feature_server(url, observe) as proxy:
         enter('000000')
         assert attempts[-1].get('token') == '000000'
         enter('012345')
-        assert attempts[-1] == dict(login_id=data['user'],password=password,token='012345')
+        assert attempts[-1] == dict(login_id=data['user'].upper(),password=password,token='012345')
         wait_for(lambda: any(views), 'Second factor did not open a session')
         time.sleep(2)
         click(450,725)

@@ -636,16 +636,18 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     }
     let fresh = login.fresh();
     let binding = accounts::Binding::new(&login);
-    let (token, cookies) = if login.user.is_empty() {
+    let (token, cookies, password_user) = if login.user.is_empty() {
         if login.secret.trim().is_empty() {
             return Err("Enter an access token.".into());
         }
         (
             login.secret.trim().to_owned(),
             login.cookies.map_or_else(Cookies::default, |jar| *jar),
+            None,
         )
     } else {
-        auth::sign_in(&auth::client()?, &base, &login)?
+        let (token, jar, id) = auth::sign_in(&auth::client()?, &base, &login)?;
+        (token, jar, Some(id))
     };
     let http = transport::Transport::new(&base, &token, cookies)?;
     let mut session = Session {
@@ -673,6 +675,9 @@ fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
             e
         }
     })?;
+    if password_user.is_some_and(|id| id != user) {
+        return Err("The session belongs to a different user than the sign-in response.".into());
+    }
     session.me = user;
     session.username = username.as_str().into();
     if login

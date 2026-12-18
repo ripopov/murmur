@@ -37,12 +37,20 @@ enum Mode {
     ConfirmRemoval,
 }
 
+#[derive(Clone, Copy)]
+enum BrowserLaunch {
+    Open,
+    Copy,
+    Website,
+}
+
 pub struct Form {
     pub server: Entity<InputState>,
     user: Entity<InputState>,
     password: Entity<InputState>,
     repeat: Entity<InputState>,
     email: Entity<InputState>,
+    sso_email: Entity<InputState>,
     code: Entity<InputState>,
     link: Entity<InputState>,
     challenge: bool,
@@ -75,13 +83,16 @@ impl Form {
         let server = input("chat.example.com", w, cx);
         let user = input("Username or email", w, cx);
         let email = input("you@example.com", w, cx);
+        let sso_email = input("you@work.com", w, cx);
         let mut secret =
             |hint: &'static str| cx.new(|cx| InputState::new(w, cx).masked(true).placeholder(hint));
         let password = secret("Password");
         let repeat = secret("Repeat password");
         let code = secret("Authentication code");
         let link = secret("Paste link or code");
-        for field in [&server, &user, &email, &password, &repeat, &code, &link] {
+        for field in [
+            &server, &user, &email, &sso_email, &password, &repeat, &code, &link,
+        ] {
             cx.subscribe_in(field, w, |v, source, e: &InputEvent, w, cx| {
                 if !v.me.is_empty() || v.signing_in() {
                     return;
@@ -106,6 +117,7 @@ impl Form {
             server,
             user,
             email,
+            sso_email,
             password,
             repeat,
             code,
@@ -128,6 +140,7 @@ impl Form {
         }
     }
     pub fn clear_secrets(&self, w: &mut Window, cx: &mut Context<Murmur>) {
+        self.sso_email.update(cx, |v, cx| v.set_value("", w, cx));
         for field in [&self.password, &self.code, &self.repeat, &self.link] {
             field.update(cx, |v, cx| {
                 v.set_masked(true, w, cx);
@@ -309,6 +322,9 @@ impl Murmur {
         self.pending_link = None;
         self.host.clear();
         self.auth.site = None;
+        self.auth
+            .user
+            .update(cx, |v, cx| v.set_placeholder("Username or email", w, cx));
         self.auth.lookup = None;
         self.auth.browser = None;
         self.auth.issue = None;
@@ -330,13 +346,18 @@ impl Murmur {
         let task = cx.background_spawn(async move { Site::discover(&url) });
         self.auth.lookup = Some(cx.spawn_in(w, async move |this, cx| {
             let site = task.await;
-            let _ = this.update_in(cx, |v, _, cx| {
+            let _ = this.update_in(cx, |v, w, cx| {
                 v.auth.lookup = None;
                 if !v.me.is_empty() || v.auth.address(cx).as_deref() != Ok(at.as_str()) {
                     return;
                 }
                 match site {
                     Ok(site) => {
+                        if v.auth.page == Page::Password {
+                            v.auth.user.update(cx, |field, cx| {
+                                field.set_placeholder(site.hint.clone(), w, cx);
+                            });
+                        }
                         v.auth.site = Some(site);
                         v.auth.site_issue = None;
                     }
@@ -365,6 +386,8 @@ impl Murmur {
                 &self.auth.user
             };
             target.read(cx).focus_handle(cx).focus(w, cx);
+        } else if *field == self.auth.sso_email && self.auth.page == Page::Browser {
+            self.retry_sso(BrowserLaunch::Open, w, cx);
         } else if *field == self.auth.user
             && self.auth.page == Page::Password
             && self.auth.password.read(cx).value().is_empty()
@@ -393,6 +416,17 @@ impl Murmur {
         self.auth.cancel_forget();
         self.auth.browser = None;
         self.auth.page = page;
+        let hint = if page == Page::Create {
+            "Username".to_owned()
+        } else {
+            self.auth
+                .site
+                .as_ref()
+                .map_or_else(|| "Username or email".to_owned(), |s| s.hint.clone())
+        };
+        self.auth
+            .user
+            .update(cx, |v, cx| v.set_placeholder(hint, w, cx));
         self.auth.issue = None;
         self.notice = "";
         let placeholder = if page == Page::Token {

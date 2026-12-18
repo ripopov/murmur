@@ -380,7 +380,7 @@ routineDiagnosticsAreOptIn | tests/LoggingConfigurationTest.cpp | D+A | base | o
 commandLineEnablesDiagnostics | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 allQtCategoriesGetMonotonicMillisecondTimestamps | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 signInTabOrderMatchesVisibleFields | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | pass | core/src/auth/tests.rs saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection and temporary_outages_and_gateways_keep_saved_verification_pending
+rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | pass | core/src/auth/tests.rs password_requires_a_valid_profile_and_matching_session, saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection and temporary_outages_and_gateways_keep_saved_verification_pending
 corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | pass | auth::tests::distinguish_vpn_outage_and_expired_session, accounts::tests::probe_can_only_invalidate_on_confirmed_expiry_or_identity_change, scripts/check-session
 migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | partial | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
 additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke

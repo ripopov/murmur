@@ -19,7 +19,10 @@ use reqwest::{
     blocking::{Client, Response},
 };
 use serde_json::Value;
-use std::{io::Read, time::Duration};
+use std::{
+    io::Read,
+    time::{Duration, Instant},
+};
 
 const INVALID: &str = "The server returned an invalid response";
 const RATE: &str = "Too many attempts. Wait a moment and try again.";
@@ -29,6 +32,7 @@ pub const EXPIRED: &str = "Your session expired. Sign in again to continue.";
 pub const INTERRUPTED: &str =
     "Cannot verify this session right now. Check the server or VPN, then retry.";
 pub const VERIFY: &str = "Verify your email address before signing in.";
+pub const MASKED_LOGIN: &str = "Check your username, email or password.";
 pub const MFA: &str = "Enter a current authentication code to continue.";
 
 /// Accept a hostname or a full server URL, preserving installation subpaths.
@@ -114,6 +118,7 @@ pub struct Site {
     pub name: String,
     pub hint: String,
     pub providers: Vec<Provider>,
+    signing_key: Option<Vec<u8>>,
     pub password: bool,
     pub signup: Signup,
     pub reset: bool,
@@ -128,8 +133,12 @@ impl Site {
         let ldap = flag(config, "EnableSignInWithLDAP", false) || flag(config, "EnableLdap", false);
         let email = flag(config, "EnableSignInWithEmail", !ldap);
         let user = flag(config, "EnableSignInWithUsername", !ldap);
+        let directory = || label(config, "LdapLoginFieldName", "LDAP login");
         let hint = match (ldap, email, user) {
-            (true, false, false) => label(config, "LdapLoginFieldName", "LDAP login"),
+            (true, true, true) => format!("Email, username or {}", directory()),
+            (true, true, false) => format!("Email or {}", directory()),
+            (true, false, true) => format!("Username or {}", directory()),
+            (true, false, false) => directory(),
             (false, true, false) => "Email".into(),
             (false, false, true) => "Username".into(),
             _ => "Username or email".into(),
@@ -148,6 +157,10 @@ impl Site {
             name: label(config, "SiteName", "Mattermost"),
             hint,
             providers: Provider::list(config),
+            signing_key: config["AsymmetricSigningPublicKey"]
+                .as_str()
+                .filter(|s| s.len() <= 512)
+                .and_then(|s| data_encoding::BASE64.decode(s.as_bytes()).ok()),
             password: email || user || ldap,
             signup,
             reset: flag(config, "PasswordEnableForgotLink", true),
@@ -169,11 +182,16 @@ impl Site {
         let mut at = Url::parse(&format!("{server}/api/v4/config/client?format=old"))
             .map_err(|_| INVALID)?;
         let http = client()?;
+        let deadline = Instant::now() + Duration::from_secs(5);
         for _ in 0..4 {
+            let remaining = deadline
+                .checked_duration_since(Instant::now())
+                .filter(|t| !t.is_zero())
+                .ok_or("The server took too long to return sign-in settings.")?;
             let response = http
                 .get(at.clone())
                 .header("Accept", "application/json")
-                .timeout(Duration::from_secs(5))
+                .timeout(remaining)
                 .send()
                 .map_err(Failure::connection)?;
             if response.status().is_redirection() {
@@ -204,8 +222,18 @@ impl Site {
             }
             let status = response.status();
             let data = read(response).map_err(|_| Failure::invalid(status))?;
-            if !data.is_object()
-                || data.get("SiteName").is_none() && data.get("EnableSignInWithEmail").is_none()
+            // Some directory-only installations expose just the sign-in
+            // flags. Neither a site name nor an email setting is required.
+            if ![
+                "SiteName",
+                "EnableSignInWithEmail",
+                "EnableSignInWithUsername",
+                "EnableSignInWithLDAP",
+                "EnableLdap",
+            ]
+            .iter()
+            .any(|key| data.get(*key).is_some())
+                && Provider::list(&data).is_empty()
             {
                 return Err(Failure::status(
                     "This address did not return Mattermost settings",
@@ -224,7 +252,25 @@ pub(super) fn login_error(error: &Value) -> &'static str {
             "This account is deactivated. Contact your administrator."
         }
         "api.user.login.not_verified.app_error" => VERIFY,
-        "api.user.check_user_login_attempts.too_many.app_error" => RATE,
+        "api.user.check_user_login_attempts.too_many.app_error" => {
+            "Account locked. Reset your password or contact your administrator."
+        }
+        "api.user.check_user_login_attempts.too_many_ldap.app_error" => {
+            "Account locked. Contact your directory administrator."
+        }
+        "api.user.login.use_auth_service.app_error" => {
+            "Use the sign-in method required for this account."
+        }
+        // A server with SSO enabled may mask several different errors with
+        // this ID. It does not tell us which method an account requires.
+        "api.user.login.invalid_credentials_sso" => MASKED_LOGIN,
+        "api.user.login.invalid_credentials_email" => "Check your email address and password.",
+        "api.user.login.invalid_credentials_username" => "Check your username and password.",
+        "api.user.login_ldap.not_available.app_error"
+        | "ent.ldap.do_login.unable_to_connect.app_error"
+        | "ent.ldap.do_login.search_ldap_server.app_error" => {
+            "Directory sign-in is unavailable. Contact your administrator."
+        }
         "api.user.login.client_side_cert.certificate.app_error" => {
             "This server requires a client certificate."
         }
@@ -238,7 +284,7 @@ pub(super) fn login_error(error: &Value) -> &'static str {
         _ => LOGIN_FAILED,
     }
 }
-fn session_token(reply: Response, secrets: &[&str]) -> Attempt<(String, crate::Cookies)> {
+fn session_token(reply: Response, secrets: &[&str]) -> Attempt<(String, crate::Cookies, Response)> {
     let status = reply.status();
     if !status.is_success() {
         return Err(Failure::response(reply, secrets, |data| {
@@ -262,13 +308,13 @@ fn session_token(reply: Response, secrets: &[&str]) -> Attempt<(String, crate::C
     if cookies.token().is_some_and(|t| t != secret) {
         return Err(Failure::invalid(status));
     }
-    Ok((secret.to_owned(), cookies))
+    Ok((secret.to_owned(), cookies, reply))
 }
 pub(super) fn sign_in(
     http: &Client,
     server: &str,
     input: &Login,
-) -> Attempt<(String, crate::Cookies)> {
+) -> Attempt<(String, crate::Cookies, String)> {
     if input.user.trim().is_empty() || input.secret.is_empty() {
         return Err(LOGIN_FAILED.into());
     }
@@ -277,7 +323,11 @@ pub(super) fn sign_in(
         .json(&input.password_request())
         .send()
         .map_err(Failure::connection)?;
-    session_token(res, &[&input.secret, input.code.trim()])
+    let (secret, cookies, reply) = session_token(res, &[&input.secret, input.code.trim()])?;
+    // A successful password response identifies the authenticated user. Pin
+    // the subsequent session check to it before opening any account storage.
+    let (id, _) = who(reply, &[]).map_err(|e| e.context(INVALID))?;
+    Ok((secret, cookies, id))
 }
 pub(super) fn who(reply: Response, secrets: &[&str]) -> Attempt<(String, String)> {
     let status = reply.status();
