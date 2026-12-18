@@ -4,6 +4,10 @@ version.workspace=true
 publish=false
 edition="2024"
 
+[features]
+default=["bundled-ru-ca"]
+bundled-ru-ca=["murmur-core/bundled-ru-ca"]
+
 [dependencies]
 gpui-kit={version="=1.0.0",features=["syntect"]}
 # Reuse the theme set and Syntect backend already enabled by the Kit highlighter.
@@ -11,7 +15,7 @@ two-face={version="0.4.5",default-features=false,features=["syntect-fancy"]}
 # Debug APKs and portable desktop builds cannot read the Cargo registry at runtime.
 rust-embed={version="8",features=["debug-embed"]}
 jiff="0.2"
-murmur-core={path="core"}
+murmur-core={path="core",default-features=false}
 murmur-documents={path="documents"}
 async-channel="2"
 dirs="6"
@@ -64,7 +68,7 @@ strip="debuginfo"
 debug=0
 
 [workspace.package]
-version="0.1.0-alpha"
+version="0.1.1"
 
 [workspace]
 members=["core","documents"]

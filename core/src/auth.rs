@@ -49,7 +49,7 @@ pub fn address(input: &str) -> Result<String> {
     }
 }
 pub(super) fn client() -> Result<Client> {
-    Client::builder()
+    crate::tls::http()?
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(15))

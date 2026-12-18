@@ -251,7 +251,9 @@ impl Stream {
                 .map_err(|_| OFFLINE)?;
         auth.set_sensitive(true);
         request.headers_mut().insert("authorization", auth);
-        let (mut socket, _) = tungstenite::client_tls(request, tcp).map_err(|_| OFFLINE)?;
+        let (mut socket, _) =
+            tungstenite::client_tls_with_config(request, tcp, None, Some(crate::tls::websocket()?))
+                .map_err(|_| OFFLINE)?;
         timeout
             .set_read_timeout(Some(Duration::from_millis(450)))
             .map_err(|_| OFFLINE)?;

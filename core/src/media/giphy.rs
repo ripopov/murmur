@@ -59,7 +59,7 @@ impl Endpoint {
         }
     }
     fn client(self) -> Result<Client> {
-        let builder = Client::builder()
+        let builder = crate::tls::http()?
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(10))
             .redirect(Policy::none());

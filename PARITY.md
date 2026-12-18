@@ -1193,8 +1193,11 @@ newerThumbTargetInvalidatesOldTicket | tests/deprecated/TimelineSeekPolicyTest.c
 stagedGrowthKeepsTargetBalanced | tests/deprecated/TimelineSeekPolicyTest.cpp | D+A | base | open | —
 provenBoundaryRedirectsExpansionToOtherSide | tests/deprecated/TimelineSeekPolicyTest.cpp | D+A | base | open | —
 expansionBudgetIsBounded | tests/deprecated/TimelineSeekPolicyTest.cpp | D+A | base | open | —
-rejectsEntireInvalidBundle | tests/extra-ca/BundledCaInvalidTest.cpp | D+A | base | open | —
-trustAndTransport | tests/extra-ca/BundledCaTest.cpp | D+A | base | open | —
+Russian Trusted Root CA and both issuing certificates enabled by default | certificates/matterleast-ruca-bundle.pem at d95cec87 | D | standard build | partial | [Certificate trust](docs/checks/transport.md#certificate-trust), core/src/tls/tests.rs, scripts/check-ca, packaging/verify-portable.py
+Omit the bundled Russian Trusted CAs without disabling normal public trust | CMakeLists.txt MATTERLEAST_BUNDLE_RU_CA | D | custom build | partial | [Certificate trust](docs/checks/transport.md#certificate-trust), core/src/tls/tests.rs, scripts/check-ca, packaging/verify-portable.py
+Add deployment CA certificates in PEM or DER and preserve native roots | CMakeLists.txt MATTERLEAST_EXTRA_CA_CERTIFICATES | D | custom build | partial | [Certificate trust](docs/checks/transport.md#certificate-trust), core/src/tls/tests.rs, scripts/check-ca, packaging/verify-portable.py
+rejectsEntireInvalidBundle | tests/extra-ca/BundledCaInvalidTest.cpp | D+A | base | partial | [Certificate trust](docs/checks/transport.md#certificate-trust), core/src/tls/tests.rs, scripts/check-ca, packaging/verify-portable.py
+trustAndTransport | tests/extra-ca/BundledCaTest.cpp | D+A | base | partial | [Certificate trust](docs/checks/transport.md#certificate-trust), core/src/tls/tests.rs, scripts/check-ca, packaging/verify-portable.py
 loadsAndCreatesRealLocalOpusOffer | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 missingCallsServerEndpoint | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 videoDisabledByServerIsExplained | tests/plugins/CallsGStreamerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17

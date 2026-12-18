@@ -1,0 +1,2 @@
+# The checked-in CA bundle is verified byte for byte on both desktops.
+core/certificates/*.pem -text

@@ -1,5 +1,7 @@
 # Account access
 
+See [certificate trust](transport.md#certificate-trust) for the extra certificates in the standard desktop builds, their scope and how to opt out when building from source.
+
 Enter your server address and press Tab or Enter. Murmur adds HTTPS when you enter a hostname. Include any path used by your installation. Only local loopback addresses can use unencrypted HTTP. The server name, available providers, directory login label and password rules come from its public configuration.
 
 ![Password sign-in](sign-in.png)

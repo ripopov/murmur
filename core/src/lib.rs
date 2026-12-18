@@ -48,6 +48,7 @@ pub mod downloads;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
+mod tls;
 pub use directory::{Directory, Membership, Memberships};
 mod accounts;
 pub use accounts::{Account, Accounts, saved_sessions};

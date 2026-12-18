@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Verify deployment CA inputs and opt-out builds without touching system trust."""
+import os
+from pathlib import Path
+import ssl
+import subprocess
+import tempfile
+
+
+def build(files, count=None):
+    env = os.environ.copy()
+    env["MURMUR_EXTRA_CA_CERTIFICATES"] = ";".join(map(str, files))
+    args = ["cargo", "test", "--locked", "-p", "murmur-core",
+            "--no-default-features", "--lib", "tls::tests"]
+    if count is not None:
+        env["MURMUR_TEST_EXTRA_CA_COUNT"] = str(count)
+        subprocess.run(args, env=env, check=True)
+    else:
+        result = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert result.returncode and b"Invalid CA certificate" in result.stdout, result.stdout[-800:]
+
+
+with tempfile.TemporaryDirectory(prefix="Murmur CA ") as directory:
+    source = Path("core/certificates/matterleast-ruca-bundle.pem")
+    certs = source.read_text().split("-----END CERTIFICATE-----")
+    root = Path(directory) / "root.der"
+    root.write_bytes(ssl.PEM_cert_to_DER_cert(certs[0] + "-----END CERTIFICATE-----"))
+    build([], 0)
+    build([source, root], 3)
+    root.write_bytes(root.read_bytes()[:-1])
+    build([source, root])
+    root.write_text(source.read_text() + "\n-----BEGIN CERTIFICATE-----\n")
+    build([root])
+print("Opt-out, PEM, DER, duplicate and malformed deployment CA checks passed.")

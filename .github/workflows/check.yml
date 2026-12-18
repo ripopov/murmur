@@ -21,6 +21,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
+      - run: python scripts/check-ca
       - run: cargo build --locked
       - if: runner.os == 'Windows'
         shell: pwsh

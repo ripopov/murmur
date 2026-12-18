@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import subprocess as sp
@@ -79,6 +80,9 @@ def verify():
     root = exe.parent
     platform = "windows" if os.name == "nt" else "linux"
     release = version()
+    bundle = Path("core/certificates/matterleast-ruca-bundle.pem").read_bytes()
+    with exe.open("rb") as binary, mmap.mmap(binary.fileno(), 0, access=mmap.ACCESS_READ) as program:
+        assert program.find(bundle) >= 0, "Default certificate bundle missing from portable binary"
     commit = sp.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     assert (root / "BUILD.txt").read_text().splitlines() == [
         f"Murmur {release}", f"{platform} x86_64", f"https://github.com/ripopov/murmur/commit/{commit}"]

@@ -5,6 +5,9 @@ The eight MatterLeast color schemes in core/src/appearance/schemes.json
 use the color values in sources/graphics/AppearancePalette.h.
 The chat wallpaper in assets/chat-pattern.svg comes from
 sources/mobile/artwork/chat-pattern.svg.
+The public certificate bundle in core/certificates/matterleast-ruca-bundle.pem
+matches certificates/matterleast-ruca-bundle.pem from commit
+d95cec87f2f6cf84b88176d5759922b6686563a0.
 
 MIT License
 
