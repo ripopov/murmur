@@ -198,7 +198,8 @@ impl Murmur {
     }
     pub fn avatar(&self, user: &str, size: f32, cx: &App) -> impl IntoElement + use<> {
         let row = self.contacts.people.get(user);
-        let name = row.map_or_else(|| "…".into(), Profile::display);
+        let name = row.map(Profile::display);
+        let colors = crate::theme::active(cx).colors;
         let (_, color) = availability(row.map_or("", |r| &r.presence));
         let badge = (size * 0.32).clamp(10., 19.);
         div()
@@ -208,7 +209,13 @@ impl Murmur {
             .child(
                 Avatar::new()
                     .with_size(px(size))
-                    .name(name)
+                    .placeholder(
+                        gpui_kit::component::Icon::new(gpui_kit::assets::IconName::User)
+                            .text_color(crate::theme::color(
+                                colors.avatar.readable_on(colors.header),
+                            )),
+                    )
+                    .when_some(name, gpui_kit::component::avatar::Avatar::name)
                     .when_some(self.contacts.photos.get(user), |a, img| a.src(img.clone())),
             )
             .child(

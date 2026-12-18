@@ -154,3 +154,56 @@ fn readable_foregrounds_preserve_valid_choices_on_light_and_dark_surfaces() {
         }
     }
 }
+
+#[test]
+fn single_file_is_bounded_and_distinct_from_the_catalog() -> crate::fixture::Test {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("theme.json");
+    let source = &BUILTINS["lagoon"];
+    assert!(Scheme::read(dir.path()).is_err());
+    assert!(Scheme::read(&path).is_err());
+    source.write(&path)?;
+    assert!(BUILTINS["nordic"].write(&path).is_err());
+    assert_eq!(&Scheme::read(&path)?, source);
+    let json = source.json()?;
+    assert!(Settings::default().import(&json).is_err());
+    assert!(Scheme::parse(&Settings::default().export()).is_err());
+    assert!(Scheme::parse(&json.replace("\"version\":1", "\"version\":9")).is_err());
+    assert!(Scheme::parse(&json.replace(&source.colors.text.to_string(), "red")).is_err());
+    let oversized = " ".repeat(MAX_DATA + 1);
+    assert!(Scheme::parse(&oversized).is_err());
+    std::fs::write(&path, &oversized)?;
+    assert!(Scheme::read(&path).is_err());
+    std::fs::write(&path, [0xff, 0x80])?;
+    assert!(Scheme::read(&path).is_err());
+    Ok(())
+}
+
+#[test]
+fn save_as_creates_an_independent_palette_and_reset_restores_the_original() -> crate::Result<()> {
+    let mut settings = Settings::default();
+    let mut edited = BUILTINS["lavender"].clone();
+    "Morning".clone_into(&mut edited.name);
+    settings.save_palette(Some("lavender"), edited.clone())?;
+    assert_eq!(settings.selected(false).1.name, "Morning");
+    "Afternoon".clone_into(&mut edited.name);
+    settings.save_palette(None, edited.clone())?;
+    let custom = settings.selected(false).0.to_owned();
+    assert!(custom.starts_with("custom-"));
+    assert_eq!(
+        settings.get("lavender").map(|p| p.name.as_str()),
+        Some("Morning")
+    );
+    settings.remove("lavender");
+    assert_eq!(settings.get("lavender"), Some(&BUILTINS["lavender"]));
+    settings.remove(&custom);
+    assert!(
+        settings
+            .save_palette(Some(&custom), edited.clone())
+            .is_err()
+    );
+    settings.save_palette(Some(LIGHT), edited.clone())?;
+    assert_eq!(settings.selected(false).1, &edited);
+    assert_eq!(settings.get(LIGHT), Some(&BUILTINS[LIGHT]));
+    Ok(())
+}

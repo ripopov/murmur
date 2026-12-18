@@ -25,9 +25,9 @@ resumesWithTheSameMcpConfiguration | tests/AcpClientTest.cpp | D+A | base | open
 refusesUnusableLaunchConfiguration | tests/AcpClientTest.cpp | D+A | base | open | —
 aiMcpServerIsScopedToItsBackend | tests/AiCompileTimeGateTest.cpp | D+A | base | open | —
 aiSettingsMatchBuildFlag | tests/AiCompileTimeGateTest.cpp | D+A | base | open | —
-appearancePaletteRoundTrip | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+appearancePaletteRoundTrip | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 applicationSettingsPageOrderAndAppearanceTabs | tests/ApplicationFontTest.cpp | D+A | base | open | —
-customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 restoresSavedSizeAndUpdatesExistingAndNewWidgets | tests/ApplicationFontTest.cpp | D+A | base | open | —
 genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A | base | open | —
 systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast, [appearance](docs/checks/appearance.md), scripts/check-appearance
@@ -456,7 +456,7 @@ viewportLockRemapKeepsScreenPosition | tests/LongListWidgetTest.cpp | D+A | base
 lateGeometryCannotLeaveViewportWithoutMaterializedItems | tests/LongListWidgetTest.cpp | D+A | base | open | —
 emojiSettingsFollowTheirPurpose | tests/MLOptionsTest.cpp | D+A | base | open | —
 soundSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
-customSchemeCatalogAndSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | open | —
+customSchemeCatalogAndSettingsTransaction | tests/MLOptionsTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 desktopAppearanceModeSelectsOnlyItsMappedPalette | tests/MLOptionsTest.cpp | D+A | base | open | —
 boolOption | tests/MLOptionsTest.cpp | D+A | base | open | —
 intOption | tests/MLOptionsTest.cpp | D+A | base | open | —
@@ -718,7 +718,7 @@ bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTes
 bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
-desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
 modernPendingDimmingDoesNotChangeRowHeight | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
@@ -1242,7 +1242,7 @@ Setting appearance/interfaceLanguage | sources/Settings.h | D+A | base | open | 
 Setting system | sources/Settings.h | D+A | base | open | —
 Setting appearance/colorScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting default | sources/Settings.h | D+A | base | open | —
-Setting appearance/customSchemes | sources/Settings.h | D+A | base | open | —
+Setting appearance/customSchemes | sources/Settings.h | D+A | base | partial | [custom palettes](docs/checks/appearance.md#custom-palettes), scripts/check-palettes
 Setting appearance/desktopMode | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting appearance/systemLightScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance
 Setting appearance/systemDarkScheme | sources/Settings.h | D+A | base | partial | [appearance](docs/checks/appearance.md), scripts/check-appearance

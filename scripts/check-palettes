@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Drive Kit colors, slider, copy, exchange, restore and live wallpaper."""
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+from av import region
+from gui import click_in,logged_in,xdo,wait_for
+
+def key(name):
+    xdo('key',name)
+    time.sleep(.42)
+
+def expect_color(hexcode, x=5, y=8):
+    expected=bytes.fromhex(hexcode)
+    def matches():
+        pixel=region(window,x,y,1,1).getpixel((0,0))
+        return all(abs(actual-want)<=2 for actual,want in zip(pixel,expected))
+    wait_for(matches, f'{hexcode} missing at {x},{y}')
+
+def copy():
+    key('ctrl+c')
+    doc=json.loads(sp.check_output(['xclip','-selection','clipboard','-o'],timeout=3))
+    assert doc['version']==1
+    return doc['scheme']
+
+
+def choose(path,save=False):
+    time.sleep(2)
+    picker=xdo('getwindowfocus')
+    assert picker!=window
+    if not save:
+        key('ctrl+l')
+    key('ctrl+a')
+    xdo('type',path.name if save else str(path))
+    time.sleep(.8)
+    key('Return')
+    time.sleep(1)
+    if xdo('getwindowfocus')==picker:
+        key('Return')
+    wait_for(lambda:xdo('getwindowfocus')!=picker,'Palette picker stayed open')
+    xdo('windowfocus',window)
+    time.sleep(.8)
+
+
+def custom():
+    key('ctrl+n')
+    key('ctrl+a')
+    xdo('type','Evergreen')
+    click_in(window,543,395)
+    click_in(window,358,432)
+    click_in(window,308,419)
+    key('ctrl+Return')
+    scheme=copy()
+    assert scheme['name']=='Evergreen',scheme
+    assert scheme['colors']['window']!='#233830',scheme
+    assert .40 < scheme['chat']['patternOpacity'] < .5,scheme
+    expect_color(scheme['colors']['window'][1:])
+    return scheme
+
+
+with logged_in() as window:
+    key('ctrl+alt+a')
+    key('Right')
+    key('Right')
+    expect_color('233830')
+    initial=copy()
+    assert initial['name']=='Forest'
+    first=custom()
+    key('Delete')
+    expect_color('0e1521')
+    key('ctrl+v')
+    time.sleep(.55)
+    assert copy()==first
+    key('ctrl+e')
+    key('ctrl+a')
+    xdo('type','Do not save')
+    key('Escape')
+    assert copy()==first
+    key('Escape')
+    expect_color('0e1521')
+    key('ctrl+alt+a')
+    key('Right')
+    key('Right')
+    assert copy()==initial
+    key('ctrl+e')
+    key('ctrl+a')
+    xdo('type','Woodland')
+    key('ctrl+Return')
+    assert copy()['name']=='Woodland'
+    key('Delete')
+    assert copy()==initial
+    if os.environ.get('MURMUR_TEST_PORTAL')=='1':
+        path=Path.home()/'mycolors.json'
+        key('ctrl+s')
+        choose(path,save=True)
+        wait_for(path.exists,'Export did not create palette file')
+        assert json.loads(path.read_text())['scheme']==initial
+        key('ctrl+o')
+        choose(path)
+        assert copy()==initial
+    key('ctrl+Return')
+    click_in(window,1014,32)
+    time.sleep(.55)
+    expect_color('192d26',275,87)
+    time.sleep(.65)
+
+with logged_in(resume=True) as window:
+    expect_color('233830')
+    expect_color('192d26',275,87)
+    key('ctrl+alt+a')
+    assert copy()==initial
+print('Palette editor, opacity, color, clipboard, reset, rollback and wallpaper checks passed')

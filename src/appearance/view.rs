@@ -83,6 +83,8 @@ fn preview(s: &Scheme, compact: bool) -> impl IntoElement + use<> {
                 .flex_1()
                 .min_w_0()
                 .bg(color(chat.background))
+                .relative()
+                .child(crate::theme::wallpaper(s, true))
                 .gap_2()
                 .p_3()
                 .child(bubble(false, "Can we review the new layout?"))
@@ -225,6 +227,9 @@ impl Panel {
     }
 
     pub fn render(&self, compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        if let Some(editor) = &self.editor {
+            return editor.render(self, compact, cx).into_any_element();
+        }
         let (_, selected) = self.draft.selected(self.dark);
         let muted = cx.theme().muted_foreground;
         v_flex()
@@ -263,6 +268,7 @@ impl Panel {
                                             .child(self.mode(cx)),
                                     )
                                     .child(self.palettes(cx))
+                                    .child(self.actions(cx))
                                     .child(
                                         v_flex()
                                             .gap_2()
@@ -283,6 +289,7 @@ impl Panel {
                                     ),
                             ),
                     )
+                    .child(self.feedback(cx))
                     .child(
                         h_flex()
                             .flex_shrink_0()
@@ -316,6 +323,252 @@ impl Panel {
                                     ),
                             ),
                     ),
+            )
+            .into_any_element()
+    }
+}
+
+use super::editor::Editor;
+use gpui_kit::component::{color_picker::ColorSelect, input::Input, slider::Slider};
+
+impl Editor {
+    fn controls(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex()
+            .flex_wrap()
+            .gap_2()
+            .children(self.controls.iter().map(|(name, state)| {
+                h_flex()
+                    .w(px(250.))
+                    .max_w_full()
+                    .gap_1()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(*name),
+                    )
+                    .child(
+                        ColorSelect::new(state)
+                            .small()
+                            .w(px(120.))
+                            .accessibility_label(*name),
+                    )
+            }))
+    }
+
+    fn header(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        let dark = self.palette.dark;
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(144.))
+                    .child(Input::new(&self.name).aria_label("Palette name")),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .children([(false, "Light"), (true, "Dark")].into_iter().map(
+                        |(choice, text)| {
+                            Button::new(text)
+                                .ghost()
+                                .when(choice == dark, ButtonVariants::primary)
+                                .label(text)
+                                .on_click(cx.listener(move |v, _, _, cx| {
+                                    if let Some(editor) =
+                                        v.appearance.as_mut().and_then(|f| f.editor.as_mut())
+                                    {
+                                        editor.palette.dark = choice;
+                                        cx.notify();
+                                    }
+                                }))
+                        },
+                    )),
+            )
+    }
+
+    fn footer(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex()
+            .flex_shrink_0()
+            .flex_wrap()
+            .gap_2()
+            .px_4()
+            .py_2()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(
+                Button::new("export-edit")
+                    .ghost()
+                    .label("Export…")
+                    .tooltip("Export draft (Ctrl+S)")
+                    .on_click(cx.listener(|v, _, _, cx| v.export_palette(cx))),
+            )
+            .child(div().flex_1())
+            .child(
+                Button::new("cancel-edit")
+                    .ghost()
+                    .label("Cancel")
+                    .tooltip("Discard this edit (Esc)")
+                    .on_click(cx.listener(|v, _, w, cx| v.finish_palette(false, false, w, cx))),
+            )
+            .when(!self.copy_only(), |d| {
+                d.child(
+                    Button::new("copy-edit")
+                        .label("Save as copy")
+                        .tooltip("Keep the original (Ctrl+Shift+Enter)")
+                        .on_click(cx.listener(|v, _, w, cx| v.finish_palette(true, true, w, cx))),
+                )
+            })
+            .child(
+                Button::new("apply-edit")
+                    .primary()
+                    .label(if self.copy_only() {
+                        "Add palette"
+                    } else {
+                        "Apply"
+                    })
+                    .tooltip("Apply to the preview (Ctrl+Enter)")
+                    .on_click(cx.listener(|v, _, w, cx| v.finish_palette(true, false, w, cx))),
+            )
+    }
+
+    fn render(
+        &self,
+        panel: &Panel,
+        compact: bool,
+        cx: &Context<Murmur>,
+    ) -> impl IntoElement + use<> {
+        let percent = self.palette.chat.pattern_opacity * 100.;
+        v_flex()
+            .size_full()
+            .track_focus(&panel.focus)
+            .bg(cx.theme().sidebar)
+            .items_center()
+            .justify_center()
+            .when(!compact, Styled::p_4)
+            .child(
+                v_flex()
+                    .w_full()
+                    .max_w(px(834.))
+                    .max_h_full()
+                    .rounded_lg()
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .bg(cx.theme().background)
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .px_5()
+                            .pt_4()
+                            .child(Icon::new(I::Palette).text_color(cx.theme().primary))
+                            .child(
+                                label(if self.copy_only() {
+                                    "New palette"
+                                } else {
+                                    "Edit palette"
+                                })
+                                .text_lg(),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .id("edit-colors")
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .child(
+                                v_flex()
+                                    .p_5()
+                                    .gap_3()
+                                    .flex_shrink_0()
+                                    .child(self.header(cx))
+                                    .child(preview(&self.palette, compact))
+                                    .child(
+                                        h_flex()
+                                            .gap_3()
+                                            .text_sm()
+                                            .child(label("Pattern opacity"))
+                                            .child(
+                                                div().flex_1().min_w_0().child(
+                                                    Slider::new(&self.opacity)
+                                                        .horizontal()
+                                                        .accessibility_label("Pattern opacity"),
+                                                ),
+                                            )
+                                            .child(
+                                                div().w(px(48.)).child(format!("{percent:.0}%")),
+                                            ),
+                                    )
+                                    .child(self.controls(cx)),
+                            ),
+                    )
+                    .child(panel.feedback(cx))
+                    .child(self.footer(cx)),
+            )
+    }
+}
+
+impl Panel {
+    fn feedback(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        div().when(!self.message.is_empty(), |d| {
+            d.px_5()
+                .py_2()
+                .text_sm()
+                .text_color(cx.theme().foreground)
+                .bg(cx.theme().muted)
+                .child(self.message.clone())
+        })
+    }
+    fn actions(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .child(
+                Button::new("copy-colors")
+                    .small()
+                    .label("Customize")
+                    .tooltip("Create a copy (Ctrl+N)")
+                    .on_click(cx.listener(|v, _, w, cx| v.edit_palette(true, w, cx))),
+            )
+            .when(self.editable(), |d| {
+                d.child(
+                    Button::new("edit-colors")
+                        .small()
+                        .ghost()
+                        .label("Edit")
+                        .tooltip("Edit this palette (Ctrl+E)")
+                        .on_click(cx.listener(|v, _, w, cx| v.edit_palette(false, w, cx))),
+                )
+            })
+            .when_some(self.action(), |d, action| {
+                d.child(
+                    Button::new("remove-colors")
+                        .small()
+                        .ghost()
+                        .label(action)
+                        .tooltip("Remove from this preview (Delete)")
+                        .on_click(cx.listener(|v, _, _, cx| v.remove_palette(cx))),
+                )
+            })
+            .child(div().flex_1())
+            .child(
+                Button::new("import-colors")
+                    .small()
+                    .ghost()
+                    .label("Import…")
+                    .tooltip("Choose palette JSON (Ctrl+O) or paste (Ctrl+V)")
+                    .on_click(cx.listener(|v, _, _, cx| v.import_palette(cx))),
+            )
+            .child(
+                Button::new("export-colors")
+                    .small()
+                    .ghost()
+                    .label("Export…")
+                    .tooltip("Save palette JSON (Ctrl+S) or copy (Ctrl+C)")
+                    .on_click(cx.listener(|v, _, _, cx| v.export_palette(cx))),
             )
     }
 }

@@ -3,6 +3,8 @@ https://github.com/Ri0n/matterleast/tree/a6ca36e7
 
 The eight MatterLeast color schemes in core/src/appearance/schemes.json
 use the color values in sources/graphics/AppearancePalette.h.
+The chat wallpaper in assets/chat-pattern.svg comes from
+sources/mobile/artwork/chat-pattern.svg.
 
 MIT License
 

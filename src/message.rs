@@ -108,14 +108,30 @@ impl Murmur {
             )
             .when_some(status, gpui_kit::ParentElement::child)
             .when_some(role, |d, r| d.child(crate::profiles::role_badge(r, cx)))
-            .child(Self::time_label(p, cx))
+            .child(self.time_label(p, cx))
     }
-    fn time_label(p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn own_bubble(&self, p: &Post) -> bool {
+        p.author == self.me && !p.presentation.as_ref().is_some_and(|p| p.webhook)
+    }
+
+    fn timestamp_color(&self, p: &Post, cx: &Context<Self>) -> gpui_kit::Hsla {
+        let s = crate::theme::active(cx);
+        let surface = if !self.bubbles() {
+            s.chat.background
+        } else if self.own_bubble(p) {
+            s.chat.outgoing
+        } else {
+            s.chat.incoming
+        };
+        crate::theme::color(s.colors.muted.readable_on(surface))
+    }
+
+    fn time_label(&self, p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {
         let time = local(p.time).map_or_else(String::new, |t| t.strftime("%H:%M").to_string());
         h_flex()
             .gap_1()
             .text_xs()
-            .text_color(cx.theme().muted_foreground)
+            .text_color(self.timestamp_color(p, cx))
             .child(time)
             .when(p.edited > 0, |d| d.child("edited"))
             .when(p.sending(), |d| d.child("Sending…"))
@@ -274,7 +290,7 @@ impl Murmur {
                 d.child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(self.timestamp_color(p, cx))
                         .child("Thread reply"),
                 )
             })
@@ -333,7 +349,7 @@ impl Murmur {
                     .when(compact, |d| {
                         d.invisible()
                             .group_hover("post", gpui_kit::Styled::visible)
-                            .child(Self::time_label(p, cx))
+                            .child(self.time_label(p, cx))
                     })
                     .when(!compact, |d| {
                         d.child(
@@ -368,7 +384,7 @@ impl Murmur {
             )
     }
     fn bubble(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let own = p.author == self.me && !p.presentation.as_ref().is_some_and(|p| p.webhook);
+        let own = self.own_bubble(p);
         let scheme = crate::theme::active(cx);
         let background = if own {
             scheme.chat.outgoing
@@ -413,7 +429,7 @@ impl Murmur {
                             .justify_between()
                             .gap_2()
                             .when(!own, |d| d.child(self.user_line(p, i, cx)))
-                            .when(own, |d| d.child(Self::time_label(p, cx)))
+                            .when(own, |d| d.child(self.time_label(p, cx)))
                             .child(self.post_actions(p, i, cx)),
                     )
                     .child(self.content(p, i, cx)),

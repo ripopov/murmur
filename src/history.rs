@@ -86,7 +86,8 @@ impl History {
 impl Murmur {
     pub fn history(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = self.composer.entity_id();
-        list(
+        let scheme = crate::theme::active(cx);
+        let rows = list(
             self.scroll.state.clone(),
             cx.processor(move |this, index: usize, _, cx| {
                 this.in_chat(id, |this| {
@@ -130,11 +131,20 @@ impl Murmur {
                 .unwrap_or_else(|| div().into_any())
             }),
         )
-        .flex_1()
-        .w_full()
-        .bg(crate::theme::color(
-            crate::theme::active(cx).chat.background,
-        ))
+        .size_full();
+        div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .bg(crate::theme::color(scheme.chat.background))
+            .text_color(crate::theme::color(
+                scheme.colors.text.readable_on(scheme.chat.background),
+            ))
+            .when(self.bubbles() && scheme.chat.pattern_opacity > 0., |d| {
+                d.child(crate::theme::wallpaper(scheme, false))
+            })
+            .child(rows)
     }
 }
 

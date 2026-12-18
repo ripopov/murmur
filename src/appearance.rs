@@ -1,4 +1,6 @@
 //! Live theme preview. Only the active account supplies Kit's global palette.
+mod editor;
+mod exchange;
 mod view;
 use crate::{AccountEvent, Murmur, theme};
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, Window, component::ActiveTheme};
@@ -8,6 +10,9 @@ pub struct Panel {
     focus: FocusHandle,
     draft: Settings,
     dark: bool,
+    editor: Option<editor::Editor>,
+    message: String,
+    pending: Option<murmur_core::transfer::Id>,
 }
 
 impl Murmur {
@@ -27,7 +32,14 @@ impl Murmur {
         focus.focus(w, cx);
         let draft = self.state.appearance.clone();
         let dark = draft.mode.dark(theme::system_dark(w));
-        self.appearance = Some(Panel { focus, draft, dark });
+        self.appearance = Some(Panel {
+            focus,
+            draft,
+            dark,
+            editor: None,
+            message: String::new(),
+            pending: None,
+        });
         cx.notify();
     }
 
@@ -97,10 +109,21 @@ impl Murmur {
     }
 
     pub fn appearance_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.appearance.as_ref().is_some_and(|f| f.editor.is_some()) {
+            self.palette_key(e, w, cx);
+            return;
+        }
         let modifiers = e.keystroke.modifiers;
         match e.keystroke.key.as_str() {
             "escape" => self.appearance_done(false, w, cx),
             "enter" | "return" if modifiers.control => self.appearance_done(true, w, cx),
+            "n" if modifiers.control => self.edit_palette(true, w, cx),
+            "e" if modifiers.control => self.edit_palette(false, w, cx),
+            "delete" => self.remove_palette(cx),
+            "c" if modifiers.control => self.copy_palette(cx),
+            "v" if modifiers.control => self.paste_palette(cx),
+            "o" if modifiers.control => self.import_palette(cx),
+            "s" if modifiers.control => self.export_palette(cx),
             "1" if modifiers.alt => self.appearance_mode(Mode::Light, w, cx),
             "2" if modifiers.alt => self.appearance_mode(Mode::Dark, w, cx),
             "3" if modifiers.alt => self.appearance_mode(Mode::System, w, cx),

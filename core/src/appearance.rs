@@ -1,4 +1,5 @@
 //! Account-specific appearance choices. Mode changes never overwrite a palette.
+mod exchange;
 mod rgb;
 pub use rgb::Rgb;
 use serde::{Deserialize, Serialize};

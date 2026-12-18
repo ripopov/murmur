@@ -150,3 +150,41 @@ fn surfaces(theme: &mut Theme, id: &str, scheme: &Scheme) {
         c.link = color(p.link.readable_on(surface));
     }
 }
+
+/// A single DPI-scaled alpha mask lives in GPUI's sprite atlas. The canvas
+/// is fixed to the viewport so neither scrolling nor history length adds tiles.
+pub fn wallpaper(scheme: &Scheme, sample: bool) -> impl gpui_kit::IntoElement + use<> {
+    use gpui_kit::{Bounds, ContentMask, Styled, TransformationMatrix, canvas, point, size};
+    const DATA: &[u8] = include_bytes!("../assets/chat-pattern.svg");
+    let ink = color(scheme.colors.text).opacity(scheme.chat.pattern_opacity.clamp(0., 1.));
+    let side = px(if sample { 320. } else { 640. });
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, cx| {
+            if ink.a <= 0. {
+                return;
+            }
+            window.with_content_mask(Some(ContentMask { bounds }), |window| {
+                let mut y = bounds.top();
+                while y < bounds.bottom() {
+                    let mut x = bounds.left();
+                    while x < bounds.right() {
+                        let tile = Bounds::new(point(x, y), size(side, side));
+                        let _ = window.paint_svg(
+                            tile,
+                            "murmur-chat-pattern.svg".into(),
+                            Some(DATA),
+                            TransformationMatrix::unit(),
+                            ink,
+                            cx,
+                        );
+                        x += side;
+                    }
+                    y += side;
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
+}
