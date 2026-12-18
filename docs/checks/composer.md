@@ -58,6 +58,18 @@ When allowed by the server, suggestions include @here, @all, @channel and [group
 - On the ARM64 emulator, hold the first picker item. [The choice of skin tones](emoji-android.png) appears above the grid. `scripts/android-smoke` selects medium, sends and verifies exactly one message with the corresponding wire name. This catches accidental default selection on touch release.
 - The core tests cover the supported tone and gender identifiers and the ranking model. Picker tests check alias priority and variant deduplication.
 
+## GIFs
+
+Open **Emoji** with Ctrl+Shift+E and choose **GIFs** (Alt+G), or go straight there with Ctrl+Alt+G. An empty field shows trending GIFs. Search for up to 50 characters. Down and Up move by rows. Alt+Left and Alt+Right select adjacent results while there is text in the field. Page Down and Page Up load more or previous results. F5 retries a failed request. Alt+E returns to emoji. Escape closes the picker.
+
+Click a tile or press Enter to replace the selection with one editable Markdown image. You can undo it, type a caption or send later. Replies use the thread draft. The reaction picker has no GIF tab. The tab requires the server's emoji picker, GIF picker and GIPHY key. A live settings change closes an unavailable tab.
+
+Opening the GIF tab contacts [GIPHY](https://developers.giphy.com/docs/api/) directly. Only the GIF search field supplies search terms. The client requests G-rated results in provider order, uses the configured key for search and trending, and never sends the Mattermost session to GIPHY. Media requests carry no API key. The current result page lives in memory until you change pages or close it. Choosing a result loads its image and puts the provider's media URL in the draft. An unsolicited external image still needs your consent. Animated previews respect reduced motion. A still frame replaces GIFs that exceed the animation budget.
+
+- `scripts/check-gifs` runs the native app against Mattermost Preview with a loopback provider. It verifies both animated frames, confidentiality of the emoji search, empty results, rate-limit recovery, a late search, paging, single-step Undo and Redo, the sent channel message, mouse insertion in a reply and the untouched parent draft. The fixture checks HTTP headers and parameters.
+- `scripts/check-desktop-chat` checks the same picker in the Linux and Windows clients. The test clicks the first search result and verifies the exact captioned post, both frame colors and a server change that disables the provider while the picker is open.
+- A separate Linux run used the actual client configuration of Preview 12.2, searched for `hello` and sent the first result to an isolated local channel. The posted Markdown retained the selected media URL and the image animated. No provider key or live result is bundled with the tests.
+
 ## Custom emoji
 
 [Linux server picker and message](emoji-custom.png) shows an authenticated server icon next to a text run, its literal name inside code, and a reaction chip for that icon. A second PNG was added with the portal chooser. The server returned both names. Selecting Remove and the second icon presented its name and server-wide scope. Confirming removed only the second name.

@@ -212,11 +212,15 @@ impl Murmur {
     ) {
         match data {
             Contents::Text(text) => {
-                if self.config.fits_paste(
-                    &target.before,
-                    &target.before[target.range.clone()],
-                    &text,
-                ) {
+                let length = if target.editing {
+                    target.before.chars().count()
+                } else {
+                    self.draft_length(&target.before)
+                };
+                if self
+                    .config
+                    .fits_paste(length, &target.before[target.range.clone()], &text)
+                {
                     self.apply_message_edit(
                         target.editing,
                         Edit::replace(target.range, text),

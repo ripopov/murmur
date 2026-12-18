@@ -159,7 +159,7 @@ impl Murmur {
         if resumed {
             self.request(Command::Teams(self.access_revision));
             self.sync_preferences();
-            self.refresh_theme_policy();
+            self.request(Command::RefreshConfig);
             self.refresh_people();
             self.refresh_threads();
             self.refresh_scheduled();

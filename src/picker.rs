@@ -1,4 +1,5 @@
 //! A bounded keyboard and touch grid shared by post and reaction pickers.
+mod gifs;
 mod manage;
 use crate::{Murmur, input, markup::Edit, status::emoji, theme::icon};
 use gpui_kit::{
@@ -39,6 +40,7 @@ pub struct Picker {
     input: Entity<InputState>,
     post: Option<String>,
     mode: Mode,
+    gifs: Option<gifs::Browser>,
     group: usize,
     items: Vec<String>,
     selected: usize,
@@ -198,6 +200,7 @@ impl Murmur {
             input: field,
             post: target,
             mode: Mode::Browse,
+            gifs: None,
             group: 0,
             items: matches(&self.state, "", 0),
             selected: 0,
@@ -269,6 +272,18 @@ impl Murmur {
     ) -> bool {
         let m = e.keystroke.modifiers;
         let key = e.keystroke.key.as_str();
+        if key == "g"
+            && m.control
+            && m.alt
+            && !m.shift
+            && !self.channel.is_empty()
+            && self.tools.edit.is_none()
+            && self.config.gifs.is_some()
+        {
+            self.open_picker(None, w, cx);
+            self.open_gifs(w, cx);
+            return true;
+        }
         if m.control
             && m.shift
             && key == "e"
@@ -281,6 +296,13 @@ impl Murmur {
         let Some(p) = &mut self.picker else {
             return false;
         };
+        if p.gifs.is_some() {
+            return self.gif_key(e, w, cx);
+        }
+        if key == "g" && m.alt && p.offers_gifs() && self.config.gifs.is_some() {
+            self.open_gifs(w, cx);
+            return true;
+        }
         if matches!(p.mode, Mode::Confirm(_) | Mode::Add(..)) {
             if key == "escape" {
                 p.mode = Mode::Browse;
@@ -311,6 +333,10 @@ impl Murmur {
     }
 }
 impl Picker {
+    const fn offers_gifs(&self) -> bool {
+        self.post.is_none() && matches!(self.mode, Mode::Browse)
+    }
+
     fn tabs(&self, app: &Murmur, custom: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         h_flex().justify_between().children(
             GROUPS
@@ -570,6 +596,16 @@ impl Picker {
         h_flex()
             .gap_1()
             .child(div().flex_1().min_w_0().child(Input::new(&self.input)))
+            .when(self.offers_gifs() && app.config.gifs.is_some(), |d| {
+                d.child(
+                    Button::new("pick-gifs")
+                        .small()
+                        .label("GIFs")
+                        .tooltip("Search GIPHY (Alt+G)")
+                        .accessibility_label("Search GIFs on GIPHY")
+                        .on_click(app.listen(cx, |v, _, w, cx| v.open_gifs(w, cx))),
+                )
+            })
             .child(
                 Button::new("pick-gender")
                     .ghost()
@@ -642,11 +678,13 @@ impl Picker {
                 v.picker = None;
                 cx.notify();
             }))
-            .when(!app.art.message.is_empty(), |d| {
+            .when(self.gifs.is_none() && !app.art.message.is_empty(), |d| {
                 d.child(div().text_sm().child(app.art.message))
             })
             .map(|d| {
-                if matches!(self.mode, Mode::Add(..) | Mode::Confirm(_)) {
+                if let Some(gifs) = &self.gifs {
+                    d.child(gifs.render(compact, app, cx))
+                } else if matches!(self.mode, Mode::Add(..) | Mode::Confirm(_)) {
                     d.child(self.form(app, cx))
                 } else {
                     d.child(self.search(app, pref, cx))

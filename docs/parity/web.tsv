@@ -2420,8 +2420,8 @@ MM-T309 · uploads posts SVG file SVG support enabled	e2e-tests/playwright/specs
 forward post channel select · forward post channel selector searches selects destination channel	e2e-tests/playwright/specs/functional/channels/forward_post_modal/forward_post_channel_select.spec.ts:10	D+A	base	open	—
 forward post channel select · MM-71780 forward post unjoined public channel joins channel	e2e-tests/playwright/specs/functional/channels/forward_post_modal/forward_post_channel_select.spec.ts:64	D+A	base	open	—
 forward post channel select · MM-71780 forward post unjoined public channel disabled without	e2e-tests/playwright/specs/functional/channels/forward_post_modal/forward_post_channel_select.spec.ts:115	D+A	base	open	—
-MM-T5445 · searches for GIF center textbox posts selected GIF	e2e-tests/playwright/specs/functional/channels/gif_picker/gif_picker_search.spec.ts:10	D+A	GIF provider	open	—
-MM-T5446 · searches for GIF RHS textbox posts selected GIF	e2e-tests/playwright/specs/functional/channels/gif_picker/gif_picker_search.spec.ts:54	D+A	GIF provider	open	—
+MM-T5445 · searches for GIF center textbox posts selected GIF	e2e-tests/playwright/specs/functional/channels/gif_picker/gif_picker_search.spec.ts:10	D+A	GIF provider	partial	docs/checks/composer.md#gifs, scripts/check-gifs and scripts/check-desktop-chat
+MM-T5446 · searches for GIF RHS textbox posts selected GIF	e2e-tests/playwright/specs/functional/channels/gif_picker/gif_picker_search.spec.ts:54	D+A	GIF provider	partial	docs/checks/composer.md#gifs, scripts/check-gifs and scripts/check-desktop-chat
 webpack static assets · app loads without any broken image assets main	e2e-tests/playwright/specs/functional/channels/image_assets/webpack_static_assets.spec.ts:19	D+A	base	open	—
 mm blocks ephemeral · renders mm_blocks ephemeral post created via API	e2e-tests/playwright/specs/functional/channels/interactive_messages/mm_blocks_ephemeral.spec.ts:14	D+A	base	open	—
 mm blocks ephemeral · ephemeral mm_blocks external action reaches webhook sidecar shows	e2e-tests/playwright/specs/functional/channels/interactive_messages/mm_blocks_ephemeral.spec.ts:53	D+A	base	open	—
@@ -2515,7 +2515,7 @@ MM-T113 · Delete message during reply show other user message	e2e-tests/playwri
 MM-T94 · RHS fetches messages reconnect while different channel center	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:9	D+A	base	open	—
 MM-T175 · Channel short-linking still works placed brackets	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:57	D+A	base	open	—
 MM-T106 · Webapp Message too long warning text	e2e-tests/playwright/specs/functional/channels/messaging/message_reply_too_long.spec.ts:9	D+A	base	open	—
-MM-T1434 · pasting Ctrl Cmd+Shift+V skips Mattermost paste formatting	e2e-tests/playwright/specs/functional/channels/messaging/paste_without_formatting.spec.ts:11	D+A	base	partial	scripts/check-rich-paste and scripts/check-desktop-chat
+MM-T1434 · pasting Ctrl Cmd+Shift+V skips Mattermost paste formatting	e2e-tests/playwright/specs/functional/channels/messaging/paste_without_formatting.spec.ts:11	D+A	base	pass	docs/checks/composer.md#paste, scripts/check-rich-paste and scripts/check-desktop-chat
 MM-T176 · highlights center post its timestamp clicked	e2e-tests/playwright/specs/functional/channels/messaging/permalinks.spec.ts:9	D+A	base	open	—
 MM-T3308 · follows permalink first post without endless loading	e2e-tests/playwright/specs/functional/channels/messaging/permalinks.spec.ts:45	D+A	base	open	—
 MM-T212 · keeps long draft expanded reply input	e2e-tests/playwright/specs/functional/channels/messaging/post_textbox_height.spec.ts:9	D+A	base	open	—

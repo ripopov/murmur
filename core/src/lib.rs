@@ -26,7 +26,7 @@ pub use completion::{
     CommandReply, Invocation, Kind, Origin, Query, Suggestion, Token, references,
 };
 mod capabilities;
-pub use capabilities::{Capabilities, Feature};
+pub use capabilities::{Capabilities, ClientUpdate, Feature};
 pub mod search;
 mod searches;
 pub mod security;
@@ -281,6 +281,7 @@ pub enum Command {
     ReactTo(Box<Post>, Invocation),
     Preferences,
     RefreshTheme(Option<uuid::Uuid>),
+    RefreshConfig,
     SaveTheme(Box<appearance::server::Change>),
     WriteSearch(SearchWrite),
     PrepareVoice(transfer::Id, voice::Recording),
@@ -359,7 +360,8 @@ pub enum Event {
     Groups(transfer::Id, Result<Box<groups::Reply>>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
-    ThemePolicyChanged,
+    ConfigChanged,
+    ClientConfig(Result<ClientUpdate>),
     ThemeSnapshot(Option<uuid::Uuid>, Result<appearance::server::Snapshot>),
     ThemeSaved(uuid::Uuid, Result<appearance::server::Themes>),
     Visibility(direct::Write, Result<()>),
@@ -469,6 +471,10 @@ impl Session {
             teams::icon::versions(&list),
         ))
     }
+    fn invocation_event(&self, job: Invocation, post: Option<&Post>) -> Event {
+        let reply = post.map_or_else(|| self.invoke(&job), |p| self.react_to(p, &job));
+        Event::Executed(job, reply)
+    }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
             Command::AlertSettings(t, edit) => Event::AlertSettings(t, self.edit_alerts(&edit)),
@@ -512,17 +518,12 @@ impl Session {
             Command::Complete(q) => {
                 Event::Suggestions(q.serial, self.complete(&q).unwrap_or_default())
             }
-            Command::ReactTo(post, job) => {
-                let result = self.react_to(&post, &job);
-                Event::Executed(job, result)
-            }
-            Command::Invoke(job) => {
-                let response = self.invoke(&job);
-                Event::Executed(job, response)
-            }
+            Command::ReactTo(post, job) => self.invocation_event(job, Some(&post)),
+            Command::Invoke(job) => self.invocation_event(job, None),
             Command::DirectLimit(limit) => return self.direct_limit(limit),
             Command::Visibility(request) => self.direct_visibility(request),
             Command::Preferences => return self.preferences(),
+            Command::RefreshConfig => Event::ClientConfig(self.refresh_config()),
             Command::RefreshTheme(id) => Event::ThemeSnapshot(id, self.theme_snapshot()),
             Command::SaveTheme(change) => Event::ThemeSaved(change.id, change.apply(self)),
             Command::WriteSearch(row) => return self.write_search(row),

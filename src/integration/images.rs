@@ -17,7 +17,7 @@ use lru::LruCache;
 use murmur_core::{
     Command,
     media::{
-        Raster,
+        Format, Raster,
         inline::{self, Load, Route},
     },
     transfer::Id,
@@ -27,6 +27,7 @@ use std::{cell::RefCell, collections::HashMap, num::NonZeroUsize, sync::Arc};
 #[derive(Clone)]
 struct Picture {
     source: Entity<Arc<Image>>,
+    animated: bool,
     width: u16,
     height: u16,
 }
@@ -76,6 +77,15 @@ impl Murmur {
         true
     }
 
+    /// Choosing a GIF in this account is an explicit media request.
+    /// Other accounts and unrequested remote pictures still ask first.
+    pub(crate) fn show_chosen_gif(&self, source: &str) {
+        let mut cache = self.integrations.images.0.borrow_mut();
+        if !matches!(cache.recent.get(source), Some(Some(_))) {
+            self.queue_art(&mut cache, source, true);
+        }
+    }
+
     fn image_view(&self, source: &str) -> View {
         let mut cache = self.integrations.images.0.borrow_mut();
         if let Some(pic) = cache.recent.get(source) {
@@ -109,11 +119,23 @@ impl Murmur {
         }
         cache.loading.remove(&job.source);
         let ready = result.ok().map(|r| Picture {
+            animated: r.format == Format::Gif,
             width: r.width,
             height: r.height,
             source: crate::gallery::temporary(r, cx),
         });
         cache.recent.put(job.source, ready);
+        // Keep at most three live inline animations. Stills have an
+        // independent 24-entry limit and never retain full-size originals.
+        let evict = cache
+            .recent
+            .iter()
+            .filter(|(_, pic)| pic.as_ref().is_some_and(|p| p.animated))
+            .nth(3)
+            .map(|(key, _)| key.clone());
+        if let Some(key) = evict {
+            cache.recent.pop(&key);
+        }
         self.scroll.invalidate();
         self.tools.result_list.invalidate();
         cx.notify();
@@ -159,7 +181,7 @@ impl Murmur {
                 let scale = if small {
                     100.0 / f32::from(pic.width.max(pic.height))
                 } else {
-                    1.0
+                    (448.0 / f32::from(pic.width)).min(288.0 / f32::from(pic.height))
                 };
                 let size = scale.min(1.);
                 let absolute = !url.starts_with('/');
@@ -175,6 +197,7 @@ impl Murmur {
                         .rounded_md()
                         .child(
                             img(pic.source.read(cx).clone())
+                                .id(("card-art", pic.source.entity_id()))
                                 .absolute()
                                 .size_full()
                                 .object_fit(ObjectFit::Contain),

@@ -628,7 +628,12 @@ impl Murmur {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Document(ticket, result) => self.received_document(ticket, result, w, cx),
-            Event::ThemePolicyChanged => self.refresh_theme_policy(),
+            Event::ConfigChanged => self.request(Command::RefreshConfig),
+            Event::ClientConfig(Ok(update)) => {
+                self.update_policy(update.themes, cx);
+                self.update_picker(update.gifs, update.emoji, w, cx);
+            }
+            Event::ClientConfig(Err(_)) => (),
             Event::ThemeSnapshot(id, result) => self.theme_snapshot(id, result, cx),
             Event::ThemeSaved(ticket, result) => self.theme_saved(ticket, result, w, cx),
             Event::TeamIcon(stamp, result) => self.team_icons.receive(stamp, result, cx),

@@ -1,5 +1,6 @@
 //! Fetch images through the account connection. The renderer never receives
 //! an authenticated URL. Validate dimensions before allocating any pixel buffers.
+pub mod giphy;
 pub mod inline;
 mod playback;
 use crate::{Attachment, Result, Session, quote::safe_id};
@@ -62,7 +63,10 @@ fn bounded(mut input: impl Read, max: u64) -> Result<Vec<u8>> {
 }
 
 fn animated<'a>(decoder: impl AnimationDecoder<'a>) -> Result<bool> {
-    let mut budget = 16_777_216;
+    frames(decoder, 16_777_216)
+}
+
+fn frames<'a>(decoder: impl AnimationDecoder<'a>, mut budget: usize) -> Result<bool> {
     let mut multiple = false;
     for (i, frame) in decoder.into_frames().enumerate() {
         let frame = frame.map_err(|_| INVALID)?;
@@ -216,6 +220,30 @@ pub(crate) fn enrollment_qr(bytes: &[u8]) -> Result<Raster> {
         return Err(INVALID);
     }
     png(&pixels(bytes)?)
+}
+
+// Full GIFs are retained only within the smaller inline animation budget.
+// Larger or single-frame files keep a bounded still thumbnail.
+fn inline_raster(bytes: Vec<u8>, budget: usize) -> Result<Raster> {
+    if matches!(image::guess_format(&bytes), Ok(ImageFormat::Gif)) {
+        let (width, height, _) = inspect(&bytes)?;
+        if usize::from(width) * usize::from(height) <= budget
+            && frames(
+                image::codecs::gif::GifDecoder::new(Cursor::new(&bytes)).map_err(|_| INVALID)?,
+                budget,
+            )
+            .unwrap_or_default()
+        {
+            return Ok(Raster {
+                format: Format::Gif,
+                width,
+                height,
+                bytes,
+                preview: false,
+            });
+        }
+    }
+    decode(bytes, true)
 }
 
 fn decode(bytes: Vec<u8>, thumbnail: bool) -> Result<Raster> {

@@ -63,7 +63,13 @@ impl MarkdownPlugin for ImageMarks {
             return self
                 .owner
                 .update(cx, |v, cx| {
-                    InlineElement::new(v.card_picture(pic.key.clone(), source, false, cx))
+                    InlineElement::new(
+                        gpui_kit::div()
+                            .id(format!("{}-alt", pic.key))
+                            .role(gpui_kit::Role::Image)
+                            .aria_label(node.as_text().to_owned())
+                            .child(v.card_picture(pic.key.clone(), source, false, cx)),
+                    )
                 })
                 .ok();
         }

@@ -172,7 +172,7 @@ impl Stream {
             }
             // The event only invalidates a policy. Read authoritative settings
             // over the authenticated session before using or displaying them.
-            Some("config_changed") => Event::ThemePolicyChanged,
+            Some("config_changed") => Event::ConfigChanged,
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
                 Event::PreferencesChanged
             }
@@ -642,7 +642,7 @@ mod tests {
                 Event::Presence(id,status),
                 Event::ProfileChanged(a),
                 Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None,_),
-                Event::ThemePolicyChanged
+                Event::ConfigChanged
             ] if id=="peer" && status=="online" && a=="peer" && a==b
         ));
         Ok(())

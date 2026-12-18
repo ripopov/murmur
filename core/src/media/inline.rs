@@ -1,6 +1,6 @@
 //! Card artwork. Reconstruct the small set of authenticated read routes from
 //! IDs. Never pass an arbitrary URL or a redirected request to `Session::get`.
-use super::{DENIED, Raster, bounded, decode};
+use super::{DENIED, Raster, bounded, giphy, inline_raster};
 use crate::{Capabilities, Feature, Result, Session, links::web_url, quote::safe_id, transfer::Id};
 use reqwest::Url;
 
@@ -53,6 +53,9 @@ pub fn route(server: &str, config: &Capabilities, input: &str) -> Option<Route> 
             return api(url.path().strip_prefix(base.path().trim_end_matches('/'))?);
         }
     }
+    if giphy::media(input) {
+        return Some(Route::Ask(url.host_str()?.into()));
+    }
     if config.enabled(Feature::ImageProxy) {
         return Some(Route::Proxy);
     }
@@ -67,6 +70,14 @@ impl Session {
         let request = match route(&self.base, &self.config, &job.source) {
             Some(Route::Account(path)) => self.get(&path),
             Some(Route::Proxy) => self.get("image").query(&[("url", &job.source)]),
+            Some(Route::Ask(_)) if job.consent && giphy::media(&job.source) => {
+                let endpoint = self
+                    .config
+                    .gifs
+                    .as_ref()
+                    .map_or_else(giphy::Endpoint::default, giphy::Provider::endpoint);
+                self.http.get(endpoint.address(&job.source))
+            }
             Some(Route::Ask(_)) if job.consent => self.http.get(&job.source),
             _ => return Err(DENIED),
         };
@@ -74,7 +85,7 @@ impl Session {
         if !response.status().is_success() {
             return Err(DENIED);
         }
-        decode(bounded(response, super::MAX / 4)?, true)
+        inline_raster(bounded(response, super::MAX / 4)?, 8_388_608)
     }
 }
 

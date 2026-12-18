@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Exercise the native picker in a real Mattermost channel and thread."""
+import time
+import gui
+from av import region
+from feature_server import feature_server
+from gif_fixture import COLORS, SETTINGS, gif_server, message, source
+from gui import (channel, click_in, data, history, logged_in, post, reader, url,
+                 wait_for, wait_for_editor, writer, xdo)
+
+config = reader.get(url + 'config/client?format=old', timeout=6).json()
+config.update(SETTINGS)
+root = data['root']
+thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
+reader.put(thread + '/following', timeout=10).raise_for_status()
+post(reader, 'channels/members/me/view', dict(channel_id=channel, collapsed_threads_supported=True))
+post(writer, 'posts', dict(channel_id=channel, root_id=root, message='Please check this reply'))
+
+
+def service(_method, path, _body, _headers):
+    if path == 'config/client?format=old':
+        return 200, config
+    return None
+
+
+def key(name):
+    xdo('key', name)
+    time.sleep(.28)
+
+
+def search(query, occurrence=1):
+    xdo('key', 'ctrl+a')
+    xdo('type', query)
+    wait_for(lambda: gifs.queries.count((query, 0)) >= occurrence, f'Missing search for {query}')
+
+
+def pixels(area, color):
+    image = region(window, *area).convert('RGB')
+    return sum(count for count, value in image.getcolors(image.width * image.height)
+               if value == color)
+
+
+def animated(area):
+    for color in COLORS:
+        wait_for(lambda: pixels(area, color) > 400, 'Missing GIF animation frame')
+
+
+def sent(expected, reply=''):
+    return any(p['message'] == expected and p.get('root_id', '') == reply
+               for p in history())
+
+
+with gif_server() as gifs, feature_server(url, service) as gui.url, logged_in() as window:
+    click_in(window, 525, 724)
+    xdo('type', 'Prefix old')
+    key('ctrl+shift+Left')
+    key('ctrl+shift+e')
+    xdo('type', 'rocket')
+    time.sleep(.65)
+    assert not gifs.queries, 'Emoji text went to GIPHY'
+    key('alt+g')
+    wait_for(lambda: ('', 0) in gifs.queries, 'No trending results')
+    animated((776, 483, 90, 38))
+
+    search('none')
+    key('Return')
+    assert not gifs.chosen, 'Empty search accepted an old item'
+    search('retry')
+    time.sleep(.55)
+    key('F5')
+    wait_for(lambda: gifs.queries.count(('retry', 0)) == 2, 'Rate limit retry failed')
+    animated((776, 483, 90, 38))
+    search('slow')
+    search('hello')
+    wait_for(lambda: any('/hello-0/' in p for p in gifs.previews), 'No current preview')
+    gifs.release.set()
+    assert gifs.stale.wait(4)
+    time.sleep(.45)
+    key('Next')
+    wait_for(lambda: ('hello', 10) in gifs.queries, 'Page Down failed')
+    key('Prior')
+    wait_for(lambda: gifs.queries.count(('hello', 0)) == 2, 'Page Up failed')
+    animated((776, 483, 90, 38))
+    key('Return')
+    expected = 'Prefix ' + message('hello', 0) + ' '
+    wait_for_editor(expected)
+    assert not sent(expected), 'Choosing a GIF sent the draft'
+    wait_for(lambda: source('hello', 0) in gifs.chosen, 'No full image request')
+    key('ctrl+z')
+    wait_for_editor('Prefix old')
+    key('ctrl+y')
+    wait_for_editor(expected)
+    xdo('type', 'caption')
+    key('Return')
+    wait_for(lambda: sent(expected + 'caption'), 'Channel post did not match the draft')
+    animated((300, 455, 700, 225))
+    print('Private emoji search, trend, empty, retry, stale reply, paging, undo and channel GIF passed')
+
+    # A reply has a different draft and identifier, even if the same post
+    # appears in the parent timeline. Search again from the reply composer.
+    xdo('type', 'Keep this draft')
+    key('ctrl+shift+t')
+    time.sleep(.85)
+    click_in(window, 520, 158)
+    time.sleep(.85)
+    click_in(window, 925, 726)
+    key('ctrl+alt+g')
+    search('hello', 3)
+    animated((776, 483, 90, 38))
+    click_in(window, 812, 505)
+    wait_for_editor(message('hello', 0) + ' ')
+    xdo('type', 'in the thread')
+    key('Return')
+    wait_for(lambda: sent(message('hello', 0) + ' in the thread', root), 'Thread GIF changed')
+    key('Escape')
+    time.sleep(.5)
+    click_in(window, 520, 726)
+    wait_for_editor('Keep this draft')
+    key('ctrl+alt+g')
+    search('page')
+    animated((776, 483, 90, 38))
+    key('Down')
+    key('Down')
+    key('alt+Right')
+    key('Return')
+    wait_for_editor('Keep this draft ' + message('page', 5) + ' ')
+    assert not gifs.errors, gifs.errors
+    print('Thread GIF, untouched channel draft and keyboard grid navigation passed')

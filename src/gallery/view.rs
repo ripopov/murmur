@@ -152,6 +152,7 @@ impl Murmur {
                     let f = slide.camera.frame(pic.size, area);
                     d.child(
                         img(pic.shown.clone())
+                            .id(("gallery-frame", pic.shown.id()))
                             .absolute()
                             .left(relative(0.5))
                             .top(relative(0.5))

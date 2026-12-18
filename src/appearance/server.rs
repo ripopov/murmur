@@ -173,10 +173,22 @@ impl Murmur {
         }
     }
 
-    pub fn refresh_theme_policy(&self) {
-        if self.display_settings().follow_server || self.remote_editor().is_some() {
-            self.request(Command::RefreshTheme(None));
+    pub fn update_policy(&mut self, policy: Policy, cx: &mut Context<Self>) {
+        if self.config.themes == policy {
+            return;
         }
+        self.config.themes = policy;
+        let policy = self.config.themes.clone();
+        if let Some(e) = self.edit_remote() {
+            e.policy = policy;
+            e.stale = true;
+            e.confirm = false;
+            e.controls.clear();
+            e.group = None;
+            e.clipboard = None;
+            "Theme permissions changed. Reload before saving (Ctrl+R).".clone_into(&mut e.message);
+        }
+        Self::update_appearance(cx);
     }
 
     pub fn theme_snapshot(
@@ -204,25 +216,12 @@ impl Murmur {
             }
             return;
         };
-        let changed = self.config.themes != current.policy;
-        self.config.themes = current.policy;
+        self.update_policy(current.policy, cx);
         self.theme_preferences(current.themes, cx);
         if id.is_some() {
             let fresh = Editor::open(self, cx);
             if let Some(editor) = self.edit_remote() {
                 *editor = fresh;
-            }
-        } else if changed {
-            let policy = self.config.themes.clone();
-            if let Some(e) = self.edit_remote() {
-                e.policy = policy;
-                e.stale = true;
-                e.confirm = false;
-                e.controls.clear();
-                e.group = None;
-                e.clipboard = None;
-                "Theme permissions changed. Reload before saving (Ctrl+R)."
-                    .clone_into(&mut e.message);
             }
         }
         Self::update_appearance(cx);

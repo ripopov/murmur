@@ -35,6 +35,7 @@ pub enum Feature {
 }
 #[derive(Clone)]
 pub struct Capabilities {
+    pub gifs: Option<crate::media::giphy::Provider>,
     pub themes: crate::appearance::server::Policy,
     pub(crate) admission: crate::security::Policy,
     pub typing: crate::signals::Policy,
@@ -46,6 +47,13 @@ pub struct Capabilities {
     pub notify_minutes: usize,
     pub burn_seconds: i64,
     features: HashSet<Feature>,
+}
+/// Settings that can be refreshed live from a single client config response.
+/// Keep session-derived capabilities and user preferences intact.
+pub struct ClientUpdate {
+    pub themes: crate::appearance::server::Policy,
+    pub gifs: Option<crate::media::giphy::Provider>,
+    pub emoji: bool,
 }
 impl Default for Capabilities {
     fn default() -> Self {
@@ -118,6 +126,7 @@ impl Capabilities {
         Self {
             admission: crate::security::Policy::default(),
             themes: crate::appearance::server::Policy::parse(config),
+            gifs: crate::media::giphy::Provider::parse(config),
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,
@@ -133,6 +142,13 @@ impl Capabilities {
             features,
         }
     }
+    pub fn update_emoji_picker(&mut self, enabled: bool) {
+        if enabled {
+            self.features.insert(Feature::EmojiPicker);
+        } else {
+            self.features.remove(&Feature::EmojiPicker);
+        }
+    }
     #[must_use]
     pub fn enabled(&self, feature: Feature) -> bool {
         self.features.contains(&feature)
@@ -142,15 +158,25 @@ impl Capabilities {
         body.len() <= self.post_limit || body.chars().count() <= self.post_limit
     }
     #[must_use]
-    pub fn fits_paste(&self, body: &str, selection: &str, insertion: &str) -> bool {
-        body.chars()
-            .count()
+    pub fn fits_paste(&self, length: usize, selection: &str, insertion: &str) -> bool {
+        length
             .saturating_sub(selection.chars().count())
-            + insertion.chars().count()
+            .saturating_add(insertion.chars().count())
             <= self.post_limit
     }
 }
 impl Session {
+    pub(super) fn refresh_config(&self) -> crate::Result<ClientUpdate> {
+        let config = response(self.get("config/client?format=old"))?;
+        if !config.is_object() {
+            return Err("Invalid server configuration");
+        }
+        Ok(ClientUpdate {
+            themes: crate::appearance::server::Policy::parse(&config),
+            gifs: crate::media::giphy::Provider::parse(&config),
+            emoji: crate::auth::flag(&config, "EnableEmojiPicker", true),
+        })
+    }
     pub(super) fn configure(&self) -> Capabilities {
         let config = response(self.get("config/client?format=old")).unwrap_or_default();
         let kind = field(&config, "CollapsedThreads");
@@ -214,8 +240,10 @@ mod tests {
         assert!(prefs.enabled(Feature::EmojiPicker));
         assert!(prefs.fits("Привет🙂"));
         assert!(!prefs.fits("Привет🙂!"));
-        assert!(prefs.fits_paste("Привет🙂", "вет", "вет"));
-        assert!(!prefs.fits_paste("Привет🙂", "🙂", "🙂!"));
+        assert!(prefs.fits_paste("Привет🙂".chars().count(), "вет", "вет"));
+        assert!(!prefs.fits_paste("Привет🙂".chars().count(), "🙂", "🙂!"));
+        // The serialized quote prefix counts even though it isn't in the text field.
+        assert!(!prefs.fits_paste(3 + 5, "a", "🎨"));
         for bad in [
             json!("0"),
             json!(-1),
