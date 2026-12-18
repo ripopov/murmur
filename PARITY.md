@@ -1314,14 +1314,14 @@ call presentation | sources/mobile | A | Calls | deferred | Scope decision, 2026
 Snow | plugins/seasonal-snow | D | plugin | deferred | Scope decision, 2026-12-17
 Delivery indicators | README.md | D+A | base | open | Server acceptance only. Plugin receipt providers deferred.
 read receipts | README.md | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
-Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+Password | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [native chat check](docs/checks/desktop-chat.md)
 token | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 MFA | sources/login | D+A | server MFA | partial | authentication_code_is_transient, [Authenticator](docs/checks/mfa.md), scripts/check-mfa, scripts/check-login
 SSO | sources/login | D+A | base | open | —
 expired session | sources/login | D+A | base | open | —
 session restore | sources/login | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 Teams | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
+public channels | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover, [native chat check](docs/checks/desktop-chat.md)
 private channels | README.md | D+A | base | open | —
 DM | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 group DM | README.md | D+A | base | open | —
@@ -1330,12 +1330,12 @@ saved queries | README.md | D+A | base | partial | searches::tests::exercise on 
 mentions | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 Activity | README.md | D+A | base | partial | core/src/activity.rs tests for activity snapshots and projection tiers, [Activity](docs/checks/activity.md), scripts/check-activity
 Personal | README.md | D+A | base | partial | [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
-Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts
+Drafts | README.md | D+A | base | partial | core/src/drafts.rs two clients on Mattermost Preview, failed delete, edits during sync, [two-session recovery](docs/checks/composer.md), scripts/check-drafts, [native chat check](docs/checks/desktop-chat.md)
 Saved | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2, [Desktop collections](docs/checks/collections.md), scripts/check-collections and core/src/collections.rs
 history | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
 pagination | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 live posts | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
-send | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2
+send | README.md | D+A | base | partial | Linux scripts/smoke and core local_conversation, Mattermost 12.2, [native chat check](docs/checks/desktop-chat.md)
 retry | README.md | D+A | base | open | —
 edit | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2
 delete | README.md | D+A | base | partial | core local_conversation and post_actions, Mattermost 12.2

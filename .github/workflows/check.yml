@@ -36,9 +36,20 @@ jobs:
           }
           if (Test-Path 'HKCU:\Software\Classes\Murmur.URL') { throw "Link handler left behind" }
           & ./scripts/check-window.ps1 -Executable $binaryPath
+      - if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Windows'
+        env:
+          MURMUR_DESKTOP_RUNNER: ${{ runner.environment }}
+        run: |
+          python -m pip install --only-binary=:all: pywin32==311 wsproto==1.2.0
+          python scripts/check-desktop-chat
       - if: runner.os == 'Linux'
         run: |
           xvfb-run -a cargo test -p murmur --lib x11_query_reports -- --ignored
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test python3 scripts/check-desktop-chat
           scripts/isolated-test cargo test -p murmur --lib isolated_ -- --ignored
           docker run -d --rm -e MM_SERVICESETTINGS_SITEURL=http://127.0.0.1:18065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true -e MM_SERVICESETTINGS_ENABLEMULTIFACTORAUTHENTICATION=true -e MM_SERVICESETTINGS_ENABLEUSERACCESSTOKENS=true -p 127.0.0.1:18065:8065 mattermost/mattermost-preview@sha256:f98cb0a49e0173f83dc581762a73158d14f29328cf1064dfe2434bc9f5ed6050
           cargo install cargo-llvm-cov --version 0.9.4 --locked

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Exercise native sign-in and chat against a synthetic loopback workspace."""
+import json
+import time
+from desktop import desktop, wait_for
+from feature_events import Events
+from feature_server import feature_server
+
+events = Events()
+token = 'x' * 26
+me = dict(id='u'*26, username='reader', roles='system_user', email='reader@example.test')
+peer = dict(id='p'*26, username='alex', roles='system_user')
+team = dict(id='s'*26, name='studio', display_name='Studio', type='O')
+rooms = f"users/me/teams/{team['id']}"
+start = int(time.time() * 1000) - 30000
+channels = [dict(id=slug[0]*26, name=slug, type='O', team_id=team['id'],
+                 display_name=slug.capitalize(), last_post_at=start, total_msg_count=1)
+            for slug in ['design', 'team']]
+messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
+                 message='Greetings from '+ch['name'], create_at=start, update_at=start)
+            for n, ch in enumerate(channels)]
+sent, loaded, views, errors = [], [], [], []
+
+
+def service(method, resource, body, headers):
+    path = resource.partition('?')[0]
+    print(method, path, flush=True)
+    if path == 'config/client':
+        return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true')
+    if path == 'users/login':
+        if method != 'POST' or json.loads(body) != dict(login_id='reader', password='client1234'):
+            errors.append('Bad sign-in payload')
+            return 401, {}
+        return 200, me, token
+    if headers.get('Authorization') != 'Bearer ' + token:
+        errors.append('Missing authorization for ' + path)
+        return 401, {}
+    if method == 'POST' and path == 'posts':
+        post = json.loads(body)
+        now = int(time.time() * 1000)
+        row = dict(post, id=str(3 + len(sent))*26, user_id=me['id'], create_at=now, update_at=now)
+        messages.append(row)
+        sent.append(post)
+        events.emit('posted', post=json.dumps(row))
+        return 201, row
+    if path == 'channels/members/me/view':
+        views.append(json.loads(body)['channel_id'])
+        return 200, dict(status='OK')
+    if path == 'users/ids':
+        return 200, [u for u in (me, peer) if u['id'] in json.loads(body)]
+    if path == 'users/status/ids':
+        return 200, [dict(user_id=uid, status='online') for uid in json.loads(body)]
+    for channel in channels:
+        cid = channel['id']
+        if path in [f'users/me/channels/{cid}/posts/unread', f'channels/{cid}/posts']:
+            posts = [p for p in reversed(messages) if p['channel_id'] == cid]
+            loaded.append(cid)
+            return 200, dict(order=[p['id'] for p in posts], posts={p['id']:p for p in posts})
+        if path == f'channels/{cid}':
+            return 200, channel
+        if path == f'channels/{cid}/stats':
+            return 200, dict(channel_id=cid, member_count=2)
+        if path == f'users/me/channels/{cid}/unread':
+            return 200, dict(channel_id=cid, msg_count=0, mention_count=0)
+
+    resources = {
+        'users/me': me,
+        'license/client': dict(IsLicensed='false'),
+        'users/me/teams': [team],
+        'users/me/preferences': [],
+        rooms+'/drafts': [],
+        rooms+'/threads': dict(threads=[], total=0),
+        rooms+'/channels': channels,
+        rooms+'/channels/members': [dict(channel_id=c['id'], user_id=me['id'],
+                                          roles='channel_user', msg_count=0) for c in channels],
+        rooms+'/channels/categories': dict(order=['public'], categories=[
+            dict(id='public', type='channels', display_name='Channels',
+                 channel_ids=[c['id'] for c in channels])])
+    }
+    if path in resources:
+        return 200, resources[path]
+    return 404, {}
+
+
+with feature_server(None, service, downstream=events) as url, desktop() as ui:
+    ui.click(734, 265)
+    ui.type(url.removesuffix('/api/v4/'))
+    ui.key('Tab')
+    ui.type(me['username'])
+    ui.key('Tab')
+    ui.type('client1234')
+    ui.key('Return')
+    wait_for(lambda: errors or loaded, 'No history request after sign-in')
+    assert not errors, errors
+    assert events.connected.wait(10), 'Missing WebSocket connection'
+    assert loaded[0] == channels[0]['id']
+    time.sleep(2)
+    first, second = [ch['id'] for ch in channels]
+    ui.click(445, 725)
+    ui.type('Review the design')
+    time.sleep(.65)
+    ui.click(86, 280)
+    wait_for(lambda: second in loaded, 'Second channel did not open')
+    time.sleep(1)
+    ui.click(445, 725)
+    ui.type('Morning team')
+    ui.key('Return')
+    wait_for(lambda: sent, 'No post in the second channel')
+    time.sleep(.8)
+    ui.click(86, 242)
+    time.sleep(1)
+    ui.click(535, 725)
+    ui.key('Return')
+    wait_for(lambda: len(sent) >= 2, 'The draft was not restored')
+    time.sleep(1)
+    assert {first, second}.issubset(views), 'Missing read markers'
+    assert not errors, errors
+    assert [(p['channel_id'], p['message']) for p in sent] == [
+        (second, 'Morning team'), (first, 'Review the design')]
+    assert all(p['pending_post_id'].startswith(me['id'] + ':') and not p['root_id'] for p in sent)
+    assert sent[0]['pending_post_id'] != sent[1]['pending_post_id']
+    print('Sign-in, live connection, history, channel switch, draft restoration and both sends passed')

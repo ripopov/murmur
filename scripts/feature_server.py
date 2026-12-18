@@ -7,7 +7,6 @@ import select
 import socket
 import threading
 from urllib.parse import urlsplit
-import requests
 
 
 class Service(BaseHTTPRequestHandler):
@@ -40,8 +39,9 @@ class Service(BaseHTTPRequestHandler):
         if fake is not None:
             code, data, *token = fake
             return self.send(code, json.dumps(data).encode(), token=token[0] if token else None)
-        if site:
+        if site or self.server.preview is None:
             return self.send(404, b'{}')
+        import requests
         upstream = f'http://127.0.0.1:{self.server.preview}{self.path}'
         response = requests.request(self.command, upstream, data=body, headers=headers,
                                     allow_redirects=False, timeout=15)
@@ -67,10 +67,14 @@ class Service(BaseHTTPRequestHandler):
 
 @contextmanager
 def feature_server(url, fixture, *, websocket=nullcontext, downstream=None):
-    assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
-    assert urlsplit(url).hostname == '127.0.0.1'
+    if url is None:
+        # Completely synthetic server. There is no upstream for unknown routes.
+        assert downstream is not None
+    else:
+        assert os.environ.get('MURMUR_TEST_KEYRING') == 'isolated'
+        assert urlsplit(url).hostname == '127.0.0.1'
     with ThreadingHTTPServer(('127.0.0.1',0), Service) as server:
-        server.preview = urlsplit(url).port
+        server.preview = urlsplit(url).port if url else None
         server.fixture = fixture
         server.websocket = websocket
         server.downstream = downstream

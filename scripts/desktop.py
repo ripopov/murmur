@@ -1,0 +1,128 @@
+"""Drive the Murmur process on a disposable X11 or Windows test desktop."""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+
+
+def wait_for(predicate, failure, seconds=15):
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        result = predicate()
+        if result:
+            return result
+        time.sleep(.15)
+    raise AssertionError(failure)
+
+
+def xdo(*args):
+    return sp.check_output(['xdotool', *map(str, args)], text=True, timeout=30).strip()
+
+
+class X11:
+    def __init__(self, process):
+        self.window = xdo('search', '--onlyvisible', '--sync', '--pid', process.pid).splitlines()[0]
+        xdo('windowfocus', self.window)
+        xdo('windowsize', self.window, 1100, 760)
+
+    def click(self, x, y):
+        xdo('mousemove', '--window', self.window, x, y, 'click', 1)
+        time.sleep(.35)
+
+    def type(self, text):
+        xdo('type', text)
+
+    def key(self, key):
+        xdo('key', key)
+        time.sleep(.2)
+
+
+class Windows:
+    """Post events only to the client window owned by the launched PID."""
+    def __init__(self, process):
+        import ctypes
+        import win32gui as gui
+        import win32process
+        import win32con as keys
+        self.gui = gui
+        self.keys = keys
+        self.pid = process.pid
+        self.owner = lambda w: win32process.GetWindowThreadProcessId(w)[1]
+
+        def find():
+            assert process.poll() is None, 'Client exited during startup'
+            matches = []
+
+            def visit(w, _):
+                if (self.owner(w) == self.pid and gui.IsWindowVisible(w)
+                        and gui.GetWindowText(w) == 'Murmur'):
+                    matches.append(w)
+                return True
+
+            gui.EnumWindows(visit, None)
+            return matches[0] if matches else None
+
+        self.window = wait_for(find, 'Missing Murmur window', seconds=60)
+        time.sleep(.75)
+        dpi = ctypes.windll.user32.GetDpiForWindow(ctypes.c_void_p(self.window))
+        assert dpi > 0
+        self.scale = dpi / 96
+        width, height = round(1100 * self.scale), round(760 * self.scale)
+        x, y, r, b = gui.GetWindowRect(self.window)
+        _, _, cw, ch = gui.GetClientRect(self.window)
+        gui.MoveWindow(self.window, 10, 10, width + r - x - cw, height + b - y - ch, True)
+        wait_for(lambda: gui.GetClientRect(self.window)[2:] == (width, height),
+                 f'Could not resize the client to {width} x {height}')
+
+    def post(self, msg, wparam=0, lparam=0):
+        assert self.owner(self.window) == self.pid
+        self.gui.PostMessage(self.window, msg, wparam, lparam)
+
+    def click(self, x, y):
+        pos = round(x * self.scale) | (round(y * self.scale) << 16)
+        self.post(self.keys.WM_MOUSEMOVE, 0, pos)
+        time.sleep(.08)
+        self.post(self.keys.WM_LBUTTONDOWN, self.keys.MK_LBUTTON, pos)
+        time.sleep(.08)
+        self.post(self.keys.WM_LBUTTONUP, 0, pos)
+        time.sleep(.35)
+
+    def type(self, text):
+        assert text.isascii()
+        for char in text:
+            self.post(self.keys.WM_CHAR, ord(char), 1)
+            time.sleep(.025)
+
+    def key(self, key):
+        import win32api
+        vk = getattr(self.keys, 'VK_' + key.upper())
+        param = 1 | (win32api.MapVirtualKey(vk, 0) << 16)
+        self.post(self.keys.WM_KEYDOWN, vk, param)
+        self.post(self.keys.WM_KEYUP, vk, param | 0xC0000000)
+        time.sleep(.2)
+
+
+@contextmanager
+def desktop():
+    windows = os.name == 'nt'
+    if windows:
+        if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('MURMUR_DESKTOP_RUNNER') != 'github-hosted':
+            raise RuntimeError('Use a disposable hosted Windows runner')
+    else:
+        if os.environ.get('MURMUR_TEST_KEYRING') != 'isolated':
+            raise RuntimeError('Run under Xvfb with scripts/isolated-test')
+        os.environ.pop('WAYLAND_DISPLAY', None)
+    binary = Path('target/debug') / ('murmur.exe' if windows else 'murmur')
+    with sp.Popen([binary]) as client:
+        try:
+            driver = (Windows if windows else X11)(client)
+            time.sleep(2.5)
+            yield driver
+            assert client.poll() is None
+            if windows:
+                driver.post(driver.keys.WM_CLOSE)
+                assert client.wait(timeout=15) == 0
+        finally:
+            if client.poll() is None:
+                client.kill()
