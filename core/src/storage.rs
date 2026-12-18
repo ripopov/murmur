@@ -312,6 +312,14 @@ pub fn account_path(id: &str) -> Result<PathBuf> {
     Ok(parent.join(id))
 }
 impl Store {
+    #[cfg(test)]
+    pub(super) fn for_test(path: PathBuf, key: &[u8; 32]) -> Self {
+        Self {
+            path,
+            cipher: XChaCha20Poly1305::new(key.into()),
+            manifest: crate::files::Manifest::default(),
+        }
+    }
     pub fn open(server: &str, user: &str) -> Result<Self> {
         Self::open_named("murmur-drafts", &account(server, user))
     }

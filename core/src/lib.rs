@@ -37,6 +37,7 @@ pub mod voice;
 pub use files::{Attachment, DOCUMENT_LIMIT, Preview, Selection};
 pub mod direct;
 mod directory;
+pub mod downloads;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
@@ -272,6 +273,7 @@ pub enum Command {
     PrepareVoice(transfer::Id, voice::Recording),
     PrepareAttachments(String, Selection),
     Download(String, std::path::PathBuf, transfer::Control),
+    Downloads(downloads::Request, transfer::Control),
     Playback(String, transfer::Control),
     Preview(String),
     Document(String, transfer::Control),
@@ -307,6 +309,7 @@ pub enum Event {
     AlertContext(u64, Option<Box<alerts::Resolved>>),
     Expired(Account),
     Transfer(transfer::Update),
+    Downloads(transfer::Id, Result<Box<downloads::Reply>>),
     Managed(u64, manage::Scope, Result<manage::Reply>),
     Socket(Option<signals::Output>),
     Typing(signals::Writer),
@@ -526,10 +529,8 @@ impl Session {
             Command::PrepareAttachments(slot, items) => {
                 Event::Prepared(slot, items.count(), self.prepare_selection(items))
             }
-            Command::Download(id, path, control) => Event::Transfer(transfer::Update::Saved(
-                control.id(),
-                self.download(&id, &path, &control),
-            )),
+            Command::Download(id, path, control) => self.export_event(&id, &path, &control),
+            Command::Downloads(job, control) => self.downloads_event(job, &control),
             Command::Playback(id, control) => {
                 Event::Playback(control.id(), self.playback(&id, &control))
             }
@@ -773,6 +774,7 @@ fn command_worker(
             }
             Command::Bookmarks(_, _, control)
             | Command::Playback(_, control)
+            | Command::Downloads(_, control)
             | Command::Download(_, _, control) => {
                 control.observe(tx);
                 Some(&downloads)

@@ -51,11 +51,11 @@ retainedPostLeaseDoesNotAffectReplacementWithSameId | tests/ApplicationStartupTe
 eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/measure-session replayed offline marker, local Preview
 explicitDisconnectSuspendsSessionWithoutLogoutOrAutoReconnect | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 preventsPathTraversalAndWindowsDeviceNames | tests/AttachmentSavePathsTest.cpp | D+A | base | pass | core/src/files.rs sanitize matches AttachmentSavePathsTest and covers directional overrides
-managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
-interruptedStagingRecoveryIsJournalScoped | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
+managedDownloadsSurviveRestartAndNeverGuessIdentity | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), core/src/downloads/tests.rs
+interruptedStagingRecoveryIsJournalScoped | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Managed downloads](docs/checks/downloads.md), core/src/downloads/tests.rs
 providerReferencesAreScopedAndCountedWithoutFakePaths_data | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
 providerReferencesAreScopedAndCountedWithoutFakePaths | tests/AttachmentSavePathsTest.cpp | D+A | base | open | —
-duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download
+duplicateNamesNeverOverwrite | tests/AttachmentSavePathsTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md)
 recycledRowReleasesItsPostId | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 completedAnimationDisconnectsOldRow | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
 contextDiesBeforeBaseClassDestroysRows | tests/AttentionFlashLifetimeTest.cpp | D+A | base | open | —
@@ -1366,7 +1366,7 @@ Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories A
 Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise
 Mark team read | sources/backend/ConversationsManager.cpp | D+A | mark_read | partial | directory::tests::exercise
 File upload and retry | tests/OutboxPostSourceTest.cpp | D+A | files enabled | partial | files::tests::round_trip
-Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip
+Save attachment without overwrite | README.md | D | files enabled | partial | files::tests::round_trip, [Managed downloads](docs/checks/downloads.md)
 Preview PNG, JPEG and text | README.md | D+A | files enabled | partial | files::tests::preview_limits, round_trip
 Restore session and unsent draft after Android process death | docs/android-architecture-plan.md | A | Android Keystore | deferred | Android deferred, 2026-12-17. Earlier evidence in scripts/android-smoke API 35 ARM64 translation, exactly one post after restart
 Fill a gap larger than one page | docs/long-list-architecture.md | D+A | base | partial | timeline::tests::missing_page recovers 103 posts on Preview

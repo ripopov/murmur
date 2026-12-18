@@ -28,7 +28,7 @@ pub struct Attachment {
     capture: Option<staged::Blob>,
 }
 
-fn safe_name(raw: &str) -> String {
+pub fn safe_name(raw: &str) -> String {
     let name = raw
         .rsplit(['/', '\\'])
         .next()
@@ -310,36 +310,11 @@ impl Session {
         *p = confirmed;
         Ok(())
     }
-    pub(super) fn download(&self, id: &str, path: &Path, control: &Control) -> Result<()> {
-        control.check()?;
-        if !crate::quote::safe_id(id) {
-            return Err(FILE_ERROR);
-        }
-        let mut temp = tempfile::NamedTempFile::new_in(path.parent().ok_or(FILE_ERROR)?)
-            .map_err(|_| FILE_ERROR)?;
-        let data = self
-            .get(&format!("files/{id}"))
-            .timeout(Duration::from_secs(300))
-            .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
-            .map_err(|_| FILE_ERROR)?;
-        let total = data.content_length();
-        let mut measured = control.reader(data, total, 0, 1);
-        let copied = std::io::copy(&mut measured, temp.as_file_mut()).map_err(|_| {
-            if control.cancelled() {
-                transfer::CANCELLED
-            } else {
-                FILE_ERROR
-            }
-        })?;
-        if total.is_some_and(|len| len != copied) {
-            return Err(FILE_ERROR);
-        }
-        temp.as_file().sync_all().map_err(|_| FILE_ERROR)?;
-        control.commit()?;
-        temp.persist_noclobber(path)
-            .map_err(|_| "Cannot save here. Choose a new filename.")?;
-        Ok(())
+    pub(super) fn export_event(&self, id: &str, path: &Path, control: &Control) -> Event {
+        Event::Transfer(transfer::Update::Saved(
+            control.id(),
+            self.download(id, path, control),
+        ))
     }
     pub(super) fn preview(&self, id: String) -> Result<Event> {
         if !crate::quote::safe_id(&id) {
@@ -550,6 +525,7 @@ pub mod tests {
             matches!(s.preview(file.id.clone())?,Event::Preview(_,Preview::Text(t)) if t=="Test text")
         );
         assert_eq!(s.document(&file.id, &Control::default())?, b"Test text");
+        crate::downloads::tests::exercise(s, &file.id, dir.path())?;
         let edit = |p: &crate::Post, body: &str, keep: &[Attachment]| match s
             .revise(&Revision::new(p, body, keep))?
         {
