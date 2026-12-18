@@ -77,7 +77,13 @@ impl Camera {
 impl Murmur {
     pub(super) fn zoom_image(&mut self, factor: f32) {
         if let Some(viewer) = &mut self.gallery.viewer {
-            viewer.slide.camera.zoom(factor);
+            if let Some(doc) = &mut viewer.document
+                && doc.text()
+            {
+                doc.zoom(factor);
+            } else {
+                viewer.slide.camera.zoom(factor);
+            }
         }
     }
     fn image_stage(
@@ -87,7 +93,12 @@ impl Murmur {
     ) -> impl IntoElement + use<> {
         let slide = &viewer.slide;
         let size = slide.image.as_ref().map(|pic| pic.size);
-        let index = viewer.index;
+        let (index, _) = viewer.position();
+        let kind = if viewer.document.is_some() {
+            "Preparing document…"
+        } else {
+            "Loading image…"
+        };
         div()
             .id("image-stage")
             .relative()
@@ -96,7 +107,7 @@ impl Murmur {
             .w_full()
             .overflow_hidden()
             .bg(cx.theme().sidebar)
-            .on_scroll(cx.listener(|v, e: &ScrollEvent, _, cx| {
+            .on_scroll(cx.listener(|v, e: &ScrollEvent, w, cx| {
                 let delta = e.delta.pixel_delta(px(24.)).y;
                 if delta == px(0.) {
                     return;
@@ -104,7 +115,7 @@ impl Murmur {
                 if e.modifiers.control {
                     v.zoom_image(if delta > px(0.) { 1.25 } else { 0.8 });
                 } else {
-                    v.step_image(delta < px(0.));
+                    v.step_image(delta < px(0.), w, cx);
                 }
                 cx.stop_propagation();
                 cx.notify();
@@ -156,12 +167,12 @@ impl Murmur {
                             .justify_center()
                             .items_center()
                             .gap_3()
-                            .when(slide.status.is_empty(), |d| d.child("Loading image…"))
+                            .when(slide.status.is_empty(), |d| d.child(kind))
                             .when(!slide.status.is_empty(), |d| {
                                 d.child(slide.status).child(
                                     Button::new("retry-image").label("Try again").on_click(
-                                        cx.listener(move |v, _, _, cx| {
-                                            v.select_image(index);
+                                        cx.listener(move |v, _, w, cx| {
+                                            v.select_page(index, w, cx);
                                             cx.notify();
                                         }),
                                     ),
@@ -177,11 +188,22 @@ impl Murmur {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let slide = &viewer.slide;
-        let disabled = slide.image.is_none();
-        let zoom = slide.image.as_ref().map_or_else(
-            || "Fit".to_owned(),
-            |pic| format!("{:.0}%", slide.camera.frame(pic.size, area).scale * 100.),
+        let disabled = slide.image.is_none() && !viewer.text();
+        let (index, total) = viewer.position();
+        let label = viewer.document.as_ref().map_or_else(
+            || format!("{} / {total}", index + 1),
+            |doc| format!("{} {} / {total}", doc.unit(), index + 1),
         );
+        let zoom = if let Some(doc) = &viewer.document
+            && doc.text()
+        {
+            format!("{:.0}%", doc.scale * 100.)
+        } else {
+            slide.image.as_ref().map_or_else(
+                || "Fit".to_owned(),
+                |pic| format!("{:.0}%", slide.camera.frame(pic.size, area).scale * 100.),
+            )
+        };
         h_flex()
             .w_full()
             .justify_center()
@@ -190,23 +212,23 @@ impl Murmur {
             .py_2()
             .flex_wrap()
             .child(
-                icon("previous-image", I::ChevronLeft, "Previous image (Left)")
-                    .disabled(viewer.index == 0)
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.step_image(false);
-                        cx.notify();
-                    })),
+                icon(
+                    "previous-image",
+                    I::ChevronLeft,
+                    "Previous (Left or Page Up)",
+                )
+                .disabled(index == 0)
+                .on_click(cx.listener(|v, _, w, cx| {
+                    v.step_image(false, w, cx);
+                    cx.notify();
+                })),
             )
+            .child(div().text_sm().child(label))
             .child(
-                div()
-                    .text_sm()
-                    .child(format!("{} / {}", viewer.index + 1, viewer.items.len())),
-            )
-            .child(
-                icon("next-image", I::ChevronRight, "Next image (Right)")
-                    .disabled(viewer.index + 1 >= viewer.items.len())
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.step_image(true);
+                icon("next-image", I::ChevronRight, "Next (Right or Page Down)")
+                    .disabled(index + 1 >= total)
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        v.step_image(true, w, cx);
                         cx.notify();
                     })),
             )
@@ -240,18 +262,54 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .child(
-                icon("rotate-image", I::RotateCw, "Rotate clockwise (Ctrl+R)")
-                    .disabled(disabled || slide.busy)
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.transform_image(false, cx);
-                        cx.notify();
-                    })),
-            )
+            .when(!viewer.text(), |d| {
+                d.child(
+                    icon("rotate-image", I::RotateCw, "Rotate clockwise (Ctrl+R)")
+                        .disabled(disabled || slide.busy)
+                        .on_click(cx.listener(|v, _, _, cx| {
+                            v.transform_image(false, cx);
+                            cx.notify();
+                        })),
+                )
+            })
             .child(
                 icon("maximize-image", I::Maximize, "Toggle fullscreen (F11)")
                     .on_click(|_, w, _| w.toggle_fullscreen()),
             )
+    }
+    fn gallery_title(viewer: &Viewer, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let detail = viewer
+            .document
+            .as_ref()
+            .map(super::document::Document::info)
+            .or_else(|| {
+                viewer.slide.image.as_ref().map(|pic| {
+                    format!(
+                        "{} × {}{}",
+                        pic.size.0,
+                        pic.size.1,
+                        if pic.preview { " · Preview" } else { "" }
+                    )
+                })
+            });
+        v_flex()
+            .flex_1()
+            .min_w_0()
+            .child(
+                div()
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(viewer.current().name.clone()),
+            )
+            .when_some(detail, |d, s| {
+                d.child(
+                    div()
+                        .truncate()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(s),
+                )
+            })
     }
     pub fn gallery_view(&self, w: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let size = w.viewport_size();
@@ -265,7 +323,7 @@ impl Murmur {
                 let file = viewer.current();
                 let slide = &viewer.slide;
                 let saved = self.transfers.saved(&file.id).is_some();
-                let ready = slide.image.is_some();
+                let ready = slide.image.is_some() || viewer.text();
                 let save_label = if saved {
                     "Show in folder (Ctrl+S)"
                 } else {
@@ -278,30 +336,7 @@ impl Murmur {
                         .h(px(62.))
                         .flex_shrink_0()
                         .w_full()
-                        .child(
-                            v_flex()
-                                .min_w_0()
-                                .flex_1()
-                                .child(
-                                    div()
-                                        .truncate()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child(file.name.clone()),
-                                )
-                                .when_some(slide.image.as_ref(), |d, pic| {
-                                    d.child(
-                                        div()
-                                            .text_sm()
-                                            .text_color(cx.theme().muted_foreground)
-                                            .child(format!(
-                                                "{} × {}{}",
-                                                pic.size.0,
-                                                pic.size.1,
-                                                if pic.preview { " · Preview" } else { "" }
-                                            )),
-                                    )
-                                }),
-                        )
+                        .child(Self::gallery_title(viewer, cx))
                         .when(ready, |b| {
                             b.child(
                                 div()
@@ -310,13 +345,38 @@ impl Murmur {
                                     .child(slide.status),
                             )
                         })
+                        .when(
+                            viewer
+                                .document
+                                .as_ref()
+                                .is_some_and(super::document::Document::toggle_available),
+                            |d| {
+                                d.child(
+                                    Button::new("document-text")
+                                        .small()
+                                        .label(if viewer.text() { "Slide" } else { "Text" })
+                                        .tooltip("Switch between slide and text (T)")
+                                        .on_click(cx.listener(|v, _, w, cx| {
+                                            v.toggle_document_text(w, cx);
+                                        })),
+                                )
+                            },
+                        )
                         .child(
-                            icon("copy-image", I::Copy, "Copy image (Ctrl+C)")
-                                .disabled(!ready || slide.busy)
-                                .on_click(cx.listener(|v, _, _, cx| {
-                                    v.transform_image(true, cx);
-                                    cx.notify();
-                                })),
+                            icon(
+                                "copy-image",
+                                I::Copy,
+                                if viewer.text() {
+                                    "Copy text (Ctrl+C)"
+                                } else {
+                                    "Copy image (Ctrl+C)"
+                                },
+                            )
+                            .disabled(!ready || slide.busy)
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.copy_page(cx);
+                                cx.notify();
+                            })),
                         )
                         .child(
                             icon(
@@ -331,7 +391,15 @@ impl Murmur {
                                 .on_click(cx.listener(|v, _, w, cx| v.close_image(w, cx))),
                         ),
                 )
-                .child(Self::image_stage(viewer, area, cx))
+                .map(|d| {
+                    if let Some(doc) = &viewer.document
+                        && doc.text()
+                    {
+                        d.child(doc.body(cx))
+                    } else {
+                        d.child(Self::image_stage(viewer, area, cx))
+                    }
+                })
                 .child(Self::image_controls(viewer, area, cx))
             })
     }

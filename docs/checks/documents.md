@@ -15,3 +15,11 @@ The desktop gives each document page a fresh process. Only the format, page numb
 ## Crates
 
 The pinned versions are in Cargo.lock. Hayro 0.10 (MIT or Apache-2.0) renders PDF. Undoc 0.31 (MIT) reads Office files and renders slides. csv 1.4 (MIT or Unlicense) parses delimited data. encoding_rs 0.8 (MIT or Apache-2.0, plus BSD-3-Clause) handles BOMs and Unicode. image 0.25 checks raster dimensions. rustix 1.1 and job-limits 0.1 apply native resource limits. wait-timeout 0.2 polls the worker. These last four crates offer MIT or Apache-2.0 terms.
+
+## Desktop viewer
+
+Use **Preview** on a document in the timeline, file results or channel bookmarks. Left and Right, Page Up and Page Down, Home and End move between pages, slides, sections or sheets. Use **Text** or T to inspect slide text. Ctrl+C copies the visible page image, selected text, current text part or sheet values as tab-separated text. Use + and − to zoom, Ctrl+0 to reset, F11 for fullscreen and Ctrl+S to save the original or locate a previously saved copy. Escape returns to the previous view. F5 retries a failed request.
+
+On Linux, run `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-documents` with the Preview server described in CI. The authenticated loopback observer denies the first request and holds the retry until a different file opens. Other requests reach the real local server. The check verifies the workbook values, text, XML, slide change, PDF navigation, clipboard pixels, reuse of the active original and return to chat after a remote deletion. The gallery and bookmark scripts check existing workflows separately. Windows interaction and full save-dialog round trips are still outstanding.
+
+[PDF](document-pdf.png) · [Worksheet](document-xlsx.png) · [Word](document-docx.png) · [Presentation](document-pptx.png) · [Source](document-xml.png)

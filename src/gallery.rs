@@ -1,6 +1,7 @@
 //! A gallery belongs to one account. Thumbnails are lazy and bounded. The full
 //! image is held only while selected, with one active load per account.
 mod clipboard;
+mod document;
 mod grid;
 mod view;
 
@@ -77,6 +78,7 @@ struct Viewer {
     items: Vec<Entry>,
     index: usize,
     slide: Slide,
+    document: Option<document::Document>,
 }
 impl Viewer {
     fn current(&self) -> &Attachment {
@@ -164,7 +166,11 @@ impl Gallery {
     }
     fn request(&mut self) -> Option<Command> {
         let viewer = self.viewer.as_ref()?;
-        if self.loading || viewer.slide.image.is_some() || !viewer.slide.status.is_empty() {
+        if viewer.document.is_some()
+            || self.loading
+            || viewer.slide.image.is_some()
+            || !viewer.slide.status.is_empty()
+        {
             return None;
         }
         self.loading = true;
@@ -238,10 +244,12 @@ impl Murmur {
                 });
                 items.len() - 1
             });
+        self.gallery.close();
         self.gallery.viewer = Some(Viewer {
             items,
             index,
             slide: Slide::default(),
+            document: None,
         });
         self.select_image(index);
         w.blur(cx);
@@ -282,15 +290,14 @@ impl Murmur {
         }
         self.load_image();
     }
-    fn step_image(&mut self, next: bool) {
-        if let Some(viewer) = &self.gallery.viewer
-            && (next || viewer.index > 0)
-        {
-            self.select_image(if next {
-                viewer.index + 1
-            } else {
-                viewer.index - 1
-            });
+    fn step_image(&mut self, next: bool, w: &Window, cx: &mut Context<Self>) {
+        if let Some(viewer) = &self.gallery.viewer {
+            let (index, total) = viewer.position();
+            if next && index + 1 < total {
+                self.select_page(index + 1, w, cx);
+            } else if !next && index > 0 {
+                self.select_page(index - 1, w, cx);
+            }
         }
     }
     fn transform_image(&mut self, copy: bool, cx: &Context<Self>) {
@@ -360,7 +367,12 @@ impl Murmur {
     }
     fn close_image(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.gallery.close();
-        if self.tools.feed.query.is_some() {
+        self.return_from_gallery(w, cx);
+    }
+    pub fn return_from_gallery(&self, w: &mut Window, cx: &mut Context<Self>) {
+        if self.bookmarks.open {
+            w.blur(cx);
+        } else if self.tools.feed.query.is_some() {
             self.search.read(cx).focus_handle(cx).focus(w, cx);
         } else {
             self.composer.read(cx).focus_handle(cx).focus(w, cx);
@@ -379,18 +391,27 @@ impl Murmur {
     }
     pub fn gallery_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         let m = e.keystroke.modifiers;
-        match e.keystroke.key.as_str() {
+        let key = e.keystroke.key.as_str();
+        let Some(viewer) = &self.gallery.viewer else {
+            return;
+        };
+        if let Some(doc) = &viewer.document
+            && doc.editor_focused(w, cx)
+            && !matches!(key, "escape" | "f11" | "pageup" | "pagedown")
+            && !(m.control && matches!(key, "+" | "=" | "-" | "0" | "c" | "s"))
+        {
+            return;
+        }
+        match key {
             "escape" => self.close_image(w, cx),
-            "left" | "pageup" => self.step_image(false),
-            "right" | "pagedown" => self.step_image(true),
-            "home" => self.select_image(0),
-            "end" => {
-                if let Some(viewer) = &self.gallery.viewer {
-                    self.select_image(viewer.items.len() - 1);
-                }
-            }
-            "r" if m.control => self.transform_image(false, cx),
-            "c" if m.control => self.transform_image(true, cx),
+            "left" | "pageup" => self.step_image(false, w, cx),
+            "right" | "pagedown" => self.step_image(true, w, cx),
+            "home" => self.select_page(0, w, cx),
+            "end" => self.select_page(viewer.position().1 - 1, w, cx),
+            "f5" if viewer.document.is_some() => self.select_page(viewer.position().0, w, cx),
+            "t" => self.toggle_document_text(w, cx),
+            "r" if m.control && !viewer.text() => self.transform_image(false, cx),
+            "c" if m.control => self.copy_page(cx),
             "s" if m.control => self.save_image(cx),
             "+" | "=" | "add" | "up" => self.zoom_image(1.25),
             "-" | "subtract" | "down" => self.zoom_image(0.8),
@@ -458,6 +479,7 @@ mod tests {
                 items: images([&post].into_iter()),
                 index: 0,
                 slide: Slide::default(),
+                document: None,
             }),
             ..Gallery::default()
         };

@@ -553,6 +553,11 @@ impl Murmur {
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         let before = self.badge_count();
+        let preview = self.gallery.open()
+            && matches!(
+                event,
+                Event::LiveEdit(_) | Event::Deleted(_) | Event::Bookmarks(..)
+            );
         let refresh = matches!(
             event,
             Event::History(..)
@@ -584,6 +589,9 @@ impl Murmur {
             self.broadcast_panes(&event);
             self.route_event(event, w, cx);
         }
+        if preview && !self.gallery.open() && self.foreground.get() && !self.dialog_open() {
+            self.return_from_gallery(w, cx);
+        }
         if refresh {
             self.refresh_burn(cx);
         }
@@ -594,6 +602,7 @@ impl Murmur {
     fn route_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
+            Event::Document(ticket, result) => self.received_document(ticket, result, w, cx),
             Event::Image(job, result) => self.received_image(job, result),
             Event::Inline(job, result) => self.receive_art(job, result, cx),
             Event::Preview(id, view) if id == self.preview_id => {

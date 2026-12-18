@@ -282,6 +282,7 @@ impl Murmur {
         let id = file.id.clone();
         let active = self.preview_id == id;
         let selected = file.clone();
+        let origin = post.to_owned();
         v_flex()
             .gap_1()
             .child(
@@ -297,6 +298,9 @@ impl Murmur {
                                 .on_click(cx.listener(move |this, _, w, cx| {
                                     if selected.image() {
                                         this.open_image(&selected, w, cx);
+                                        return;
+                                    }
+                                    if this.open_document(&selected, &origin, w, cx) {
                                         return;
                                     }
                                     this.stop_playback();

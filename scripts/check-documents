@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Read synthetic documents uploaded through the authenticated Preview API."""
+from io import BytesIO
+from pathlib import Path
+import subprocess as sp
+from threading import Event
+import time
+from PIL import Image
+import gui
+from gui import channel, click_in, logged_in, post, url, wait_for, writer, xdo
+from av import region
+from feature_server import feature_server
+
+root = Path('documents/tests/data')
+files = {}
+loads = []
+release = Event()
+delayed = Event()
+
+
+def upload(name, mime, body=None):
+    if body is None:
+        body = (root/name).read_bytes()
+    response = writer.post(url+'files', data={'channel_id':channel},
+                           files={'files':(name, body, mime)}, timeout=15)
+    response.raise_for_status()
+    files[name] = response.json()['file_infos'][0]['id']
+
+
+def observe(method, path, _body, headers):
+    if method == 'GET' and path.startswith('files/'):
+        assert headers.get('Authorization','').startswith('Bearer ')
+        loads.append(path)
+        if len(loads) == 1:
+            return 403, {}
+        if len(loads) == 2:
+            delayed.set()
+            assert release.wait(10)
+    return None
+
+
+def key(name):
+    xdo('key',name)
+    time.sleep(.16)
+
+
+def preview(name):
+    order = item['file_ids'].index(files[name])
+    click_in(window, 458, 667-26*(len(files)-1-order))
+
+
+def text_copied(marker):
+    def displayed():
+        key('ctrl+c')
+        result = sp.run(['xclip','-selection','clipboard','-out'],
+                        capture_output=True, timeout=3, check=False)
+        return marker.encode() in result.stdout
+    wait_for(displayed,'Missing document text '+marker)
+
+
+def page_copied():
+    def copied():
+        key('ctrl+c')
+        result = sp.run(['xclip','-selection','clipboard','-target','image/png','-out'],
+                        capture_output=True, timeout=3, check=False)
+        if result.returncode:
+            return False
+        with Image.open(BytesIO(result.stdout)) as page:
+            return page.size==(1481,1920) and page.convert('RGB').getpixel((30,30))==(18,89,82)
+    wait_for(copied,'Cannot copy the last page')
+
+
+def paper(color):
+    wait_for(lambda:region(window,395,120,1,1).convert('RGB').getpixel((0,0))==color,
+             'Wrong page, missing preview or invalid dimensions')
+
+
+upload('Review.pdf','application/pdf')
+office='application/vnd.openxmlformats-officedocument.'
+upload('Plan.xlsx',office+'spreadsheetml.sheet')
+upload('Launch.docx',office+'wordprocessingml.document')
+upload('Update.pptx',office+'presentationml.presentation')
+upload('Details.xml','application/xml',b'<plan><contact>Jamie</contact></plan>')
+upload('Notes.txt','text/plain','Morning review · Привет!'.encode())
+item = post(writer,'posts',dict(channel_id=channel,file_ids=list(files.values()),
+                                message='The launch review is ready.'))
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    preview('Review.pdf')
+    wait_for(lambda:len(loads)>0,'No document request')
+    key('F5')
+    assert delayed.wait(4),'Cannot retry'
+    key('Escape')
+    preview('Plan.xlsx')
+    release.set()
+    text_copied('Design\tJamie Reed\t98')
+    assert loads==['files/'+files[f] for f in ('Review.pdf','Review.pdf','Plan.xlsx')], loads
+    key('Right')
+    text_copied('Workspace\t610')
+    assert len(loads)==3, 'Page turns must reuse the current source'
+    key('Escape')
+    preview('Review.pdf')
+    paper((21,53,74))
+    key('Right')
+    key('Right')
+    key('End')
+    paper((18,89,82))
+    page_copied()
+    key('Home')
+    paper((21,53,74))
+    key('Escape')
+    preview('Update.pptx')
+    time.sleep(1.2)
+    key('Right')
+    time.sleep(.8)
+    key('t')
+    text_copied('Next steps')
+    key('Escape')
+    preview('Launch.docx')
+    text_copied('Engineering\tMila Park')
+    key('Escape')
+    preview('Notes.txt')
+    text_copied('Morning review · Привет!')
+    key('Escape')
+    preview('Details.xml')
+    text_copied('<contact>Jamie</contact>')
+    assert len(loads)==8, loads
+    writer.delete(url+'posts/'+item['id'],timeout=8).raise_for_status()
+    time.sleep(1)
+    xdo('type','Back after preview')
+    key('Return')
+    wait_for(lambda:any(p['message']=='Back after preview' for p in gui.history()),
+             'Removed post did not return focus to chat')
+print('Document preview, permissions, retry, page changes, clipboard and deletion passed')

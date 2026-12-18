@@ -893,12 +893,12 @@ MM-T3825_4 · - FLAC	e2e-tests/cypress/tests/integration/channels/files_and_atta
 MM-T3825_5 · - OGG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:73	D+A	files enabled	partial	src/playback/formats.rs
 MM-T3825_6 · - WAV	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:83	D+A	files enabled	partial	scripts/check-playback, src/playback/formats.rs
 MM-T3825_7 · - WMA	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_audio_spec.js:93	D+A	files enabled	partial	src/playback/formats.rs
-MM-T3824_1 · - PDF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:35	D+A	files enabled	open	—
-MM-T3824_2 · - Excel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:45	D+A	files enabled	open	—
-MM-T3824_3 · - PPT	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:55	D+A	files enabled	open	—
-MM-T3824_4 · - Word	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:65	D+A	files enabled	open	—
-MM-T3824_5 · - Text	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:75	D+A	files enabled	open	—
-MM-T3824_6 · - XML	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:85	D+A	files enabled	open	—
+MM-T3824_1 · - PDF	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:35	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
+MM-T3824_2 · - Excel	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:45	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
+MM-T3824_3 · - PPT	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:55	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
+MM-T3824_4 · - Word	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:65	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
+MM-T3824_5 · - Text	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:75	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
+MM-T3824_6 · - XML	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_generic_spec.js:85	D+A	files enabled	partial	docs/checks/documents.md, scripts/check-documents
 MM-T2264_1 · - JPG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:35	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
 MM-T2264_2 · - PNG	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:47	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG
 MM-T2264_3 · - BMP	e2e-tests/cypress/tests/integration/channels/files_and_attachments/file_preview_image_spec.js:59	D+A	files enabled	partial	[Gallery](../checks/files.md#image-gallery), core/src/media.rs format tests, scripts/check-gallery on Linux with PNG

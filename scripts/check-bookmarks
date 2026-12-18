@@ -129,6 +129,7 @@ with feature_server(url,service) as gui.url, logged_in() as window, TemporaryDir
     key('End')
     key('Return')
     wait_for(lambda:'files/'+rows[-1]['file_id'] in previewed,'Missing file preview')
+    key('Escape')
     key('ctrl+c')
     link = sp.check_output(['xclip','-selection','clipboard','-out'],timeout=3).decode()
     assert link==gui.url+'files/'+rows[-1]['file_id']+'?download=1'

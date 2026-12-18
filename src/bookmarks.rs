@@ -122,12 +122,14 @@ impl Murmur {
                         .position(|r| Some(&r.id) == old.as_ref())
                         .unwrap_or(bar.cursor);
                     if bar.rows != rows {
+                        self.gallery.reconcile_bookmarks(&rows);
                         bar.moving = None;
                         bar.rows = rows;
                         bar.select(index);
                     }
                 }
                 Err(msg) => {
+                    self.gallery.reconcile_bookmarks(&[]);
                     bar.rows.clear();
                     bar.error = msg;
                     bar.moving = None;
@@ -208,7 +210,9 @@ impl Murmur {
                     self.show_bookmarks(index, w, cx);
                 }
                 self.bookmarks.select(index);
-                if file.playable().is_none() {
+                if file.playable().is_none()
+                    && !self.open_document(&file, &format!("bookmark-{}", row.id), w, cx)
+                {
                     self.stop_playback();
                     self.preview = None;
                     self.preview_id.clone_from(&file.id);
