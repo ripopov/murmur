@@ -6,6 +6,7 @@ mod selection;
 mod targets;
 pub use selection::{Pick, Selection};
 pub use targets::{Candidates, Target};
+pub mod mail;
 mod members;
 pub use invite::{Invitations, SELECTION_LIMIT};
 mod permissions;
@@ -163,6 +164,8 @@ pub enum Request {
     Archive,
     Restore,
     ResetInvite,
+    EmailOptions,
+    SendEmail(Box<mail::Invitation>),
     Icon(i64, Option<crate::teams::icon::Prepared>),
     Privacy(bool),
     Convert {
@@ -178,6 +181,8 @@ pub enum Reply {
     Archives(Vec<crate::Item>, bool),
     Changed,
     NewInvite(String),
+    Audience(mail::Audience),
+    Delivery(mail::Report),
     Icon(i64),
     Invited(Invitations),
     Left,
@@ -287,6 +292,14 @@ impl Session {
     pub(super) fn manage(&self, scope: &Scope, request: &Request) -> Result<Reply> {
         let path = scope.path()?;
         match request {
+            Request::EmailOptions if scope.team() => {
+                return self.mail_audience(scope, &path).map(Reply::Audience);
+            }
+            Request::SendEmail(invite) if scope.team() => {
+                return self
+                    .send_invitations(scope, &path, invite)
+                    .map(Reply::Delivery);
+            }
             Request::Icon(expected, image) if scope.team() => {
                 return self
                     .change_team_icon(&path, scope.id(), *expected, image.as_ref())

@@ -37,3 +37,15 @@ Open team settings with Ctrl+Alt+I. With permission to manage the team, use Ctrl
 The authenticated team list supplies the picture version. The sidebar, directory and settings share a cache of up to 64 images per account. Version updates and revoked membership invalidate pending image loads. An upload or removal checks the current version before writing. Like team field edits, this detects earlier changes but the server offers no atomic guard against simultaneous writes.
 
 `scripts/check-team-icon` covers malformed files, drag and drop, cancellation, a changed source, an intervening update by another client, preservation of unsaved details, remote upload and removal in both the sidebar and the open settings panel. Set `MURMUR_TEST_PORTAL=1` to exercise the Linux file picker as well. The core live-server test verifies admin writes, member reads and a denied member deletion. These checks use Mattermost Preview with disposable accounts. Windows UI verification remains open.
+
+## Inviting members and guests by email
+
+Press Ctrl+Alt+I, then Ctrl+E, or open **Email invitations** in team settings. Only available invitation types appear. Choose a member (Alt+1), guest (Alt+2), or guest with a sign-in link (Alt+3). Guests require a channel and a server with guest access. Each private channel requires its own access check. Group-managed teams and channels are excluded.
+
+Enter addresses (Ctrl+L), filter channels (Ctrl+F), toggle the first match with Enter and write an optional message (Ctrl+M). Ctrl+Enter [reviews the recipients, channels and message](email-review.png). Escape returns to the draft. Ctrl+S submits the reviewed invitation. Murmur checks permissions again just before submission. The server decides whether to accept the addresses and deliver the messages.
+
+[Results](email-results.png) distinguish acceptance by the server, refusal and a missing or ambiguous receipt. Ctrl+R brings only declined addresses back to the editor. Check unconfirmed invitations before resending. Ctrl+N starts a new invitation. Closing the panel discards the draft and results.
+
+The core uses `email_address` 0.3.0 with default features disabled for address parsing. Its MIT or Apache-2.0 terms are compatible with this project. The parser adds no transitive dependencies to the locked build. The client deduplicates normalized addresses and leaves server-specific domain and account restrictions to Mattermost.
+
+Run `scripts/isolated-test scripts/check-email` in Xvfb at 1280×900. The relay uses local Preview teams, accounts and channel membership. It supplies guest configuration, entitlement and permission changes and captures all invitation requests without sending email. The test checks editing, keyboard focus, invalid input, address normalization, retries, sign-in links and loss of permission. Real email receipt, existing guests on a licensed server, domain policy and Windows interaction still need verification.

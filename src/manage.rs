@@ -3,6 +3,7 @@
 mod access;
 mod icon;
 mod invite;
+mod mail;
 mod targets;
 mod view;
 use crate::{Murmur, input};
@@ -21,6 +22,7 @@ pub enum Tab {
     Members,
     Invite,
     Archives,
+    Email,
 }
 impl Tab {
     const fn directory(self) -> bool {
@@ -52,6 +54,7 @@ pub struct Panel {
     selection: murmur_core::manage::Selection,
     archives: Vec<Item>,
     page: u32,
+    mail: Option<mail::Form>,
     preview: bool,
     discoverable: bool,
 }
@@ -89,6 +92,7 @@ impl Panel {
             selection: murmur_core::manage::Selection::default(),
             archives: vec![],
             page: 0,
+            mail: None,
             preview: false,
             discoverable: false,
         }
@@ -98,6 +102,7 @@ impl Panel {
             !matches!(
                 r,
                 Request::Inspect
+                    | Request::EmailOptions
                     | Request::Members(_)
                     | Request::Archives(_)
                     | Request::Roster { .. }
@@ -196,6 +201,14 @@ impl Murmur {
         if form.writing() || form.info.is_none() {
             return;
         }
+        if tab == Tab::Email {
+            if !form.info.as_deref().is_some_and(|info| {
+                murmur_core::manage::mail::Access::for_team(info, &self.config).is_some()
+            }) {
+                return;
+            }
+            form.mail.get_or_insert_with(|| mail::Form::new(w, cx));
+        }
         form.tab = tab;
         form.message.clear();
         form.pending = None;
@@ -229,6 +242,12 @@ impl Murmur {
         form.page = page;
         let request = match form.tab {
             Tab::Details => return,
+            Tab::Email => {
+                if let Some(f) = &mut form.mail {
+                    f.reset();
+                }
+                Request::EmailOptions
+            }
             Tab::Members | Tab::Invite => {
                 if page == 0 {
                     form.people = Page::default();
@@ -275,6 +294,9 @@ impl Murmur {
         cx.notify();
     }
     pub fn manage_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.mail_key(e, w, cx) {
+            return;
+        }
         let Some(form) = self.manage.as_ref() else {
             return;
         };
@@ -299,6 +321,9 @@ impl Murmur {
                 if m.control && form.can_change_icon() && form.candidate.is_some() =>
             {
                 self.upload_icon(cx);
+            }
+            "e" if m.control && form.scope.team() && form.tab != Tab::Email => {
+                self.manage_tab(Tab::Email, w, cx);
             }
             "s" if m.control && form.tab == Tab::Details => self.manage_save(cx),
             "f5" if form.tab == Tab::Details => self.manage_send(Request::Inspect, cx),
@@ -331,6 +356,8 @@ impl Murmur {
         };
         match result {
             Err(e) => form.message = e.into(),
+            Ok(Reply::Audience(audience)) => form.recipients(audience, w, cx),
+            Ok(Reply::Delivery(report)) => form.delivery(report, w, cx),
             Ok(Reply::Icon(version)) => {
                 form.changed_icon(version);
                 self.team_icons.changed(scope.id(), version);

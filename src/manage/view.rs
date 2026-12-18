@@ -24,13 +24,13 @@ impl Murmur {
             .on_click(cx.listener(|v, _, w, cx| v.manage_channel(Tab::Members, w, cx)))
     }
 }
-fn section(name: &'static str) -> impl IntoElement {
+pub(super) fn section(name: &'static str) -> impl IntoElement {
     div()
         .text_sm()
         .font_weight(FontWeight::SEMIBOLD)
         .child(name)
 }
-fn note<T: Into<String>>(message: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
+pub(super) fn note<T: Into<String>>(message: T, cx: &Context<Murmur>) -> impl IntoElement + use<T> {
     div()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
@@ -71,7 +71,7 @@ impl Panel {
             },
         )
     }
-    fn tabs(&self, info: &Info, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn tabs(&self, info: &Info, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let team = self.scope.team();
         let invite = info.allows(Right::Add);
         let members = info
@@ -82,6 +82,11 @@ impl Panel {
             (Tab::Members, members, info.access != Access::Outside),
             (Tab::Invite, "Add people".into(), invite),
             (Tab::Archives, "Archived channels".into(), team),
+            (
+                Tab::Email,
+                "Email invitations".into(),
+                Self::mail_visible(info, app),
+            ),
         ];
         h_flex().flex_wrap().gap_1().children(
             tabs.into_iter()
@@ -561,17 +566,18 @@ impl Panel {
                                     })),
                             ),
                     )
-                    .when_some(self.info.as_deref(), |d, i| d.child(self.tabs(i, cx))),
+                    .when_some(self.info.as_deref(), |d, i| d.child(self.tabs(i, app, cx))),
             )
             .child(
                 v_flex()
-                    .id("manage-content")
+                    .id(("manage-content", self.content_page()))
                     .flex_1()
                     .min_h_0()
                     .p_4()
                     .overflow_y_scroll()
                     .when_some(self.info.as_deref(), |d, i| match self.tab {
                         Tab::Details => d.child(self.details(i, app, cx)),
+                        Tab::Email => d.child(self.mail_panel(cx)),
                         _ => d.child(self.directory(i, app, cx)),
                     }),
             )

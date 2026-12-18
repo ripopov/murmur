@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Exercise email invitation review and per-recipient outcomes without sending mail."""
+import json
+import time
+import gui
+from feature_server import feature_server
+from gui import channel, data, logged_in, reader, url, wait_for, xdo
+
+config=reader.get(url+'config/client?format=old',timeout=6).json()
+team='teams/'+data['team']
+sent=[]
+reads=[]
+allow_guest=True
+member=team+'/invite/email?graceful=true'
+guest=team+'/invite-guests/email?graceful=true'
+link=guest+'&guest_magic_link=true'
+one,two,three=[n+'@example.invalid' for n in ('one','two','three')]
+
+
+def observe(method,path,body,headers):
+    if path=='license/client?format=old':
+        return 200,dict(IsLicensed='true',GuestAccounts='true')
+    if path=='config/client?format=old':
+        return 200,dict(config,EnableEmailInvitations='true',EnableGuestAccounts='true',
+                        BuildEnterpriseReady='true',EnableGuestMagicLink='true')
+    if method=='POST' and 'invite' in path:
+        assert 'Authorization' in headers
+        letter=json.loads(body)
+        sent.append((path,letter))
+        if len(sent)==1:
+            return 200,[dict(email=two,error=dict(id='invalid_email')),dict(email=one,error=None)]
+        return 200,[dict(email=email,error=None) for email in letter['emails']]
+    if method=='POST' and path=='roles/names':
+        roles=reader.post(url+path,json=json.loads(body),timeout=10).json()
+        for role in roles:
+            if role['name']=='team_admin':
+                reads.append(True)
+                if allow_guest:
+                    role['permissions'].append('invite_guest')
+            if not allow_guest:
+                role['permissions']=[p for p in role['permissions'] if p!='invite_guest']
+        return 200,roles
+    return None
+
+
+def key(*values):
+    xdo('key','--delay',110,*values)
+    time.sleep(.42)
+
+
+def design():
+    key('ctrl+f')
+    xdo('type','Design')
+    key('Return')
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    key('ctrl+alt+i')
+    wait_for(lambda:reads,'Missing team role lookup')
+    time.sleep(.45)
+    key('ctrl+e')
+    wait_for(lambda:len(reads)>1,'No audience check')
+    time.sleep(.65)
+    # Invalid syntax must stay in the editor even after attempting to send.
+    xdo('type','missing-domain')
+    key('ctrl+Return')
+    key('ctrl+s')
+    assert not sent
+    key('ctrl+l','ctrl+a')
+    xdo('type',one+', '+two+' '+one.upper()+';'+three)
+    design()
+    key('ctrl+m')
+    message='Join our next design review on Friday.'
+    xdo('type',message)
+    time.sleep(.36)
+    key('ctrl+Return')
+    key('Escape')
+    key('ctrl+Return')
+    assert not sent
+    key('ctrl+s','ctrl+s')
+    wait_for(lambda:sent,'No member invitation')
+    time.sleep(.5)
+    assert sent==[(member,dict(emails=[one,two,three],message=message,channelIds=[channel]))]
+    key('ctrl+r')
+    key('ctrl+Return')
+    key('ctrl+s')
+    wait_for(lambda:len(sent)==2,'No invitation retry')
+    assert sent[-1]==(member,dict(emails=[two],message=message,channelIds=[channel]))
+    time.sleep(.5)
+    key('ctrl+n','alt+3')
+    xdo('type',three.upper())
+    key('ctrl+Return')
+    key('ctrl+s')
+    assert len(sent)==2, 'Guests require a channel'
+    design()
+    key('ctrl+Return')
+    key('ctrl+s')
+    wait_for(lambda:len(sent)==3,'Guest link missing')
+    assert sent[-1]==(link,dict(emails=[three],message='',channels=[channel]))
+    time.sleep(.5)
+    key('ctrl+n','alt+2')
+    xdo('type',one.upper())
+    design()
+    key('ctrl+Return')
+    allow_guest=False
+    count=len(reads)
+    key('ctrl+s')
+    wait_for(lambda:len(reads)>count,'No check before sending')
+    time.sleep(.5)
+    assert len(sent)==3
+    allow_guest=True
+    key('ctrl+s')
+    wait_for(lambda:len(sent)==4,'Guest invitation missing')
+    assert sent[-1]==(guest,dict(emails=[one],message='',channels=[channel]))
+    print('Member and guest invitations, review, retry, guest link and permission changes verified')

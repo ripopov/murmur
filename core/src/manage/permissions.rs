@@ -22,22 +22,31 @@ pub enum Right {
 
 #[derive(Default)]
 pub(super) struct Grants(Option<HashSet<String>>);
+pub(super) fn role_map(
+    roles: &BTreeSet<String>,
+    result: &Value,
+) -> Option<std::collections::HashMap<String, HashSet<String>>> {
+    let mut missing = roles.clone();
+    let mut map = std::collections::HashMap::new();
+    for row in result.as_array()? {
+        let name = row["name"].as_str()?;
+        if !missing.remove(name) || row["delete_at"].as_i64().unwrap_or_default() != 0 {
+            return None;
+        }
+        let mut grants = HashSet::new();
+        for p in row["permissions"].as_array()? {
+            grants.insert(p.as_str()?.to_owned());
+        }
+        map.insert(name.to_owned(), grants);
+    }
+    missing.is_empty().then_some(map)
+}
+
 impl Grants {
     fn resolve(roles: &BTreeSet<String>, result: &Value) -> Option<HashSet<String>> {
-        let mut missing = roles.clone();
-        let mut granted = HashSet::new();
-        for row in result.as_array()? {
-            let name = row["name"].as_str()?;
-            if !missing.remove(name) || row["delete_at"].as_i64().unwrap_or_default() != 0 {
-                return None;
-            }
-            for p in row["permissions"].as_array()? {
-                granted.insert(p.as_str()?.to_owned());
-            }
-        }
-        missing.is_empty().then_some(granted)
+        Some(role_map(roles, result)?.into_values().flatten().collect())
     }
-    fn has(&self, permission: &str) -> bool {
+    pub(super) fn has(&self, permission: &str) -> bool {
         self.0.as_ref().is_some_and(|p| p.contains(permission))
     }
 }

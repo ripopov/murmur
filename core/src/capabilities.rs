@@ -7,6 +7,9 @@ use std::collections::HashSet;
 pub enum Feature {
     Uploads,
     PersonalTokens,
+    EmailInvitations,
+    GuestAccounts,
+    GuestLinks,
     CustomEmoji,
     OverrideUsername,
     OverrideIcon,
@@ -52,6 +55,9 @@ impl Capabilities {
     pub(super) fn parse(config: &Value, pref: &str) -> Self {
         let flags = [
             ("EnableUserAccessTokens", Feature::PersonalTokens, false),
+            ("EnableEmailInvitations", Feature::EmailInvitations, false),
+            ("EnableGuestAccounts", Feature::GuestAccounts, false),
+            ("EnableGuestMagicLink", Feature::GuestLinks, false),
             ("EnableFileAttachments", Feature::Uploads, true),
             ("EnableCustomEmoji", Feature::CustomEmoji, false),
             (
@@ -95,7 +101,7 @@ impl Capabilities {
             .filter(|&n| n > 0 && i32::try_from(n).is_ok())
             .and_then(|n| usize::try_from(n).ok())
             .unwrap_or(16_383);
-        let features = flags
+        let mut features: HashSet<_> = flags
             .into_iter()
             .filter_map(|(name, feature, default)| {
                 let flag = &config[name];
@@ -105,6 +111,9 @@ impl Capabilities {
                     .then_some(feature)
             })
             .collect();
+        if !crate::auth::flag(config, "BuildEnterpriseReady", false) {
+            features.remove(&Feature::GuestAccounts);
+        }
         Self {
             admission: crate::security::Policy::default(),
             typing: crate::signals::Policy::parse(config),
@@ -156,6 +165,9 @@ impl Session {
         caps.admission = crate::security::Policy::parse(&config, &license);
         if license["IsLicensed"] == true || license["IsLicensed"] == "true" {
             caps.features.insert(Feature::Bookmarks);
+            if !crate::auth::flag(&license, "GuestAccounts", false) {
+                caps.features.remove(&Feature::GuestAccounts);
+            }
             if license["LDAPGroups"] == true || license["LDAPGroups"] == "true" {
                 caps.features.insert(Feature::GroupMentions);
                 caps.features.insert(Feature::DirectoryGroups);
@@ -174,6 +186,7 @@ impl Session {
             caps.features.remove(&Feature::GroupMentions);
             caps.features.remove(&Feature::CustomGroups);
             caps.features.remove(&Feature::DirectoryGroups);
+            caps.features.remove(&Feature::GuestAccounts);
             caps.features.remove(&Feature::Scheduled);
             caps.features.remove(&Feature::Acknowledgements);
         }
