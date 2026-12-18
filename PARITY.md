@@ -87,7 +87,7 @@ sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServe
 sharedDialogRetainsFormUntilConfirmedAndFencesStaleTokens | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | live::retry::tests::only_a_verified_connection_resets_backoff_and_hints_are_throttled, scripts/check-network
-savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md#expired-sessions-and-recovery), auth::tests::automatic_saved_session_retry_is_limited_to_transient_failures, scripts/check-restore, scripts/check-session
 agentSessionOwnsAndRevokesThreadCapability | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 userPageCompletionIsIndependentAcrossTwoServers | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —

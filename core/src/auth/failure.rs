@@ -15,6 +15,7 @@ pub struct Failure {
     pub summary: &'static str,
     /// Bounded, plain text suitable for showing or copying from the sign-in form.
     pub details: String,
+    temporary: bool,
 }
 
 impl From<&'static str> for Failure {
@@ -22,6 +23,7 @@ impl From<&'static str> for Failure {
         Self {
             summary,
             details: String::new(),
+            temporary: false,
         }
     }
 }
@@ -113,7 +115,18 @@ impl Failure {
         } else {
             OFFLINE
         };
-        Self { summary, details }
+        Self {
+            summary,
+            details,
+            temporary: true,
+        }
+    }
+
+    /// Rechecking a saved session is safe. Never automatically repeat a
+    /// password, personal token submission, MFA or account creation.
+    #[must_use]
+    pub const fn retry_saved_session(&self) -> bool {
+        self.temporary
     }
 
     pub(crate) const fn context(mut self, summary: &'static str) -> Self {
@@ -125,6 +138,7 @@ impl Failure {
         Self {
             summary,
             details: format!("HTTP {status}"),
+            temporary: status.is_server_error() || matches!(status.as_u16(), 408 | 429),
         }
     }
 

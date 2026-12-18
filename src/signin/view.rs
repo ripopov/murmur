@@ -579,10 +579,10 @@ impl Murmur {
     }
     fn session_options(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = &self.auth;
-        let cancel = self.commands.is_some();
+        let cancel = self.commands.is_some() || form.automatic.is_some();
         let retry = form.bound.is_some() && form.page.main() && !self.signing_in();
         v_flex().gap_2()
-            .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label("Cancel sign-in").on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
+            .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label(if form.automatic.is_some() {"Retrying in 3 seconds · Cancel"} else {"Cancel sign-in"}).on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
             .when(retry, |d| {
                 if form.mode==Mode::ConfirmRemoval{
                     d.child(help("Forget this account on this device? Your drafts will stay encrypted for the next sign-in.",cx))

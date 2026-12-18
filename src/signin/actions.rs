@@ -109,6 +109,7 @@ impl Murmur {
         if self.signing_in() || !self.me.is_empty() {
             return;
         }
+        self.auth.automatic = None;
         self.auth.issue = None;
         let server = match self.auth.address(cx) {
             Ok(server) => server,

@@ -9,17 +9,23 @@ from gui import click_in, history, launch, sign_in, url, wait_for, xdo
 
 hold, stalled, retry, release = Event(), Event(), Event(), Event()
 attempts = []
+responses = []
+passwords = []
 ready = []
 
 
 def observe(method,path,body,headers):
     if path == 'users/me':
-        attempts.append(True)
+        attempts.append(time.monotonic())
+        if responses:
+            return responses.pop(0), {'id':'gateway','message':'Temporary connection failure'}
         if hold.is_set() and not stalled.is_set():
             stalled.set()
             assert release.wait(12)
         elif hold.is_set():
             retry.set()
+    if path == 'users/login':
+        passwords.append(True)
     if path == 'users/me/teams':
         ready.append(True)
     return None
@@ -75,3 +81,26 @@ with feature_server(url,observe) as gui.url:
         xdo('type','Original account is still connected')
         xdo('key','Return')
         wait_for(lambda: history()[0]['message']=='Original account is still connected','Duplicate displaced the original')
+
+    # Retrying the saved token must never resubmit a password or start
+    # a workspace while the API is still unavailable.
+    hold.clear()
+    ready.clear()
+    attempts.clear()
+    passwords.clear()
+    responses.extend([503, 429])
+    with app() as window:
+        wait_for(lambda: ready, 'Automatic retry did not restore the session')
+        assert len(attempts) >= 3 and not passwords and not responses
+        assert all(2.8 <= b-a <= 7 for a, b in zip(attempts[:2], attempts[1:3]))
+    for status in (403, 502):
+        ready.clear()
+        attempts.clear()
+        responses.append(status)
+        with app() as window:
+            wait_for(lambda: attempts, 'No saved session verification')
+            if status == 502:
+                xdo('key','Escape')
+            time.sleep(3.6)
+            assert not ready and not passwords and len(attempts) == 1
+print('Automatic token recovery, manual cancellation and permanent failure handling passed')

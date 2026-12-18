@@ -410,3 +410,26 @@ fn saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection
         },
     )
 }
+
+#[test]
+fn automatic_saved_session_retry_is_limited_to_transient_failures() -> fixture::Test {
+    let statuses = [401, 403, 404, 408, 429, 500, 502, 503, 504, 200];
+    fixture::run(
+        statuses
+            .iter()
+            .map(|&status| Exchange::new("GET", "users/me", json!({})).status(status))
+            .collect(),
+        |s| {
+            for status in statuses {
+                let failure = who(s.get("users/me").send()?, &[])
+                    .err()
+                    .ok_or("Malformed identity")?;
+                assert_eq!(
+                    failure.retry_saved_session(),
+                    matches!(status, 408 | 429 | 500..=599)
+                );
+            }
+            Ok(())
+        },
+    )
+}

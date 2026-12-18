@@ -53,6 +53,7 @@ pub struct Form {
     site_issue: Option<auth::Failure>,
     busy: bool,
     restored: Option<Login>,
+    automatic: Option<Task<()>>,
     pub bound: Option<murmur_core::Account>,
     mode: Mode,
     browser: Option<Browser>,
@@ -86,6 +87,13 @@ impl Form {
                     InputEvent::PressEnter { .. } => v.sign_in_enter(source, w, cx),
                     InputEvent::Change if *source == v.auth.server => v.server_changed(w, cx),
                     InputEvent::Blur if *source == v.auth.server => v.probe(w, cx),
+                    InputEvent::Change
+                        if v.auth.automatic.is_some()
+                            && (*source == v.auth.user || !source.read(cx).value().is_empty()) =>
+                    {
+                        v.auth.automatic = None;
+                        cx.notify();
+                    }
                     _ => {}
                 }
             })
@@ -108,6 +116,7 @@ impl Form {
             site_issue: None,
             busy: false,
             restored: None,
+            automatic: None,
             bound: None,
             mode: Mode::Main,
             browser: None,
@@ -127,6 +136,7 @@ impl Form {
     pub fn accepted(&mut self, w: &mut Window, cx: &mut Context<Murmur>) {
         self.clear_secrets(w, cx);
         self.restored = None;
+        self.automatic = None;
         self.bound = None;
         self.cancel_forget();
         self.browser = None;
@@ -162,6 +172,7 @@ impl Murmur {
         }
     }
     pub fn cancel_login(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.auth.automatic = None;
         self.admission = None;
         self.commands = None;
         self.worker = None;
@@ -180,6 +191,7 @@ impl Murmur {
         let Some(account) = self.auth.bound.clone() else {
             return;
         };
+        self.auth.automatic = None;
         if self.auth.mode != Mode::ConfirmRemoval {
             self.auth.mode = Mode::ConfirmRemoval;
             cx.notify();
@@ -202,7 +214,21 @@ impl Murmur {
         .detach();
         cx.notify();
     }
+    fn queue_retry(&mut self, w: &Window, cx: &Context<Self>) {
+        self.auth.automatic = Some(cx.spawn_in(w, async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(3))
+                .await;
+            let _ = this.update_in(cx, |v, w, cx| {
+                if v.auth.automatic.is_some() && v.me.is_empty() && !v.signing_in() {
+                    v.retry_session(w, cx);
+                }
+            });
+        }));
+    }
+
     fn retry_session(&mut self, w: &Window, cx: &mut Context<Self>) {
+        self.auth.automatic = None;
         if let Some(saved) = &self.auth.restored
             && !self.signing_in()
         {
@@ -218,6 +244,7 @@ impl Murmur {
         cx: &mut Context<Self>,
     ) {
         let reason = failure.summary;
+        let temporary = failure.retry_saved_session();
         self.auth.issue = Some(failure);
         self.commands = None;
         if reason != auth::INTERRUPTED {
@@ -249,12 +276,17 @@ impl Murmur {
             };
             focus.read(cx).focus_handle(cx).focus(w, cx);
         }
-        self.probe(w, cx);
+        if temporary && self.auth.restored.is_some() {
+            self.queue_retry(w, cx);
+        } else {
+            self.probe(w, cx);
+        }
     }
     fn server_changed(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if self.auth.bound.is_some() {
             return;
         }
+        self.auth.automatic = None;
         self.pending_link = None;
         self.host.clear();
         self.auth.site = None;
@@ -324,6 +356,7 @@ impl Murmur {
         }
     }
     fn auth_page(&mut self, page: Page, w: &mut Window, cx: &mut Context<Self>) {
+        self.auth.automatic = None;
         if self.signing_in() {
             return;
         }
@@ -375,7 +408,9 @@ impl Murmur {
     pub fn auth_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.admission.is_some() {
             self.setup_key(e, w, cx);
-        } else if e.keystroke.key == "escape" && self.commands.is_some() {
+        } else if e.keystroke.key == "escape"
+            && (self.commands.is_some() || self.auth.automatic.is_some())
+        {
             self.cancel_login(w, cx);
             w.prevent_default();
             cx.stop_propagation();

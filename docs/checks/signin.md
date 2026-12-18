@@ -55,7 +55,7 @@ Murmur prefers the configured server address over a server-provided alias. For a
 
 ## Expired sessions and recovery
 
-Murmur checks the current identity on window activation, on WebSocket disconnection, and periodically. A failed network request or an unrecognized gateway response keeps the saved login available. An expired session or changed identity closes the workspace and asks you to sign in again on the saved server. Murmur checks the immutable user ID before opening your data. You can also add a separate account. Cancel a stalled login with Escape and select **Retry saved session** when the server is available again.
+Murmur checks the current identity on window activation, after authentication failures and periodically. A failed network request or an unrecognized gateway response keeps the saved login available. An expired session or changed identity closes the workspace and asks you to sign in again on the saved server. Murmur checks the immutable user ID before opening your data. You can also add a separate account. During startup Murmur retries a saved session every three seconds after a connection failure, HTTP 408, HTTP 429 or a 5xx response. A permanent rejection stops the retries. Entering credentials or pressing Escape also stops them. Select **Retry saved session** to try again immediately. Murmur never resubmits passwords or one-time codes automatically.
 
 ![Recovery after confirmed session expiry](reauthenticate.png)
 
