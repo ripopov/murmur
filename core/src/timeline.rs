@@ -64,6 +64,9 @@ impl Timeline {
             self.provisional.insert(post.id.clone());
         }
     }
+    pub(crate) fn provisional(&self, id: &str) -> bool {
+        self.provisional.contains(id)
+    }
     pub fn discard_snapshot(&mut self) {
         self.rows.retain(|p| !self.provisional.contains(&p.id));
         self.provisional.clear();

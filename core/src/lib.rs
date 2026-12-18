@@ -30,6 +30,7 @@ pub use capabilities::{Capabilities, ClientUpdate, Feature};
 pub mod search;
 mod searches;
 pub mod security;
+pub mod selection;
 pub use searches::{Preferences, SavedSearch, SearchWrite, Searches};
 mod delivery;
 mod files;
@@ -271,6 +272,7 @@ pub enum Command {
     Forward(u64, forward::Request),
     Locate(u64, String),
     Revise(u64, Revision),
+    RemoveSelected(transfer::Id, selection::Removal),
     Custom(custom::Request),
     Complete(Query),
     SearchHints(transfer::Id, search::Lookup),
@@ -393,6 +395,7 @@ pub enum Event {
     Followed(String, String, bool),
     ThreadsChanged(String),
     Revised(u64, Result<RevisionResult>),
+    SelectionRemoved(transfer::Id, Result<Post>),
     Changed(Post, &'static str),
     Saved(String, bool),
     Channels(u64, String, Vec<Item>, Memberships, Vec<Category>),
@@ -511,6 +514,9 @@ impl Session {
             Command::Acknowledge(id, add) => return self.acknowledge(id, add),
             Command::Forward(ticket, request) => Event::Forward(ticket, self.forward(request)),
             Command::Locate(ticket, id) => Event::Located(ticket, self.locate(&id)),
+            Command::RemoveSelected(ticket, item) => {
+                Event::SelectionRemoved(ticket, item.execute(self))
+            }
             Command::Revise(ticket, edit) => Event::Revised(ticket, self.revise(&edit)),
             Command::Custom(job) => Event::Custom(self.custom(job)),
             Command::Mentions(job) => job.execute(self),
