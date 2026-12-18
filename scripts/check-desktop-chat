@@ -252,11 +252,29 @@ def check_gifs(ui, channel):
     points = [(x, y) for y in range(ui.height - 270, ui.height - 65, 16)
               for x in range(310, 580, 16)]
 
-    def rendered(color):
-        return sum(matches(p, color) for p in ui.pixels(points)) > 4
+    if isinstance(ui, Windows):
+        # PostMessage clicks on the hosted desktop do not activate the HWND.
+        # GPUI pauses GIFs on inactive windows. Deliver the normal activation
+        # notification to our own test window before sampling playback.
+        ui.post(ui.keys.WM_ACTIVATE, ui.keys.WA_ACTIVE)
+    seen = set()
+    maxima = [0, 0]
 
-    for color in COLORS:
-        wait_for(lambda: rendered(color), 'GIF frame not present in the posted message')
+    def moving():
+        frame = ui.pixels(points)
+        for i, color in enumerate(COLORS):
+            count = sum(matches(p, color) for p in frame)
+            maxima[i] = max(maxima[i], count)
+            if count > 4 and i not in seen:
+                print(f'Posted GIF frame {i + 1} has {count} samples', flush=True)
+                seen.add(i)
+        return len(seen) == len(COLORS)
+
+    try:
+        wait_for(moving, 'GIF frame not present in the posted message')
+    except AssertionError:
+        print(f'GIF sample peaks {maxima}, preview count {len(gifs.previews)}, full {len(gifs.chosen)}', flush=True)
+        raise
     print('Trending, GIF query, click, editable caption and both sent GIF frames passed', flush=True)
 
     # Disable the provider from another client while its tab is open.
