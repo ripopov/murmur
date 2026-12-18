@@ -1,6 +1,7 @@
 //! Account-local Mattermost transport and conversation state.
 pub mod activity;
 pub mod alerts;
+pub mod archive;
 mod attention;
 pub mod auth;
 pub mod bookmarks;
@@ -298,6 +299,7 @@ pub enum Command {
     Action(Post, Action),
     Channels(u64, String),
     History(HistoryQuery),
+    Archived(Box<archive::Query>),
     Send(Post, transfer::Control),
     Profiles(Batch),
     Picture(Picture),
@@ -387,6 +389,7 @@ pub enum Event {
     Opened(String, String),
     Posts(String, Vec<Post>),
     History(HistoryQuery, Result<Page>),
+    Archived(Box<archive::Reply>),
     Deleted(Post),
     Profiles(Profiles),
     Picture(Picture, Option<Preview>),
@@ -526,10 +529,8 @@ impl Session {
                 Event::Collection(q, page)
             }
             Command::Action(post, action) => return self.action(post, action),
-            Command::History(query) => {
-                let page = self.history(&query);
-                Event::History(query, page)
-            }
+            Command::Archived(query) => Event::Archived(query.execute(self)),
+            Command::History(query) => self.history_event(query),
             Command::Profiles(batch) => self.profiles(batch),
             Command::Picture(picture) => {
                 let view = self.picture(&picture);
@@ -809,6 +810,7 @@ fn command_worker(
             | Command::Security(..)
             | Command::Groups(..)
             | Command::Mentions(_)
+            | Command::Archived(_)
             | Command::Discover(_)
             | Command::Participants(..)
             | Command::MemberCount(_) => Some(&background),

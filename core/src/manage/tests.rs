@@ -209,6 +209,7 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
         return Err("archive list");
     };
     assert!(archived.iter().any(|r| r.id == c.id()));
+    crate::archive::tests::exercise(s, &peer, team, c.id())?;
     s.manage(&c, &Request::Restore)?;
     assert!(matches!(peer.manage(&t, &Request::Leave)?, Reply::Left));
     crate::teams::tests::exercise(s, &peer)?;

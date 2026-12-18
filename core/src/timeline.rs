@@ -157,6 +157,14 @@ impl Timeline {
         self.request_in(channel, "", direction)
     }
     pub fn request_in(&mut self, channel: &str, root: &str, direction: Direction) -> Command {
+        Command::History(self.begin(channel, root, direction))
+    }
+    pub(super) fn begin(
+        &mut self,
+        channel: &str,
+        root: &str,
+        direction: Direction,
+    ) -> HistoryQuery {
         self.token = Uuid::new_v4();
         self.loading = true;
         self.arrivals.clear();
@@ -165,13 +173,13 @@ impl Timeline {
             .iter()
             .find(|p| !p.id.is_empty())
             .map(|p| p.id.clone());
-        Command::History(HistoryQuery {
+        HistoryQuery {
             root: root.into(),
             direction,
             channel: channel.into(),
             token: self.token,
             through,
-        })
+        }
     }
     #[must_use]
     pub const fn loading(&self) -> bool {
@@ -262,11 +270,16 @@ impl Timeline {
     }
 }
 impl Session {
-    fn batch(&self, channel: &str, cursor: Option<(&str, &str)>) -> Result<Vec<Post>> {
+    fn batch(
+        &self,
+        channel: &str,
+        collapsed: bool,
+        cursor: Option<(&str, &str)>,
+    ) -> Result<Vec<Post>> {
         let mut req = self.get(&format!(
             "channels/{channel}/posts?per_page=100&skipFetchThreads=true"
         ));
-        req = req.query(&[("collapsedThreads", self.config.collapsed)]);
+        req = req.query(&[("collapsedThreads", collapsed)]);
         if let Some(pair) = cursor {
             req = req.query(&[pair]);
         }
@@ -274,10 +287,17 @@ impl Session {
         rows.retain(|p| p.channel == channel && !p.id.is_empty());
         Ok(rows)
     }
+    pub(super) fn history_event(&self, query: HistoryQuery) -> crate::Event {
+        let page = self.history(&query);
+        crate::Event::History(query, page)
+    }
     pub(super) fn history(&self, q: &HistoryQuery) -> Result<Page> {
         if !q.root.is_empty() {
             return self.thread_history(q);
         }
+        self.channel_history(q, self.config.collapsed)
+    }
+    pub(super) fn channel_history(&self, q: &HistoryQuery, collapsed: bool) -> Result<Page> {
         let id = &q.channel;
         let mut page = Page {
             posts: vec![],
@@ -287,14 +307,14 @@ impl Session {
         };
         match &q.direction {
             Direction::Unread(tail) => {
-                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")).query(&[("collapsedThreads",self.config.collapsed)]))?;
+                let data=response(self.get(&format!("users/me/channels/{id}/posts/unread?limit_after=100&limit_before=30&skipFetchThreads=true")).query(&[("collapsedThreads",collapsed)]))?;
                 page.posts = posts::posts(&data)?;
                 page.posts.retain(|p| p.channel == *id && !p.id.is_empty());
                 page.end = page.posts.last().is_some_and(|p| p.time >= *tail);
                 page.beginning = page.posts.len() < 30 && page.end;
             }
             Direction::Latest => {
-                page.posts = self.batch(id, None)?;
+                page.posts = self.batch(id, collapsed, None)?;
                 page.end = true;
                 page.beginning = page.posts.len() < 100;
                 // Walk backwards to overlap the old viewport. Never join two
@@ -306,7 +326,7 @@ impl Session {
                         .is_some_and(|key| !page.posts.iter().any(|p| p.id == *key))
                 {
                     let cursor = &page.posts.first().ok_or("Missing history cursor")?.id;
-                    let mut earlier = self.batch(id, Some(("before", cursor)))?;
+                    let mut earlier = self.batch(id, collapsed, Some(("before", cursor)))?;
                     if earlier.iter().any(|p| p.id == *cursor) {
                         return Err("History did not advance");
                     }
@@ -316,11 +336,11 @@ impl Session {
                 }
             }
             Direction::Before(cursor) => {
-                page.posts = self.batch(id, Some(("before", cursor)))?;
+                page.posts = self.batch(id, collapsed, Some(("before", cursor)))?;
                 page.beginning = page.posts.len() < 100;
             }
             Direction::After(cursor) => {
-                page.posts = self.batch(id, Some(("after", cursor)))?;
+                page.posts = self.batch(id, collapsed, Some(("after", cursor)))?;
                 page.end = page.posts.len() < 100;
             }
             Direction::Around(cursor) => {
@@ -328,10 +348,10 @@ impl Session {
                 if post.channel != *id || post.id != *cursor {
                     return Err("Post is unavailable in this channel");
                 }
-                page.posts = self.batch(id, Some(("before", cursor)))?;
+                page.posts = self.batch(id, collapsed, Some(("before", cursor)))?;
                 page.beginning = page.posts.len() < 100;
                 page.posts.push(post);
-                let mut later = self.batch(id, Some(("after", cursor)))?;
+                let mut later = self.batch(id, collapsed, Some(("after", cursor)))?;
                 page.end = later.len() < 100;
                 page.posts.append(&mut later);
             }
