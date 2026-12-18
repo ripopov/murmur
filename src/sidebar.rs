@@ -182,16 +182,19 @@ impl Murmur {
             .find(|r| r.id == self.team)
             .map_or_else(|| "Murmur".to_owned(), |r| r.name.clone());
         h_flex()
-            .h(px(48.))
+            .h(px(if self.frame.standard { 54. } else { 48. }))
             .when_some(crate::theme::navigation_colors(cx), |d, _| {
                 d.rounded_lg()
                     .bg(Header.background(cx))
                     .text_color(Header.foreground(cx, cx.theme().foreground))
             })
             .gap_1()
+            .when(self.frame.standard, |d| d.px_4().rounded_none())
             .child(
                 h_flex()
                     .id("switch-team")
+                    .role(gpui_kit::Role::Button)
+                    .aria_label(format!("Switch teams, {title}"))
                     .flex_1()
                     .min_w_0()
                     .gap_2()
@@ -200,28 +203,31 @@ impl Murmur {
                     .px_1()
                     .cursor_pointer()
                     .hover(|d| Header.hover(d, cx))
-                    .child(
-                        h_flex()
-                            .justify_center()
-                            .rounded_lg()
-                            .size(px(34.))
-                            .flex_shrink_0()
-                            .bg(cx.theme().primary)
-                            .text_color(cx.theme().primary_foreground)
-                            .overflow_hidden()
-                            .when(picture.is_none(), |d| {
-                                d.child(Icon::new(I::AudioLines).with_size(px(23.)))
-                            })
-                            .when_some(picture, |d, image| {
-                                d.child(gpui_kit::img(image).size_full())
-                            }),
-                    )
+                    .when(!self.frame.standard || picture.is_some(), |d| {
+                        d.child(
+                            h_flex()
+                                .justify_center()
+                                .rounded_lg()
+                                .size(px(34.))
+                                .flex_shrink_0()
+                                .bg(cx.theme().primary)
+                                .text_color(cx.theme().primary_foreground)
+                                .overflow_hidden()
+                                .when(picture.is_none(), |d| {
+                                    d.child(Icon::new(I::AudioLines).with_size(px(23.)))
+                                })
+                                .when_some(picture, |d, image| {
+                                    d.child(gpui_kit::img(image).size_full())
+                                }),
+                        )
+                    })
                     .child(
                         div()
                             .min_w_0()
                             .truncate()
                             .text_lg()
-                            .font_weight(FontWeight::BOLD)
+                            .when(self.frame.standard, Styled::text_base)
+                            .font_weight(FontWeight::SEMIBOLD)
                             .child(title),
                     )
                     .child(Icon::new(I::ChevronDown).small())
@@ -234,12 +240,14 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .child(
-                Header
-                    .icon(cx, "activity", I::Activity, "Activity (Ctrl+Shift+A)")
-                    .small()
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Activity))),
-            )
+            .when(!self.frame.standard, |d| {
+                d.child(
+                    Header
+                        .icon(cx, "activity", I::Activity, "Activity (Ctrl+Shift+A)")
+                        .small()
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Activity))),
+                )
+            })
             .child(
                 Header
                     .icon(
@@ -392,7 +400,9 @@ impl Murmur {
                 "Personal notes (Ctrl+Shift+Y)",
             )
             .small()
-            .label("Personal")
+            .when(!self.frame.standard || !term.is_empty(), |d| {
+                d.label("Personal")
+            })
             .when(personal, ButtonVariants::primary)
             .on_click(cx.listener(|v, e, w, cx| {
                 v.tab_click(e);
@@ -410,6 +420,17 @@ impl Murmur {
                 v.tab_click(e);
                 v.open_results(Collection::Mentions(Filters::default()), w, cx);
             }));
+        if self.frame.standard && term.is_empty() {
+            return h_flex()
+                .px_3()
+                .gap_1()
+                .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
+                .child(self.drafts_button(cx))
+                .child(div().flex_1())
+                .child(notes)
+                .child(Self::add_category_button(cx))
+                .into_any_element();
+        }
         v_flex()
             .gap_1()
             .text_sm()
@@ -432,41 +453,63 @@ impl Murmur {
                 )
             })
             .child(self.filter_tools(cx))
+            .into_any_element()
     }
     fn filter_tools(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let unread = self.unread_label(cx);
         h_flex()
             .gap_1()
-            .child(
-                Sidebar
-                    .icon(cx, "unread", I::Inbox, "Unread only (Ctrl+Shift+U)")
-                    .small()
-                    .label(unread)
-                    .when(self.browser.unread, ButtonVariants::primary)
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        v.browser.unread = !v.browser.unread;
-                        cx.notify();
-                    })),
-            )
+            .child(self.unread_button(cx))
             .child(div().flex_1())
             .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
-            .child(
-                Sidebar
-                    .icon(cx, "make-category", I::FolderPlus, "Create a category")
-                    .small()
-                    .on_click(cx.listener(|v, _, w, cx| {
-                        v.browser.popup = if v.browser.popup == Popup::NewCategory {
-                            Popup::None
-                        } else {
-                            Popup::NewCategory
-                        };
-                        v.category
-                            .update(cx, |field, cx| field.set_value("", w, cx));
-                        cx.notify();
-                    })),
-            )
+            .child(Self::add_category_button(cx))
     }
-    fn account_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn unread_button(&self, cx: &Context<Self>) -> Button {
+        let unread = self.unread_label(cx);
+        Sidebar
+            .icon(
+                cx,
+                "unread",
+                if self.frame.standard {
+                    I::ListFilter
+                } else {
+                    I::Inbox
+                },
+                "Unread only (Ctrl+Shift+U)",
+            )
+            .small()
+            .map(|d| {
+                if self.frame.standard {
+                    if let Some(count) = unread.strip_prefix("Unread ") {
+                        d.label(count.to_string())
+                    } else {
+                        d
+                    }
+                } else {
+                    d.label(unread)
+                }
+            })
+            .when(self.browser.unread, ButtonVariants::primary)
+            .on_click(cx.listener(|v, _, _, cx| {
+                v.browser.unread = !v.browser.unread;
+                cx.notify();
+            }))
+    }
+    fn add_category_button(cx: &Context<Self>) -> Button {
+        Sidebar
+            .icon(cx, "make-category", I::FolderPlus, "Create a category")
+            .small()
+            .on_click(cx.listener(|v, _, w, cx| {
+                v.browser.popup = if v.browser.popup == Popup::NewCategory {
+                    Popup::None
+                } else {
+                    Popup::NewCategory
+                };
+                v.category
+                    .update(cx, |field, cx| field.set_value("", w, cx));
+                cx.notify();
+            }))
+    }
+    pub(crate) fn account_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .gap_1()
             .rounded_lg()
@@ -650,45 +693,59 @@ impl Murmur {
             .px_3()
             .py_2()
             .gap_2()
+            .when(self.frame.standard, Styled::p_0)
             .child(self.switcher(cx))
             .when(self.tab_view.picking, |d| d.child(Self::tab_picker(cx)))
             .child(
-                Input::new(&self.filter)
-                    .when(crate::theme::navigation_colors(cx).is_some(), |i| {
-                        i.bg(cx.theme().background)
+                h_flex()
+                    .when(self.frame.standard, |d| {
+                        d.px_4().gap_1().child(self.unread_button(cx))
                     })
-                    .prefix(Icon::new(I::Search).small())
-                    .cleanable(true),
+                    .child(
+                        div().flex_1().min_w_0().child(
+                            Input::new(&self.filter)
+                                .when(crate::theme::navigation_colors(cx).is_some(), |i| {
+                                    i.bg(cx.theme().background)
+                                })
+                                .prefix(Icon::new(I::Search).small())
+                                .cleanable(true)
+                                .aria_label("Find channels")
+                                .when(self.frame.standard, Sizable::small),
+                        ),
+                    ),
             )
             .when(!self.browser.panel, |d| d.child(self.filters(cx)))
             .child(self.navigation_rows(compact, cx))
-            .when(self.browser.popup == Popup::Account, |d| {
-                d.child(Self::account_actions(cx))
-            })
+            .when(
+                !self.frame.standard && self.browser.popup == Popup::Account,
+                |d| d.child(Self::account_actions(cx)),
+            )
             .when(
                 compact && !self.notice.is_empty() && !self.browser.panel,
                 |d| d.child(div().text_sm().child(self.notice)),
             )
-            .child(
-                h_flex()
-                    .gap_1()
-                    .border_t_1()
-                    .border_color(cx.theme().border)
-                    .pt_2()
-                    .child(div().min_w_0().flex_1().child(self.identity(cx)))
-                    .child(
-                        Sidebar
-                            .icon(cx, "account-menu", I::Settings, "Account and appearance")
-                            .on_click(cx.listener(|v, _, _, cx| {
-                                v.browser.popup = if v.browser.popup == Popup::Account {
-                                    Popup::None
-                                } else {
-                                    Popup::Account
-                                };
-                                cx.notify();
-                            })),
-                    ),
-            )
+            .when(!self.frame.standard, |d| {
+                d.child(
+                    h_flex()
+                        .gap_1()
+                        .border_t_1()
+                        .border_color(cx.theme().border)
+                        .pt_2()
+                        .child(div().min_w_0().flex_1().child(self.identity(cx)))
+                        .child(
+                            Sidebar
+                                .icon(cx, "account-menu", I::Settings, "Account and appearance")
+                                .on_click(cx.listener(|v, _, _, cx| {
+                                    v.browser.popup = if v.browser.popup == Popup::Account {
+                                        Popup::None
+                                    } else {
+                                        Popup::Account
+                                    };
+                                    cx.notify();
+                                })),
+                        ),
+                )
+            })
     }
     fn category_title(g: &Category) -> &str {
         if g.name.is_empty() {
@@ -702,6 +759,25 @@ impl Murmur {
             &g.name
         }
     }
+    fn browse_category(g: &Category, index: usize, cx: &Context<Self>) -> Button {
+        let chat = g.kind == "direct_messages";
+        let tip = if chat {
+            "Direct or group messages (Ctrl+N)"
+        } else {
+            "Browse all channels (Ctrl+Shift+B)"
+        };
+
+        Sidebar
+            .icon(cx, ("section-browse", index), I::Plus, tip)
+            .small()
+            .on_click(cx.listener(move |v, _, w, cx| {
+                if chat {
+                    v.browse_chats(w, cx);
+                } else {
+                    v.browse_channels(w, cx);
+                }
+            }))
+    }
     fn section(
         &self,
         s: &Section<'_>,
@@ -714,10 +790,17 @@ impl Murmur {
         let collapsed = g.collapsed;
         let menu = matches!(&self.browser.popup,Popup::Settings(v)|Popup::Delete(v) if *v==id);
         let title = Self::category_title(g);
+        let title = if self.frame.standard {
+            title.to_uppercase()
+        } else {
+            title.into()
+        };
         v_flex()
             .gap_0p5()
+            .when(self.frame.standard, Styled::gap_0)
             .child(
                 h_flex()
+                    .when(self.frame.standard, Styled::px_2)
                     .gap_1()
                     .text_color(Sidebar.foreground(cx, cx.theme().muted_foreground))
                     .child(
@@ -747,8 +830,9 @@ impl Murmur {
                                 div()
                                     .truncate()
                                     .text_sm()
+                                    .when(self.frame.standard, Styled::text_xs)
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child(title.to_owned()),
+                                    .child(title),
                             )
                             .when(g.muted, |d| d.child(Icon::new(I::BellOff).small()))
                             .on_click(cx.listener(move |v, _, _, _| {
@@ -759,26 +843,7 @@ impl Murmur {
                     )
                     .when(
                         matches!(g.kind.as_str(), "channels" | "direct_messages"),
-                        |d| {
-                            let chat = g.kind == "direct_messages";
-                            let tip = if chat {
-                                "Direct or group messages (Ctrl+N)"
-                            } else {
-                                "Browse all channels (Ctrl+Shift+B)"
-                            };
-                            d.child(
-                                Sidebar
-                                    .icon(cx, ("section-browse", index), I::Plus, tip)
-                                    .small()
-                                    .on_click(cx.listener(move |v, _, w, cx| {
-                                        if chat {
-                                            v.browse_chats(w, cx);
-                                        } else {
-                                            v.browse_channels(w, cx);
-                                        }
-                                    })),
-                            )
-                        },
+                        |d| d.child(Self::browse_category(g, index, cx)),
                     )
                     .when(!g.id.is_empty(), |d| {
                         let cat = g.clone();
@@ -886,6 +951,14 @@ impl Murmur {
             .cursor_pointer()
             .text_sm()
             .text_color(normal)
+            .when(self.frame.standard && source.is_empty(), |d| {
+                d.rounded_none()
+                    .px_6()
+                    .h(px(32.).max(cx.theme().font_size * 2.))
+                    .when(selected, |d| {
+                        d.border_l_2().border_color(cx.theme().primary)
+                    })
+            })
             .when(selected, |d| {
                 crate::theme::Navigation::selected(d, cx).when_some(remote, |d, p| {
                     d.border_l_2()
@@ -908,6 +981,7 @@ impl Murmur {
                     Icon::new(match m.kind.as_str() {
                         "G" => I::Users,
                         "P" => I::Lock,
+                        _ if self.frame.standard => I::Globe,
                         _ => I::Hash,
                     })
                     .with_size(px(17.)),
@@ -1384,6 +1458,7 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match key {
             "a" if m.control && m.alt => self.open_appearance(w, cx),
+            "l" if m.control && m.alt => self.toggle_workspace(cx),
             "," | "comma" if m.control => self.notification_form(false, w, cx),
             "r" if m.control && m.alt && self.can_burn() && self.chat_visible(w) => {
                 self.compose_burn(w, cx);

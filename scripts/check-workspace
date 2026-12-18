@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Check both desktop layouts with two independent drafts and a live server."""
+import time
+from gui import (channel, click_in, data, history, logged_in, reader, url,
+                 wait_for, wait_for_editor, xdo)
+
+root = data['root']
+thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
+reader.put(thread + '/following', timeout=10).raise_for_status()
+
+
+def click(x, y):
+    click_in(window, x, y)
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.45)
+
+
+def size(width, height):
+    xdo('windowsize', window, width, height)
+    xdo('windowmove', window, 0, 0)
+    time.sleep(.85)
+
+
+def sent(text, parent):
+    return [(p['channel_id'], p['root_id']) for p in history()
+            if p['message'] == text] == [(channel, parent)]
+
+
+with logged_in() as window:
+    size(1280, 800)
+    click(516, 707)
+    xdo('type', 'Channel draft')
+    key('ctrl+shift+t')
+    time.sleep(.7)
+    click(520, 204)
+    time.sleep(.8)
+    xdo('type', 'Thread draft')
+    click(482, 707)
+    wait_for_editor('Channel draft')
+    click(956, 707)
+    wait_for_editor('Thread draft')
+    key('ctrl+a')
+    click(859, 750)  # bold in the thread
+    wait_for_editor('**Thread draft**')
+    size(1100, 760)
+    click(908, 725)
+    wait_for_editor('**Thread draft**')
+    click(455, 725)
+    wait_for_editor('Channel draft')
+    size(1280, 800)
+    click(1238, 750)  # send reply
+    wait_for(lambda: sent('**Thread draft**', root), 'Wrong destination for reply')
+    click(770, 750)  # send into channel
+    wait_for(lambda: sent('Channel draft', ''), 'Wrong destination for channel post')
+    click(1252, 72)  # close thread
+    click(620, 24)  # global search
+    xdo('type', 'keyboard')
+    wait_for_editor('keyboard')
+    size(1100, 760)
+    wait_for_editor('keyboard')
+    key('Escape')
+    size(1280, 800)
+    click(1215, 23)  # open account popover
+    click(1075, 149)  # Appearance
+    key('alt+w')  # auto -> standard
+    key('ctrl+Return')
+    time.sleep(.6)
+    size(1100, 760)
+    click(516, 668)
+    xdo('type', 'Keep this draft')
+    wait_for_editor('Keep this draft')
+    key('ctrl+alt+l')
+    click(494, 725)
+    wait_for_editor('Keep this draft')
+    key('ctrl+alt+l')
+    click(516, 668)
+    wait_for_editor('Keep this draft')
+    print('Standard desktop search, dock, formatting, posting and layout changes passed')
+
+with logged_in(resume=True) as window:
+    time.sleep(.8)
+    size(1100, 760)
+    click(516, 668)
+    wait_for_editor('Keep this draft')
+    print('Layout preference and draft survived restart')

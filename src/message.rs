@@ -381,11 +381,19 @@ impl Murmur {
             i > 0 && self.scroll.reading.boundary != p.id && grouped(&self.timeline.rows[i - 1], p);
         let author = p.author.clone();
         let menu = !p.id.is_empty() && self.tools.menu == p.id;
+        let size = if self.frame.standard { 32. } else { 40. };
+        let floating = self.frame.standard
+            && !menu
+            && !p.failed
+            && !p.pinned
+            && !self.tools.saved.contains(&p.id);
         h_flex()
+            .relative()
             .group("post")
             .items_start()
             .w_full()
             .px_5()
+            .when(self.frame.standard, gpui_kit::Styled::px_6)
             .gap_3()
             .py_1()
             .when(!compact, gpui_kit::Styled::pt_3)
@@ -395,7 +403,7 @@ impl Murmur {
             .hover(|d| d.bg(cx.theme().muted))
             .child(
                 div()
-                    .w(px(40.))
+                    .w(px(size))
                     .flex_shrink_0()
                     .when(compact, |d| {
                         d.invisible()
@@ -407,7 +415,7 @@ impl Murmur {
                             div()
                                 .id(("portrait", i))
                                 .cursor_pointer()
-                                .child(self.post_avatar(p, 40., cx))
+                                .child(self.post_avatar(p, size, cx))
                                 .on_click(self.listen(cx, move |v, _, _, cx| {
                                     v.show_profile(author.clone(), cx);
                                 })),
@@ -431,6 +439,16 @@ impl Murmur {
                             && !cfg!(target_os = "android"),
                         |d| d.invisible().group_hover("post", gpui_kit::Styled::visible),
                     )
+                    .when(floating, |d| {
+                        d.absolute()
+                            .right_4()
+                            .top_0()
+                            .rounded_md()
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .bg(cx.theme().background)
+                            .shadow_sm()
+                    })
                     .child(self.post_actions(p, i, cx)),
             )
     }

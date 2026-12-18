@@ -129,6 +129,13 @@ impl Murmur {
         }
     }
 
+    fn cycle_workspace(&mut self, cx: &mut Context<Self>) {
+        if let Some(panel) = self.appearance.as_mut() {
+            panel.draft.workspace = panel.draft.workspace.next();
+            cx.notify();
+        }
+    }
+
     pub fn appearance_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.appearance.as_ref().is_some_and(|f| f.remote.is_some()) {
             self.server_theme_key(e, w, cx);
@@ -147,6 +154,7 @@ impl Murmur {
             "escape" => self.appearance_done(false, w, cx),
             "enter" | "return" if modifiers.control => self.appearance_done(true, w, cx),
             "t" if modifiers.alt => self.edit_fonts(false, w, cx),
+            "w" if modifiers.alt => self.cycle_workspace(cx),
             "m" if modifiers.alt => self.open_server_theme(w, cx),
             "n" if modifiers.control => self.edit_palette(true, w, cx),
             "e" if modifiers.control => self.edit_palette(false, w, cx),

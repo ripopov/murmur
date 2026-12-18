@@ -386,13 +386,19 @@ impl Murmur {
                 h_flex()
                     .gap_1()
                     .when(self.file_search_enabled(), |d| d.child(self.modes(cx)))
-                    .child(
-                        div().min_w_0().flex_1().child(
-                            Input::new(&self.search)
-                                .aria_label("Search terms")
-                                .cleanable(true),
-                        ),
-                    )
+                    .map(|d| {
+                        if self.frame.standard {
+                            d.child(div().flex_1())
+                        } else {
+                            d.child(
+                                div().min_w_0().flex_1().child(
+                                    Input::new(&self.search)
+                                        .aria_label("Search terms")
+                                        .cleanable(true),
+                                ),
+                            )
+                        }
+                    })
                     .child(
                         crate::theme::icon(
                             "search-filters",

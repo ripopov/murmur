@@ -147,13 +147,15 @@ impl Murmur {
             self.sync_drafts();
             return;
         }
+        self.channels = rows;
         let opening = self.browser.opening.is_some();
         let target = self
             .browser
             .opening
             .take()
             .unwrap_or_else(|| self.state.channel.clone());
-        if let Some(row) = rows
+        if let Some(row) = self
+            .channels
             .iter()
             .find(|r| {
                 r.id == target
@@ -168,7 +170,7 @@ impl Murmur {
             .or_else(|| {
                 Category::sections(
                     &self.browser.groups,
-                    &rows,
+                    &self.channels,
                     &self.browser.members,
                     "",
                     false,
@@ -178,7 +180,7 @@ impl Murmur {
                 .flat_map(|s| s.rows)
                 .next()
             })
-            .or_else(|| rows.first())
+            .or_else(|| self.channels.first())
             && row.id != self.channel
         {
             if self.channel.is_empty() && row.id == self.state.channel && team == self.state.team {
@@ -187,7 +189,6 @@ impl Murmur {
                 self.channel(row.id.clone(), w, cx);
             }
         }
-        self.channels = rows;
         self.sync_drafts();
     }
     pub fn directory_event(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {

@@ -8,7 +8,7 @@ use gpui_kit::{
     assets::IconName as I,
     component::{
         ActiveTheme, Sizable,
-        button::ButtonVariants,
+        button::{Button, ButtonVariants},
         h_flex,
         input::{InputEvent, Textarea},
         v_flex,
@@ -21,6 +21,7 @@ use murmur_core::Feature;
 
 mod clipboard;
 mod links;
+mod standard;
 pub use links::Link;
 #[derive(Default)]
 pub struct Formatting {
@@ -28,6 +29,21 @@ pub struct Formatting {
     link: Option<Link>,
     pasting: Option<(murmur_core::transfer::Id, bool)>,
 }
+const TOOLS: [(I, &str, Markup); 9] = [
+    (I::Bold, "Bold (Ctrl+B)", Markup::Bold),
+    (I::Italic, "Italic (Ctrl+I)", Markup::Italic),
+    (
+        I::Strikethrough,
+        "Strikethrough (Ctrl+Shift+X)",
+        Markup::Strike,
+    ),
+    (I::Heading3, "Heading", Markup::Heading),
+    (I::List, "Bulleted list", Markup::Bullets),
+    (I::ListOrdered, "Numbered list", Markup::Numbered),
+    (I::Quote, "Quote", Markup::Quote),
+    (I::Code, "Inline code (Ctrl+Alt+C)", Markup::Inline),
+    (I::SquareCode, "Code block (Ctrl+Shift+C)", Markup::Fence),
+];
 impl Murmur {
     pub fn pasting(&self, editing: bool) -> bool {
         self.formatting
@@ -189,22 +205,76 @@ impl Murmur {
             }),
         )
     }
+    fn message_input(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        div()
+            .flex_1()
+            .min_w_0()
+            .capture_action(
+                self.listen(cx, |v, _: &gpui_kit::base::input::Paste, w, cx| {
+                    cx.stop_propagation();
+                    v.paste_selection(false, false, w, cx);
+                }),
+            )
+            .on_action(self.listen(cx, Self::spelling_action))
+            .child(
+                Textarea::new(&self.composer)
+                    .map(|field| {
+                        let (family, size) = crate::theme::fonts::chat(cx);
+                        field.font_family(family).text_size(size)
+                    })
+                    .context_menu(self.spelling_menu(cx))
+                    .appearance(false)
+                    .bordered(false)
+                    .aria_label(if self.reply.is_empty() {
+                        "Write a message"
+                    } else {
+                        "Reply to thread"
+                    }),
+            )
+    }
+    fn emoji_button(&self, cx: &Context<Self>) -> Button {
+        icon(
+            "insert-emoji",
+            I::FaceSlightlySmiling,
+            "Emoji (Ctrl+Shift+E)",
+        )
+        .on_click(self.listen(cx, |v, _, w, cx| v.open_picker(None, w, cx)))
+    }
+    fn send_button(&self, cx: &Context<Self>) -> Button {
+        icon(
+            "send",
+            I::SendHorizontal,
+            match self.state.compose.send_key {
+                SendKey::CtrlEnter => "Send (Ctrl+Enter)",
+                SendKey::CodeBlocks => "Send (Enter, Ctrl+Enter inside code blocks)",
+                SendKey::Enter => "Send (Enter)",
+            },
+        )
+        .primary()
+        .on_click(self.listen(cx, |v, _, w, cx| v.submit(w, cx)))
+    }
+    fn insert_link_button(&self, cx: &Context<Self>) -> Button {
+        icon("link", I::Link, "Insert link (Ctrl+Alt+K)")
+            .small()
+            .on_click(self.listen(cx, |v, _, w, cx| {
+                v.prompt_link(false, true, w, cx);
+            }))
+    }
+    fn preview_button(&self, cx: &Context<Self>) -> Button {
+        icon("preview-compose", I::Eye, "Preview (Ctrl+Shift+P)")
+            .small()
+            .when(self.formatting.preview, ButtonVariants::primary)
+            .on_click(self.listen(cx, |v, _, _, cx| {
+                v.formatting.preview = !v.formatting.preview;
+                v.formatting.link = None;
+                cx.notify();
+            }))
+    }
+    fn burn_button(cx: &Context<Self>) -> Button {
+        icon("disappearing", I::Flame, "Burn on read (Ctrl+Alt+R)")
+            .on_click(cx.listener(|v, _, w, cx| v.compose_burn(w, cx)))
+    }
     fn format_toolbar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let tools = [
-            (I::Bold, "Bold (Ctrl+B)", Markup::Bold),
-            (I::Italic, "Italic (Ctrl+I)", Markup::Italic),
-            (
-                I::Strikethrough,
-                "Strikethrough (Ctrl+Shift+X)",
-                Markup::Strike,
-            ),
-            (I::Heading3, "Heading", Markup::Heading),
-            (I::List, "Bulleted list", Markup::Bullets),
-            (I::ListOrdered, "Numbered list", Markup::Numbered),
-            (I::Quote, "Quote", Markup::Quote),
-            (I::Code, "Inline code (Ctrl+Alt+C)", Markup::Inline),
-            (I::SquareCode, "Code block (Ctrl+Shift+C)", Markup::Fence),
-        ];
         let label = match self.state.compose.send_key {
             SendKey::CtrlEnter => "Ctrl+Enter",
             SendKey::CodeBlocks => "Code blocks",
@@ -218,7 +288,7 @@ impl Murmur {
             .border_color(cx.theme().border)
             .pb_1()
             .children(
-                tools
+                TOOLS
                     .into_iter()
                     .enumerate()
                     .map(|(i, (glyph, name, code))| {
@@ -227,23 +297,8 @@ impl Murmur {
                             .on_click(self.listen(cx, move |v, _, w, cx| v.format(code, w, cx)))
                     }),
             )
-            .child(
-                icon("link", I::Link, "Insert link (Ctrl+Alt+K)")
-                    .small()
-                    .on_click(self.listen(cx, |v, _, w, cx| {
-                        v.prompt_link(false, true, w, cx);
-                    })),
-            )
-            .child(
-                icon("preview-compose", I::Eye, "Preview (Ctrl+Shift+P)")
-                    .small()
-                    .when(self.formatting.preview, ButtonVariants::primary)
-                    .on_click(self.listen(cx, |v, _, _, cx| {
-                        v.formatting.preview = !v.formatting.preview;
-                        v.formatting.link = None;
-                        cx.notify();
-                    })),
-            )
+            .child(self.insert_link_button(cx))
+            .child(self.preview_button(cx))
             .child(
                 icon("spelling", I::SpellCheck, "Check spelling (F7)")
                     .small()
@@ -293,74 +348,21 @@ impl Murmur {
                         cx.notify();
                     })),
             )
-            .when(self.can_burn(), |d| {
-                d.child(
-                    icon("disappearing", I::Flame, "Burn on read (Ctrl+Alt+R)")
-                        .on_click(cx.listener(|v, _, w, cx| v.compose_burn(w, cx))),
-                )
-            })
+            .when(self.can_burn(), |d| d.child(Self::burn_button(cx)))
             .when(
                 self.reply.is_empty()
                     && (self.config.enabled(Feature::Priority) || self.priority().active()),
                 |d| d.child(self.priority_button(cx)),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .capture_action(self.listen(
-                        cx,
-                        |v, _: &gpui_kit::base::input::Paste, w, cx| {
-                            cx.stop_propagation();
-                            v.paste_selection(false, false, w, cx);
-                        },
-                    ))
-                    .on_action(self.listen(cx, Self::spelling_action))
-                    .child(
-                        Textarea::new(&self.composer)
-                            .map(|field| {
-                                let (family, size) = crate::theme::fonts::chat(cx);
-                                field.font_family(family).text_size(size)
-                            })
-                            .context_menu(self.spelling_menu(cx))
-                            .appearance(false)
-                            .bordered(false)
-                            .aria_label(if self.reply.is_empty() {
-                                "Write a message"
-                            } else {
-                                "Reply to thread"
-                            }),
-                    ),
-            )
+            .child(self.message_input(cx))
             .when(self.config.enabled(Feature::EmojiPicker), |d| {
-                d.child(
-                    icon(
-                        "insert-emoji",
-                        I::FaceSlightlySmiling,
-                        "Emoji (Ctrl+Shift+E)",
-                    )
-                    .on_click(self.listen(cx, |v, _, w, cx| v.open_picker(None, w, cx))),
-                )
+                d.child(self.emoji_button(cx))
             })
             .when(self.config.enabled(Feature::Scheduled), |d| {
                 d.child(self.schedule_button(cx))
             })
             .when(recording, |d| d.child(self.microphone(cx)))
-            .when(!recording, |d| {
-                d.child(
-                    icon(
-                        "send",
-                        I::SendHorizontal,
-                        match self.state.compose.send_key {
-                            SendKey::CtrlEnter => "Send (Ctrl+Enter)",
-                            SendKey::CodeBlocks => "Send (Enter, Ctrl+Enter inside code blocks)",
-                            SendKey::Enter => "Send (Enter)",
-                        },
-                    )
-                    .primary()
-                    .on_click(self.listen(cx, |v, _, w, cx| v.submit(w, cx))),
-                )
-            })
+            .when(!recording, |d| d.child(self.send_button(cx)))
     }
     pub fn composer_bar(&self, compact: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let recording = self.voice.as_ref().is_some_and(|r| r.slot == self.slot());
@@ -370,7 +372,7 @@ impl Murmur {
         v_flex()
             .mx_4()
             .mb_3()
-            .when(compact, Styled::mx_2)
+            .when(compact && !self.frame.standard, Styled::mx_2)
             .gap_1()
             .flex_shrink_0()
             .rounded_lg()
@@ -378,6 +380,14 @@ impl Murmur {
             .border_1()
             .border_color(cx.theme().input)
             .p_1()
+            .when(self.frame.standard, |d| {
+                d.mx_4()
+                    .when(self.frame.pane > 520., Styled::mx_6)
+                    .rounded_md()
+                    .bg(cx.theme().background)
+                    .p_2()
+                    .mb_0()
+            })
             .when_some(self.state.quotes.get(&self.slot()), |d, q| {
                 d.child(self.quote_card(q, "composing", true, cx))
             })
@@ -420,7 +430,13 @@ impl Murmur {
             .child(self.command_result(cx))
             .child(self.completion_list(compact, cx))
             .when(recording, |d| d.child(self.recording_bar(cx)))
-            .when(!recording, |d| d.child(self.compose_line(cx)))
+            .when(!recording, |d| {
+                if self.frame.standard {
+                    d.child(self.standard_compose(cx))
+                } else {
+                    d.child(self.compose_line(cx))
+                }
+            })
             .when(length.saturating_add(100) >= limit, |d| {
                 d.child(
                     div()

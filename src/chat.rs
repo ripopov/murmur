@@ -1,3 +1,4 @@
+mod header;
 use crate::{Murmur, theme::icon};
 use gpui_kit::{
     Focusable, FontWeight, Window,
@@ -55,13 +56,8 @@ impl Murmur {
         }
         cx.notify();
     }
-    fn channel_title(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let current = self.browser.members.get(&self.channel);
-        let role = current
-            .and_then(|m| self.contacts.people.get(&m.peer))
-            .and_then(|u| u.role.label());
-        let title = self
-            .signals
+    pub fn channel_name(&self) -> String {
+        self.signals
             .group(&self.channel)
             .and_then(|group| group.title(&self.contacts.people, &self.me))
             .or_else(|| {
@@ -70,7 +66,15 @@ impl Murmur {
                     .find(|r| r.id == self.channel)
                     .map(|r| self.room_title(r))
             })
-            .unwrap_or_else(|| "Conversations".into());
+            .unwrap_or_else(|| "Conversations".into())
+    }
+
+    fn channel_title(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let current = self.browser.members.get(&self.channel);
+        let role = current
+            .and_then(|m| self.contacts.people.get(&m.peer))
+            .and_then(|u| u.role.label());
+        let title = self.channel_name();
         let mark = match current.map(|m| m.kind.as_str()) {
             Some("P") => I::LockKeyhole,
             Some("G") => I::Users,
@@ -194,7 +198,7 @@ impl Murmur {
             })
             .child(self.channel_title(cx))
             .when(
-                !compact && member.is_some() && !self.state.tabs.visible(),
+                !self.frame.standard && !compact && member.is_some() && !self.state.tabs.visible(),
                 |d| d.child(self.tab_tools(cx)),
             )
     }
@@ -462,10 +466,19 @@ impl Murmur {
             .when(
                 !self.panes.scoped
                     && (self.tools.feed.query.is_none() || self.shelf == Shelf::Search),
-                |d| d.child(self.title_bar(compact, back, cx)),
+                |d| {
+                    if self.frame.standard {
+                        d.child(self.channel_header(cx))
+                    } else {
+                        d.child(self.title_bar(compact, back, cx))
+                    }
+                },
             )
             .when(
-                self.has_bookmarks() && self.tools.feed.query.is_none() && self.reply.is_empty(),
+                !self.frame.standard
+                    && self.has_bookmarks()
+                    && self.tools.feed.query.is_none()
+                    && self.reply.is_empty(),
                 |d| d.child(self.bookmark_bar(cx)),
             )
             .when(!self.panes.scoped && self.shelf == Shelf::Search, |d| {
@@ -495,6 +508,7 @@ impl Murmur {
                         div()
                             .mx_4()
                             .when(self.panes.scoped, Styled::mx_2)
+                            .when(self.frame.standard, Styled::mx_0)
                             .child(self.thread_header(cx)),
                     )
                 })
@@ -535,6 +549,7 @@ impl Murmur {
                 })
                 .when(!self.channel.is_empty(), |d| {
                     d.child(self.composer_bar(compact, cx))
+                        .when(self.frame.standard, |d| d.child(self.composer_status(cx)))
                 })
                 .when_some(self.picker.as_ref(), |d, p| {
                     d.child(p.render(compact, self, cx))

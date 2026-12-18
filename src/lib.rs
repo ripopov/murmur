@@ -41,6 +41,7 @@ mod results;
 mod schedule;
 mod search;
 mod security;
+mod shell;
 mod shutdown;
 mod sidebar;
 mod signals;
@@ -81,6 +82,7 @@ struct Murmur {
     preview_id: String,
     preview: Option<files::Viewer>,
     browser: directory::Browser,
+    frame: shell::Frame,
     directs: murmur_core::direct::Directs,
     search: Entity<InputState>,
     panel: search::SearchPanel,
@@ -204,7 +206,7 @@ impl Murmur {
     ) -> Self {
         Self::observe_account(window, cx);
         let composer = Self::make_composer(window, cx);
-        let filter = input("Jump to a conversation", window, cx);
+        let filter = input("Find channels", window, cx);
         cx.subscribe_in(&filter, window, |this, _, ev: &InputEvent, w, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
                 this.jump_first(w, cx);
@@ -229,6 +231,7 @@ impl Murmur {
             preview_id: String::new(),
             preview: None,
             browser: directory::Browser::default(),
+            frame: shell::Frame::default(),
             directs: murmur_core::direct::Directs::default(),
             search,
             panel: search::SearchPanel::new(window, cx),
@@ -484,9 +487,9 @@ impl Murmur {
         }
         let draft = self.state.drafts.get(&slot).cloned().unwrap_or_default();
         let placeholder = if self.reply.is_empty() {
-            "Write a message…"
+            format!("Write to {}…", self.channel_name())
         } else {
-            "Reply to this thread…"
+            "Reply to this thread…".into()
         };
         self.composer.update(cx, |p, cx| {
             p.set_placeholder(placeholder, w, cx);
@@ -1024,6 +1027,22 @@ impl Render for Murmur {
             } else {
                 f32::from(sidebar::width(cx.theme().font_size))
             };
+        let viewport = window.viewport_size();
+        let standard = self
+            .state
+            .appearance
+            .workspace
+            .standard(f32::from(viewport.width), f32::from(viewport.height))
+            && !compact;
+        self.frame = shell::Frame {
+            standard,
+            pane: if self.dock_id().is_some() && self.chat_visible(window) {
+                let capacity = u16::try_from(u32::from(px(width))).unwrap_or(u16::MAX);
+                width - f32::from(self.state.tabs.dock_width(capacity, 460))
+            } else {
+                width
+            },
+        };
         self.gallery.available = self.attachment_width(width, cx);
         let root = h_flex()
             .size_full()
@@ -1065,7 +1084,32 @@ impl Render for Murmur {
         } else if let Some(form) = &self.tools.forward {
             root.child(form.render(self, compact, cx))
         } else {
-            root.when(!compact || self.navigation, |d| {
+            root.child(
+                gpui_kit::component::v_flex()
+                    .size_full()
+                    .when(standard, |d| d.child(self.workspace_header(cx)))
+                    .child(
+                        gpui_kit::div()
+                            .flex_1()
+                            .min_h_0()
+                            .child(self.workspace_view(compact, width, window, cx)),
+                    ),
+            )
+        }
+    }
+}
+
+impl Murmur {
+    fn workspace_view(
+        &mut self,
+        compact: bool,
+        width: f32,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        h_flex()
+            .size_full()
+            .when(!compact || self.navigation, |d| {
                 d.child(self.sidebar(compact, cx))
             })
             .when(!compact || !self.navigation, |root| {
@@ -1106,9 +1150,9 @@ impl Render for Murmur {
                         .child(self.split_view(center, width, window, cx)),
                 )
             })
-        }
     }
 }
+
 fn install_quit(cx: &mut gpui_kit::App) {
     cx.intercept_keystrokes(|event, w, cx| {
         let modifiers = event.keystroke.modifiers;

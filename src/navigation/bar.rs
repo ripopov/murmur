@@ -73,6 +73,13 @@ impl Murmur {
     }
 
     pub fn tab_tools(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let icon = |id, glyph, label| {
+            if self.frame.standard && !self.state.tabs.visible() {
+                crate::theme::Navigation::Header.icon(cx, id, glyph, label)
+            } else {
+                icon(id, glyph, label)
+            }
+        };
         let active = self.state.tabs.active();
         let pinned = self
             .state

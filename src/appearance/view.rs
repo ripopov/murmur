@@ -291,7 +291,7 @@ impl Panel {
             )
     }
 
-    fn footer(compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn footer(&self, compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let muted = cx.theme().muted_foreground;
         h_flex()
             .flex_shrink_0()
@@ -307,7 +307,22 @@ impl Panel {
                     .text_color(muted)
                     .min_w_0()
                     .truncate()
-                    .when(!compact, |d| d.child("← →  Browse palettes")),
+                    .when(!compact, |d| {
+                        use murmur_core::appearance::WorkspaceLayout;
+                        let label = match self.draft.workspace {
+                            WorkspaceLayout::Auto => "Workspace · Auto",
+                            WorkspaceLayout::Standard => "Workspace · Standard",
+                            WorkspaceLayout::Compact => "Workspace · Compact",
+                        };
+                        d.child(
+                            Button::new("workspace-layout")
+                                .small()
+                                .icon(I::PanelTop)
+                                .label(label)
+                                .tooltip("Change workspace layout (Alt+W)")
+                                .on_click(cx.listener(|v, _, _, cx| v.cycle_workspace(cx))),
+                        )
+                    }),
             )
             .child(
                 Button::new("discard-appearance")
@@ -408,7 +423,7 @@ impl Panel {
                             ),
                     )
                     .child(self.feedback(cx))
-                    .child(Self::footer(compact, cx)),
+                    .child(self.footer(compact, cx)),
             )
             .into_any_element()
     }

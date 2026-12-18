@@ -29,6 +29,14 @@ impl Murmur {
             .rounded_md()
             .bg(color)
             .text_color(cx.theme().primary_foreground)
+            .when(self.frame.standard && mode.is_none(), |d| {
+                d.bg(cx.theme().background)
+                    .text_color(cx.theme().muted_foreground)
+                    .hover(|d| {
+                        d.bg(cx.theme().accent)
+                            .text_color(cx.theme().accent_foreground)
+                    })
+            })
             .cursor_pointer()
             .aria_label("Hold to record a voice message. Ctrl+Shift+R for keyboard recording.")
             .child(Icon::new(if danger { I::Trash } else { I::Mic }).small())

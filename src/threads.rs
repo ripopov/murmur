@@ -255,9 +255,10 @@ impl Murmur {
             } else {
                 "Follow this thread"
             })
-            .when(!self.panes.scoped, |b| {
-                b.label(if followed { "Unfollow" } else { "Follow" })
-            })
+            .when(
+                !self.panes.scoped || (self.frame.standard && self.frame.pane >= 420.),
+                |b| b.label(if followed { "Unfollow" } else { "Follow" }),
+            )
             .on_click(self.listen(cx, move |v, _, _, _| {
                 v.threads_request(ThreadAction::Follow(v.reply.clone(), !followed));
             }))
@@ -330,31 +331,55 @@ impl Murmur {
             })
     }
 
+    fn thread_title(&self, count: String, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let standard = self.frame.standard;
+        h_flex()
+            .gap_2()
+            .when(standard, |d| {
+                d.h(px(54.))
+                    .px_4()
+                    .border_b_1()
+                    .border_color(cx.theme().border)
+            })
+            .when(!standard, |d| d.child(self.thread_exit(cx)))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child("Thread"))
+            .child(
+                div()
+                    .min_w_0()
+                    .flex_1()
+                    .truncate()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .map(|d| {
+                        if standard {
+                            d.border_l_1()
+                                .border_color(cx.theme().border)
+                                .pl_2()
+                                .child(self.channel_name())
+                        } else {
+                            d.child(count)
+                        }
+                    }),
+            )
+            .when(standard && self.inbox.collapsed, |d| {
+                d.child(self.follow_button(cx))
+            })
+            .child(self.surface_controls(cx))
+            .when(!standard && self.inbox.collapsed, |d| {
+                d.child(self.follow_button(cx))
+            })
+            .when(standard, |d| d.child(self.thread_exit(cx)))
+    }
     pub fn thread_header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let parent = self.timeline.parent.clone();
         let count = Self::reply_count(parent.as_ref());
         v_flex()
             .flex_shrink_0()
             .gap_1()
-            .px_3()
-            .py_2()
-            .rounded_lg()
-            .bg(cx.theme().muted)
-            .child(
-                h_flex()
-                    .gap_2()
-                    .child(self.thread_exit(cx))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Thread"))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(cx.theme().muted_foreground)
-                            .child(count),
-                    )
-                    .child(div().flex_1())
-                    .child(self.surface_controls(cx))
-                    .when(self.inbox.collapsed, |d| d.child(self.follow_button(cx))),
-            )
+            .when(!self.frame.standard, |d| {
+                d.px_3().py_2().rounded_lg().bg(cx.theme().muted)
+            })
+            .child(self.thread_title(count, cx))
             .when(self.in_window(), |d| d.child(self.thread_identity(cx)))
             .when_some(parent, |d, p| {
                 let name = self
@@ -365,7 +390,12 @@ impl Murmur {
                 d.child(
                     h_flex()
                         .gap_2()
-                        .child(self.avatar(&p.author, 28., cx))
+                        .when(self.frame.standard, |d| d.mx_5().my_2())
+                        .child(self.avatar(
+                            &p.author,
+                            if self.frame.standard { 32. } else { 28. },
+                            cx,
+                        ))
                         .child(
                             v_flex()
                                 .flex_1()

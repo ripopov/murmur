@@ -92,6 +92,7 @@ impl Scheme {
 pub struct Settings {
     pub mode: Mode,
     pub follow_server: bool,
+    pub workspace: WorkspaceLayout,
     pub typography: Typography,
     pub layout: Layout,
     dark: String,
@@ -217,3 +218,62 @@ fn valid_id(id: &str) -> bool {
 
 #[cfg(test)]
 mod tests;
+/// Density of the desktop workspace, independent of the message layout.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum WorkspaceLayout {
+    #[default]
+    Auto,
+    Standard,
+    Compact,
+}
+
+impl WorkspaceLayout {
+    /// Allow a channel, the sidebar and a 460 px thread to fit side by side
+    /// in automatic mode. A manually selected layout still respects the
+    /// minimum window size needed for the controls.
+    #[must_use]
+    pub fn standard(self, width: f32, height: f32) -> bool {
+        height >= 600.
+            && match self {
+                Self::Auto => width >= 1180.,
+                Self::Standard => width >= 860.,
+                Self::Compact => false,
+            }
+    }
+
+    #[must_use]
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Auto => Self::Standard,
+            Self::Standard => Self::Compact,
+            Self::Compact => Self::Auto,
+        }
+    }
+}
+
+#[cfg(test)]
+mod workspace_tests {
+    use super::*;
+    #[test]
+    fn desktop_layout_respects_the_user_and_available_space() -> crate::fixture::Test {
+        let old: Settings = serde_json::from_str("{}")?;
+        assert_eq!(old.workspace, WorkspaceLayout::Auto);
+        let auto = old.workspace;
+        assert!(auto.standard(1280., 800.));
+        assert!(!auto.standard(960., 680.));
+        assert!(!auto.standard(1366., 590.));
+        let mut settings = old;
+        settings.workspace = auto.next();
+        assert_eq!(settings.workspace, WorkspaceLayout::Standard);
+        assert!(settings.workspace.standard(960., 680.));
+        assert!(!settings.workspace.standard(640., 700.));
+        assert_eq!(
+            serde_json::from_str::<Settings>(&serde_json::to_string(&settings)?)?,
+            settings
+        );
+        let dense = settings.workspace.next();
+        assert!(!dense.standard(1800., 1000.));
+        assert_eq!(dense.next(), auto);
+        Ok(())
+    }
+}

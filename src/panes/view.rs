@@ -123,7 +123,10 @@ impl Murmur {
             v.observe_reads(w, cx);
             let max = v.gallery.available;
             v.gallery.available = (width - 116.).clamp(48., 648.);
+            let frame = v.frame;
+            v.frame.pane = width;
             let content = v.chat(true, false, cx);
+            v.frame = frame;
             v.gallery.available = max;
             v_flex()
                 .id(("thread-pane", id))
@@ -132,7 +135,7 @@ impl Murmur {
                 .bg(cx.theme().background)
                 .border_l_1()
                 .border_color(cx.theme().border)
-                .pt_2()
+                .when(!v.frame.standard, Styled::pt_2)
                 .capture_any_mouse_down(cx.listener(move |v, _, _, _| v.panes.focused = Some(id)))
                 .child(content)
                 .into_any()
@@ -154,7 +157,11 @@ impl Murmur {
             return self.pane_view(id, width, w, cx);
         }
         let space = u16::try_from(u32::from(px(width))).unwrap_or(u16::MAX);
-        let right = f32::from(self.state.tabs.dock_width(space, 480));
+        let right = f32::from(
+            self.state
+                .tabs
+                .dock_width(space, if self.frame.standard { 460 } else { 480 }),
+        );
         h_resizable(("thread-split", id))
             .child(
                 resizable_panel()

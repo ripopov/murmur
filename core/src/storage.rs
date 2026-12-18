@@ -21,6 +21,7 @@ pub struct ComposerOptions {
     )]
     pub send_key: crate::markup::SendKey,
     pub toolbar: bool,
+    pub hide_shortcuts: bool,
     pub pinned: bool,
 }
 

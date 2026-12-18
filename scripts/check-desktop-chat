@@ -296,6 +296,32 @@ def check_gifs(ui, channel):
     print('Live server disable closed the picker and stopped GIF requests', flush=True)
 
 
+def check_workspace(ui, channel):
+    # At 960x680 Auto starts compact. Use the actual setting in Appearance
+    # to switch to the desktop workspace on either operating system.
+    cx, cy = ui.width // 2, ui.height // 2
+
+    def cycle():
+        ui.click(cx - 250, cy + 250)
+        ui.click(cx + 335, cy + 250)
+        time.sleep(.65)
+
+    ui.click(240, ui.height - 32)
+    ui.click(66, ui.height - 182)
+    cycle()  # Auto -> Standard
+    count = len(sent)
+    ui.click(478, ui.height - 91)
+    ui.type('Review the workspace')
+    ui.click(ui.width - 50, ui.height - 50)
+    wait_for(lambda: len(sent) > count, 'Standard workspace send did not post')
+    assert len(sent) == count + 1 and sent[-1]['channel_id'] == channel
+    assert sent[-1]['message'] == 'Review the workspace' and not sent[-1]['root_id']
+    ui.click(ui.width - 64, 23)
+    ui.click(ui.width - 181, 149)
+    cycle()  # Standard -> Compact
+    print('Standard workspace settings, channel compose and send passed', flush=True)
+
+
 def check_paste(ui, channel):
     from rich_clip import contents
     rich = '<table><tr><td>Résultat</td><td>bar</td></tr></table>'
@@ -390,6 +416,7 @@ with gif_server() as gifs, feature_server(None, service, downstream=events) as u
 
     check_paste(ui, first)
     check_gifs(ui, first)
+    check_workspace(ui, first)
 
     # Open Appearance from the account menu and edit the active team. These
     # dialogs center on the logical client area, including at non-100% DPI.

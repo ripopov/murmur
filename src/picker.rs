@@ -663,7 +663,7 @@ impl Picker {
             .id("emoji-picker")
             .absolute()
             .right(px(8.))
-            .bottom(px(70.))
+            .bottom(px(if app.frame.standard { 126. } else { 70. }))
             .w_full()
             .max_w(px(if compact { 350. } else { 390. }))
             .p_3()

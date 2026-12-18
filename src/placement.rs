@@ -201,9 +201,21 @@ impl Surface {
             .get()
             .get(self)
             .filter(|p| p.valid());
+        let mut initial = self.initial_size();
+        if matches!(self, Self::Main)
+            && let Some(display) = cx.primary_display()
+        {
+            let area = display.visible_bounds().size;
+            if area.width >= px(1360.) && area.height >= px(708.) {
+                initial = size(
+                    (area.width - px(96.)).min(px(1512.)),
+                    (area.height - px(76.)).min(px(938.)),
+                );
+            }
+        }
         options(
             prior,
-            self.initial_size(),
+            initial,
             &cx.global::<State>().origins[self as usize],
             cx,
         )
