@@ -42,14 +42,14 @@ with logged_in() as window:
     time.sleep(.8)
     key('ctrl+alt+i')
     old = joined()[mine]['invite_id']
-    click(390, 421)
+    click(390, 534)
     key('Escape')
     assert joined()[mine]['invite_id'] == old
-    click(390, 421)
+    click(390, 534)
     click(704, 430)
     wait_for(lambda: joined()[mine]['invite_id'] != old, 'Invite link rotation')
     time.sleep(.6)
-    click(235, 421)
+    click(235, 534)
     key('Escape')
     key('ctrl+shift+j')
     key('alt+2')

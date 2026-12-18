@@ -112,6 +112,7 @@ struct Murmur {
     pending_link: Option<murmur_core::links::Destination>,
     notice: &'static str,
     teams: Vec<Item>,
+    team_icons: teams::Icons,
     channels: Vec<Item>,
     team: String,
     channel: String,
@@ -258,6 +259,7 @@ impl Murmur {
             host: String::new(),
             pending_link: None,
             teams: vec![],
+            team_icons: teams::Icons::default(),
             channels: vec![],
             team: String::new(),
             channel: String::new(),
@@ -358,6 +360,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.team_icons.retry(&id);
         self.burn = burn::State::default();
         self.tab_view.restoring = None;
         self.cancel_recording();
@@ -609,6 +612,7 @@ impl Murmur {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Document(ticket, result) => self.received_document(ticket, result, w, cx),
+            Event::TeamIcon(stamp, result) => self.team_icons.receive(stamp, result, cx),
             Event::Image(job, result) => self.received_image(job, result),
             Event::Inline(job, result) => self.receive_art(job, result, cx),
             Event::Preview(id, view) if id == self.preview_id => {
@@ -670,6 +674,7 @@ impl Murmur {
         self.saver = saver;
         self.me = me;
         self.transfers = transfers::Transfers::default();
+        self.team_icons = teams::Icons::default();
         self.reload_downloads();
         if let Ok(base) = murmur_core::auth::address(&self.host) {
             self.host = base;
@@ -681,6 +686,16 @@ impl Murmur {
         self.notice = "";
         self.request(Command::Teams(self.access_revision));
         self.sync_preferences();
+    }
+    fn end_account_session(&mut self) {
+        self.cancel_recording();
+        self.stop_playback();
+        self.gallery.clear();
+        self.transfers = transfers::Transfers::default();
+        self.team_icons = teams::Icons::default();
+        self.integrations = integration::Interactions::default();
+        self.proof = spelling::Proof::default();
+        self.manage = None;
     }
     fn apply_account(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         match event {
@@ -712,28 +727,21 @@ impl Murmur {
                 self.save(cx);
                 self.commands = None;
                 self.saver = None;
-                self.cancel_recording();
-                self.stop_playback();
-                self.gallery.clear();
-                self.transfers = transfers::Transfers::default();
-                self.integrations = integration::Interactions::default();
-                self.proof = spelling::Proof::default();
+                self.end_account_session();
                 cx.emit(AccountEvent::Expired(account));
             }
             Event::SignedOut => {
-                self.cancel_recording();
-                self.stop_playback();
-                self.gallery.clear();
-                self.transfers = transfers::Transfers::default();
-                self.integrations = integration::Interactions::default();
-                self.proof = spelling::Proof::default();
+                self.end_account_session();
                 cx.emit(AccountEvent::Remove);
             }
             Event::Rejected(e) => self.login_rejected(e, w, cx),
             Event::Notice(e) => self.notice = e,
             Event::Connected => self.connected(false),
             Event::Reconnected(_) => self.connected(true),
-            Event::Teams(rev, rows) if rev == self.access_revision => self.team_list(rows, w, cx),
+            Event::Teams(rev, rows, icons) if rev == self.access_revision => {
+                self.team_icons.replace(icons);
+                self.team_list(rows, w, cx);
+            }
             e @ (Event::Activity(..)
             | Event::Counts(..)
             | Event::Member(..)

@@ -188,6 +188,26 @@ fn rotated(bytes: &[u8], turns: u8) -> Result<DynamicImage> {
     Ok(image)
 }
 
+/// Crop first so extreme aspect ratios cannot amplify intermediate buffers.
+pub(crate) fn team_icon(input: impl Read, limit: u64) -> Result<Raster> {
+    let bytes = bounded(input, limit)?;
+    let (w, h, kind) = inspect(&bytes)?;
+    if !matches!(
+        kind,
+        ImageFormat::Bmp | ImageFormat::Png | ImageFormat::Jpeg
+    ) {
+        return Err("Choose a PNG, JPG or BMP image.");
+    }
+    let side = u32::from(w.min(h));
+    let image = pixels(&bytes)?.crop_imm(
+        (u32::from(w) - side) / 2,
+        (u32::from(h) - side) / 2,
+        side,
+        side,
+    );
+    png(&image.resize_exact(128, 128, image::imageops::FilterType::Lanczos3))
+}
+
 /// Only small square PNGs are valid for authenticator enrollment. Re-encode
 /// them to avoid passing arbitrary metadata or extra frames into the UI.
 pub(crate) fn enrollment_qr(bytes: &[u8]) -> Result<Raster> {

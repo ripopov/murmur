@@ -189,6 +189,9 @@ impl Panel {
                     d.child(section("About")).child(info.fields.purpose.clone())
                 })
             })
+            .when(self.scope.team(), |d| {
+                d.child(self.icon_section(info, app, cx))
+            })
             .when(info.allows(Right::Share), |d| {
                 d.child(self.share(info, app, cx))
             })

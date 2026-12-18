@@ -1,5 +1,6 @@
 //! Team discovery and enrollment are scoped to one authenticated server.
 //! A pasted invitation never determines where the HTTP request is sent.
+pub mod icon;
 mod invite;
 use crate::{Item, Result, Session, field, quote::safe_id, response};
 pub(crate) use invite::registration;
@@ -29,6 +30,7 @@ pub enum Request {
 pub struct Team {
     pub item: Item,
     pub description: String,
+    pub icon_version: i64,
 }
 impl Team {
     fn parse(row: &Value) -> Option<Self> {
@@ -45,6 +47,7 @@ impl Team {
         Some(Self {
             item: Item { slug, id, name },
             description: field(row, "description"),
+            icon_version: icon::version(row),
         })
     }
 }

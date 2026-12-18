@@ -161,6 +161,7 @@ impl Murmur {
         }
     }
     fn switcher(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let picture = self.team_image(&self.team, self.team_icons.version(&self.team), cx);
         let title = self
             .teams
             .iter()
@@ -188,7 +189,13 @@ impl Murmur {
                             .flex_shrink_0()
                             .bg(cx.theme().primary)
                             .text_color(cx.theme().primary_foreground)
-                            .child(Icon::new(I::AudioLines).with_size(px(23.))),
+                            .overflow_hidden()
+                            .when(picture.is_none(), |d| {
+                                d.child(Icon::new(I::AudioLines).with_size(px(23.)))
+                            })
+                            .when_some(picture, |d, image| {
+                                d.child(gpui_kit::img(image).size_full())
+                            }),
                     )
                     .child(
                         div()
@@ -276,6 +283,10 @@ impl Murmur {
             .children(self.teams.iter().enumerate().map(|(i, row)| {
                 let target = row.clone();
                 Button::new(("team", i))
+                    .when_some(
+                        self.team_image(&row.id, self.team_icons.version(&row.id), cx),
+                        |d, pic| d.child(gpui_kit::img(pic).size(px(20.)).rounded_md()),
+                    )
                     .label(row.name.clone())
                     .ghost()
                     .when(self.team == row.id, ButtonVariants::primary)

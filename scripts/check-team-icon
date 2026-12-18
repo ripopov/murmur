@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Verify team icons against the current user's own team on a real server."""
+from io import BytesIO
+import os
+from pathlib import Path
+import time
+from PIL import Image, ImageDraw
+from av import region
+from gui import click_in, data, logged_in, reader, url, wait_for, xdo
+from gtk_drag import drag
+
+team=url+'teams/'+data['team']
+source=Path.home()/'Logo.png'
+color=(226,85,40)
+image=Image.new('RGB',(480,240),(89,73,203))
+pen=ImageDraw.Draw(image)
+pen.rectangle((120,0,359,239),fill=color)
+pen.polygon([(240,24),(326,146),(154,146)],fill='#fff5cb')
+pen.ellipse((202,114,278,190),fill='#fff5cb')
+image.save(source)
+
+
+def version():
+    return reader.get(team,timeout=5).json().get('last_team_icon_update',0)
+
+
+def key(k):
+    xdo('key',k)
+    time.sleep(.5)
+
+
+def contains(x,y,w,h,rgb):
+    picture=region(window,x,y,w,h).convert('RGB')
+    return any(n>120 and pixel==rgb for n,pixel in picture.getcolors(w*h))
+
+
+def shown(rgb):
+    return contains(159,389,97,145,rgb)
+
+
+def sidebar(rgb):
+    return contains(13,11,45,43,rgb)
+
+
+def details():
+    key('ctrl+alt+i')
+    time.sleep(.5)
+
+
+def drop():
+    drag([source],target_y=529)
+    wait_for(lambda:shown(color),'Preview did not show the chosen crop')
+
+
+with logged_in() as window:
+    assert not version()
+    details()
+    if os.environ.get('MURMUR_TEST_PORTAL')=='1':
+        key('ctrl+u')
+        time.sleep(2)
+        picker=xdo('getwindowfocus')
+        assert picker!=window
+        key('ctrl+l')
+        xdo('type',str(source))
+        key('Return')
+        time.sleep(1.)
+        if xdo('getwindowfocus')==picker:
+            key('Return')
+        xdo('windowfocus',window)
+        wait_for(lambda:shown(color),'Native picker did not update the preview')
+        key('Escape')
+        assert not shown(color) and not version()
+    source.write_bytes(b'Broken')
+    drag([source],target_y=529)
+    key('ctrl+Return')
+    assert not shown(color) and not version()
+    image.save(source)
+    drop()
+    key('Escape')
+    assert not shown(color) and not version()
+    click_in(window,231,278)
+    xdo('type','Product design')
+    drop()
+    source.write_bytes(b'Changed since preview')
+    key('ctrl+Return')
+    wait_for(version,'Could not upload the approved preview')
+    first=version()
+    received=reader.get(team+'/image',timeout=5)
+    received.raise_for_status()
+    icon=Image.open(BytesIO(received.content)).convert('RGB')
+    assert icon.size==(128,128) and icon.getpixel((4,4))==color
+    key('ctrl+s')
+    wait_for(lambda:reader.get(team,timeout=5).json()['description']=='Product design',
+             'The icon upload lost unsaved team settings')
+    key('Escape')
+    wait_for(lambda:sidebar(color),'No team picture in sidebar')
+    # A separate client changes the icon while the local preview is open.
+    details()
+    image.save(source)
+    drop()
+    other=(51,155,82)
+    buf=BytesIO()
+    Image.new('RGB',(90,90),other).save(buf,format='PNG')
+    r=reader.post(team+'/image',files={'image':('peer.png',buf.getvalue(),'image/png')},timeout=5)
+    r.raise_for_status()
+    second=version()
+    assert second>first
+    key('ctrl+Return')
+    assert version()==second,'The stale preview overwrote another client'
+    key('F5')
+    wait_for(lambda:shown(other),'Reload did not show the other client’s edit')
+    key('ctrl+shift+Delete')
+    key('Escape')
+    assert version()==second
+    key('ctrl+shift+Delete')
+    key('ctrl+Return')
+    wait_for(lambda:not version(),'Confirmed removal did not clear the server icon')
+    key('Escape')
+    assert not sidebar(other)
+    # Deleting or uploading via another session invalidates active icons.
+    r=reader.post(team+'/image',files={'image':('peer.png',buf.getvalue(),'image/png')},timeout=5)
+    r.raise_for_status()
+    wait_for(lambda:sidebar(other),'Missing live team icon change')
+    reader.delete(team+'/image',timeout=5).raise_for_status()
+    wait_for(lambda:not sidebar(other),'Removed team icon remained in the switcher')
+    details()
+    r=reader.post(team+'/image',files={'image':('peer.png',buf.getvalue(),'image/png')},timeout=5)
+    r.raise_for_status()
+    wait_for(lambda:shown(other),'Idle settings panel ignored the new picture')
+    reader.delete(team+'/image',timeout=5).raise_for_status()
+    wait_for(lambda:not shown(other),'Idle settings panel kept the deleted picture')
+print('Team icon preview, upload, conflict, removal and external changes passed')

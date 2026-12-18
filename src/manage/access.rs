@@ -54,6 +54,17 @@ impl Murmur {
                 }
             }
         }
+        // Never rebase a pending change on another client's edit.
+        if let Some(panel) = &mut self.manage
+            && panel.scope.team()
+            && panel.candidate.is_none()
+            && panel.decoding.is_none()
+            && panel.confirm.is_none()
+            && !panel.writing()
+            && let Some(info) = &mut panel.info
+        {
+            info.icon_version = self.team_icons.version(panel.scope.id());
+        }
         self.teams = rows;
         self.continue_link(w, cx);
         self.persist();
@@ -140,6 +151,7 @@ impl Murmur {
         }
         if team {
             self.state.evict_team(id);
+            self.team_icons.forget(id);
             self.teams.retain(|t| t.id != id);
             if active {
                 self.state.team.clear();

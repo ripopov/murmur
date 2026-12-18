@@ -1,4 +1,6 @@
 //! Join or create a team without leaving the signed-in desktop account.
+mod icons;
+pub use icons::Icons;
 mod view;
 use crate::{Murmur, input};
 use gpui_kit::{

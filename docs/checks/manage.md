@@ -29,3 +29,11 @@ When the server supports [user groups](groups.md), search Add people for a name 
 Each batch checks membership and permissions again. Stop after a batch to retain the remaining selection, or retry after a partial failure. The server also handles `/invite @group` when enabled.
 
 `scripts/check-group-invite` opens User groups first, searches by handle, selects the eligible members of a group and checks both real memberships after submitting. It also checks the scope and text of the slash command. The licensed lookup and command are simulated locally. Preview handles authentication, team and channel membership, search, permissions and writes. The shared tests cover overlapping groups, pagination, stopping, partial retry and directory failures.
+
+## Team icons
+
+Open team settings with Ctrl+Alt+I. With permission to manage the team, use Ctrl+U or drop a PNG, JPEG or BMP onto [Team icon](team-icon.png). Murmur uses the existing image crate to apply orientation, crop the center square and prepare a 128 × 128 PNG. Source files are limited to 16 MiB and the server's maximum upload size. Ctrl+Enter or **Use icon** uploads the preview. Escape discards it. Ctrl+Shift+Delete asks to remove the icon, Ctrl+Enter confirms and Escape cancels. These changes are independent of unsaved text in the team form.
+
+The authenticated team list supplies the picture version. The sidebar, directory and settings share a cache of up to 64 images per account. Version updates and revoked membership invalidate pending image loads. An upload or removal checks the current version before writing. Like team field edits, this detects earlier changes but the server offers no atomic guard against simultaneous writes.
+
+`scripts/check-team-icon` covers malformed files, drag and drop, cancellation, a changed source, an intervening update by another client, preservation of unsaved details, remote upload and removal in both the sidebar and the open settings panel. Set `MURMUR_TEST_PORTAL=1` to exercise the Linux file picker as well. The core live-server test verifies admin writes, member reads and a denied member deletion. These checks use Mattermost Preview with disposable accounts. Windows UI verification remains open.

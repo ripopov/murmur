@@ -286,6 +286,7 @@ pub enum Command {
     Organize(String, Organize),
     Enroll(u64, teams::Request),
     Teams(u64),
+    TeamIcon(teams::icon::Stamp),
 
     Collection(collections::Load),
     Destinations(u64),
@@ -361,7 +362,8 @@ pub enum Event {
     SignedIn(String, Box<Workspace>, Option<Writer>, Capabilities),
     Access(manage::Change),
     Enrolled(u64, Result<teams::Reply>),
-    Teams(u64, Vec<Item>),
+    Teams(u64, Vec<Item>, Vec<teams::icon::Stamp>),
+    TeamIcon(teams::icon::Stamp, Result<media::Raster>),
     Collection(collections::Load, Result<collections::Batch>),
     Destinations(u64, Result<Vec<forward::Destination>>),
     Threads(String, Threads),
@@ -441,7 +443,11 @@ impl Session {
     fn teams(&self, revision: u64) -> Result<Event> {
         let list = response(self.get("users/me/teams"))?;
         list.as_array().ok_or("Malformed team list")?;
-        Ok(Event::Teams(revision, items(&list)))
+        Ok(Event::Teams(
+            revision,
+            items(&list),
+            teams::icon::versions(&list),
+        ))
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
@@ -534,6 +540,7 @@ impl Session {
             }
             Command::Preview(id) => return self.preview(id),
             Command::Document(id, control) => self.document_event(&id, &control),
+            Command::TeamIcon(stamp) => self.team_icon_event(stamp),
             Command::Image(job) => self.image_event(job),
             Command::Inline(job) => self.inline_event(job),
             Command::Send(p, control) => self.send_event(p, &control),
@@ -780,7 +787,7 @@ fn command_worker(
             Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
             Command::Image(job) if job.thumbnail => Some(&art),
             Command::Image(_) | Command::Preview(_) | Command::Document(..) => Some(&images),
-            Command::Custom(_) | Command::Inline(_) => Some(&art),
+            Command::Custom(_) | Command::Inline(_) | Command::TeamIcon(_) => Some(&art),
             Command::Complete(_) | Command::Choices(..) | Command::SearchHints(..) => {
                 Some(&complete)
             }
@@ -1043,7 +1050,7 @@ mod tests {
                     received[0] = true;
                 }
                 Event::Suggestions(91, _) => received[1] = true,
-                Event::Teams(_, teams) => {
+                Event::Teams(_, teams, _) => {
                     assert!(teams.iter().any(|r| !r.name.is_empty()));
                     received[2] = true;
                 }
@@ -1157,7 +1164,7 @@ mod tests {
                 .bearer_auth(&s.token)
                 .json(&json!({"name":name,"display_name":"Example","type":"O"})),
         )?;
-        let Event::Teams(_, teams) = s.execute(Command::Teams(0))? else {
+        let Event::Teams(_, teams, _) = s.execute(Command::Teams(0))? else {
             return Err("teams".into());
         };
         assert!(teams.iter().any(|t| t.id == team["id"]));

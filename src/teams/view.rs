@@ -43,7 +43,14 @@ impl Picker {
             .py_3()
             .border_b_1()
             .border_color(cx.theme().border)
-            .child(Avatar::new().name(team.name.clone()).with_size(px(34.)))
+            .child(
+                Avatar::new()
+                    .name(team.name.clone())
+                    .with_size(px(34.))
+                    .when_some(app.team_image(&team.id, t.icon_version, cx), |d, pic| {
+                        d.src(pic)
+                    }),
+            )
             .child(
                 v_flex()
                     .flex_1()
@@ -93,6 +100,7 @@ impl Picker {
             })
             .map(|t| Team {
                 item: t.clone(),
+                icon_version: app.team_icons.version(&t.id),
                 description: format!("Your team  ·  /{}", t.slug),
             });
         let public = self

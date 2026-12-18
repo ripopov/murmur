@@ -1,6 +1,7 @@
 //! Team and conversation controls. Inputs and network tickets stay with one
 //! account and one explicit scope even when the sidebar changes underneath.
 mod access;
+mod icon;
 mod invite;
 mod targets;
 mod view;
@@ -40,6 +41,8 @@ pub struct Panel {
     pending: Option<(u64, Request)>,
     message: String,
     confirm: Option<Confirm>,
+    decoding: Option<u64>,
+    candidate: Option<icon::Candidate>,
     name: Entity<InputState>,
     slug: Entity<InputState>,
     header: Entity<TextareaState>,
@@ -75,6 +78,8 @@ impl Panel {
             pending: None,
             message: String::new(),
             confirm: None,
+            decoding: None,
+            candidate: None,
             name: input("Display name", w, cx),
             slug: input("address-in-links", w, cx),
             header,
@@ -121,6 +126,8 @@ impl Panel {
         self.purpose
             .update(cx, |v, cx| v.set_value(f.purpose.clone(), w, cx));
         self.discoverable = f.discoverable;
+        self.candidate = None;
+        self.decoding = None;
         self.info = Some(info);
     }
     fn fields(&self, cx: &Context<Murmur>) -> Fields {
@@ -274,9 +281,25 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match e.keystroke.key.as_str() {
             "escape" if form.confirm.is_some() => self.manage_confirm(false, cx),
+            "enter" | "return" if m.control && form.confirm.is_some() => {
+                self.manage_confirm(true, cx);
+            }
+            "escape"
+                if form.can_change_icon()
+                    && (form.candidate.is_some() || form.decoding.is_some()) =>
+            {
+                self.discard_icon(cx);
+            }
             "escape" => self.manage_close(w, cx),
             _ if form.confirm.is_some() || form.writing() => return,
             "enter" | "return" if m.control && form.tab == Tab::Invite => self.invite_selected(cx),
+            "u" if m.control && form.can_change_icon() => self.pick_team_icon(cx),
+            "delete" if m.control && m.shift && form.can_change_icon() => self.remove_icon(w, cx),
+            "enter" | "return"
+                if m.control && form.can_change_icon() && form.candidate.is_some() =>
+            {
+                self.upload_icon(cx);
+            }
             "s" if m.control && form.tab == Tab::Details => self.manage_save(cx),
             "f5" if form.tab == Tab::Details => self.manage_send(Request::Inspect, cx),
             "f5" => self.manage_page(0, cx),
@@ -308,7 +331,17 @@ impl Murmur {
         };
         match result {
             Err(e) => form.message = e.into(),
+            Ok(Reply::Icon(version)) => {
+                form.changed_icon(version);
+                self.team_icons.changed(scope.id(), version);
+                self.request(Command::Teams(self.access_revision));
+            }
             Ok(Reply::Info(info)) => {
+                if scope.team() && info.icon_version != self.team_icons.version(scope.id()) {
+                    self.team_icons.changed(scope.id(), info.icon_version);
+                } else if scope.team() {
+                    self.team_icons.retry(scope.id());
+                }
                 if scope.team()
                     && let Some(t) = self.teams.iter_mut().find(|t| t.id == scope.id())
                 {

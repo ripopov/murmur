@@ -127,6 +127,7 @@ pub enum Access {
 pub struct Info {
     pub fields: Fields,
     pub team_id: String,
+    pub icon_version: i64,
     pub kind: String,
     pub count: Option<u64>,
     pub access: Access,
@@ -162,6 +163,7 @@ pub enum Request {
     Archive,
     Restore,
     ResetInvite,
+    Icon(i64, Option<crate::teams::icon::Prepared>),
     Privacy(bool),
     Convert {
         team: String,
@@ -176,6 +178,7 @@ pub enum Reply {
     Archives(Vec<crate::Item>, bool),
     Changed,
     NewInvite(String),
+    Icon(i64),
     Invited(Invitations),
     Left,
     Archived,
@@ -211,6 +214,7 @@ impl Session {
                 .is_none_or(|id| id == scope.id())
             && membership["delete_at"].as_i64().unwrap_or_default() == 0;
         let mut info = Info {
+            icon_version: crate::teams::icon::version(&row),
             fields: Fields::parse(&row, team),
             team_id: field(&row, if team { "id" } else { "team_id" }),
             kind: if team {
@@ -283,6 +287,11 @@ impl Session {
     pub(super) fn manage(&self, scope: &Scope, request: &Request) -> Result<Reply> {
         let path = scope.path()?;
         match request {
+            Request::Icon(expected, image) if scope.team() => {
+                return self
+                    .change_team_icon(&path, scope.id(), *expected, image.as_ref())
+                    .map(Reply::Icon);
+            }
             Request::Inspect => return self.inspect(scope, &path).map(Box::new).map(Reply::Info),
             Request::Edit { base, fields } => return self.edit_scope(scope, &path, base, fields),
             Request::Archives(page) if scope.team() => return self.archives(scope, &path, *page),

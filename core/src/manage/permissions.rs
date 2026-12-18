@@ -207,6 +207,7 @@ mod tests {
         Info {
             fields: super::super::Fields::default(),
             team_id: "t".into(),
+            icon_version: 0,
             kind: "P".into(),
             count: None,
             access: Access::Member,
