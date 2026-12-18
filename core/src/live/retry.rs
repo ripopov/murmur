@@ -19,6 +19,7 @@ struct State {
     last_hint: Option<Instant>,
     interval: Duration,
     attempts: usize,
+    epoch: u64,
 }
 
 const PACING: [u64; 6] = [1500, 4000, 15_000, 30_000, 60_000, 120_000];
@@ -54,6 +55,7 @@ impl State {
         if self.phase == Phase::Closed {
             return;
         }
+        self.epoch = self.epoch.wrapping_add(1);
         self.phase = Phase::Online;
         self.attempts = 0;
         self.wake = false;
@@ -62,10 +64,22 @@ impl State {
     }
 }
 
+/// Remember only identities, never message bodies. History, polling and live
+/// delivery share this bounded account-local window across socket restarts.
+struct Deliveries(lru::LruCache<String, ()>);
+impl Default for Deliveries {
+    fn default() -> Self {
+        Self(lru::LruCache::new(
+            std::num::NonZeroUsize::new(4096).unwrap_or(std::num::NonZeroUsize::MIN),
+        ))
+    }
+}
+
 #[derive(Default)]
 struct Gate {
     state: Mutex<State>,
     signal: Condvar,
+    deliveries: Mutex<Deliveries>,
 }
 
 #[derive(Default, Clone)]
@@ -80,6 +94,36 @@ pub enum Retry {
 }
 
 impl Connection {
+    pub(crate) fn offline_epoch(&self) -> Option<u64> {
+        self.0
+            .state
+            .lock()
+            .ok()
+            .and_then(|state| (state.phase == Phase::Offline).then_some(state.epoch))
+    }
+
+    pub(crate) fn fresh(&self, id: &str) -> bool {
+        !id.is_empty()
+            && self
+                .0
+                .deliveries
+                .lock()
+                .is_ok_and(|mut seen| seen.0.put(id.to_owned(), ()).is_none())
+    }
+
+    pub(crate) fn remember(&self, page: &crate::Page) {
+        if let Ok(mut seen) = self.0.deliveries.lock() {
+            for p in page
+                .posts
+                .iter()
+                .chain(page.parent.iter())
+                .filter(|p| !p.id.is_empty())
+            {
+                seen.0.put(p.id.clone(), ());
+            }
+        }
+    }
+
     /// An actual change in interfaces or activation can advance one retry or
     /// ask for a heartbeat. Repeated hints leave the backoff in place.
     pub fn network_changed(&self) {

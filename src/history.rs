@@ -349,6 +349,7 @@ impl Murmur {
             && self.chat_picker.is_none()
             && self.groups.is_none()
             && self.security.is_none()
+            && self.network.panel.is_none()
             && self.appearance.is_none()
             && !self.drafts.open
             && !self.contacts.open()

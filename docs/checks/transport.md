@@ -58,3 +58,12 @@ The authenticated server configuration can select a separate WebSocket URL or po
 An authenticated hello or a contiguous replay on a known stream marks the connection ready. A changed stream or sequence gap forces reconciliation of the account catalog. Heartbeats run every 30 seconds with a 10-second timeout. Failed connections retry after 1.5, 4, 15, 30, 60 and then 120 seconds. **Retry now** advances the next attempt. An interface change or window activation can request a probe or advance a retry once per interval. One local interface observer uses `if-addrs` for all accounts. It never contacts an external connectivity service. A suspected expired login wakes the account worker even during backoff. Only a verified session check can expire the account.
 
 `cargo test -p murmur-core --lib live::` covers configured ports, origin and cookie boundaries, authentication, heartbeat, contiguous replay, gaps, cancellation and retry pacing. `scripts/check-desktop-chat`, `scripts/check-signals`, `scripts/check-session`, `scripts/check-restore` and `scripts/check-workspaces` exercise live updates, independent sockets, account recovery and focus changes.
+
+## HTTP fallback
+
+Open **Account → Connection settings** using the globe button or **Ctrl+Alt+W**. From the first sign of an outage, Murmur checks for messages in open channels and threads every 5 seconds and for unread counts in other known channels every 300 seconds. Each can be changed to 1–86,400 seconds. Save with **Ctrl+Enter** or cancel with **Esc**. The account's encrypted workspace retains these choices.
+
+A channel and multiple detached threads share a single request. A cursor advances only for that channel. An independent membership refresh skips active conversations, unknown channels and outdated responses. A verified live connection, account shutdown or a closed view invalidates outstanding work. Recent history and new HTTP or socket deliveries use one bounded record of message IDs per account to prevent duplicate alerts during replay.
+
+- `cargo test -p murmur-core --lib fallback::` checks request paths, intervals, stale replies, deduplication and recovery when the cursor no longer exists.
+- `scripts/check-network` opens the desktop, edits both settings, checks input validation, cuts off WebSocket upgrades and posts from a second user. It verifies cursor movement, background counters, backoff, manual retry, cessation of polling after recovery and settings after restart.

@@ -45,7 +45,7 @@ emptyCatalogPresentedBeforeMigration | tests/ApplicationStartupTest.cpp | D+A | 
 unsupportedVersionDoesNotRestore | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 incompleteLegacyCredentialsRemainAvailable | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 existingCatalogWithoutCredentialsRemainsUsable | tests/ApplicationStartupTest.cpp | D+A | base | open | —
-unavailableWebSocketRefreshesClosedChannelCountersWithoutHistory | tests/ApplicationStartupTest.cpp | D+A | base | open | —
+unavailableWebSocketRefreshesClosedChannelCountersWithoutHistory | tests/ApplicationStartupTest.cpp | D+A | base | partial | [Polling](docs/checks/transport.md#http-fallback), core/src/fallback/tests.rs, scripts/check-network
 concurrentlyAuthenticatesTwoIndependentBackends | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 retainedPostLeaseDoesNotAffectReplacementWithSameId | tests/ApplicationStartupTest.cpp | D+A | base | open | —
 eventGapRefreshesCatalogWithoutReplacingSession | tests/ApplicationStartupTest.cpp | D+A | base | partial | scripts/measure-session replayed offline marker, local Preview
@@ -86,7 +86,7 @@ postActionFailureDoesNotAdmitServerDialog | tests/BackendMultiServerLoginTest.cp
 sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 sharedDialogRetainsFormUntilConfirmedAndFencesStaleTokens | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
-networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | live::retry::tests::only_a_verified_connection_resets_backoff_and_hints_are_throttled, scripts/check-network
 savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 agentSessionOwnsAndRevokesThreadCapability | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -1115,7 +1115,7 @@ fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Record
 recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | [Live recovery](docs/checks/transport.md#live-connection-recovery), live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
 rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
-materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
+materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | partial | live::tests::materialized_history_suppresses_replayed_alerts_in_only_one_session, fallback::tests
 doesNotDownloadOwnNightlyBuild | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 downloadsNewerNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 doesNotDowngradeNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
@@ -1270,8 +1270,8 @@ Setting sidebar/unreadView/following | sources/Settings.h | D+A | base | partial
 Setting sidebar/unreadView/channels | sources/Settings.h | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
 Setting sidebar/unreadView/muted | sources/Settings.h | D+A | base | partial | [Activity](docs/checks/activity.md), scripts/check-activity
 Setting config/cacheSizeMB | sources/Settings.h | D+A | base | open | —
-Setting network/fallback/postSeconds | sources/Settings.h | D+A | base | open | —
-Setting network/fallback/activitySeconds | sources/Settings.h | D+A | base | open | —
+Setting network/fallback/postSeconds | sources/Settings.h | D+A | base | partial | [Polling](docs/checks/transport.md#http-fallback), core/src/fallback/tests.rs, scripts/check-network
+Setting network/fallback/activitySeconds | sources/Settings.h | D+A | base | partial | [Polling](docs/checks/transport.md#http-fallback), core/src/fallback/tests.rs, scripts/check-network
 Setting cache/posts/disk/channelIdleHours | sources/Settings.h | D+A | base | open | —
 Setting cache/posts/disk/maxMB | sources/Settings.h | D+A | base | open | —
 Setting cache/posts/disk/maxPosts | sources/Settings.h | D+A | base | open | —

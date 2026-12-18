@@ -180,6 +180,14 @@ impl Session {
             page = page.saturating_add(1);
         }
     }
+    pub(super) fn activity_counts(&self) -> Result<crate::Memberships> {
+        Ok(self
+            .activity_rooms(false)?
+            .into_iter()
+            .map(|(id, room)| (id, room.state))
+            .collect())
+    }
+
     fn activity_rooms(&self, names: bool) -> Result<HashMap<String, Room>> {
         let mut data = response(self.get("users/me/channels"))?;
         let members = self.member_pages()?;

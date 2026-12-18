@@ -22,6 +22,7 @@ pub use reactions::Ranking;
 mod completion;
 pub mod custom;
 pub mod emoji;
+pub mod fallback;
 pub use completion::{
     CommandReply, Invocation, Kind, Origin, Query, Suggestion, Token, references,
 };
@@ -251,6 +252,7 @@ mod timeline;
 pub use timeline::{Direction, HistoryQuery, Page, Timeline};
 
 pub enum Command {
+    Poll(fallback::Request),
     Answer(security::Answer),
     AlertSettings(u64, Box<alerts::Edit>),
     AlertContext(u64, Box<alerts::Incoming>),
@@ -322,6 +324,7 @@ pub enum Command {
     Logout,
 }
 pub enum Event {
+    Polled(fallback::Reply),
     Required(security::Requirement),
     AnswerRejected(&'static str),
     AlertSettings(u64, Result<()>),
@@ -482,6 +485,7 @@ impl Session {
     }
     fn execute(&self, cmd: Command) -> Result<Event> {
         Ok(match cmd {
+            Command::Poll(request) => Event::Polled(request.execute(self)),
             Command::AlertSettings(t, edit) => Event::AlertSettings(t, self.edit_alerts(&edit)),
             Command::AlertContext(revision, post) => {
                 Event::AlertContext(revision, self.alert_context(post).ok().map(Box::new))
@@ -866,6 +870,7 @@ fn command_worker(
             | Command::AlertContext(..)
             | Command::Profiles(_)
             | Command::Picture(_)
+            | Command::Poll(_)
             | Command::Overview(..)
             | Command::Security(..)
             | Command::Groups(..)

@@ -86,6 +86,12 @@ pub struct Panes {
 }
 
 impl Panes {
+    pub fn watch(&self, watches: &mut murmur_core::fallback::Watches) {
+        for pane in &self.live {
+            watches.include(&pane.place.channel, &pane.timeline);
+        }
+    }
+
     pub fn composers(&self) -> Vec<EntityId> {
         self.live.iter().map(Conversation::id).collect()
     }

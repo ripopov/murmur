@@ -34,6 +34,8 @@ pub struct Workspace {
     #[serde(default)]
     pub alerts: crate::alerts::Settings,
     #[serde(default)]
+    pub polling: crate::fallback::Intervals,
+    #[serde(default)]
     pub sounds: crate::alerts::sounds::Sounds,
     #[serde(default)]
     pub sources: crate::activity::Sources,

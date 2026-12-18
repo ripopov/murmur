@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Block upgrades while authenticated HTTP remains usable, then restore live events."""
+import os
+from threading import Event
+import time
+from urllib.parse import parse_qs, urlsplit
+
+import gui
+from feature_events import Events
+from feature_server import feature_server
+from gui import channel, click_in, logged_in, post, url, wait_for, wait_for_editor, writer, xdo
+
+live = Events()
+down = Event()
+attempts, pages, counters = [], [], []
+
+
+def socket(handler):
+    if down.is_set():
+        attempts.append(time.monotonic())
+        return handler.send(503, b'{}')
+    return live(handler)
+
+
+def observe(method, path, body, headers):
+    route = urlsplit(path)
+    if route.path == 'users/me/channels':
+        counters.append(time.monotonic())
+    if route.path.endswith('/posts') and route.path.startswith('channels/'):
+        query = parse_qs(route.query)
+        if 'after' in query:
+            pages.append((route.path, query['after'][0]))
+    return None
+
+
+def key(value):
+    xdo('key', value)
+    time.sleep(.28)
+
+
+def write(value):
+    key('ctrl+a')
+    xdo('type', value)
+    time.sleep(.22)
+
+
+def shot(name):
+    if folder := os.environ.get('MURMUR_NETWORK_SHOTS'):
+        from PIL import ImageGrab
+        ImageGrab.grab(xdisplay=os.environ['DISPLAY']).save(os.path.join(folder, name + '.png'))
+
+
+with feature_server(url, observe, downstream=socket) as gui.url:
+    with logged_in() as window:
+        assert live.connected.wait(6)
+        key('ctrl+alt+w')
+        shot('net-settings')
+        wait_for_editor('5')
+        write('0')
+        key('ctrl+Return')
+        wait_for_editor('0')
+        write('1')
+        key('Tab')
+        wait_for_editor('300')
+        write('2')
+        key('ctrl+Return')
+        time.sleep(1)
+        down.set()
+        live.disconnect()
+        wait_for(lambda: attempts and pages, 'No HTTP poll while reconnecting')
+        assert not any(path != f'channels/{channel}/posts' for path, _ in pages)
+        message = post(writer, 'posts', dict(channel_id=channel, message='Arrived during an outage'))
+        wait_for(lambda: any(after == message['id'] for _, after in pages),
+                 'Polling did not advance to the new message')
+        wait_for(lambda: len(counters) >= 2, 'No background counter refresh')
+        wait_for(lambda: len(attempts) >= 2, 'No scheduled reconnection')
+        shot('net-retry')
+        assert 3.5 < attempts[1] - attempts[0] < 9
+        down.clear()
+        click_in(window, 205, 666)
+        assert live.connected.wait(4), 'Manual retry did not connect'
+        time.sleep(1)
+        before = len(pages), len(counters)
+        time.sleep(3)
+        assert before == (len(pages), len(counters)), 'Polling continued after socket recovery'
+        assert len(attempts) == 2, 'Retry loop ran after connection'
+    with logged_in(resume=True):
+        key('ctrl+alt+w')
+        wait_for_editor('1')
+        key('Tab')
+        wait_for_editor('2')
+        key('Escape')
+print('Network preferences, scoped polling, reconnect pacing, retry and live recovery passed')

@@ -509,6 +509,27 @@ impl Murmur {
                 cx.notify();
             }))
     }
+    fn notification_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
+        h_flex()
+            .gap_1()
+            .child(
+                Button::new("notification-settings")
+                    .flex_1()
+                    .ghost()
+                    .icon(I::Bell)
+                    .label("Notifications")
+                    .tooltip("Notification settings (Ctrl+,)")
+                    .on_click(cx.listener(|v, _, w, cx| v.notification_form(false, w, cx))),
+            )
+            .child(
+                icon(
+                    "network-settings",
+                    I::Globe,
+                    "Connection settings (Ctrl+Alt+W)",
+                )
+                .on_click(cx.listener(|v, _, w, cx| v.connection_settings(w, cx))),
+            )
+    }
     pub(crate) fn account_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
         v_flex()
             .gap_1()
@@ -524,14 +545,7 @@ impl Murmur {
                     .tooltip("Account security (Ctrl+Alt+S)")
                     .on_click(cx.listener(|v, _, w, cx| v.open_security(w, cx))),
             )
-            .child(
-                Button::new("notification-settings")
-                    .ghost()
-                    .icon(I::Bell)
-                    .label("Notifications")
-                    .tooltip("Notification settings (Ctrl+,)")
-                    .on_click(cx.listener(|v, _, w, cx| v.notification_form(false, w, cx))),
-            )
+            .child(Self::notification_actions(cx))
             .child(
                 h_flex()
                     .gap_1()
@@ -1365,6 +1379,10 @@ impl Murmur {
             self.bookmark_key(e, w, cx);
             return true;
         }
+        if self.network.panel.is_some() {
+            self.connection_key(e, w, cx);
+            return true;
+        }
         if self.appearance.is_some() {
             self.appearance_key(e, w, cx);
             return true;
@@ -1461,6 +1479,7 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match key {
             "a" if m.control && m.alt => self.open_appearance(w, cx),
+            "w" if m.control && m.alt => self.connection_settings(w, cx),
             "l" if m.control && m.alt => self.toggle_workspace(cx),
             "," | "comma" if m.control => self.notification_form(false, w, cx),
             "r" if m.control && m.alt && self.can_burn() && self.chat_visible(w) => {

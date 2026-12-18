@@ -774,8 +774,9 @@ impl Murmur {
             }
             Event::Rejected(e) => self.login_rejected(e, w, cx),
             Event::Notice(e) => self.notice = e,
-            Event::Network(link) => self.network.link = Some(link),
-            Event::Reconnecting(delay, reason) => self.network.disconnected(delay, reason),
+            Event::Network(link) => self.observe_link(link, cx),
+            Event::Polled(reply) => self.polled(reply, w, cx),
+            Event::Reconnecting(delay, reason) => self.reconnecting(delay, reason, cx),
             Event::Connected => self.connected(None),
             Event::Reconnected(gap) => self.connected(Some(gap)),
             Event::Teams(rev, rows, icons) if rev == self.access_revision => {
@@ -1072,6 +1073,8 @@ impl Render for Murmur {
             root.child(self.gallery_view(window, cx))
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))
+        } else if let Some(form) = &self.network.panel {
+            root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.appearance {
             root.child(form.render(window, compact, cx))
         } else if let Some(form) = &self.security {

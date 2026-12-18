@@ -10,7 +10,6 @@ pub use retry::Connection;
 pub use retry::Retry;
 use serde_json::{Value, json};
 use std::{
-    collections::VecDeque,
     io::ErrorKind,
     net::TcpStream,
     time::{Duration, Instant},
@@ -42,7 +41,7 @@ type Socket = WebSocket<MaybeTlsStream<TcpStream>>;
 pub struct Stream {
     id: String,
     next: u64,
-    seen: VecDeque<String>,
+    connection: Connection,
     connected_once: bool,
     ready: bool,
     endpoint: Option<Url>,
@@ -100,13 +99,7 @@ impl Stream {
         }))
     }
 
-    fn post_event(
-        &mut self,
-        v: &Value,
-        me: &str,
-        tx: &Sender<Event>,
-        notify: fn(),
-    ) -> Result<Event> {
+    fn post_event(&self, v: &Value, me: &str, tx: &Sender<Event>, notify: fn()) -> Result<Event> {
         let raw: Value =
             serde_json::from_str(&field(&v["data"], "post")).map_err(|_| "Bad event")?;
         let p = Post::parse(&raw);
@@ -116,12 +109,8 @@ impl Stream {
         if v["event"] == "posted"
             && !p.authored_by(me)
             && !tx.is_closed()
-            && !self.seen.contains(&p.id)
+            && self.connection.fresh(&p.id)
         {
-            if self.seen.len() >= 512 {
-                self.seen.pop_front();
-            }
-            self.seen.push_back(p.id.clone());
             notify();
             tx.send_blocking(Event::Activity(Box::new(crate::alerts::Incoming::parse(
                 &v["data"], &raw, &p, me,
@@ -284,6 +273,7 @@ impl Stream {
         notify: fn(),
     ) -> Result<()> {
         self.ready = false;
+        self.connection = session.http.connection().clone();
         let endpoint = session.http.endpoint();
         if self.endpoint != endpoint {
             self.reset();
@@ -670,6 +660,41 @@ mod tests {
             || {},
         )?;
         assert!(rx.try_recv().is_err());
+        Ok(())
+    }
+    #[test]
+    fn materialized_history_suppresses_replayed_alerts_in_only_one_session() -> crate::fixture::Test
+    {
+        let (tx, rx) = async_channel::unbounded();
+        let data = json!({"id":"known","user_id":"peer","channel_id":"channel","message":"old"});
+        let mut original = Stream::default();
+        original.connection.remember(&crate::Page {
+            posts: vec![Post::parse(&data)],
+            parent: None,
+            beginning: true,
+            end: true,
+        });
+        let mut other = Stream::default();
+        for stream in [&mut original, &mut other] {
+            stream.dispatch(&hello("same", 0), "me", &tx, || {})?;
+            stream.dispatch(
+                &json!({"event":"posted","seq":1,"data":{"post":data.to_string()}}),
+                "me",
+                &tx,
+                || {},
+            )?;
+        }
+        let events: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert!(matches!(
+            events.as_slice(),
+            [
+                Event::Connected,
+                Event::Posts(..),
+                Event::Connected,
+                Event::Activity(_),
+                Event::Posts(..)
+            ]
+        ));
         Ok(())
     }
     #[test]

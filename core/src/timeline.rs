@@ -276,12 +276,12 @@ impl Timeline {
     }
 }
 impl Session {
-    fn batch(
+    pub(super) fn post_page(
         &self,
         channel: &str,
         collapsed: bool,
         cursor: Option<(&str, &str)>,
-    ) -> Result<Vec<Post>> {
+    ) -> Result<serde_json::Value> {
         let mut req = self.get(&format!(
             "channels/{channel}/posts?per_page=100&skipFetchThreads=true"
         ));
@@ -289,12 +289,23 @@ impl Session {
         if let Some(pair) = cursor {
             req = req.query(&[pair]);
         }
-        let mut rows = posts::posts(&response(req)?)?;
+        response(req)
+    }
+    fn batch(
+        &self,
+        channel: &str,
+        collapsed: bool,
+        cursor: Option<(&str, &str)>,
+    ) -> Result<Vec<Post>> {
+        let mut rows = posts::posts(&self.post_page(channel, collapsed, cursor)?)?;
         rows.retain(|p| p.channel == channel && !p.id.is_empty());
         Ok(rows)
     }
     pub(super) fn history_event(&self, query: HistoryQuery) -> crate::Event {
         let page = self.history(&query);
+        if let Ok(rows) = &page {
+            self.http.connection().remember(rows);
+        }
         crate::Event::History(query, page)
     }
     pub(super) fn history(&self, q: &HistoryQuery) -> Result<Page> {
