@@ -144,13 +144,7 @@ impl Session {
                     .collect();
                 return Ok(Event::Found(team, action, rows));
             }
-            Directory::Join(id) => {
-                response(
-                    self.request(Method::POST, &format!("channels/{id}/members"))
-                        .json(&json!({"user_id":self.me})),
-                )?;
-                id.clone()
-            }
+            Directory::Join(id) => self.join_public(&team, id)?,
             Directory::Direct(ids) => {
                 let group = ids.len() > 1;
                 let mut peers = ids.clone();
@@ -168,15 +162,14 @@ impl Session {
                     "id",
                 )
             }
-            Directory::Create(name, private) => {
-                let slug = name
-                    .to_lowercase()
-                    .chars()
-                    .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-                    .collect::<String>();
-                let data=response(self.request(Method::POST,"channels").json(&json!({"display_name":name,"name":slug.trim_matches('-'),"team_id":team,"type":if *private{"P"}else{"O"}})))?;
-                field(&data, "id")
-            }
+            Directory::Create(name, private) => self.create_room(
+                &team,
+                &crate::discover::Creation {
+                    display: name.clone(),
+                    private: *private,
+                    ..crate::discover::Creation::default()
+                },
+            )?,
             Directory::Favorite(id, enable, direct) => {
                 self.favorite(&team, id, *enable, *direct)?;
                 return Ok(Event::Updated(team, action));

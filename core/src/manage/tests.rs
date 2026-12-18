@@ -188,6 +188,7 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     check_details(s, &t)?;
     check_members(s, &t, team, &peer.me, &name)?;
     crate::teams::icon::tests::exercise(s, &peer, team)?;
+    crate::discover::tests::exercise(s, &peer, team)?;
     let Event::Opened(_, room) =
         s.directory(team.into(), Directory::Create("Manage tests".into(), false))?
     else {

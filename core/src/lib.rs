@@ -37,6 +37,7 @@ pub mod voice;
 pub use files::{Attachment, DOCUMENT_LIMIT, Preview, Selection};
 pub mod direct;
 mod directory;
+pub mod discover;
 pub mod downloads;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
@@ -244,6 +245,7 @@ pub enum Command {
     AlertContext(u64, Box<alerts::Incoming>),
     CheckSession,
     Manage(u64, manage::Scope, manage::Request),
+    Discover(Box<discover::Request>),
     MemberCount(String),
     Participants(u64, String),
     Overview(u64, activity::Request),
@@ -314,6 +316,7 @@ pub enum Event {
     Managed(u64, manage::Scope, Result<manage::Reply>),
     Socket(Option<signals::Output>),
     Typing(signals::Writer),
+    Discovered(Box<discover::Reply>),
     MemberCount(String, Result<u64>),
     Participants(u64, String, Result<Participants>),
     LiveEdit(Post),
@@ -462,6 +465,7 @@ impl Session {
             Command::Security(id, job) => Event::Security(id, job.execute(self).map(Box::new)),
             Command::Groups(id, req) => Event::Groups(id, req.execute(self).map(Box::new)),
             Command::Participants(revision, id) => self.roster_event(revision, id),
+            Command::Discover(req) => req.execute(self),
             Command::MemberCount(id) => self.count_event(id),
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
             Command::Choices(ticket, team, source, query) => {
@@ -805,6 +809,7 @@ fn command_worker(
             | Command::Security(..)
             | Command::Groups(..)
             | Command::Mentions(_)
+            | Command::Discover(_)
             | Command::Participants(..)
             | Command::MemberCount(_) => Some(&background),
             _ => None,
