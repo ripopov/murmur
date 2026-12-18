@@ -256,12 +256,43 @@ impl Panel {
             })
         })
     }
+    pub(super) fn archive_change(&self) -> Option<Confirm> {
+        let change = self.info.as_ref()?.archive_membership.as_ref()?;
+        let title = self.title();
+        let (heading, explain, label) = if change.joining() {
+            (
+                format!("Join {title}?"),
+                "You will become a member of this archived channel. Messages will stay read-only.",
+                "Join channel",
+            )
+        } else {
+            (
+                format!("Leave {title}?"),
+                if change.private() {
+                    "You will lose access to this private archive. You will need an invitation to return."
+                } else {
+                    "You can still read this public archive while you have access to the team."
+                },
+                "Leave channel",
+            )
+        };
+        Some(Confirm {
+            title: heading,
+            message: explain.into(),
+            label,
+            request: Request::ArchiveMembership(change.clone()),
+        })
+    }
     fn actions(&self, info: &Info, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let team = self.scope.team();
         let busy = self.pending.is_some();
         let title = self.title();
         let public = info.kind == "O";
         h_flex().gap_2().flex_wrap().pt_3().border_t_1().border_color(cx.theme().border)
+            .when_some(self.archive_change(),|d,change|{
+                let tip=if info.access==Access::Outside{"Join archived channel (Ctrl+J)"}else{"Leave archived channel (Ctrl+L)"};
+                d.child(confirm_button("archive-membership",change,cx).tooltip(tip).disabled(busy))
+            })
             .when(!info.archived && !info.grouped && info.access!=Access::Outside,|d|d.child(
                 confirm_button("leave",Confirm{
                     title:format!("Leave {title}?"),

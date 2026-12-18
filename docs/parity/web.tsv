@@ -88,8 +88,8 @@ MM-T1709 · Archive channel while search results are displayed RHS	e2e-tests/cyp
 MM-T1710 · archived channels are not listed autocomplete	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:112	D+A	base	open	—
 MM-T1682 · Join archived public channel by selecting permalink one	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:26	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1683 · Join archived channel by selecting link channel	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:60	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
-MM-T1685 · User leave archived public channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:22	D+A	base	open	—
-MM-T1686 · User leave archived private channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:39	D+A	base	open	—
+MM-T1685 · User leave archived public channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:22	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/manage/tests.rs
+MM-T1686 · User leave archived private channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:39	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/manage/tests.rs
 MM-T4071_1 · Full username returns single user	e2e-tests/cypress/tests/integration/channels/autocomplete/database/users_in_channel_switcher_spec.ts:46	D+A	base	open	—
 MM-T4071_2 · Unique partial username returns single user	e2e-tests/cypress/tests/integration/channels/autocomplete/database/users_in_channel_switcher_spec.ts:50	D+A	base	open	—
 MM-T4071_3 · Partial username returns all users match	e2e-tests/cypress/tests/integration/channels/autocomplete/database/users_in_channel_switcher_spec.ts:54	D+A	base	open	—

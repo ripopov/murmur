@@ -4,6 +4,7 @@ mod channels;
 pub mod chats;
 mod pages;
 use crate::{Command, Event, Result, Session};
+pub(crate) use channels::restricted;
 pub use channels::{Channel, Creation};
 pub use pages::Pages;
 use pages::{Batch, Ticket};

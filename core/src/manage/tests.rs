@@ -210,6 +210,7 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     };
     assert!(archived.iter().any(|r| r.id == c.id()));
     crate::archive::tests::exercise(s, &peer, team, c.id())?;
+    exercise_archived(s, &peer, team)?;
     s.manage(&c, &Request::Restore)?;
     assert!(matches!(peer.manage(&t, &Request::Leave)?, Reply::Left));
     crate::teams::tests::exercise(s, &peer)?;
@@ -308,6 +309,85 @@ fn stale_and_unprivileged_member_controls_send_no_changes() -> Test {
             Request::Remove("peer".into()),
         ] {
             assert!(s.manage(&target, &request).is_err());
+        }
+        Ok(())
+    })
+}
+
+fn membership_change(peer: &Session, c: &Scope) -> Result<ArchiveMembership> {
+    let Reply::Info(info) = peer.manage(c, &Request::Inspect)? else {
+        return Err("no archive details");
+    };
+    info.archive_membership
+        .ok_or("no archive membership action")
+}
+fn exercise_archived(s: &Session, peer: &Session, team: &str) -> Result<()> {
+    for private in [false, true] {
+        let form = crate::discover::Creation {
+            display: if private { "Private past" } else { "Open past" }.into(),
+            private,
+            ..crate::discover::Creation::default()
+        };
+        let room = Scope::Channel(s.create_room(team, &form)?);
+        if private {
+            s.manage(&room, &Request::Add(vec![peer.me.clone()]))?;
+        }
+        s.manage(&room, &Request::Archive)?;
+        if !private {
+            let change = membership_change(peer, &room)?;
+            assert!(change.joining() && !change.private());
+            let join = Request::ArchiveMembership(change);
+            assert!(peer.manage(&Scope::Team(team.into()), &join).is_err());
+            assert!(matches!(peer.manage(&room, &join)?, Reply::Changed));
+            assert!(peer.manage(&room, &join).is_err());
+        }
+        let change = membership_change(peer, &room)?;
+        assert!(!change.joining() && change.private() == private);
+        let stale = Request::ArchiveMembership(change);
+        s.manage(&room, &Request::Restore)?;
+        assert!(peer.manage(&room, &stale).is_err());
+        s.manage(&room, &Request::Archive)?;
+        assert!(peer.manage(&room, &stale).is_err());
+        let leave = Request::ArchiveMembership(membership_change(peer, &room)?);
+        assert!(matches!(peer.manage(&room, &leave)?, Reply::Left));
+        if private {
+            assert!(peer.manage(&room, &Request::Inspect).is_err());
+        } else {
+            assert!(membership_change(peer, &room)?.joining());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn archived_join_requires_a_public_unrestricted_room_and_confirmed_nonmembership() -> Test {
+    let mut script = vec![];
+    for (status, private, restricted, allow) in [
+        (500, false, false, true),
+        (403, true, false, true),
+        (404, false, true, true),
+        (403, false, false, false),
+        (403, false, false, true),
+    ] {
+        script.extend([
+            Exchange::new("GET","channels/c",json!({"id":"c","display_name":"Project","team_id":"t","delete_at":43,
+                "type":if private{"P"}else{"O"},"policy_enforced":restricted})),
+            Exchange::new("GET","channels/c/stats",json!({"member_count":2})),
+            Exchange::new("GET","channels/c/members/reader",json!({})).status(status),
+            Exchange::new("GET","users/me",json!({"id":"reader","roles":"user"})),
+            Exchange::new("GET","teams/t/members/reader",json!({"user_id":"reader","team_id":"t","roles":"member"})),
+            Exchange::new("POST","roles/names",json!([{"name":"user","permissions":[]},
+                {"name":"member","permissions":if allow{vec!["join_public_channels"]}else{vec![]}}]))
+        ]);
+    }
+    fixture::run(script, |s| {
+        for i in 0..5 {
+            let info = s.inspect(&Scope::Channel("c".into()), "channels/c")?;
+            assert_eq!(
+                info.archive_membership
+                    .is_some_and(|change| change.joining()),
+                i == 4
+            );
         }
         Ok(())
     })

@@ -303,6 +303,18 @@ impl Murmur {
         }
         cx.notify();
     }
+    fn confirm_archive_membership(&mut self, join: bool, w: &mut Window, cx: &mut Context<Self>) {
+        if let Some(panel) = self
+            .manage
+            .as_mut()
+            .filter(|p| p.pending.is_none() && p.tab == Tab::Details)
+            && let Some(prompt) = panel.archive_change()
+            && matches!(&prompt.request,Request::ArchiveMembership(change) if change.joining()==join)
+        {
+            panel.confirm = Some(prompt);
+            w.blur(cx);
+        }
+    }
     pub fn manage_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.manage.as_ref().is_some_and(|p| p.peek.is_some()) {
             if e.keystroke.key == "escape" {
@@ -333,6 +345,9 @@ impl Murmur {
             "escape" => self.manage_close(w, cx),
             _ if form.confirm.is_some() || form.writing() => return,
             "enter" | "return" if m.control && form.tab == Tab::Invite => self.invite_selected(cx),
+            "j" | "l" if m.control && form.info.as_ref().is_some_and(|i| i.archived) => {
+                self.confirm_archive_membership(e.keystroke.key == "j", w, cx);
+            }
             "p" if m.control && form.tab.directory() => self.peek_member(None, w, cx),
             "u" if m.control && form.can_change_icon() => self.pick_team_icon(cx),
             "delete" if m.control && m.shift && form.can_change_icon() => self.remove_icon(w, cx),
@@ -395,6 +410,7 @@ impl Murmur {
                 Request::Remove(_) => "Member removed",
                 Request::Admin(..) => "Role updated",
                 Request::Restore => "Channel restored",
+                Request::ArchiveMembership(_) => "Joined archived channel",
                 Request::Edit { .. } => "Changes saved",
                 _ => "Updated",
             }
@@ -419,6 +435,13 @@ impl Murmur {
             return;
         };
         match result {
+            Err(e) if matches!(request, Request::ArchiveMembership(_)) => {
+                form.info = None;
+                self.manage_send(Request::Inspect, cx);
+                if let Some(f) = &mut self.manage {
+                    f.message = e.into();
+                }
+            }
             Err(e) => {
                 if matches!(request, Request::Members(_)) {
                     form.people = Page::default();

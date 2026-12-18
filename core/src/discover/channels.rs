@@ -16,7 +16,7 @@ pub struct Channel {
     pub archived: bool,
     pub restricted: bool,
 }
-fn restricted(row: &Value) -> bool {
+pub fn restricted(row: &Value) -> bool {
     row["group_constrained"] == true
         || if row["policy_actions"].is_object() {
             row["policy_actions"]["membership"] == true
@@ -211,6 +211,9 @@ impl Session {
         {
             return Err(RECHECK);
         }
+        self.join_channel(id)
+    }
+    pub(crate) fn join_channel(&self, id: &str) -> Result<String> {
         let result = response(
             self.request(Method::POST, &format!("channels/{id}/members"))
                 .json(&json!({"user_id":self.me})),

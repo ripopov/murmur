@@ -13,9 +13,17 @@ The header shows the archive icon, name and channel type. The banner replaces th
 
 ![Reply highlighted after following a permalink](archived-reply.png)
 
+## Membership
+
+Open **Details** with **Ctrl+I**. A public archive can offer **Join channel** (**Ctrl+J**) when you have permission to join. Existing members can choose **Leave channel** (**Ctrl+L**) unless membership is managed by the server. Leaving a private archive can end your access to its history. Joining keeps the channel read-only. **Esc** cancels the confirmation and **Ctrl+Enter** accepts it.
+
+![Archive membership confirmation](leave-archive.png)
+
+The client rechecks membership, privacy, archive time and permissions when confirming. If another user has restored or changed the channel, reopen the action from the updated details. The server has the final say on membership changes.
+
 ## Verification
 
-Run `scripts/isolated-test scripts/check-archive` under Xvfb with Mattermost Preview. The scenario starts in Design with an unsent draft, opens an archived public channel as a nonmember, loads older posts and simulates a revoked permission. The viewer discards the history on error. Retry opens the archive again. The test visits details and an archived reply permalink, checks that reaction and posting requests are absent, and reads back the original draft through the clipboard.
+Run `scripts/isolated-test scripts/check-archive` under Xvfb with Mattermost Preview. The scenario starts in Design with an unsent draft, opens an archived public channel as a nonmember, loads older posts and simulates a revoked permission. The viewer discards the history on error. Retry opens the archive again. The test visits details and an archived reply permalink, checks that reaction and posting requests are absent, and reads back the original draft through the clipboard. It then cancels and confirms both joining and leaving the public archive. The core tests additionally cover leaving a private channel, changed permissions and stale confirmations after restoration.
 
 The core tests also check private history with authorized and unauthorized users on a local server. HTTP fixtures cover out-of-order replies, malformed identifiers, stale channel names, restoration during paging and a 203-post range around a target. The archive uses the live timeline’s reconciliation and bounds, with independent scroll state. It has no draft slot or persistent post cache.
 

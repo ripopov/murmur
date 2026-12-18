@@ -1,6 +1,8 @@
 //! Ordinary member-facing team and channel controls. All writes address the
 //! original scope. A server permission change is authoritative on every request.
+mod archived;
 mod changes;
+pub use archived::ArchiveMembership;
 mod invite;
 mod selection;
 mod targets;
@@ -134,6 +136,7 @@ pub struct Info {
     pub access: Access,
     pub grouped: bool,
     pub archived: bool,
+    pub archive_membership: Option<ArchiveMembership>,
     pub invite: String,
     grants: permissions::Grants,
 }
@@ -161,6 +164,7 @@ pub enum Request {
     Remove(String),
     Admin(String, bool),
     Leave,
+    ArchiveMembership(ArchiveMembership),
     Archive,
     Restore,
     ResetInvite,
@@ -211,8 +215,8 @@ impl Session {
         }
         let team = scope.team();
         let stats = response(self.get(&format!("{path}/stats"))).unwrap_or_default();
-        let membership =
-            response(self.get(&format!("{path}/members/{}", self.me))).unwrap_or_default();
+        let request = self.get(&format!("{path}/members/{}", self.me));
+        let (membership, absent) = archived::membership(request);
         let joined = membership["user_id"] == self.me
             && membership[if team { "team_id" } else { "channel_id" }]
                 .as_str()
@@ -244,10 +248,12 @@ impl Session {
                 Access::Member
             },
             grouped: row["group_constrained"] == true,
+            archive_membership: None,
             archived: row["delete_at"].as_i64().unwrap_or_default() != 0,
             grants: permissions::Grants::default(),
         };
         info.grants = self.grants(&info, &membership);
+        info.archive_membership = ArchiveMembership::available(&row, &info, absent);
         Ok(info)
     }
     fn edit_scope(
@@ -329,6 +335,9 @@ impl Session {
                     self.request(Method::PUT, &format!("{endpoint}/schemeRoles"))
                         .json(&json!({"scheme_user":true,"scheme_guest":false,"scheme_admin":on})),
                 )?;
+            }
+            Request::ArchiveMembership(change) => {
+                return self.archive_membership(scope, &path, change);
             }
             Request::Leave => {
                 response(self.request(Method::DELETE, &format!("{path}/members/{}", self.me)))?;

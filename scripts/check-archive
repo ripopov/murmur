@@ -12,7 +12,7 @@ slug=reader.get(url+'teams/'+team,timeout=6).json()['name']
 room=post(writer,'channels',dict(team_id=team,name='past',type='O',display_name='Past projects',
                                   purpose='Reference designs from the last launch'))['id']
 endpoint=f'channels/{room}'
-post(writer,'posts',dict(channel_id=room,message='First design proposal'))['id']
+post(writer,'posts',dict(channel_id=room,message='First design proposal'))
 for n in range(101):
     post(writer,'posts',dict(channel_id=room,message=f'Revision {n+1}'))
 latest=post(writer,'posts',dict(channel_id=room,
@@ -101,4 +101,31 @@ with feature_server(url,watch) as gui.url, logged_in() as window:
     gui.wait_for_editor(draft)
     assert len(pages)==8
     assert not mutations,mutations
-    print('Archived channel, cursor, permissions, retry, details, permalink and live draft verified')
+    # Membership changes require a separate confirmation in Details.
+    visit('channels/past')
+    wait_for(lambda:len(pages)==9,'Cannot reopen archive')
+    before=lookups.count(endpoint+'/stats')
+    key('ctrl+i')
+    wait_for(lambda:lookups.count(endpoint+'/stats')>before,'Missing membership details')
+    time.sleep(.53)
+    key('ctrl+j')
+    key('Escape')
+    assert not mutations
+    key('ctrl+j')
+    key('ctrl+Return')
+    membership=url+endpoint+'/members/me'
+
+    def joined():
+        return reader.get(membership,timeout=6).status_code==200
+
+    wait_for(joined,'Join did not reach Mattermost')
+    assert mutations==[endpoint+'/members']
+    time.sleep(.74)
+    key('ctrl+l')
+    key('Escape')
+    assert joined()
+    key('ctrl+l')
+    key('ctrl+Return')
+    wait_for(lambda:not joined(),'Leave did not reach Mattermost')
+    assert len(mutations)==2 and mutations[-1].startswith(endpoint+'/members/')
+    print('Archived channel, cursor, permissions, retry, details, permalink, live draft and membership verified')

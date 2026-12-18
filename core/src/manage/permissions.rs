@@ -222,6 +222,7 @@ mod tests {
             access: Access::Member,
             grouped: false,
             archived: false,
+            archive_membership: None,
             invite: String::new(),
             grants: Grants::default(),
         }
