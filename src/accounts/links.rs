@@ -143,6 +143,7 @@ impl Murmur {
         let Some(Destination { target, .. }) = self.pending_link.take() else {
             return;
         };
+        self.dismiss_archive();
         self.notifications = None;
         self.navigation = false;
         self.browser.panel = false;
@@ -168,11 +169,11 @@ impl Murmur {
                 });
             }
             Target::Person(name) => self.offer_link(&name, Directory::People(name.clone()), w, cx),
-            Target::Channel(name) => self.offer_link(&name, Directory::Browse(name.clone()), w, cx),
+            Target::Channel(name) => self.archive_address(name, w, cx),
         }
         cx.notify();
     }
-    fn offer_link(
+    pub fn offer_link(
         &mut self,
         text: &str,
         action: Directory,

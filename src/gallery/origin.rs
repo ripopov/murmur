@@ -58,7 +58,7 @@ impl Murmur {
             window: w.window_handle(),
             pane: self.panes.scoped.then(|| self.composer.entity_id()),
             detached: self.in_window(),
-            focus: if self.bookmarks.open && !self.panes.scoped {
+            focus: if self.archive.is_some() || self.bookmarks.open && !self.panes.scoped {
                 None
             } else if self.tools.feed.query.is_some() {
                 Some(self.search.read(cx).focus_handle(cx))

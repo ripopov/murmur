@@ -1202,6 +1202,10 @@ impl Murmur {
             self.group_key(e, w, cx);
             return true;
         }
+        if self.archive.is_some() {
+            self.archive_key(e, w, cx);
+            return true;
+        }
         if self.chat_picker.is_some() {
             self.chat_picker_key(e, w, cx);
             return true;

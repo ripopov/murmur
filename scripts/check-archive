@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Read archived post links and replies without sending messages or read receipts."""
+import subprocess as sp
+import time
+from urllib.parse import parse_qs,urlsplit
+import gui
+from feature_server import feature_server
+from gui import click_in,data,logged_in,post,reader,url,wait_for,writer,xdo
+
+team=data['team']
+slug=reader.get(url+'teams/'+team,timeout=6).json()['name']
+room=post(writer,'channels',dict(team_id=team,name='past',type='O',display_name='Past projects',
+                                  purpose='Reference designs from the last launch'))['id']
+endpoint=f'channels/{room}'
+post(writer,'posts',dict(channel_id=room,message='First design proposal'))['id']
+for n in range(101):
+    post(writer,'posts',dict(channel_id=room,message=f'Revision {n+1}'))
+latest=post(writer,'posts',dict(channel_id=room,
+            message='**Release notes**\n\n- Updated icons\n- Improved text contrast'))['id']
+author=writer.get(url+'users/me',timeout=6).json()['id']
+post(writer,'reactions',dict(user_id=author,post_id=latest,emoji_name='thumbsup'))
+reply=post(writer,'posts',dict(channel_id=room,root_id=latest,message='Approved for release.'))['id']
+writer.delete(url+endpoint,timeout=6).raise_for_status()
+pages=[]
+addresses=[]
+lookups=[]
+mutations=[]
+reject=[]
+
+
+def watch(method,path,body,headers):
+    uri=urlsplit(path)
+    if method=='GET':
+        if uri.path==endpoint+'/posts':
+            pages.append(parse_qs(uri.query))
+            if reject:
+                return reject.pop(),{}
+        if '/channels/name/' in uri.path:
+            addresses.append(path)
+        if uri.path.startswith('posts/') or uri.path in (endpoint,endpoint+'/stats'):
+            lookups.append(path)
+    if method in ('PUT','DELETE','POST') and (
+        uri.path.startswith(endpoint+'/members') or uri.path=='reactions' or
+        uri.path=='posts' or uri.path.startswith('posts/') or
+        ('/view' in uri.path and room.encode() in body)):
+        mutations.append(path)
+    return None
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.48)
+
+
+def visit(path):
+    link='mattermost://'+urlsplit(gui.url).netloc+'/'+slug+'/'+path
+    sp.run(['target/debug/murmur',link],timeout=8,check=True)
+    time.sleep(.87)
+
+
+with feature_server(url,watch) as gui.url, logged_in() as window:
+    click_in(window,450,725)
+    draft='Keep this in Design'
+    xdo('type',draft)
+    time.sleep(.47)
+    visit('channels/past')
+    wait_for(lambda:pages,'Archive did not open by URL')
+    assert addresses==['teams/'+team+'/channels/name/past?include_deleted=true']
+    assert pages[0]['collapsedThreads']==['false']
+    key('ctrl+Page_Up')
+    wait_for(lambda:len(pages)==2 and 'before' in pages[1],'No previous page')
+    key('Home')
+    key('End')
+    reject.append(403)
+    key('F5')
+    wait_for(lambda:not reject,'Failed refresh never reached server')
+    time.sleep(.48)
+    assert len(pages)==3
+    key('ctrl+r')
+    wait_for(lambda:len(pages)==4,'No manual retry')
+    time.sleep(.57)
+    key('ctrl+i')
+    wait_for(lambda:endpoint+'/stats' in lookups,'Details were not read')
+    time.sleep(.53)
+    key('ctrl+h')
+    wait_for(lambda:len(pages)==5,'No history from details')
+    key('Escape')
+    key('Escape')
+    gui.wait_for_editor(draft)
+
+    visit('pl/'+reply)
+    wait_for(lambda:any(p.get('after')==[reply] for p in pages),'Archived reply did not open')
+    assert any(p.get('before')==[reply] for p in pages)
+    time.sleep(.51)
+    # The archived reaction count must do nothing. Enter must not send a post.
+    click_in(window,147,552)
+    key('Return')
+    key('ctrl+End')
+    wait_for(lambda:len(pages)==8,'Missing refresh to latest')
+    key('Escape')
+    gui.wait_for_editor(draft)
+    assert len(pages)==8
+    assert not mutations,mutations
+    print('Archived channel, cursor, permissions, retry, details, permalink and live draft verified')

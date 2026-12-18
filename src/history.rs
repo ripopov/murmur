@@ -226,25 +226,25 @@ impl Murmur {
         }
     }
     pub fn reveal(&mut self, post: &Post, w: &mut Window, cx: &mut Context<Self>) {
-        if !self.browser.members.contains_key(&post.channel)
-            && let Some(room) = self.mentions.get(&post.channel)
-            && !room.team.is_empty()
-            && room.team != self.team
-        {
-            if !self.teams.iter().any(|t| t.id == room.team) {
-                self.notice = "This team is no longer available";
-                return;
-            }
-            let team = room.team.clone();
-            self.save(cx);
-            self.team(team);
+        if self.resolve_archive_post(post, &post.root, w, cx) {
+            return;
         }
+        self.show_target(&post.channel, &post.root, &post.id, w, cx);
+    }
+    pub fn show_target(
+        &mut self,
+        channel: &str,
+        root: &str,
+        post: &str,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.state.anchors.insert(
-            murmur_core::Workspace::slot(&post.channel, &post.root),
-            (post.id.clone(), 0.),
+            murmur_core::Workspace::slot(channel, root),
+            (post.to_owned(), 0.),
         );
-        self.open_conversation(post.channel.clone(), post.root.clone(), w, cx);
-        self.scroll.target.clone_from(&post.id);
+        self.open_conversation(channel.into(), root.into(), w, cx);
+        self.scroll.target = post.into();
         self.navigation = false;
     }
     fn remember_position(&mut self) {
@@ -325,6 +325,7 @@ impl Murmur {
             && !self.bookmarks.open
             && self.team_picker.is_none()
             && self.discovery.is_none()
+            && self.archive.is_none()
             && self.chat_picker.is_none()
             && self.groups.is_none()
             && self.security.is_none()

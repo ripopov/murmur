@@ -121,7 +121,7 @@ impl Picker {
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
         let (glyph, label) = if c.archived {
-            (I::Archive, "Details")
+            (I::Archive, "Read")
         } else if joined {
             (if c.private { I::Lock } else { I::Hash }, "Open")
         } else if c.joinable() {

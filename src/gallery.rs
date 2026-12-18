@@ -217,7 +217,9 @@ impl Murmur {
         if !file.image() {
             return;
         }
-        let mut items = if self.tools.feed.query.is_some() {
+        let mut items = if let Some(p) = &self.archive {
+            images(p.rows().iter())
+        } else if self.tools.feed.query.is_some() {
             if self.tools.feed.files.is_empty() {
                 images(self.tools.feed.rows.iter())
             } else {

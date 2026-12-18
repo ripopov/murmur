@@ -50,7 +50,9 @@ impl Murmur {
         self.tools.link = None;
         match result {
             Ok(p) if thread && p.root.is_empty() => {
-                self.open_conversation(p.channel.clone(), p.id.clone(), w, cx);
+                if !self.resolve_archive_post(&p, &p.id, w, cx) {
+                    self.open_conversation(p.channel.clone(), p.id.clone(), w, cx);
+                }
             }
             Ok(p) => self.reveal(&p, w, cx),
             Err(msg) => self.notice = msg,

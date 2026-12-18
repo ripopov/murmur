@@ -253,7 +253,7 @@ impl Murmur {
         };
         if channel.archived {
             self.discovery = None;
-            self.inspect_room(id, w, cx);
+            self.read_archive(id, w, cx);
         } else if self.browser.members.contains_key(id) {
             let item = channel.item.clone();
             self.discovery = None;

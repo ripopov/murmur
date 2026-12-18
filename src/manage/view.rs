@@ -175,6 +175,18 @@ impl Panel {
         v_flex()
             .gap_3()
             .child(note(about, cx))
+            .when(info.archived && info.channel(), |d| {
+                let id = self.scope.id().to_owned();
+                d.child(
+                    Button::new("archive-history")
+                        .icon(I::Archive)
+                        .primary()
+                        .label("Read history")
+                        .tooltip("Read archived history (Ctrl+H)")
+                        .disabled(self.pending.is_some())
+                        .on_click(cx.listener(move |v, _, w, cx| v.read_archive(&id, w, cx))),
+                )
+            })
             .when(!info.permissions_loaded(), |d| {
                 d.child(note(
                     "Permissions unavailable. Reload to check your access.",

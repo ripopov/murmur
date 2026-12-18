@@ -47,7 +47,7 @@ fn grouped(earlier: &Post, next: &Post) -> bool {
         && (0..=300_000).contains(&next.time.saturating_sub(earlier.time))
         && day(earlier.time) == day(next.time)
 }
-fn reactions(p: &Post) -> BTreeMap<&str, BTreeSet<&str>> {
+pub fn reactions(p: &Post) -> BTreeMap<&str, BTreeSet<&str>> {
     let mut groups = BTreeMap::<&str, BTreeSet<&str>>::new();
     for (name, user) in &p.reactions {
         if !name.is_empty() && !user.is_empty() {
@@ -229,18 +229,9 @@ impl Murmur {
                     }))
             }))
     }
-    fn content(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let menu = !p.id.is_empty() && self.tools.menu == p.id;
+    pub fn rich_post(&self, p: &Post, readonly: bool, cx: &Context<Self>) -> gpui_kit::Div {
         v_flex()
             .min_w_0()
-            .when(!p.root.is_empty() && self.reply.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_xs()
-                        .text_color(cx.theme().muted_foreground)
-                        .child("Thread reply"),
-                )
-            })
             .when(p.priority.active(), |d| {
                 d.child(h_flex().child(Self::priority_tag(p.priority, cx)))
             })
@@ -249,10 +240,14 @@ impl Murmur {
                 d.child(self.quote_card(q, p.key(), false, cx))
             })
             .when(!p.display_body().is_empty(), |d| {
-                d.child(self.selectable_body(p, cx))
+                if readonly {
+                    d.child(self.body(p, cx))
+                } else {
+                    d.child(self.selectable_body(p, cx))
+                }
             })
             .when_some(p.presentation.as_deref(), |d, data| {
-                d.child(self.cards(&p.id, data, p.author == self.me, cx))
+                d.child(self.present_cards(&p.id, data, p.author == self.me, !readonly, cx))
             })
             .children(p.embeds.iter().map(|e| self.embed_card(p.key(), e, cx)))
             .children(self.attachment_rows(&p.files, &p.id, cx))
@@ -270,6 +265,20 @@ impl Murmur {
                         }),
                 )
             })
+    }
+    fn content(&self, p: &Post, i: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let menu = !p.id.is_empty() && self.tools.menu == p.id;
+        v_flex()
+            .min_w_0()
+            .when(!p.root.is_empty() && self.reply.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child("Thread reply"),
+                )
+            })
+            .child(self.rich_post(p, false, cx))
             .when(p.id.is_empty() && (p.failed || !p.files.is_empty()), |d| {
                 d.child(self.delivery(p, cx))
             })

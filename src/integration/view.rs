@@ -170,7 +170,13 @@ impl Murmur {
         }
         lines
     }
-    fn card(&self, c: &Card, key: &str, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn card(
+        &self,
+        c: &Card,
+        key: &str,
+        interactive: bool,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let id = |name: &str| SharedString::from(format!("{key}-{name}"));
         let mut block = v_flex()
             .gap_2()
@@ -214,7 +220,7 @@ impl Murmur {
             }
         }
         block = block
-            .when(!c.actions.is_empty(), |d| {
+            .when(interactive && !c.actions.is_empty(), |d| {
                 d.child(
                     h_flex().gap_2().flex_wrap().children(
                         c.actions
@@ -257,6 +263,16 @@ impl Murmur {
         mine: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
+        self.present_cards(post, data, mine, true, cx)
+    }
+    pub fn present_cards(
+        &self,
+        post: &str,
+        data: &Presentation,
+        mine: bool,
+        interactive: bool,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         v_flex().gap_1().min_w_0().children(
             data.cards
                 .iter()
@@ -267,10 +283,10 @@ impl Murmur {
                 .map(|(index, c)| {
                     let key = format!("card-{post}-{index}");
                     if c.preview {
-                        self.preview_card(&key, post, mine, c, cx)
+                        self.preview_card(&key, post, mine && interactive, c, cx)
                             .into_any_element()
                     } else {
-                        self.card(c, &key, cx).into_any_element()
+                        self.card(c, &key, interactive, cx).into_any_element()
                     }
                 }),
         )

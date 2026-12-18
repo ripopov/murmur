@@ -1,4 +1,5 @@
 mod accounts;
+mod archive;
 mod art;
 mod attention;
 mod bookmarks;
@@ -88,6 +89,7 @@ struct Murmur {
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
     discovery: Option<discover::Picker>,
+    archive: Option<archive::Panel>,
     chat_picker: Option<chats::Picker>,
     groups: Option<groups::Panel>,
     security: Option<security::Panel>,
@@ -237,6 +239,7 @@ impl Murmur {
             manage: None,
             team_picker: None,
             discovery: None,
+            archive: None,
             chat_picker: None,
             groups: None,
             security: None,
@@ -368,6 +371,7 @@ impl Murmur {
     fn team(&mut self, id: String) {
         self.team_icons.retry(&id);
         self.discovery = None;
+        self.archive = None;
         self.chat_picker = None;
         self.burn = burn::State::default();
         self.tab_view.restoring = None;
@@ -595,6 +599,7 @@ impl Murmur {
             Event::Socket(None) | Event::Reconnected(_) => self.burn.cover(),
             _ => {}
         }
+        self.archive_observe(&event, cx);
         self.observe_membership(&event);
         self.observe_overview(&event);
         self.observe_indicator(&event, cx);
@@ -787,6 +792,7 @@ impl Murmur {
                 self.continue_link(w, cx);
             }
             Event::Marked(mark, result) => self.mark_confirmed(&mark, result),
+            Event::Archived(reply) => self.archive_response(*reply, w, cx),
             Event::History(q, page) => self.history_received(&q, page),
             Event::Reaction(id, emoji, user, add) => {
                 if self.timeline.react(&id, emoji, user, add) {
@@ -1010,6 +1016,8 @@ impl Render for Murmur {
         } else if let Some(form) = &self.security {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.groups {
+            root.child(form.render(self, compact, cx))
+        } else if let Some(form) = &self.archive {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.chat_picker {
             root.child(form.render(self, compact, cx))

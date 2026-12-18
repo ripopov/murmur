@@ -344,6 +344,15 @@ impl Murmur {
             "e" if m.control && form.scope.team() && form.tab != Tab::Email => {
                 self.manage_tab(Tab::Email, w, cx);
             }
+            "h" if m.control
+                && form
+                    .info
+                    .as_ref()
+                    .is_some_and(|i| i.archived && i.channel()) =>
+            {
+                let id = form.scope.id().to_owned();
+                self.read_archive(&id, w, cx);
+            }
             "s" if m.control && form.tab == Tab::Details => self.manage_save(cx),
             "f5" if form.tab == Tab::Details => self.manage_send(Request::Inspect, cx),
             "f5" => self.manage_page(0, cx),

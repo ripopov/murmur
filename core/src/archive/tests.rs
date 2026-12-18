@@ -181,3 +181,25 @@ fn rejects_stale_identity_broken_cursors_and_cross_channel_results() -> Test {
         },
     )
 }
+
+#[test]
+fn explicit_latest_jump_does_not_fill_the_gap_to_old_pages() -> Test {
+    fixture::run(
+        vec![
+            head(),
+            Exchange::new("GET", POSTS, page(0..10)),
+            head(),
+            Exchange::new("GET", POSTS, page(800..900)),
+        ],
+        |s| {
+            let mut book = reader();
+            let reply = answer(s, book.reload())?;
+            assert!(book.accept(reply));
+            let reply = answer(s, book.latest())?;
+            assert!(book.accept(reply) && book.failure().is_none() && book.older());
+            assert_eq!(book.rows().len(), 100);
+            assert_eq!(book.rows()[0].id, "p800");
+            Ok(())
+        },
+    )
+}

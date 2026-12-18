@@ -170,8 +170,8 @@ exampleDoesNotCollapseMissingDAndE | tests/ChannelGapReconciliationTest.cpp | D+
 shortRandomMemberPageCannotRedefineLargeCount | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 effectivePermission_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 effectivePermission | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
-permissionFailuresAndArchivedChannelsHideTheAction_data | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
-permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
+permissionFailuresAndArchivedChannelsHideTheAction_data | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Archived history](docs/checks/archive.md), scripts/check-archive, core/src/manage/permissions.rs
+permissionFailuresAndArchivedChannelsHideTheAction | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, [Archived history](docs/checks/archive.md), scripts/check-archive, core/src/manage/permissions.rs
 memberDialogOffersSharedPickerWhenAllowed | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage
 memberDirectoryRetainsPagedRowsAndRoleStateWithoutDialog | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs
 channelMemberListDisplaysMembershipRoles | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-manage, scripts/check-member-profile, core/src/manage/tests.rs

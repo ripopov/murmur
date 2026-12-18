@@ -128,6 +128,6 @@ with feature_server(url,observe) as gui.url, logged_in() as window:
     wait_for(lambda:archives,'No archived list')
     time.sleep(.78)
     key('Return')
-    wait_for(lambda:False in archives,'No archive detail request')
+    wait_for(lambda:False in archives and 'channels/'+archive['id']+'/posts' in reads,'Archive did not open')
     key('Escape')
-    print('Paged browsing, retry, search, join, cancellation, private channel creation and archived details verified')
+    print('Paged browsing, retry, search, join, cancellation, private channel creation and archived history verified')

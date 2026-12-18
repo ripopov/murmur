@@ -157,7 +157,15 @@ impl Timeline {
         self.request_in(channel, "", direction)
     }
     pub fn request_in(&mut self, channel: &str, root: &str, direction: Direction) -> Command {
-        Command::History(self.begin(channel, root, direction))
+        // Preserve the live viewport on reconnect. An explicit archive jump
+        // uses begin() directly and only needs the requested page.
+        let mut query = self.begin(channel, root, direction);
+        query.through = self
+            .rows
+            .iter()
+            .find(|p| !p.id.is_empty())
+            .map(|p| p.id.clone());
+        Command::History(query)
     }
     pub(super) fn begin(
         &mut self,
@@ -168,17 +176,12 @@ impl Timeline {
         self.token = Uuid::new_v4();
         self.loading = true;
         self.arrivals.clear();
-        let through = self
-            .rows
-            .iter()
-            .find(|p| !p.id.is_empty())
-            .map(|p| p.id.clone());
         HistoryQuery {
             root: root.into(),
             direction,
             channel: channel.into(),
             token: self.token,
-            through,
+            through: None,
         }
     }
     #[must_use]

@@ -78,16 +78,16 @@ MM-T2082 · Password New password confirmation mismatch produces error	e2e-tests
 MM-T2083 · Password Too few characters new password produces error	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:80	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
 MM-T2084 · Password Cancel out password changes causes no changes	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:88	D+A	base	partial	docs/checks/security.md, scripts/check-credentials, core/src/security/tests/identity.rs
 MM-T2086 · Password Timestamp email	e2e-tests/cypress/tests/integration/channels/account_settings/security/password_spec.ts:116	D+A	base	open	—
-MM-T1720 · Cannot add reactions existing reactions	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_add_reaction_spec.ts:23	D+A	base	open	—
-MM-T1717 · Archived channel details cannot edited	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_header_spec.ts:38	D+A	base	open	—
-MM-T1719 · Archived channel members cannot managed	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_member_spec.ts:21	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs
-MM-T1718 · Reaction icon not visible for archived channel posts	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_reaction_spec.ts:23	D+A	base	open	—
+MM-T1720 · Cannot add reactions existing reactions	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_add_reaction_spec.ts:23	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
+MM-T1717 · Archived channel details cannot edited	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_header_spec.ts:38	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
+MM-T1719 · Archived channel members cannot managed	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_member_spec.ts:21	D+A	base	partial	docs/checks/manage.md, scripts/check-manage, core/src/manage/tests.rs, docs/checks/archive.md, scripts/check-archive, core/src/archive
+MM-T1718 · Reaction icon not visible for archived channel posts	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_reaction_spec.ts:23	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1707 · Unarchived channels searched same as before they where	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:37	D+A	base	open	—
-MM-T1708 · archived channel searched since archived channels are always	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:60	D+A	base	open	—
+MM-T1708 · archived channel searched since archived channels are always	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:60	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1709 · Archive channel while search results are displayed RHS	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:86	D+A	base	open	—
 MM-T1710 · archived channels are not listed autocomplete	e2e-tests/cypress/tests/integration/channels/archived_channel/archive_channel_search_spec.ts:112	D+A	base	open	—
-MM-T1682 · Join archived public channel by selecting permalink one	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:26	D+A	base	open	—
-MM-T1683 · Join archived channel by selecting link channel	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:60	D+A	base	open	—
+MM-T1682 · Join archived public channel by selecting permalink one	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:26	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
+MM-T1683 · Join archived channel by selecting link channel	e2e-tests/cypress/tests/integration/channels/archived_channel/join_archived_channel_spec.ts:60	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1685 · User leave archived public channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:22	D+A	base	open	—
 MM-T1686 · User leave archived private channel	e2e-tests/cypress/tests/integration/channels/archived_channel/leave_archived_channel_spec.ts:39	D+A	base	open	—
 MM-T4071_1 · Full username returns single user	e2e-tests/cypress/tests/integration/channels/autocomplete/database/users_in_channel_switcher_spec.ts:46	D+A	base	open	—
@@ -177,12 +177,12 @@ MM-T1831 · BOT tag visible search results	e2e-tests/cypress/tests/integration/c
 MM-T1832 · BOT tag visible Recent Mentions	e2e-tests/cypress/tests/integration/channels/bot_accounts/tags_spec.ts:72	D+A	base	open	—
 MM-T1833 · BOT tag visible Pinned Messages	e2e-tests/cypress/tests/integration/channels/bot_accounts/tags_spec.ts:81	D+A	base	open	—
 MM-T3659 · BOT tag visible Saved Messages	e2e-tests/cypress/tests/integration/channels/bot_accounts/tags_spec.ts:90	D+A	base	open	—
-MM-T1680 · Open archived channel search results permalink view another	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:38	D+A	base	open	—
+MM-T1680 · Open archived channel search results permalink view another	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:38	D+A	base	partial	docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1697 · - Browse Public channels shows archived channels option	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:83	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 MM-T1699 · - Browse Channels for all channel types shows	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:110	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 MM-T1700 · - All archived public channels are shown Important	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:154	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
 MM-T1701 · - Only Private channels you are member are	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:204	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
-MM-T1703 · - User open archived channels	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:255	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
+MM-T1703 · - User open archived channels	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_1_spec.ts:255	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery, docs/checks/archive.md, scripts/check-archive, core/src/archive
 MM-T1687 · App does not crash another user archives channel	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_2_spec.ts:37	D+A	base	open	—
 MM-T1688 · archived channels only appear search results as long	e2e-tests/cypress/tests/integration/channels/channel/archived_channels_2_spec.ts:70	D+A	base	open	—
 browse channels · MM-19337 Verify UI Browse channels modal archived selection	e2e-tests/cypress/tests/integration/channels/channel/browse_channels_spec.ts:56	D+A	base	partial	docs/checks/discovery.md, scripts/check-discovery
