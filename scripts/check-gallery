@@ -29,6 +29,12 @@ def drawing(index, w, h):
         for col in range(10):
             points.append((w*col/9,offset+h*((col+index+count)*13%5)/14))
         pen.polygon(points+[(w,h)],fill=color)
+    # At ~320 displayed pixels this tile can resolve these 155 bars.
+    # Mattermost's 120 px thumbnail cannot, even after GPU upscaling.
+    if index == 1:
+        for x in range(0,w,8):
+            pen.rectangle((x, h//2 - 30, x+7, h//2 + 30),
+                          fill='black' if x%16 else 'white')
     return art
 
 
@@ -48,6 +54,7 @@ message=post(writer,'posts',dict(channel_id=channel,file_ids=list(pictures),
                                  message='Three directions for the new desktop backgrounds'))
 ids=message['file_ids']
 loads=[]
+previews=[]
 thumbnails=[]
 delayed=Event()
 release=Event()
@@ -56,6 +63,8 @@ release=Event()
 def observe(method,path,_body,headers):
     if method=='GET' and path.startswith('files/'):
         assert session_token(headers)
+        if path.endswith('/preview'):
+            previews.append(path.split('/')[1])
         if path.endswith('/thumbnail'):
             thumbnails.append(path.split('/')[1])
         if path.count('/')==1:
@@ -84,15 +93,25 @@ def snapshot():
     return ImageGrab.grab(xdisplay=os.environ['DISPLAY']).crop((100,143,1184,770))
 
 
+def fine_detail():
+    from av import region
+    band=region(window,330,550,700,100).convert('L')
+    for y in range(0,band.height,4):
+        row=band.crop((0,y,band.width,y+1)).tobytes()
+        if sum(abs(a-b)>80 for a,b in zip(row,row[1:]))>100:
+            return True
+    return False
+
+
 def loaded(index, count):
     wait_for(lambda:len(loads)>=count and loads[-1]==ids[index], 'Wrong image requested '+str(loads))
     time.sleep(.8)
 
 
 with feature_server(url,observe) as gui.url, logged_in() as window:
-    wait_for(lambda: set(thumbnails)==set(ids),'Thumbnails missing')
-    time.sleep(.9)
-    assert not loads
+    wait_for(lambda: set(previews)==set(ids),'Large chat previews missing')
+    wait_for(fine_detail, 'Chat lost fine image detail before opening the gallery')
+    assert not loads and not thumbnails, 'Unexpected original or low-resolution fallback'
     widths = [160 * pictures[key].width // pictures[key].height for key in ids]
     click_in(window, 345 + widths[0] + widths[1] // 2, 592)
     loaded(1,1)

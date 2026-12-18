@@ -17,7 +17,9 @@ const DENIED: &str = "This image is unavailable";
 
 pub struct Job {
     pub id: String,
-    pub thumbnail: bool,
+    /// Maximum physical pixels for a chat tile. Only an explicit viewer
+    /// request (None) can fetch the original attachment.
+    pub preview_bounds: Option<(u16, u16)>,
     pub ticket: u64,
 }
 
@@ -243,15 +245,25 @@ fn inline_raster(bytes: Vec<u8>, budget: usize) -> Result<Raster> {
             });
         }
     }
-    decode(bytes, true)
+    // Markdown and card images are displayed at up to 448 × 288 logical
+    // pixels. Preserve enough detail for a 2× display.
+    decode(bytes, Some((896, 576)))
 }
 
-fn decode(bytes: Vec<u8>, thumbnail: bool) -> Result<Raster> {
+fn decode(bytes: Vec<u8>, preview_bounds: Option<(u16, u16)>) -> Result<Raster> {
     let (width, height, format) = inspect(&bytes)?;
-    if thumbnail {
+    if let Some((w, h)) = preview_bounds {
         let mut image = pixels(&bytes)?;
-        if width > 448 || height > 288 {
-            image = image.thumbnail(448, 288);
+        // Filter once on the image worker. The box filter used by thumbnail()
+        // loses thin strokes, particularly in screenshots and diagrams.
+        let w = w.clamp(1, 1584);
+        let h = h.clamp(1, 660);
+        if width > w || height > h {
+            image = image.resize(
+                u32::from(w),
+                u32::from(h),
+                image::imageops::FilterType::Lanczos3,
+            );
         }
         return png(&image);
     }
@@ -292,7 +304,7 @@ impl Session {
         let result = self.inline(&job);
         crate::Event::Inline(job, result)
     }
-    fn raster(&self, path: &str, thumbnail: bool) -> Result<Raster> {
+    fn raster(&self, path: &str, bounds: Option<(u16, u16)>) -> Result<Raster> {
         let reply = self.get(path).asset().map_err(|_| "Cannot load image")?;
         if !reply.status().is_success() {
             return Err(if reply.status() == reqwest::StatusCode::NOT_FOUND {
@@ -301,27 +313,31 @@ impl Session {
                 DENIED
             });
         }
-        let max = if thumbnail { MAX / 8 } else { MAX };
+        let max = if bounds.is_some() { MAX / 4 } else { MAX };
         if reply.content_length().is_some_and(|n| n > max) {
             return Err(LARGE);
         }
-        decode(bounded(reply, max)?, thumbnail)
+        decode(bounded(reply, max)?, bounds)
     }
     pub(super) fn image(&self, job: &Job) -> Result<Raster> {
         if !safe_id(&job.id) {
             return Err(DENIED);
         }
         let original = format!("files/{}", job.id);
-        let source = if job.thumbnail {
-            format!("{original}/thumbnail")
+        let preview = format!("{original}/preview");
+        // A Mattermost thumbnail is usually just 120 px wide. Prefer the
+        // server preview for chat, with a small fallback for older servers.
+        // Do not request another representation after an access denial.
+        let (source, fallback) = if job.preview_bounds.is_some() {
+            (preview, format!("{original}/thumbnail"))
         } else {
-            original.clone()
+            (original, preview)
         };
-        match self.raster(&source, job.thumbnail) {
+        match self.raster(&source, job.preview_bounds) {
             Err(error @ (LARGE | INVALID)) => {
                 let mut view = self
-                    .raster(&format!("{original}/preview"), job.thumbnail)
-                    .map_err(|_| error)?;
+                    .raster(&fallback, job.preview_bounds)
+                    .map_err(|reason| if reason == DENIED { DENIED } else { error })?;
                 view.preview = true;
                 Ok(view)
             }
@@ -372,10 +388,10 @@ mod tests {
             let mut out = Cursor::new(vec![]);
             source.write_to(&mut out, format)?;
             let bytes = out.into_inner();
-            let preview = decode(bytes.clone(), true)?;
+            let preview = decode(bytes.clone(), Some((448, 288)))?;
             assert_eq!(preview.width, 448);
             assert!(preview.height <= 135);
-            let image = decode(bytes, false)?;
+            let image = decode(bytes, None)?;
             assert_eq!(image.format, expected);
             assert_eq!((image.width, image.height), (600, 180));
             let (w, h, colors) = rgba(&image.bytes, 1)?;
@@ -396,12 +412,35 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn chat_preserves_display_pixels_and_does_not_enlarge_small_uploads() -> fixture::Test {
+        let bytes = png(&DynamicImage::new_rgb8(960, 540))?.bytes;
+        for (bounds, expected) in [
+            ((528, 220), (391, 220)),
+            ((1056, 440), (782, 440)),
+            ((1584, 660), (960, 540)),
+        ] {
+            let tile = decode(bytes.clone(), Some(bounds))?;
+            assert_eq!((tile.width, tile.height), expected);
+            assert_eq!(
+                inspect(&tile.bytes)?,
+                (tile.width, tile.height, ImageFormat::Png)
+            );
+        }
+        let icon = png(&DynamicImage::new_rgb8(48, 36))?.bytes;
+        let tiny = decode(icon, Some((528, 220)))?;
+        assert_eq!((tiny.width, tiny.height), (48, 36));
+        let card = inline_raster(bytes, 2_097_152)?;
+        assert_eq!((card.width, card.height), (896, 504));
+        Ok(())
+    }
+
+    #[test]
     fn cap_oversized_downloads_frames_and_animations() -> fixture::Test {
         assert!(bounded(&b"bad"[..], 2).is_err());
         assert_eq!(bounded(&b"abc"[..], 3)?, b"abc");
         assert!(transformed(&[], 0).is_err());
-        assert!(decode(vec![0; 16_777_217], false).is_err());
-        assert!(decode(b"GIF89a".to_vec(), false).is_err());
+        assert!(decode(vec![0; 16_777_217], None).is_err());
+        assert!(decode(b"GIF89a".to_vec(), None).is_err());
         let mut bytes = vec![];
         {
             let mut encoder = image::codecs::gif::GifEncoder::new(&mut bytes);
@@ -409,28 +448,31 @@ mod tests {
                 encoder.encode_frame(image::Frame::new(image::RgbaImage::new(1, 1)))?;
             }
         }
-        assert!(matches!(decode(bytes, false), Err(LARGE)));
+        assert!(matches!(decode(bytes, None), Err(LARGE)));
         Ok(())
     }
     #[test]
-    fn no_original_after_denial_or_missing_thumbnail() -> fixture::Test {
+    fn no_original_after_denial_or_missing_preview() -> fixture::Test {
         fixture::run(
             vec![
-                Exchange::new("GET", "files/denied/thumbnail", json!({})).status(403),
-                Exchange::new("GET", "files/gone/thumbnail", json!({})).status(404),
+                Exchange::new("GET", "files/denied/preview", json!({})).status(403),
                 Exchange::new("GET", "files/gone/preview", json!({})).status(404),
+                Exchange::new("GET", "files/gone/thumbnail", json!({})).status(404),
+                Exchange::new("GET", "files/blocked/preview", json!({})).status(404),
+                Exchange::new("GET", "files/blocked/thumbnail", json!({})).status(403),
             ],
             |s| {
                 let load = |id: &str| {
                     s.image(&Job {
                         id: id.into(),
                         ticket: 1,
-                        thumbnail: true,
+                        preview_bounds: Some((528, 220)),
                     })
                 };
                 assert!(matches!(load("../other"), Err(DENIED)));
                 assert!(matches!(load("denied"), Err(DENIED)));
                 assert!(matches!(load("gone"), Err(INVALID)));
+                assert!(matches!(load("blocked"), Err(DENIED)));
                 Ok(())
             },
         )

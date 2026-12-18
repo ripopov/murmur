@@ -1073,6 +1073,7 @@ impl Render for Murmur {
                 width
             },
         };
+        self.gallery.display_scale(window.scale_factor());
         self.gallery.available = self.attachment_width(width, cx);
         let root = h_flex()
             .size_full()

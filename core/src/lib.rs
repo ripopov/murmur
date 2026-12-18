@@ -895,7 +895,7 @@ fn command_worker(
             }
             Command::Dialog(_, job) if job.uploading() => Some(&downloads),
             Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
-            Command::Image(job) if job.thumbnail => Some(&art),
+            Command::Image(job) if job.preview_bounds.is_some() => Some(&art),
             Command::Image(_) | Command::Preview(_) | Command::Document(..) => Some(&images),
             Command::Custom(_) | Command::Inline(_) | Command::TeamIcon(_) => Some(&art),
             Command::Complete(_) | Command::Choices(..) | Command::SearchHints(..) => {

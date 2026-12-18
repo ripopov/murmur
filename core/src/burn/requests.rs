@@ -218,7 +218,7 @@ impl Session {
         let view = if read.file.image() {
             let job = crate::media::Job {
                 id: read.file.id,
-                thumbnail: false,
+                preview_bounds: None,
                 ticket: 0,
             };
             View::Image(self.image(&job).map_err(|_| error)?)

@@ -542,7 +542,7 @@ pub mod tests {
             s.execute(crate::Command::Image(crate::media::Job {
                 id: file,
                 ticket: 1,
-                thumbnail: false,
+                preview_bounds: None,
             }))?
         else {
             return Err("Missing image");

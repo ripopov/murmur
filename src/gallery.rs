@@ -90,6 +90,15 @@ impl Viewer {
     }
 }
 
+struct Tile {
+    image: Arc<Image>,
+    pixels: usize,
+}
+
+// Cap decoded textures as well as entry count. Large HiDPI previews should
+// not retain a full gallery's worth of 3× textures on the GPU.
+const TILE_PIXELS: usize = 12 * 1024 * 1024;
+
 #[derive(Default)]
 pub struct Gallery {
     ticket: u64,
@@ -98,7 +107,8 @@ pub struct Gallery {
     pub origin: Option<origin::Origin>,
     epoch: u64,
     pending: RefCell<HashSet<String>>,
-    small: HashMap<String, Option<Arc<Image>>>,
+    small: HashMap<String, Option<Tile>>,
+    bounds: Option<(u16, u16)>,
     order: VecDeque<String>,
     retired: Vec<Arc<Image>>,
     pub available: f32,
@@ -126,9 +136,33 @@ impl Gallery {
     }
     pub fn clear(&mut self) {
         self.close();
+        self.clear_tiles();
+    }
+
+    pub fn display_scale(&mut self, scale: f32) {
+        let scale = scale.clamp(1., 3.);
+        let physical = |logical| {
+            u16::try_from(u32::from(gpui_kit::px(f32::round(logical * scale)))).unwrap_or(1)
+        };
+        // Keep the largest single tile sharp, even after resizing the pane.
+        // Changes to the monitor scale invalidate old requests, not the viewer.
+        let bounds = (
+            physical(grid::MAX_HEIGHT * grid::MAX_ASPECT),
+            physical(grid::MAX_HEIGHT),
+        );
+        if self.bounds != Some(bounds) {
+            self.clear_tiles();
+            self.bounds = Some(bounds);
+        }
+    }
+
+    fn clear_tiles(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
-        self.retired
-            .extend(self.small.drain().filter_map(|(_, pic)| pic));
+        self.retired.extend(
+            self.small
+                .drain()
+                .filter_map(|(_, pic)| pic.map(|tile| tile.image)),
+        );
         self.pending.get_mut().clear();
         self.order.clear();
     }
@@ -150,7 +184,9 @@ impl Gallery {
             self.clear();
         }
         for f in &post.files {
-            self.retired.extend(self.small.remove(&f.id).flatten());
+            self.retired
+                .extend(self.small.remove(&f.id).flatten().map(|tile| tile.image));
+            self.order.retain(|id| id != &f.id);
             self.pending.get_mut().remove(&f.id);
         }
     }
@@ -160,11 +196,27 @@ impl Gallery {
         }
         self.order.retain(|id| id != &job.id);
         self.order.push_back(job.id.clone());
-        self.small.insert(job.id, result.ok().map(native));
-        if self.order.len() > 64
-            && let Some(id) = self.order.pop_front()
-        {
-            self.retired.extend(self.small.remove(&id).flatten());
+        self.small.insert(
+            job.id,
+            result.ok().map(|data| Tile {
+                pixels: usize::from(data.width) * usize::from(data.height),
+                image: native(data),
+            }),
+        );
+        let mut pixels = self
+            .small
+            .values()
+            .flatten()
+            .map(|tile| tile.pixels)
+            .sum::<usize>();
+        while self.order.len() > 64 || pixels > TILE_PIXELS {
+            let Some(id) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(tile) = self.small.remove(&id).flatten() {
+                pixels = pixels.saturating_sub(tile.pixels);
+                self.retired.push(tile.image);
+            }
         }
     }
     fn request(&mut self) -> Option<Command> {
@@ -179,7 +231,7 @@ impl Gallery {
         self.loading = true;
         Some(Command::Image(Job {
             id: viewer.current().id.clone(),
-            thumbnail: false,
+            preview_bounds: None,
             ticket: self.ticket,
         }))
     }
@@ -199,15 +251,16 @@ fn images<'a>(posts: impl Iterator<Item = &'a Post>) -> Vec<Entry> {
 impl Murmur {
     fn thumb(&self, id: &str) -> Option<Arc<Image>> {
         if let Some(view) = self.gallery.small.get(id) {
-            return view.clone();
+            return view.as_ref().map(|tile| tile.image.clone());
         }
-        if self.commands.is_some()
+        if let Some(bounds) = self.gallery.bounds
+            && self.commands.is_some()
             && self.gallery.pending.borrow().len() < 12
             && self.gallery.pending.borrow_mut().insert(id.to_owned())
         {
             self.request(Command::Image(Job {
                 id: id.to_owned(),
-                thumbnail: true,
+                preview_bounds: Some(bounds),
                 ticket: self.gallery.epoch,
             }));
         }
@@ -279,7 +332,7 @@ impl Murmur {
         }
     }
     pub fn received_image(&mut self, job: Job, result: Result<Raster, &'static str>) {
-        if job.thumbnail {
+        if job.preview_bounds.is_some() {
             self.gallery.thumbnail(job, result);
             return;
         }
@@ -443,7 +496,7 @@ mod tests {
                 Job {
                     id,
                     ticket: 0,
-                    thumbnail: true,
+                    preview_bounds: Some((528, 220)),
                 },
                 Ok(Raster {
                     width: 3,
@@ -464,13 +517,62 @@ mod tests {
             Job {
                 id: "34".into(),
                 ticket: 0,
-                thumbnail: true,
+                preview_bounds: Some((528, 220)),
             },
             Err("stale"),
         );
         assert!(gallery.small.is_empty());
         assert!(gallery.pending.get_mut().contains("34"));
     }
+    #[test]
+    fn monitor_changes_discard_old_previews_and_keep_pixel_use_bounded() {
+        let mut gallery = Gallery::default();
+        gallery.display_scale(1.);
+        assert_eq!(gallery.bounds, Some((528, 220)));
+        let old = gallery.epoch;
+        gallery.display_scale(1.25);
+        assert_eq!(gallery.bounds, Some((660, 275)));
+        gallery.display_scale(2.);
+        assert_eq!(gallery.bounds, Some((1056, 440)));
+        for i in 0..40 {
+            let id = i.to_string();
+            gallery.pending.get_mut().insert(id.clone());
+            gallery.thumbnail(
+                Job {
+                    id,
+                    ticket: gallery.epoch,
+                    preview_bounds: gallery.bounds,
+                },
+                Ok(Raster {
+                    width: 1056,
+                    height: 440,
+                    format: Format::Png,
+                    bytes: vec![],
+                    preview: false,
+                }),
+            );
+        }
+        let limit = TILE_PIXELS / (1056 * 440);
+        assert_eq!(gallery.small.len(), limit);
+        assert_eq!(gallery.retired.len(), 40 - limit);
+        gallery.display_scale(2.);
+        assert_eq!(gallery.small.len(), limit);
+        gallery.display_scale(4.);
+        assert_eq!(gallery.bounds, Some((1584, 660)));
+        assert!(gallery.small.is_empty());
+        assert_eq!(gallery.retired.len(), 40);
+        gallery.pending.get_mut().insert("x".into());
+        gallery.thumbnail(
+            Job {
+                id: "x".into(),
+                ticket: old,
+                preview_bounds: Some((528, 220)),
+            },
+            Err("stale"),
+        );
+        assert!(gallery.pending.get_mut().contains("x"));
+    }
+
     #[test]
     fn removed_image_closes_viewer_and_cancels_selection() {
         let mut post =

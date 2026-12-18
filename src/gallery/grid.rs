@@ -14,6 +14,8 @@ use gpui_kit::{
 use murmur_core::Attachment;
 
 const GAP: f32 = 4.;
+pub(super) const MAX_HEIGHT: f32 = 220.;
+pub(super) const MAX_ASPECT: f32 = 2.4;
 #[derive(Debug)]
 struct Row {
     height: f32,
@@ -32,7 +34,7 @@ fn rows(width: f32, sizes: &[(u16, u16)]) -> Vec<Row> {
             let ratio = if w.min(h) == 0 {
                 1.
             } else {
-                (f32::from(w) / f32::from(h)).clamp(0.55, 2.4)
+                (f32::from(w) / f32::from(h)).clamp(0.55, MAX_ASPECT)
             };
             let next = if aspect.is_empty() {
                 width
@@ -59,7 +61,7 @@ fn rows(width: f32, sizes: &[(u16, u16)]) -> Vec<Row> {
             }
         }
         remaining = &remaining[aspect.len()..];
-        height = height.min(if aspect.len() == 1 { 220. } else { 195. });
+        height = height.min(if aspect.len() == 1 { MAX_HEIGHT } else { 195. });
         result.push(Row {
             height,
             widths: aspect.into_iter().map(|r| r * height).collect(),
@@ -90,7 +92,7 @@ impl Murmur {
             .items_center()
             .bg(cx.theme().secondary)
             .when_some(preview.clone(), |d, data| {
-                d.child(img(data).size_full().object_fit(ObjectFit::Cover))
+                d.child(img(data).size_full().object_fit(ObjectFit::ScaleDown))
             })
             .when(preview.is_none(), |d| {
                 d.gap_1()
