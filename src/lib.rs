@@ -171,12 +171,8 @@ impl Murmur {
                             this.complete(cx);
                             this.proofread(true, cx);
                             cx.notify();
-                        } else if let InputEvent::PressEnter { secondary, shift } = ev {
-                            if *secondary && !this.state.compose.ctrl_enter {
-                                this.composer.update(cx, |v, cx| v.replace("\n", w, cx));
-                            } else if !*shift && *secondary == this.state.compose.ctrl_enter {
-                                this.submit(w, cx);
-                            }
+                        } else if this.message_enter(false, ev, w, cx) {
+                            this.submit(w, cx);
                         }
                     })
                 })
@@ -686,9 +682,6 @@ impl Murmur {
         self.inbox.collapsed = config.collapsed;
         self.config = config;
         self.server_themes = murmur_core::appearance::server::Themes::default();
-        self.composer.update(cx, |v, cx| {
-            v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
-        });
         self.state = state;
         self.proof = spelling::Proof::default();
         self.proofread(false, cx);

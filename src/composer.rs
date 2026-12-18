@@ -1,12 +1,18 @@
 use crate::{
     Murmur,
-    markup::{self, Edit, Markup},
+    markup::{self, Edit, Markup, SendKey},
     theme::icon,
 };
 use gpui_kit::{
     ClipboardItem, Focusable, KeystrokeEvent, Window,
     assets::IconName as I,
-    component::{ActiveTheme, Sizable, button::ButtonVariants, h_flex, input::Textarea, v_flex},
+    component::{
+        ActiveTheme, Sizable,
+        button::ButtonVariants,
+        h_flex,
+        input::{InputEvent, Textarea},
+        v_flex,
+    },
     div,
     prelude::*,
     px,
@@ -32,6 +38,36 @@ impl Murmur {
         self.proofread(true, cx);
     }
 
+    // GPUI Kit inserts Shift+Enter itself. Let ordinary Enter reach this
+    // handler in every pane so changing the account setting applies at once.
+    pub(crate) fn message_enter(
+        &mut self,
+        editing: bool,
+        event: &InputEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let InputEvent::PressEnter {
+            shift: false,
+            secondary,
+        } = event
+        else {
+            return false;
+        };
+        let Some(field) = self.message_field(editing) else {
+            return false;
+        };
+        let s = field.read(cx);
+        let text = s.value();
+        let selection = s.selected_range();
+        let (edit, send) = match self.state.compose.enter(&text, s.cursor(), *secondary) {
+            markup::Enter::Newline => (Edit::replace(selection, "\n".into()), false),
+            markup::Enter::Send => return true,
+            markup::Enter::Close(end) => (Edit::replace(text.len()..text.len(), end), true),
+        };
+        self.apply_message_edit(editing, edit, w, cx);
+        send
+    }
     pub fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
         self.apply_message_edit(false, edit, w, cx);
     }
@@ -203,7 +239,11 @@ impl Murmur {
             (I::Code, "Inline code (Ctrl+Alt+C)", Markup::Inline),
             (I::SquareCode, "Code block (Ctrl+Shift+C)", Markup::Fence),
         ];
-        let ctrl = self.state.compose.ctrl_enter;
+        let label = match self.state.compose.send_key {
+            SendKey::CtrlEnter => "Ctrl+Enter",
+            SendKey::CodeBlocks => "Code blocks",
+            SendKey::Enter => "Enter",
+        };
         let pinned = self.state.compose.pinned;
         h_flex()
             .gap_1()
@@ -245,19 +285,19 @@ impl Murmur {
             )
             .child(div().flex_1())
             .child(
-                icon("ctrl-enter", I::CornerDownLeft, "Toggle Ctrl+Enter to send")
-                    .small()
-                    .label(if ctrl { "Ctrl+Enter" } else { "Enter" })
-                    .on_click(self.listen(cx, |v, _, w, cx| {
-                        let change = &mut v.state.compose.ctrl_enter;
-                        *change = !*change;
-                        v.composer.update(cx, |s, cx| {
-                            s.set_submit_on_enter(!*change, cx);
-                            s.focus_handle(cx).focus(w, cx);
-                        });
-                        v.persist();
-                        cx.notify();
-                    })),
+                icon(
+                    "ctrl-enter",
+                    I::CornerDownLeft,
+                    "Cycle send key: Enter, Ctrl+Enter or Ctrl+Enter only in code blocks",
+                )
+                .small()
+                .label(label)
+                .on_click(self.listen(cx, |v, _, w, cx| {
+                    v.state.compose.cycle_send_key();
+                    v.composer.read(cx).focus_handle(cx).focus(w, cx);
+                    v.persist();
+                    cx.notify();
+                })),
             )
             .child(
                 icon("pin-toolbar", I::Pin, "Keep toolbar open after sending")
@@ -272,7 +312,6 @@ impl Murmur {
     }
     fn compose_line(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let recording = self.can_record(cx);
-        let ctrl = self.state.compose.ctrl_enter;
         let weak = cx.weak_entity();
         let id = self.composer.entity_id();
         h_flex()
@@ -346,10 +385,10 @@ impl Murmur {
                     icon(
                         "send",
                         I::SendHorizontal,
-                        if ctrl {
-                            "Send (Ctrl+Enter)"
-                        } else {
-                            "Send (Enter)"
+                        match self.state.compose.send_key {
+                            SendKey::CtrlEnter => "Send (Ctrl+Enter)",
+                            SendKey::CodeBlocks => "Send (Enter, Ctrl+Enter inside code blocks)",
+                            SendKey::Enter => "Send (Enter)",
                         },
                     )
                     .primary()

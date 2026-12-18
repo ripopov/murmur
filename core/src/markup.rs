@@ -1,5 +1,8 @@
 //! Byte ranges in a UTF-8 draft. Each operation is a single undoable replacement.
+mod enter;
 mod links;
+pub(crate) use enter::Lines;
+pub use enter::{Enter, SendKey};
 pub use links::{Link, link, paste};
 use std::ops::Range;
 

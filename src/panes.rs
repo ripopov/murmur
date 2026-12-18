@@ -171,9 +171,7 @@ impl Murmur {
         let mut pane = Conversation::new(place, w, cx);
         pane.exchange(self);
         self.panes.scoped = true;
-        let ctrl = self.state.compose.ctrl_enter;
         self.composer.update(cx, |field, cx| {
-            field.set_submit_on_enter(!ctrl, cx);
             field.set_placeholder("Reply to this thread…", w, cx);
         });
         self.restore_draft_text(w, cx);

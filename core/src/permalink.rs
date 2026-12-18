@@ -13,33 +13,7 @@ pub struct Embed {
     pub files: Vec<Attachment>,
 }
 
-#[derive(Default)]
-struct Lines {
-    fence: Option<(u8, usize)>,
-}
-impl Lines {
-    fn prose(&mut self, line: &str) -> bool {
-        let start = line.trim_start_matches(' ');
-        if line.len() - start.len() > 3 {
-            return false;
-        }
-        if let Some((c, n)) = self.fence {
-            let count = start.bytes().take_while(|b| *b == c).count();
-            if count >= n && start[count..].trim().is_empty() {
-                self.fence = None;
-            }
-            return false;
-        }
-        if let Some(&c @ (b'\x60' | b'~')) = start.as_bytes().first() {
-            let count = start.bytes().take_while(|b| *b == c).count();
-            if count >= 3 {
-                self.fence = Some((c, count));
-                return false;
-            }
-        }
-        !start.starts_with(['>', '\t'])
-    }
-}
+use crate::markup::Lines;
 
 fn references(line: &str, id: &str) -> bool {
     line.split("/pl/")

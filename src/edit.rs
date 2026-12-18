@@ -36,11 +36,10 @@ impl Murmur {
             cx.notify();
             return;
         }
-        let ctrl = self.state.compose.ctrl_enter;
         let field = cx.new(|cx| {
             TextareaState::new(w, cx)
                 .auto_grow(1, 6)
-                .submit_on_enter(!ctrl)
+                .submit_on_enter(true)
         });
         field.update(cx, |v, cx| {
             v.set_value(post.body.clone(), w, cx);
@@ -60,12 +59,8 @@ impl Murmur {
                     editor.confirm = false;
                     editor.error = "";
                 }
-                if let InputEvent::PressEnter { shift, secondary } = event {
-                    if *secondary && !ctrl {
-                        s.update(cx, |t, cx| t.replace("\n", w, cx));
-                    } else if !*shift && *secondary == ctrl {
-                        v.save_revision(false, w, cx);
-                    }
+                if v.message_enter(true, event, w, cx) {
+                    v.save_revision(false, w, cx);
                 }
                 cx.notify();
             });

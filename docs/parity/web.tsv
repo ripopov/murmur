@@ -1211,7 +1211,7 @@ MM-T1236 · Arrow up key - Edit Input opens up	e2e-tests/cypress/tests/integrati
 MM-T1271_1 · UP - Removing all text edit deletes post	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:94	D+A	base	partial	scripts/check-actions
 MM-T1271_2 · UP - Removing all text edit does not	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:140	D+A	base	partial	core/src/files.rs round_trip
 MM-T1272 · Arrow up key - Removing all text edit	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:196	D+A	base	open	—
-MM-T1269 · Arrow up key - Edit code block	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:234	D+A	base	open	—
+MM-T1269 · Arrow up key - Edit code block	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:234	D+A	base	partial	scripts/check-formatting, core/src/markup/enter.rs
 MM-T1264 · Arrow up key - Ephemeral message does not	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:257	D+A	base	open	—
 MM-T1270 · UP - Edit message attachment but no text	e2e-tests/cypress/tests/integration/channels/keyboard_shortcuts/up_arrow_edit_message_spec.js:279	D+A	base	open	—
 unreads channels · Check unreads each team s channel	e2e-tests/cypress/tests/integration/channels/large_data_sets/unreads_channels_spec.ts:58	D+A	base	open	—
@@ -1295,12 +1295,12 @@ MM-T1662_1 · Autocomplete match entries spaces	e2e-tests/cypress/tests/integrat
 MM-T1662_2 · Autocomplete match entries spaces	e2e-tests/cypress/tests/integration/channels/messaging/autocomplete_with_space_spec.js:45	D+A	base	open	—
 MM-T210 · Center channel input box doesn t overlap RHS	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:58	D+A	base	open	—
 MM-T712 · Editing post Ctrl+Enter for all messages configured	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:91	D+A	base	open	—
-MM-T3448 · Editing post Ctrl+Enter only for code blocks starting	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:239	D+A	base	open	—
-MM-T3449 · Editing post Ctrl+Enter off for code blocks configured	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:363	D+A	base	open	—
+MM-T3448 · Editing post Ctrl+Enter only for code blocks starting	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:239	D+A	base	partial	scripts/check-formatting, core/src/markup/enter.rs
+MM-T3449 · Editing post Ctrl+Enter off for code blocks configured	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:363	D+A	base	partial	scripts/check-formatting, core/src/markup/enter.rs
 MM-T2139 · Canceling out editing message makes no changes -	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:431	D+A	base	open	—
 MM-T2140 · Edited message displays edits Edited center RHS	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:451	D+A	base	open	—
 MM-T2141 · Edit non-list numbered list	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:527	D+A	base	open	—
-MM-T2142 · Edit code block	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:561	D+A	base	open	—
+MM-T2142 · Edit code block	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:561	D+A	base	partial	scripts/check-formatting, core/src/markup/enter.rs
 MM-T2144 · Up arrow edit	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:594	D+A	base	open	—
 MM-T2145 · Other user sees Edited	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:622	D+A	base	open	—
 MM-T2149 · Edit message search results RHS	e2e-tests/cypress/tests/integration/channels/messaging/center_channel_rhs_overlap_spec.js:662	D+A	base	open	—

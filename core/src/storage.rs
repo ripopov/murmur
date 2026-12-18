@@ -15,7 +15,11 @@ pub use writer::{Drain, Writer};
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct ComposerOptions {
-    pub ctrl_enter: bool,
+    #[serde(
+        alias = "ctrl_enter",
+        deserialize_with = "crate::markup::SendKey::load"
+    )]
+    pub send_key: crate::markup::SendKey,
     pub toolbar: bool,
     pub pinned: bool,
 }

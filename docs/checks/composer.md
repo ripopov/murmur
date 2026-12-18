@@ -18,6 +18,12 @@ Ctrl+K on selected text or within an existing Markdown link opens the link edito
 
 `scripts/check-formatting` on Linux verifies all five inline and code shortcuts, ordinary Copy while the contents remain selected, one-step Undo, both emphasis styles on the same word, multiline code, brackets in labels and editing a link at the caret. It also checks a post revision while a separate draft stays in the composer. The checks read the clipboard and fetch the resulting Markdown from Mattermost. The tests in `core/src/markup` run on both desktops.
 
+### Send shortcut
+
+Open formatting with Ctrl+Up. The button next to the pin cycles through **Enter**, **Ctrl+Enter** and **Code blocks**. The account keeps its previous choice across upgrades. In Code blocks mode, Enter adds a line inside fenced code and sends ordinary prose. Ctrl+Enter sends from inside the block and adds a matching closing fence if there is code and the closer is missing. In Enter mode, Ctrl+Enter inserts a line. Shift+Enter always inserts a line.
+
+The same account choice applies to drafts, revisions and thread windows. `scripts/check-formatting` sends a two-line post in Ctrl+Enter mode, switches to Code blocks, sends prose, closes an unfinished Rust example, revises it with a longer fence containing literal backticks, and checks an already closed block. The core tests also cover legacy accounts, tilde fences and caret position.
+
 ## Completion and commands
 
 Run `scripts/check-compose` under the same Xvfb setup. The test types a partial username, channel and emoji and accepts suggestions with Tab and Enter, including moving the highlight down and back up. It checks the exact combined message on the server. It runs the server's shrug command, attempts an unknown command and recovers the draft by prepending text. No raw invocation should appear as a post. It also checks the final Markdown of a link inserted using the link dialog. Reproduced locally on Linux. Core fixtures cover changes to a draft during an invocation and the GUI unit tests discard stale results from a different query.
