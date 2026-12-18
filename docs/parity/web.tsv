@@ -2458,7 +2458,7 @@ MM-T1247 · finds opens direct message group message channel Ctrl	e2e-tests/play
 MM-T1275 · Keyboard shortcuts Shift+Up center textbox opens last post	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/channel_search_and_thread_shortcuts.spec.ts:64	D+A	threads	open	—
 MM-T4692 · opens closes right sidebar keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/channel_search_and_thread_shortcuts.spec.ts:149	D+A	threads	open	—
 MM-T1262 · opens cancels edit box Up arrow Escape	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_message_editing_composition.spec.ts:13	D+A	base	open	—
-MM-T1267 · composes posts code block using Shift+Enter for new	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_message_editing_composition.spec.ts:68	D+A	base	open	—
+MM-T1267 · composes posts code block using Shift+Enter for new	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_message_editing_composition.spec.ts:68	D+A	base	partial	scripts/check-formatting and core/src/markup.rs (Linux sent source and keyboard)
 MM-T1259 · moves previous next channel keyboard	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:11	D+A	base	open	—
 MM-T1276 · opens Direct Messages modal keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:39	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T1435 · prefills search box channel filter using keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:68	D+A	base	open	—
@@ -2466,7 +2466,7 @@ MM-T1239 · CTRL CMD+ shortcuts open keyboard shortcuts	e2e-tests/playwright/spe
 MM-T1242 · CTRL CMD+K typed characters are not lost after	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_shortcuts_help_navigation.spec.ts:48	D+A	base	open	—
 MM-T1254 · CTRL CMD+UP CTRL CMD+DOWN cycle previous messages	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_shortcuts_message_history_editing.spec.ts:11	D+A	base	open	—
 MM-T1260 · UP arrow edits previous post	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_shortcuts_message_history_editing.spec.ts:44	D+A	base	open	—
-MM-T3405 · formats text as bold italic keyboard shortcuts	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/message_formatting_and_emoji_picker.spec.ts:10	D+A	base	open	—
+MM-T3405 · formats text as bold italic keyboard shortcuts	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/message_formatting_and_emoji_picker.spec.ts:10	D+A	base	partial	scripts/check-formatting and core/src/markup.rs (Linux sent source and keyboard)
 MM-T4693 · opens emoji picker keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/message_formatting_and_emoji_picker.spec.ts:57	D+A	base	open	—
 locked profile fields · carries admin-provisioned profile data invite email through signup	e2e-tests/playwright/specs/functional/channels/locked_profile_fields/locked_profile_fields.spec.ts:21	D+A	base	open	—
 locked profile fields · allows System Admin edit locked first last names	e2e-tests/playwright/specs/functional/channels/locked_profile_fields/locked_profile_fields.spec.ts:98	D+A	base	open	—

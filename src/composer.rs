@@ -1,31 +1,20 @@
 use crate::{
-    Murmur, input,
+    Murmur,
     markup::{self, Edit, Markup},
     theme::icon,
 };
 use gpui_kit::{
-    ClipboardItem, Entity, Focusable, KeystrokeEvent, Window,
+    ClipboardItem, Focusable, KeystrokeEvent, Window,
     assets::IconName as I,
-    component::{
-        ActiveTheme, Sizable,
-        button::{Button, ButtonVariants},
-        h_flex,
-        input::{Input, InputState, Textarea},
-        v_flex,
-    },
+    component::{ActiveTheme, Sizable, button::ButtonVariants, h_flex, input::Textarea, v_flex},
     div,
     prelude::*,
     px,
 };
 use murmur_core::Feature;
-use std::ops::Range;
 
-struct Link {
-    label: Entity<InputState>,
-    address: Entity<InputState>,
-    selection: Range<usize>,
-    original: String,
-}
+mod links;
+pub use links::Link;
 #[derive(Default)]
 pub struct Formatting {
     preview: bool,
@@ -44,13 +33,28 @@ impl Murmur {
     }
 
     pub fn apply_edit(&mut self, edit: Edit, w: &mut Window, cx: &mut Context<Self>) {
-        self.composer.update(cx, |v, cx| {
+        self.apply_message_edit(false, edit, w, cx);
+    }
+
+    pub(crate) fn apply_message_edit(
+        &mut self,
+        editing: bool,
+        edit: Edit,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(field) = self.message_field(editing) else {
+            return;
+        };
+        field.update(cx, |v, cx| {
             v.set_selected_range(edit.remove, cx);
             v.replace(edit.text, w, cx);
             v.set_selected_range(edit.select, cx);
             v.focus_handle(cx).focus(w, cx);
         });
-        self.save(cx);
+        if !editing {
+            self.save(cx);
+        }
         cx.notify();
     }
     fn format(&mut self, code: Markup, w: &mut Window, cx: &mut Context<Self>) {
@@ -133,7 +137,8 @@ impl Murmur {
         {
             return false;
         }
-        if self.edit_key(e, w, cx)
+        if self.link_key(e, w, cx)
+            || self.edit_key(e, w, cx)
             || self.spelling_key(e, w, cx)
             || self.picker_key(e, w, cx)
             || self.completion_key(e, w, cx)
@@ -153,16 +158,7 @@ impl Murmur {
             self.choose_files(cx);
             return true;
         }
-        if key == "enter"
-            && self.formatting.link.as_ref().is_some_and(|link| {
-                link.address.read(cx).focus_handle(cx).is_focused(w)
-                    || link.label.read(cx).focus_handle(cx).is_focused(w)
-            })
-        {
-            self.insert_link(w, cx);
-            return true;
-        }
-        if key == "escape" && (self.formatting.link.is_some() || self.formatting.preview) {
+        if key == "escape" && self.formatting.preview {
             self.formatting = Formatting::default();
             self.composer.read(cx).focus_handle(cx).focus(w, cx);
             return true;
@@ -185,82 +181,11 @@ impl Murmur {
         } else {
             match key {
                 "up" | "down" if !m.alt => self.toolbar_visible(key == "up"),
-                "k" if m.alt || m.shift && !self.composer.read(cx).selected_range().is_empty() => {
-                    self.prompt_link(w, cx);
-                }
                 "p" if m.shift => self.formatting.preview = !self.formatting.preview,
                 _ => return false,
             }
         }
         true
-    }
-    fn prompt_link(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        let label = input("Link text", w, cx);
-        let address = input("https://example.com", w, cx);
-        let field = self.composer.read(cx);
-        let value = field.selected_value();
-        let selection = field.selected_range();
-        let original = field.value().to_string();
-        let (caption, url) = markup::link_fields(&value);
-        label.update(cx, |s, cx| s.set_value(caption.to_owned(), w, cx));
-        address.update(cx, |s, cx| s.set_value(url.to_owned(), w, cx));
-        address.read(cx).focus_handle(cx).focus(w, cx);
-        self.formatting = Formatting {
-            preview: false,
-            link: Some(Link {
-                label,
-                address,
-                selection,
-                original,
-            }),
-        };
-        cx.notify();
-    }
-    fn insert_link(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        let Some(link) = &self.formatting.link else {
-            return;
-        };
-        let Some(value) =
-            markup::link(&link.label.read(cx).value(), &link.address.read(cx).value())
-        else {
-            self.notice = "Enter an http or https address without spaces";
-            cx.notify();
-            return;
-        };
-        let field = self.composer.read(cx);
-        let range = if link.original == field.value().as_str() {
-            link.selection.clone()
-        } else {
-            field.selected_range()
-        };
-        self.formatting.link = None;
-        self.notice = "";
-        self.apply_edit(Edit::replace(range, value), w, cx);
-    }
-    fn link_form(&self, link: &Link, cx: &Context<Self>) -> impl IntoElement + use<> {
-        v_flex()
-            .gap_1()
-            .child(Input::new(&link.label))
-            .child(Input::new(&link.address))
-            .child(
-                h_flex()
-                    .justify_end()
-                    .gap_1()
-                    .child(Button::new("cancel-link").label("Cancel").small().on_click(
-                        self.listen(cx, |v, _, w, cx| {
-                            v.formatting.link = None;
-                            v.composer.read(cx).focus_handle(cx).focus(w, cx);
-                            cx.notify();
-                        }),
-                    ))
-                    .child(
-                        Button::new("insert-link")
-                            .primary()
-                            .label("Insert link")
-                            .small()
-                            .on_click(self.listen(cx, |v, _, w, cx| v.insert_link(w, cx))),
-                    ),
-            )
     }
     fn format_toolbar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let tools = [
@@ -271,7 +196,7 @@ impl Murmur {
                 "Strikethrough (Ctrl+Shift+X)",
                 Markup::Strike,
             ),
-            (I::Heading2, "Heading", Markup::Heading),
+            (I::Heading3, "Heading", Markup::Heading),
             (I::List, "Bulleted list", Markup::Bullets),
             (I::ListOrdered, "Numbered list", Markup::Numbered),
             (I::Quote, "Quote", Markup::Quote),
@@ -299,7 +224,9 @@ impl Murmur {
             .child(
                 icon("link", I::Link, "Insert link (Ctrl+Alt+K)")
                     .small()
-                    .on_click(self.listen(cx, |v, _, w, cx| v.prompt_link(w, cx))),
+                    .on_click(self.listen(cx, |v, _, w, cx| {
+                        v.prompt_link(false, true, w, cx);
+                    })),
             )
             .child(
                 icon("preview-compose", I::Eye, "Preview (Ctrl+Shift+P)")
@@ -479,7 +406,7 @@ impl Murmur {
                 )
             })
             .when_some(self.formatting.link.as_ref(), |d, f| {
-                d.child(self.link_form(f, cx))
+                d.child(self.link_form(f, false, cx))
             })
             .when(self.state.compose.toolbar, |d| {
                 d.child(self.format_toolbar(cx))

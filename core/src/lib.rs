@@ -12,6 +12,7 @@ pub mod drafts;
 pub mod groups;
 pub mod integration;
 pub mod links;
+pub mod markup;
 mod reactions;
 pub mod scheduled;
 pub mod signals;

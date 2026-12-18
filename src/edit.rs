@@ -19,10 +19,11 @@ use murmur_core::{Attachment, Command, Post, Revision, RevisionResult};
 pub struct Editor {
     post: Post,
     files: Vec<Attachment>,
-    field: Entity<TextareaState>,
+    pub(crate) field: Entity<TextareaState>,
+    pub(crate) link: Option<crate::composer::Link>,
     pub ticket: u64,
     conflict: Option<Post>,
-    saving: bool,
+    pub(crate) saving: bool,
     preview: bool,
     confirm: bool,
     error: &'static str,
@@ -79,6 +80,7 @@ impl Murmur {
             ticket: self.tools.ticket,
             conflict: None,
             saving: false,
+            link: None,
             preview: false,
             confirm: false,
             error: "",
@@ -257,6 +259,27 @@ impl Editor {
                 ),
             )
     }
+    fn attachments(&self, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
+        h_flex()
+            .gap_1()
+            .flex_wrap()
+            .children(self.files.iter().enumerate().map(|(i, f)| {
+                let key = f.id.clone();
+                Button::new(("remove-file", i))
+                    .small()
+                    .icon(I::X)
+                    .label(f.name.clone())
+                    .tooltip("Remove from message")
+                    .on_click(app.listen(cx, move |v, _, _, cx| {
+                        if let Some(e) = &mut v.tools.edit
+                            && !e.saving
+                        {
+                            e.files.retain(|f| f.id != key);
+                            cx.notify();
+                        }
+                    }))
+            }))
+    }
     pub fn render(&self, app: &Murmur, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let preview = self.preview;
         let confirm = self.confirm;
@@ -281,6 +304,13 @@ impl Editor {
                                     e.preview = !e.preview;
                                     cx.notify();
                                 }
+                            })),
+                    )
+                    .child(
+                        icon("edit-link", I::Link, "Edit or insert link (Ctrl+Alt+K)")
+                            .small()
+                            .on_click(app.listen(cx, |v, _, w, cx| {
+                                v.prompt_link(true, true, w, cx);
                             })),
                     )
                     .child(div().flex_1().truncate().child(if confirm {
@@ -324,29 +354,12 @@ impl Editor {
                         .child(app.markdown("edit-preview", &text, cx)),
                 )
             })
+            .when_some(self.link.as_ref(), |d, f| {
+                d.child(app.link_form(f, true, cx))
+            })
             .child(Textarea::new(&self.field).aria_label("Edit message"))
             .when(!self.files.is_empty(), |d| {
-                d.child(
-                    h_flex()
-                        .gap_1()
-                        .flex_wrap()
-                        .children(self.files.iter().enumerate().map(|(i, f)| {
-                            let key = f.id.clone();
-                            Button::new(("remove-file", i))
-                                .small()
-                                .icon(I::X)
-                                .label(f.name.clone())
-                                .tooltip("Remove from message")
-                                .on_click(app.listen(cx, move |v, _, _, cx| {
-                                    if let Some(e) = &mut v.tools.edit
-                                        && !e.saving
-                                    {
-                                        e.files.retain(|f| f.id != key);
-                                        cx.notify();
-                                    }
-                                }))
-                        })),
-                )
+                d.child(self.attachments(app, cx))
             })
             .when(!self.error.is_empty(), |d| {
                 d.child(div().text_color(cx.theme().danger).child(self.error))

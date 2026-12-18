@@ -10,6 +10,14 @@ The [local server](../parity/README.md) returned a limit of 262,144 characters. 
 
 These checks do not cover every keyboard layout, IME or hardware device.
 
+## Formatting and links
+
+Select text in a draft or an edit. Ctrl+B and Ctrl+I toggle independently, including when both styles are active. Ctrl+Alt+C and Ctrl+Shift+C choose code delimiters that can contain the selected backticks. A fenced block starts on its own line. List controls recognize indented items and multi-digit numbers and can switch between ordered and unordered lists.
+
+Ctrl+K on selected text or within an existing Markdown link opens the link editor. With no link or selection, Ctrl+K still goes to channel navigation. Ctrl+Alt+K always opens the form. It selects the current address for replacement. Use a full HTTP or HTTPS address without embedded credentials. Leaving the label empty shows the address. Escape keeps the source intact.
+
+`scripts/check-formatting` on Linux verifies all five inline and code shortcuts, ordinary Copy while the contents remain selected, one-step Undo, both emphasis styles on the same word, multiline code, brackets in labels and editing a link at the caret. It also checks a post revision while a separate draft stays in the composer. The checks read the clipboard and fetch the resulting Markdown from Mattermost. The tests in `core/src/markup` run on both desktops.
+
 ## Completion and commands
 
 Run `scripts/check-compose` under the same Xvfb setup. The test types a partial username, channel and emoji and accepts suggestions with Tab and Enter, including moving the highlight down and back up. It checks the exact combined message on the server. It runs the server's shrug command, attempts an unknown command and recovers the draft by prepending text. No raw invocation should appear as a post. It also checks the final Markdown of a link inserted using the link dialog. Reproduced locally on Linux. Core fixtures cover changes to a draft during an invocation and the GUI unit tests discard stale results from a different query.

@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Verify selected source, shortcuts, undo and the posted Markdown on Preview."""
+import subprocess as sp
+import time
+from gui import click_in, history, logged_in, wait_for, wait_for_editor, xdo
+
+
+def key(*keys):
+    xdo('key', *keys)
+    time.sleep(.25)
+
+
+def selected(text):
+    key('ctrl+c')
+    received = sp.check_output(['xclip', '-selection', 'clipboard', '-out'], timeout=3).decode()
+    assert received == text, (received, text)
+
+
+def send(text):
+    key('Return')
+    wait_for(lambda: history()[0]['message'] == text, 'Missing Markdown ' + text)
+    time.sleep(.45)
+
+
+with logged_in() as window:
+    click_in(window, 450, 727)
+    for shortcut, expected in [('ctrl+b', '**word**'), ('ctrl+i', '*word*'),
+                               ('ctrl+shift+x', '~~word~~'), ('ctrl+alt+c', '`word`'),
+                               ('ctrl+shift+c', '```\nword\n```')]:
+        xdo('type', 'word')
+        key('ctrl+a', shortcut)
+        selected('word')
+        wait_for_editor(expected)
+        key('ctrl+z')
+        wait_for_editor('word')
+        key('ctrl+a', shortcut)
+        send(expected)
+        print(shortcut, 'selection, undo and send passed', flush=True)
+    xdo('type', 'mixed')
+    key('ctrl+a', 'ctrl+b', 'ctrl+i')
+    selected('mixed')
+    key('ctrl+b')
+    send('*mixed*')
+    xdo('type', 'one')
+    key('shift+Return')
+    xdo('type', 'two')
+    key('ctrl+a', 'ctrl+shift+c')
+    selected('one\ntwo')
+    send('```\none\ntwo\n```')
+
+    xdo('type', 'Read a [guide]')
+    key('ctrl+a', 'ctrl+k')
+    xdo('type', 'https://example.org/old')
+    key('Return')
+    original = r'[Read a \[guide\]](https://example.org/old)'
+    wait_for_editor(original)
+    key('Home', 'Right', 'Right', 'ctrl+alt+k')
+    selected('https://example.org/old')
+    xdo('type', 'https://discard.test/')
+    key('Escape')
+    wait_for_editor(original)
+    key('Home', 'Right', 'Right', 'ctrl+alt+k')
+    xdo('type', 'https://example.org/revised')
+    key('Return')
+    send(original.replace('old', 'revised'))
+    target = history()[0]['id']
+    key('Up')
+    key('Home', 'Right', 'Right', 'ctrl+k')
+    selected('https://example.org/revised')
+    xdo('type', 'https://example.org/edited')
+    key('Return')
+    click_in(window, 450, 727)
+    xdo('type', 'Separate draft')
+    key('alt+s')
+    wait_for(lambda: history()[0]['id'] == target and
+             history()[0]['message'] == original.replace('old', 'edited'),
+             'Edit and draft link forms crossed')
+    time.sleep(.5)
+    wait_for_editor('Separate draft')
+    key('ctrl+a', 'BackSpace')
+
+    key('ctrl+alt+k')
+    xdo('type', 'https://example.org')
+    key('Return')
+    send('[https://example.org](https://example.org)')
+print('Verified Markdown shortcuts, ordinary copy, Undo, and editing an escaped link at the caret')

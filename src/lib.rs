@@ -25,7 +25,7 @@ mod idle;
 mod integration;
 mod manage;
 mod markdown;
-mod markup;
+use murmur_core::markup;
 mod mentions;
 mod message;
 mod navigation;
