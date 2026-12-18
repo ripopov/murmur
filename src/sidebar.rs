@@ -1150,7 +1150,7 @@ impl Murmur {
             self.notification_key(e, w, cx);
             return true;
         }
-        if self.gallery.open() {
+        if self.gallery.visible(w) {
             self.gallery_key(e, w, cx);
             return true;
         }

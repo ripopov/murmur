@@ -169,7 +169,7 @@ impl Murmur {
         self.stop_playback();
         self.preview = None;
         self.preview_id.clear();
-        self.gallery.close();
+        self.begin_gallery(w, cx);
         self.gallery.viewer = Some(Viewer {
             items: vec![Entry {
                 file: file.clone(),

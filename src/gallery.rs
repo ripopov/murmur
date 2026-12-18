@@ -3,10 +3,11 @@
 mod clipboard;
 mod document;
 mod grid;
+mod origin;
 mod view;
 
 use crate::Murmur;
-use gpui_kit::{Context, Focusable, Image, ImageFormat, KeystrokeEvent, Window, prelude::*};
+use gpui_kit::{Context, Image, ImageFormat, KeystrokeEvent, Window, prelude::*};
 use murmur_core::{
     Attachment, Command, Post,
     media::{self, Format, Job, Raster},
@@ -94,6 +95,7 @@ pub struct Gallery {
     ticket: u64,
     loading: bool,
     viewer: Option<Viewer>,
+    pub origin: Option<origin::Origin>,
     epoch: u64,
     pending: RefCell<HashSet<String>>,
     small: HashMap<String, Option<Arc<Image>>>,
@@ -114,6 +116,7 @@ impl Gallery {
         }
     }
     pub fn close(&mut self) {
+        self.origin = None;
         if let Some(viewer) = self.viewer.take()
             && let Some(pic) = viewer.slide.image
         {
@@ -244,7 +247,7 @@ impl Murmur {
                 });
                 items.len() - 1
             });
-        self.gallery.close();
+        self.begin_gallery(w, cx);
         self.gallery.viewer = Some(Viewer {
             items,
             index,
@@ -333,6 +336,7 @@ impl Murmur {
                 if ticket != v.gallery.ticket {
                     return;
                 }
+                let allowed = v.foreground.get() || v.gallery.detached();
                 let Some(viewer) = &mut v.gallery.viewer else {
                     return;
                 };
@@ -341,7 +345,7 @@ impl Murmur {
                 slide.status = "";
                 match result {
                     Ok(Prepared::Copy(data)) => {
-                        if v.foreground.get() {
+                        if allowed {
                             slide.status = clipboard::write(data, cx);
                         }
                     }
@@ -366,18 +370,9 @@ impl Murmur {
         .detach();
     }
     fn close_image(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let origin = self.gallery.origin.take();
         self.gallery.close();
-        self.return_from_gallery(w, cx);
-    }
-    pub fn return_from_gallery(&self, w: &mut Window, cx: &mut Context<Self>) {
-        if self.bookmarks.open {
-            w.blur(cx);
-        } else if self.tools.feed.query.is_some() {
-            self.search.read(cx).focus_handle(cx).focus(w, cx);
-        } else {
-            self.composer.read(cx).focus_handle(cx).focus(w, cx);
-        }
-        cx.notify();
+        self.return_from_gallery(origin, w, cx);
     }
     fn save_image(&self, cx: &Context<Self>) {
         if let Some(viewer) = &self.gallery.viewer {

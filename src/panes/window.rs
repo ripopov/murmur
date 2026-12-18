@@ -92,7 +92,11 @@ impl Render for ThreadWindow {
         let child = self
             .owner
             .update(cx, |v, cx| {
-                v.pane_view(self.input, w.viewport_size().width.into(), w, cx)
+                if v.gallery.visible(w) {
+                    v.gallery_view(w, cx).into_any_element()
+                } else {
+                    v.pane_view(self.input, w.viewport_size().width.into(), w, cx)
+                }
             })
             .ok();
         div()
@@ -132,6 +136,7 @@ impl Murmur {
     }
     fn retire_window(&mut self, id: EntityId, handle: AnyWindowHandle, cx: &mut Context<Self>) {
         if self.panes.host(id) == Some(handle) {
+            self.gallery.retire(handle);
             self.panes.windows.remove(&id);
             if let Some(p) = self.panes.take(id) {
                 self.state.tabs.dismiss(&p.place);
@@ -200,6 +205,7 @@ impl Murmur {
                 p.id() == *id && self.state.tabs.surface(&p.place) == Some(Surface::Window)
             });
             if !keep && let Some(handle) = handle {
+                self.gallery.retire(*handle);
                 remove(*handle, cx);
             }
             keep

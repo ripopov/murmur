@@ -12,6 +12,7 @@ impl Murmur {
             .find(|p| {
                 let at = &p.place;
                 match event {
+                    Event::Document(..) => self.gallery.pane() == Some(p.id()),
                     Event::History(q, _) => p.timeline.current(q),
                     Event::ThreadState(team, root, _) => *team == at.team && *root == at.root,
                     Event::Marked(m, _) => m
@@ -127,6 +128,10 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.gallery.visible(w) {
+            self.gallery_key(e, w, cx);
+            return true;
+        }
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
         let handled = self

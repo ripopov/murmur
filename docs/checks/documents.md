@@ -23,3 +23,7 @@ Use **Preview** on a document in the timeline, file results or channel bookmarks
 On Linux, run `xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-documents` with the Preview server described in CI. The authenticated loopback observer denies the first request and holds the retry until a different file opens. Other requests reach the real local server. The check verifies the workbook values, text, XML, slide change, PDF navigation, clipboard pixels, reuse of the active original and return to chat after a remote deletion. The gallery and bookmark scripts check existing workflows separately. Windows interaction and full save-dialog round trips are still outstanding.
 
 [PDF](document-pdf.png) · [Worksheet](document-xlsx.png) · [Word](document-docx.png) · [Presentation](document-pptx.png) · [Source](document-xml.png)
+
+### Detached threads
+
+The viewer opens in the initiating native window. `scripts/check-detach` uploads a text attachment in the thread, copies the preview from the detached window and dismisses it with Escape. The test checks that the original reply is still selected in the same composer before proceeding through two-account switches, window restoration and access revocation.

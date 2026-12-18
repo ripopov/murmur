@@ -93,6 +93,25 @@ def pop(draft, offset=0):
     return found
 
 
+def preview_in_thread(win):
+    focus(win)
+    response=writer.post(url+'files',data={'channel_id':channel},
+                         files={'files':('Guide.txt',b'Meet us at the library','text/plain')},timeout=12)
+    response.raise_for_status()
+    file=response.json()['file_infos'][0]['id']
+    post(writer,'posts',dict(channel_id=channel,root_id=root,file_ids=[file],message='Our plan'))
+    time.sleep(1.4)
+    click_in(win.id, 178, left[3]-91)
+    def copied():
+        xdo('key','ctrl+c')
+        time.sleep(.15)
+        result=sp.run(['xclip','-selection','clipboard','-out'],capture_output=True,timeout=4)
+        return result.stdout==b'Meet us at the library'
+    wait_for(copied,'The detached attachment opened in another window')
+    key('Escape')
+    wait_for_editor('First reply')
+
+
 def sent(text,who):
     return [(p['channel_id'],p['root_id'],p['user_id']) for p in history()
             if p['message']==text] == [(channel,root,who)]
@@ -106,6 +125,7 @@ with run() as main:
     a = pop('First reply')
     a.configure(x=left[0],y=left[1],width=left[2],height=left[3])
     screen.sync()
+    preview_in_thread(a)
     focus(main)
     click(242,726)
     click(114,618)

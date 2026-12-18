@@ -295,7 +295,7 @@ impl Murmur {
                             Button::new(SharedString::from(format!("preview-{id}")))
                                 .small()
                                 .label(if active { "Close" } else { "Preview" })
-                                .on_click(cx.listener(move |this, _, w, cx| {
+                                .on_click(self.listen(cx, move |this, _, w, cx| {
                                     if selected.image() {
                                         this.open_image(&selected, w, cx);
                                         return;

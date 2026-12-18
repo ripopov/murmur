@@ -310,13 +310,15 @@ impl History {
 }
 impl Murmur {
     pub fn chat_visible(&self, w: &Window) -> bool {
+        if self.gallery.visible(w) {
+            return false;
+        }
         if self.in_window() {
             return true;
         }
         (!self.navigation || w.viewport_size().width >= px(680.))
             && !self.inbox.open
             && self.notifications.is_none()
-            && !self.gallery.open()
             && self.manage.is_none()
             && self.burn.form.is_none()
             && !self.dialog_open()

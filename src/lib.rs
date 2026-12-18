@@ -425,7 +425,9 @@ impl Murmur {
         self.save(cx);
         self.cancel_recording();
         self.stop_playback();
-        self.gallery.close();
+        if self.gallery.visible(w) {
+            self.gallery.close();
+        }
         self.completion.disarm();
         self.leave_typing();
         self.panes.focused = None;
@@ -553,11 +555,14 @@ impl Murmur {
     }
     fn apply(&mut self, event: Event, w: &mut Window, cx: &mut Context<Self>) {
         let before = self.badge_count();
-        let preview = self.gallery.open()
-            && matches!(
-                event,
-                Event::LiveEdit(_) | Event::Deleted(_) | Event::Bookmarks(..)
-            );
+        let preview = if matches!(
+            event,
+            Event::LiveEdit(_) | Event::Deleted(_) | Event::Bookmarks(..)
+        ) {
+            self.gallery.origin.clone()
+        } else {
+            None
+        };
         let refresh = matches!(
             event,
             Event::History(..)
@@ -589,8 +594,8 @@ impl Murmur {
             self.broadcast_panes(&event);
             self.route_event(event, w, cx);
         }
-        if preview && !self.gallery.open() && self.foreground.get() && !self.dialog_open() {
-            self.return_from_gallery(w, cx);
+        if preview.is_some() && !self.gallery.open() {
+            self.return_from_gallery(preview, w, cx);
         }
         if refresh {
             self.refresh_burn(cx);
@@ -971,7 +976,7 @@ impl Render for Murmur {
             root.child(form.render(self, cx))
         } else if let Some(form) = &self.notifications {
             root.child(form.render(compact, cx))
-        } else if self.gallery.open() {
+        } else if self.gallery.visible(window) {
             root.child(self.gallery_view(window, cx))
         } else if self.bookmarks.open {
             root.child(self.bookmark_panel(cx))

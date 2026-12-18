@@ -110,7 +110,7 @@ impl Murmur {
             .tooltip(label.clone())
             .accessibility_label(label)
             .child(image)
-            .on_click(cx.listener(move |v, _, w, cx| v.open_image(&selected, w, cx)))
+            .on_click(self.listen(cx, move |v, _, w, cx| v.open_image(&selected, w, cx)))
     }
     pub fn attachment_rows(
         &self,
