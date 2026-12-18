@@ -79,6 +79,7 @@ impl Editor {
                             "Hide colors"
                         })
                         .aria_expanded(self.group.is_some())
+                        .toggled(self.group.is_some())
                         .tooltip("Custom colors (Ctrl+E)")
                         .on_click(cx.listener(|v, _, w, cx| v.custom_colors(w, cx))),
                 )
@@ -275,7 +276,7 @@ impl Editor {
                             "Review changes"
                         })
                         .tooltip("Review and confirm (Ctrl+Enter)")
-                        .on_click(cx.listener(|v, _, _, cx| v.save_remote(cx))),
+                        .on_click(cx.listener(|v, _, w, cx| v.save_remote(w, cx))),
                 )
             })
     }
@@ -297,7 +298,11 @@ impl Editor {
             })
             .when(self.editable(), |d| d.child(self.controls(cx)))
             .when(!notice.is_empty(), |d| {
-                d.child(div().rounded_md().p_2().text_sm().bg(cx.theme().muted).child(notice))
+                d.child(div()
+                    .id("theme-feedback")
+                    .role(gpui_kit::Role::Status)
+                    .aria_label(notice.clone())
+                    .rounded_md().p_2().text_sm().bg(cx.theme().muted).child(notice))
             })
             .child(
                 h_flex().gap_3()
@@ -339,7 +344,25 @@ impl Editor {
         compact: bool,
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
+        let title = if self.confirm {
+            format!(
+                "Save {} to Mattermost? {}",
+                self.preview().scheme().name,
+                self.description()
+            )
+        } else {
+            "Mattermost themes".to_owned()
+        };
         v_flex()
+            .id("mattermost-theme-dialog")
+            .role(gpui_kit::Role::Dialog)
+            .aria_label(title)
+            .aria_description(if self.confirm {
+                "This updates your other clients and saves pending Appearance changes here."
+                    .to_owned()
+            } else {
+                self.description()
+            })
             .track_focus(&form.focus)
             .tab_group()
             .size_full()

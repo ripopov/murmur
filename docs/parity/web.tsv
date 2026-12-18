@@ -1951,7 +1951,7 @@ advanced · accessibility scan aria-snapshot Scroll position section	e2e-tests/p
 advanced · accessibility scan aria-snapshot Allow message drafts sync section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/advanced.spec.ts:385	D+A	base	open	—
 display · navigate keyboard tab between interactive elements	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:10	D+A	base	open	—
 display · accessibility scan aria-snapshot Display settings panel	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:110	D+A	base	open	—
-display · accessibility scan aria-snapshot Theme section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:204	D+A	base	partial	docs/checks/appearance.md#mattermost-themes, scripts/check-theme-editor, scripts/check-server-theme, scripts/check-web-theme
+display · accessibility scan aria-snapshot Theme section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:204	D+A	base	partial	docs/checks/appearance.md#mattermost-themes, scripts/check-theme-editor, scripts/check-server-theme, scripts/check-web-theme, scripts/check-theme-accessibility, scripts/check-theme-reader.ps1
 display · accessibility scan aria-snapshot Timezone section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:272	D+A	base	open	—
 display · accessibility scan aria-snapshot Language section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:328	D+A	base	open	—
 display · accessibility scan aria-snapshot Clock Display section	e2e-tests/playwright/specs/accessibility/channels/settings_dialog/display.spec.ts:389	D+A	base	open	—
@@ -1989,7 +1989,7 @@ team menu · close menu using Escape key	e2e-tests/playwright/specs/accessibilit
 team menu · accessibility scan aria-snapshot team menu	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:192	D+A	base	open	—
 team menu · verify ARIA attributes screen reader support	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:232	D+A	base	open	—
 team menu · verify visual indicators icon accessibility	e2e-tests/playwright/specs/accessibility/channels/team_menu.spec.ts:291	D+A	base	open	—
-theme settings · Theme settings keyboard accessible	e2e-tests/playwright/specs/accessibility/channels/theme_settings.spec.ts:6	D+A	base	partial	docs/checks/appearance.md, scripts/check-appearance, docs/checks/appearance.md#mattermost-themes, scripts/check-theme-editor, scripts/check-server-theme, scripts/check-web-theme
+theme settings · Theme settings keyboard accessible	e2e-tests/playwright/specs/accessibility/channels/theme_settings.spec.ts:6	D+A	base	partial	docs/checks/appearance.md, scripts/check-appearance, docs/checks/appearance.md#mattermost-themes, scripts/check-theme-editor, scripts/check-server-theme, scripts/check-web-theme, scripts/check-theme-accessibility, scripts/check-theme-reader.ps1
 login · login accessibility quick check	e2e-tests/playwright/specs/accessibility/common/login.spec.ts:6	D+A	base	open	—
 login · login accessibility tab support	e2e-tests/playwright/specs/accessibility/common/login.spec.ts:21	D+A	base	open	—
 reset password · reset_password accessibility quick check	e2e-tests/playwright/specs/accessibility/common/reset_password.spec.ts:6	D+A	base	open	—

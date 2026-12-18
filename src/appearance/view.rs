@@ -5,7 +5,7 @@ use gpui_kit::{
     assets::IconName as I,
     base::A11yDisabledExt,
     component::{
-        ActiveTheme, Icon, Sizable,
+        ActiveTheme, Colorize, Icon, Sizable,
         button::{Button, ButtonVariants},
         h_flex,
         scroll::ScrollableElement,
@@ -425,6 +425,10 @@ pub(super) fn color_fields(
         .flex_wrap()
         .gap_2()
         .children(controls.iter().map(|(name, state)| {
+            let label = state.read(cx).value().map_or_else(
+                || format!("{name} color"),
+                |value| format!("{name} color, {}", value.to_hex()),
+            );
             h_flex()
                 .w(px(258.).max(cx.theme().font_size * 16.125))
                 .flex_shrink_0()
@@ -443,7 +447,7 @@ pub(super) fn color_fields(
                         .small()
                         .w(px(145.).max(cx.theme().font_size * 9.0625))
                         .max_w_full()
-                        .accessibility_label(*name),
+                        .accessibility_label(label),
                 )
         }))
 }

@@ -250,7 +250,7 @@ impl Murmur {
             Self::update_appearance(cx);
         }
     }
-    fn save_remote(&mut self, cx: &mut Context<Self>) {
+    fn save_remote(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let Some(editor) = self
             .appearance
             .as_mut()
@@ -281,6 +281,11 @@ impl Murmur {
             editor.confirm = true;
             editor.clipboard = None;
             editor.message.clear();
+            // The focused picker or preset leaves the tree during review.
+            // Start the confirmation at its named dialog, before either action.
+            if let Some(panel) = &self.appearance {
+                panel.focus.focus(w, cx);
+            }
         }
         cx.notify();
     }
@@ -397,7 +402,7 @@ impl Murmur {
         let m = e.keystroke.modifiers;
         match e.keystroke.key.as_str() {
             "escape" => self.close_remote(false, w, cx),
-            "enter" | "return" if m.control => self.save_remote(cx),
+            "enter" | "return" if m.control => self.save_remote(w, cx),
             _ if !editor.editable() => return,
             "r" if m.control => self.open_server_theme(w, cx),
             "f" if m.alt => self.close_remote(true, w, cx),

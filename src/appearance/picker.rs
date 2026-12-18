@@ -21,6 +21,12 @@ pub(super) fn field(
 ) -> Field {
     let picker =
         cx.new(|cx| ColorPickerState::new(w, cx).default_value(crate::theme::color(initial)));
+    // Kit uses the input placeholder as the accessible name of the hex
+    // entry. The popup lives outside the labelled swatch's subtree.
+    let input = picker.read(cx).hex_input().clone();
+    input.update(cx, |field, cx| {
+        field.set_placeholder(format!("{name} hex color"), w, cx);
+    });
     cx.subscribe_in(&picker, w, move |v, source, e: &ColorPickerEvent, w, cx| {
         if let ColorPickerEvent::Change(Some(hsla)) = e {
             // Both formats are opaque. Keep the displayed field and the

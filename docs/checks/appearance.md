@@ -37,6 +37,8 @@ Shortcut | Group | Controls
 **Alt+3** | Indicators | Online, away, do not disturb, badge and label, highlighted mention and text
 **Alt+4** | Code | GitHub, Monokai, Solarized Light or Solarized Dark
 
+A screen reader can identify the selected preset and the color field’s current hex value. Opening a field moves focus to its named hex input. Review moves focus to the confirmation dialog, whose name includes the destination and any overrides to be removed. The first action is **Keep editing**.
+
 **Copy JSON** (**Ctrl+C**) and **Paste JSON** (**Ctrl+V**) exchange a Mattermost theme with the web client. Outside a color field, shortcuts apply to the entire theme. A copied preset is editable on servers that allow custom themes. Preset-only servers keep its name. The local palette editor uses the separate MatterLeast format.
 
 ### Readability
@@ -54,16 +56,17 @@ The reference is [Mattermost web 12.2.0](../parity/README.md) with the pinned Pr
 - `scripts/check-web-theme` signs the same account into Murmur and the web interface in Chromium. It compares all five saved preset documents, the custom sharing box and the rendered sidebar. It also checks a team override and its removal without reloading either client. A final edit in the web interface checks that an unsaved color stays local and that Murmur copies the exact saved values.
 - `scripts/check-server-theme` covers the Kit picker, JSON validation, independent scopes, conflicting changes, opt-in and opt-out, draft preservation and restart.
 - `scripts/check-theme-editor` traverses the five presets and every color by keyboard, including at 560 × 550. It reopens Indigo and compares all four code profiles in the preview, on the saved post and after restarting Murmur. It also checks live changes and the inline tint against black and white.
+- `scripts/check-theme-accessibility` inspects the Linux AT-SPI tree on an isolated bus. It checks keyboard focus, the active preset, the color value before and after an edit and both confirmation destinations. On Windows, `scripts/check-theme-reader.ps1` queries UI Automation inside the test client while `scripts/check-desktop-chat` edits a theme. These checks cover what the client exposes to assistive technology. Listening with a screen reader is a separate manual check.
 - `scripts/check-sidebar-contrast` tests a dark local sidebar beside a light conversation and the reverse. It also checks the active stripe, hover, presence ring, selected controls and pressed button when every saved color is black, gray or white.
 - `scripts/check-themed-mentions` samples the active stripe, unread text, hover, badge, presence and low-contrast labels. It switches between light and dark surfaces with the unread filter active and checks icon colors after deactivation. It checks that highlighted mentions move when a post is edited and copy as normal text.
 - `scripts/check-theme-policy` uses real preferences with a local proxy for configuration responses. It covers revoked access, failed refresh, recovery, a team switch during review and independent updates across two signed-in users on the same server.
 - `scripts/check-desktop-chat` drives native Linux and Windows clients against a loopback fixture. It checks review, keyboard editing, exact writes, WebSocket updates and reconnect recovery. It also reopens the saved preset, uses the mouse to edit all 14 sidebar and status fields as well as chat and link colors, then checks cancellation. It tests three monochrome themes, renders all four code schemes on one live post, and checks all three presence indicators and both mention badge colors. The [hosted Windows run](https://github.com/ripopov/murmur/actions/runs/50229243711/job/154915067084) checked all five sidebar colors, title contrast, the monochrome cases and the four code profiles at 960 × 680 and 96 dpi. This test uses GPUI’s HWND swap chain to read only the test window’s client bitmap.
 - [Core tests](../../core/src/appearance/server/tests.rs) exercise invalid data, legacy names, clipboard conversion, permissions, conflicts and interrupted batch deletes. [Theme tests](../../src/theme.rs) check foreground contrast on each preset and deliberately conflicting custom colors.
 
-Run the checks from the repository root after [setting up the disposable Preview server](../../README.md#verification) and building with `cargo build --locked`. The two-client check also uses Google Chrome or Chromium and the Python Playwright package (1.66.0 in CI). None of these test tools ship with Murmur.
+Run the checks from the repository root after [setting up the disposable Preview server](../../README.md#verification) and building with `cargo build --locked`. The accessibility check uses PyGObject, `at-spi2-core` and `gir1.2-atspi-2.0` on Ubuntu. The two-client check also uses Google Chrome or Chromium and the Python Playwright package (1.66.0 in CI). None of these test tools ship with Murmur.
 
 ```sh
-for check in server-theme theme-editor theme-policy themed-mentions sidebar-contrast web-theme
+for check in server-theme theme-editor theme-accessibility theme-policy themed-mentions sidebar-contrast web-theme
 do
     xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test "scripts/check-$check" || exit 1
 done

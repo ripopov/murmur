@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Read the native theme editor through AT-SPI on a disposable X11 bus."""
+import os
+
+import gi
+from gui import logged_in, wait_for, xdo
+from theme_tools import enter, key, prefs
+
+gi.require_version('Atspi', '2.0')
+from gi.repository import Atspi, Gio, GLib
+
+# Some libatspi versions warn once per added or removed node about the
+# optional cache signal format. Keep each diagnostic once in the test log.
+diagnostics = set()
+
+
+def log_once(domain, level, message, data):
+    if message not in diagnostics:
+        diagnostics.add(message)
+        GLib.log_default_handler(domain, level, message, data)
+
+
+GLib.log_set_handler('dbind', GLib.LogLevelFlags.LEVEL_WARNING, log_once, None)
+
+assert os.environ['MURMUR_TEST_BUS'] == os.environ['DBUS_SESSION_BUS_ADDRESS']
+os.environ.pop('AT_SPI_BUS_ADDRESS', None)
+session = Gio.bus_get_sync(Gio.BusType.SESSION)
+for flag in ('IsEnabled', 'ScreenReaderEnabled'):
+    params = GLib.Variant('(ssv)', ('org.a11y.Status', flag, GLib.Variant('b', True)))
+    session.call_sync('org.a11y.Bus', '/org/a11y/bus', 'org.freedesktop.DBus.Properties',
+                      'Set', params, None, Gio.DBusCallFlags.NONE, 3000)
+Atspi.init()
+root = Atspi.get_desktop(0)
+focus = Atspi.StateType.FOCUSED
+selected = Atspi.StateType.SELECTED
+pressed = Atspi.StateType.PRESSED
+
+
+def tree(element):
+    yield element
+    for i in range(element.get_child_count()):
+        child = element.get_child_at_index(i)
+        if child is not None:
+            yield from tree(child)
+
+
+def expect(name, *wanted, role=None):
+    seen = []
+
+    def present():
+        context = GLib.MainContext.default()
+        while context.iteration(False):
+            pass
+        seen.clear()
+        for i in range(root.get_child_count()):
+            app = root.get_child_at_index(i)
+            if app is None or app.get_process_id() != pid:
+                continue
+            for node in tree(app):
+                states = node.get_state_set()
+                if states.contains(focus):
+                    seen.append(node.get_name())
+                if (node.get_name() == name and (role is None or node.get_role() == role)
+                        and all(states.contains(state) for state in wanted)):
+                    return True
+        return False
+
+    try:
+        wait_for(present, f'No accessible control {name!r} in the expected state')
+    except AssertionError:
+        print('Focused controls:', seen, flush=True)
+        raise
+
+
+with logged_in() as window:
+    pid = int(xdo('getwindowpid', window))
+    enter()
+    expect('Mattermost themes', focus, role=Atspi.Role.DIALOG)
+    expect('This team', selected)
+    expect('Denim', selected, pressed)
+    for label in ('Reload saved themes (Ctrl+R)', 'This team', 'All teams', 'Denim',
+                  'Sapphire', 'Quartz', 'Indigo', 'Onyx', 'Customize'):
+        key('Tab', .17)
+        expect(label, focus)
+    key('Return')
+    expect('Hide colors', focus, pressed)
+    expect('Sidebar', selected)
+    for label in ('Use local palette', 'Copy JSON', 'Paste JSON', 'Sidebar',
+                  'Messages', 'Indicators', 'Code', 'Sidebar color, #1E325C',
+                  'Channel text color, #FFFFFF'):
+        key('Tab', .17)
+        expect(label, focus)
+    key('shift+Tab')
+    expect('Sidebar color, #1E325C', focus)
+    key('Return')
+    expect('Sidebar hex color', focus, Atspi.StateType.EDITABLE, role=Atspi.Role.ENTRY)
+    xdo('type', '--delay', '15', '#225069')
+    key('Return')
+    expect('Sidebar color, #225069', focus)
+    print('AT-SPI saw preset state, keyboard focus, groups and the edited hex value', flush=True)
+    key('ctrl+Return')
+    expect('Save Custom to Mattermost? Only Orbit Studio will use this theme.',
+           focus, role=Atspi.Role.DIALOG)
+    key('Tab')
+    expect('Keep editing', focus)
+    key('Tab')
+    expect('Save & follow', focus)
+    key('Escape')
+    key('alt+a')
+    expect('All teams', selected)
+    key('ctrl+Return')
+    expect('Save Custom to Mattermost? Set the theme for all your teams.',
+           focus, role=Atspi.Role.DIALOG)
+    assert not prefs(), 'Review changed the saved theme'
+    print('AT-SPI reported both destinations before confirmation')

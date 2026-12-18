@@ -119,6 +119,12 @@ class Windows:
             gui.DeleteObject(bitmap)
             gui.DeleteDC(dc)
 
+    def check_theme_accessibility(self, page):
+        assert self.owner(self.window) == self.pid
+        sp.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File',
+                'scripts/check-theme-reader.ps1', '-WindowHandle', str(int(self.window)),
+                '-ClientId', str(self.pid), '-Page', page], check=True, timeout=30)
+
     def post(self, msg, wparam=0, lparam=0):
         assert self.owner(self.window) == self.pid
         self.gui.PostMessage(self.window, msg, wparam, lparam)

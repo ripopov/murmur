@@ -2,7 +2,7 @@
 """Exercise native sign-in and chat against a synthetic loopback workspace."""
 import json
 import time
-from desktop import desktop, wait_for
+from desktop import Windows, desktop, wait_for
 from feature_events import Events
 from feature_server import feature_server
 
@@ -305,6 +305,8 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     # dialogs center on the logical client area, including at non-100% DPI.
     cx, cy = ui.width // 2, ui.height // 2
     open_themes(ui)
+    if isinstance(ui, Windows):
+        ui.check_theme_accessibility('Themes')
     ui.key('Right')
     ui.click(cx + 340, cy + 257)
     assert not changes, 'Preview or review changed the server'
@@ -355,11 +357,15 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
         ui.key('Tab')
     ui.key('Return')
     time.sleep(.65)
+    if isinstance(ui, Windows):
+        ui.check_theme_accessibility('Color')
     ui.type('#244868')
     time.sleep(.45)
     ui.key('Return')
     time.sleep(.65)
     ui.click(cx + 340, ui.height - 45)
+    if isinstance(ui, Windows):
+        ui.check_theme_accessibility('Review')
     assert len(changes) == 1, 'Typing a hex value wrote to the server'
     verified = len(reads)
     ui.click(cx + 340, cy + 217)
