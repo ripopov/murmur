@@ -594,7 +594,7 @@ impl Murmur {
         let cancel = self.commands.is_some() || form.automatic.is_some();
         let retry = form.bound.is_some() && form.page.main() && !self.signing_in();
         v_flex().gap_2()
-            .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label(if form.automatic.is_some() {"Retrying in 3 seconds · Cancel"} else {"Cancel sign-in"}).on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
+            .when(cancel, |d|d.child(Button::new("cancel-login").ghost().label(if form.automatic.is_some() {format!("Retry in {}s · Cancel",form.backoff.interval().as_secs_f32())} else {"Cancel sign-in".to_owned()}).on_click(cx.listener(|v,_,w,cx|v.cancel_login(w,cx)))))
             .when(retry, |d| {
                 if form.edit.is_some() {
                     d.child(Button::new("cancel-edit").ghost().label("Cancel edit").on_click(cx.listener(|v,_,w,cx|v.cancel_server_edit(w,cx))))

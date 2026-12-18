@@ -137,7 +137,7 @@ impl Accounts {
             _shortcuts: shortcuts,
             _idle: idle,
             _expiry: expiry,
-            _routes: Self::observe_routes(cx),
+            _routes: Self::observe_routes(w, cx),
             input,
             active: 0,
             activity: None,
@@ -314,8 +314,8 @@ impl Accounts {
 impl Accounts {
     // One observer for all tabs. Only local interface changes are relevant.
     // Avoid DNS probes or requests to unrelated connectivity services.
-    fn observe_routes(cx: &Context<Self>) -> gpui_kit::Task<()> {
-        cx.spawn(async move |this, cx| {
+    fn observe_routes(w: &Window, cx: &Context<Self>) -> gpui_kit::Task<()> {
+        cx.spawn_in(w, async move |this, cx| {
             let mut last = None;
             loop {
                 let current = cx
@@ -334,9 +334,9 @@ impl Accounts {
                 if let Some(addresses) = current {
                     if last.as_ref().is_some_and(|old| old != &addresses)
                         && this
-                            .update(cx, |v, cx| {
+                            .update_in(cx, |v, w, cx| {
                                 for view in &v.tabs {
-                                    view.read(cx).network.hint();
+                                    view.update(cx, |v, cx| v.connection_hint(w, cx));
                                 }
                             })
                             .is_err()

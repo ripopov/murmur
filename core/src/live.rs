@@ -6,8 +6,8 @@ use crate::{Event, Post, Result, Session, field};
 use async_channel::Sender;
 pub use endpoint::resolve;
 use reqwest::Url;
-pub use retry::Connection;
 pub use retry::Retry;
+pub use retry::{Backoff, Connection};
 use serde_json::{Value, json};
 use std::{
     io::ErrorKind,

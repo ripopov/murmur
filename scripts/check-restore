@@ -18,7 +18,10 @@ def observe(method,path,body,headers):
     if path == 'users/me':
         attempts.append(time.monotonic())
         if responses:
-            return responses.pop(0), {'id':'gateway','message':'Temporary connection failure'}
+            status = responses.pop(0)
+            if status == 'expired':
+                return 401, {'id':'api.context.session_expired.app_error','status_code':401}
+            return status, {'id':'gateway.auth','message':'Temporary connection failure'}
         if hold.is_set() and not stalled.is_set():
             stalled.set()
             assert release.wait(12)
@@ -92,15 +95,27 @@ with feature_server(url,observe) as gui.url:
     with app() as window:
         wait_for(lambda: ready, 'Automatic retry did not restore the session')
         assert len(attempts) >= 3 and not passwords and not responses
-        assert all(2.8 <= b-a <= 7 for a, b in zip(attempts[:2], attempts[1:3]))
-    for status in (403, 502):
-        ready.clear()
-        attempts.clear()
-        responses.append(status)
-        with app() as window:
-            wait_for(lambda: attempts, 'No saved session verification')
-            if status == 502:
-                xdo('key','Escape')
-            time.sleep(3.6)
-            assert not ready and not passwords and len(attempts) == 1
+        print('Saved session retry intervals', [round(b-a, 2) for a,b in zip(attempts, attempts[1:])], flush=True)
+        assert 1.4 <= attempts[1]-attempts[0] <= 5
+        assert 3.8 <= attempts[2]-attempts[1] <= 7
+    ready.clear()
+    attempts.clear()
+    responses.extend([403, 401])
+    with app() as window:
+        wait_for(lambda: ready, 'VPN gateway response prevented account recovery')
+        assert len(attempts) >= 3 and not passwords and not responses
+    ready.clear()
+    attempts.clear()
+    responses.extend([502, 502])
+    with app() as window:
+        wait_for(lambda: len(attempts) == 2, 'No saved session verification')
+        xdo('key','Escape')
+        time.sleep(4.5)
+        assert not ready and not passwords and len(attempts) == 2
+    attempts.clear()
+    responses.append('expired')
+    with app() as window:
+        wait_for(lambda: attempts, 'No saved session verification')
+        time.sleep(2)
+        assert not ready and not passwords and len(attempts) == 1
 print('Automatic token recovery, manual cancellation and permanent failure handling passed')

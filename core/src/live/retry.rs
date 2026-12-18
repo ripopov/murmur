@@ -16,14 +16,45 @@ struct State {
     phase: Phase,
     wake: bool,
     verify: bool,
-    last_hint: Option<Instant>,
-    interval: Duration,
-    attempts: usize,
+    retry: Backoff,
     epoch: u64,
     deletes: std::collections::HashMap<String, String>,
 }
 
 const PACING: [u64; 6] = [1500, 4000, 15_000, 30_000, 60_000, 120_000];
+
+/// Retry pacing shared by saved-session restoration and live sockets.
+/// Each attempt sequence owns a separate instance.
+#[derive(Default)]
+pub struct Backoff {
+    last_hint: Option<Instant>,
+    interval: Duration,
+    attempts: usize,
+}
+
+impl Backoff {
+    pub fn schedule(&mut self) -> Duration {
+        self.interval = Duration::from_millis(PACING[self.attempts]);
+        self.attempts = (self.attempts + 1).min(PACING.len() - 1);
+        self.interval
+    }
+
+    #[must_use]
+    pub const fn interval(&self) -> Duration {
+        self.interval
+    }
+
+    pub fn hint(&mut self, now: Instant) -> bool {
+        if self
+            .last_hint
+            .is_some_and(|last| now.saturating_duration_since(last) < self.interval)
+        {
+            return false;
+        }
+        self.last_hint = Some(now);
+        true
+    }
+}
 
 impl State {
     fn schedule(&mut self) -> Duration {
@@ -32,23 +63,17 @@ impl State {
         }
         self.phase = Phase::Offline;
         self.wake = false;
-        self.interval = Duration::from_millis(PACING[self.attempts]);
-        self.attempts = (self.attempts + 1).min(PACING.len() - 1);
-        self.interval
+        self.retry.schedule()
     }
 
     fn signal(&mut self, now: Instant, manual: bool) -> bool {
-        if self.phase == Phase::Closed
-            || self.wake
-            || (!manual
-                && self
-                    .last_hint
-                    .is_some_and(|last| now.saturating_duration_since(last) < self.interval))
-        {
+        if self.phase == Phase::Closed || self.wake || (!manual && !self.retry.hint(now)) {
             return false;
         }
         self.wake = true;
-        self.last_hint = Some(now);
+        if manual {
+            self.retry.last_hint = Some(now);
+        }
         true
     }
 
@@ -58,10 +83,11 @@ impl State {
         }
         self.epoch = self.epoch.wrapping_add(1);
         self.phase = Phase::Online;
-        self.attempts = 0;
         self.wake = false;
-        self.interval = Duration::from_millis(PACING[0]);
-        self.last_hint = None;
+        self.retry = Backoff {
+            interval: Duration::from_millis(PACING[0]),
+            ..Backoff::default()
+        };
     }
 }
 

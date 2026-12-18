@@ -49,7 +49,7 @@ pub mod downloads;
 mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
-pub use live::Connection;
+pub use live::{Backoff, Connection};
 mod tls;
 mod transport;
 pub use directory::{Directory, Membership, Memberships};

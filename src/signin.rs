@@ -56,6 +56,7 @@ pub struct Form {
     restored: Option<Login>,
     edit: Option<server::Edit>,
     automatic: Option<Task<()>>,
+    backoff: murmur_core::Backoff,
     pub bound: Option<murmur_core::Account>,
     mode: Mode,
     browser: Option<Browser>,
@@ -120,6 +121,7 @@ impl Form {
             restored: None,
             edit: None,
             automatic: None,
+            backoff: murmur_core::Backoff::default(),
             bound: None,
             mode: Mode::Main,
             browser: None,
@@ -141,6 +143,7 @@ impl Form {
         self.restored = None;
         self.edit = None;
         self.automatic = None;
+        self.backoff = murmur_core::Backoff::default();
         self.bound = None;
         self.cancel_forget();
         self.browser = None;
@@ -224,16 +227,22 @@ impl Murmur {
         cx.notify();
     }
     fn queue_retry(&mut self, w: &Window, cx: &Context<Self>) {
+        let delay = self.auth.backoff.schedule();
         self.auth.automatic = Some(cx.spawn_in(w, async move |this, cx| {
-            cx.background_executor()
-                .timer(std::time::Duration::from_secs(3))
-                .await;
+            cx.background_executor().timer(delay).await;
             let _ = this.update_in(cx, |v, w, cx| {
                 if v.auth.automatic.is_some() && v.me.is_empty() && !v.signing_in() {
                     v.retry_session(w, cx);
                 }
             });
         }));
+    }
+
+    pub(crate) fn connection_hint(&mut self, w: &Window, cx: &mut Context<Self>) {
+        self.network.hint();
+        if self.auth.automatic.is_some() && self.auth.backoff.hint(std::time::Instant::now()) {
+            self.retry_session(w, cx);
+        }
     }
 
     fn retry_session(&mut self, w: &Window, cx: &mut Context<Self>) {

@@ -37,6 +37,9 @@ Ctrl+K          Switch conversations
 Ctrl+F          Search messages
 Ctrl+Shift+T    Open followed threads when enabled
 Ctrl+Alt+A      Appearance and workspace layout
+Ctrl+Alt+W      Connection settings and disconnect
+Ctrl+Alt+C      Connect a saved account from the sign-in screen
+Ctrl+Alt+E      Edit a disconnected server after verifying your account
 Ctrl+Up         Formatting, paste and send options
 Ctrl+U          Attach files when allowed
 

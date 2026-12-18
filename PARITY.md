@@ -86,8 +86,8 @@ postActionFailureDoesNotAdmitServerDialog | tests/BackendMultiServerLoginTest.cp
 sharedDialogValidationRejectsInvalidAndDuplicateFields | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 sharedDialogRetainsFormUntilConfirmedAndFencesStaleTokens | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
 dialogDefaultsRetainZeroAndUnsetRadio | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | docs/checks/integration.md, scripts/check-dialog, core/src/dialog/tests.rs
-networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | live::retry::tests::only_a_verified_connection_resets_backoff_and_hints_are_throttled, scripts/check-network
-savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md#expired-sessions-and-recovery), auth::tests::automatic_saved_session_retry_is_limited_to_transient_failures, scripts/check-restore, scripts/check-session
+networkHintsDoNotBypassWebSocketBackoffRepeatedly | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | live::retry::tests::only_a_verified_connection_resets_backoff_and_hints_are_throttled, scripts/check-network
+savedTokenVerificationClassifiesGatewayAndServerOutages | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | [Recovery](docs/checks/signin.md#expired-sessions-and-recovery), auth::tests::temporary_outages_and_gateways_keep_saved_verification_pending, scripts/check-restore and scripts/check-session
 agentSessionOwnsAndRevokesThreadCapability | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 reconnectReusesCanonicalStorageAndRefreshesCatalog | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Server management](docs/checks/signin.md#disconnect-and-change-servers), scripts/check-servers, scripts/check-network
 userPageCompletionIsIndependentAcrossTwoServers | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
@@ -107,7 +107,7 @@ accountEditPreservesIdentityWithoutCreatingBackend | tests/BackendMultiServerLog
 duplicateSessionRegistrationCannotReplaceAnExistingAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Recovery](docs/checks/signin.md), scripts/check-session, scripts/check-restore
 savedAttachmentPathsDoNotSurviveAccountSwitch | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | [Transfers](docs/checks/files.md), scripts/check-transfers and scripts/check-download, [Managed downloads](docs/checks/downloads.md), scripts/check-managed
 unauthorizedEndpointValidatesOnlyItsOwnAccount | tests/BackendMultiServerLoginTest.cpp | D+A | base | pass | transport::tests::anonymous_requests_cannot_poison_redirect_auth_and_only_own_401s_request_validation
-cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
+cancellationOfOneLoginDoesNotCancelTheOther | tests/BackendMultiServerLoginTest.cpp | D+A | base | partial | scripts/check-restore, scripts/check-workspaces, transport::tests::resetting_a_pool_reissues_its_get_but_never_a_mutation_or_another_accounts_read
 sidebarWidthSurvivesPermanentWindowRestartAndHiddenShutdown | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 navigationControllerStopsObservingAreasBeforeWindowDestruction | tests/BackendMultiServerLoginTest.cpp | D+A | base | open | —
 delayedWebSocketReplyAlreadyCountedByRestSnapshot | tests/BackendThreadSummaryTest.cpp | D+A | base | open | —
@@ -358,29 +358,29 @@ incomingForwardIndicatorIsIndependentOfOutgoingSetting_data | tests/ForwardPostD
 incomingForwardIndicatorIsIndependentOfOutgoingSetting | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 standaloneModeDoesNotDropAttachments | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 privateOriginOnlyOffersItsOwnChannel | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
-releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
-anonymousConnectorDoesNotReplayResponseCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-postDeletionTrackingDoesNotCrossHttpConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-reconnectOfOneAccountDoesNotRestartOtherAccount | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-redirectedOriginCannotModifyContextCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
+anonymousConnectorDoesNotReplayResponseCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+postDeletionTrackingDoesNotCrossHttpConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, live::retry::tests::account_stop_and_retry_wake_only_their_own_worker
+accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+reconnectOfOneAccountDoesNotRestartOtherAccount | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+redirectedOriginCannotModifyContextCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 empty | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 justifiedRow | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 manyAndExtremeImages | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 narrowWidthAddsRows | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 roundTripTamperAndContextBinding | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
 noKeyNoPersistence | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
-unrelatedEndpointsAreNotTracked | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
-localAndRemoteDeletesOfSameIdHaveIndependentSemantics | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
-resettingOneStorageLeavesOtherAccountsDeletionIntact | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
-failedDeleteClearsOnlyItsOwnAccount | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+unrelatedEndpointsAreNotTracked | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | pass | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+localAndRemoteDeletesOfSameIdHaveIndependentSemantics | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | pass | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+resettingOneStorageLeavesOtherAccountsDeletionIntact | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | pass | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+failedDeleteClearsOnlyItsOwnAccount | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | pass | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
 routineDiagnosticsAreOptIn | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 commandLineEnablesDiagnostics | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 allQtCategoriesGetMonotonicMillisecondTimestamps | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 signInTabOrderMatchesVisibleFields | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
-rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
+rejectsFailedAndIdentityFreeResponses | tests/LoginBootstrapTest.cpp | D+A | base | pass | core/src/auth/tests.rs saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection and temporary_outages_and_gateways_keep_saved_verification_pending
 corporateVpnGatewaysCannotInvalidateSavedTokens | tests/LoginBootstrapTest.cpp | D+A | base | pass | auth::tests::distinguish_vpn_outage_and_expired_session, accounts::tests::probe_can_only_invalidate_on_confirmed_expiry_or_identity_change, scripts/check-session
 migrationVersionRegistryAndIncompleteLegacyPreservation | tests/LoginBootstrapTest.cpp | D+A | base | partial | core/src/accounts.rs versioned_identity_and_migration and isolated local_conversation
 additionalAccountLoginNeverAutoRestoresLastUsedToken | tests/LoginBootstrapTest.cpp | D+A | base | partial | [Sign-in](docs/checks/signin.md), scripts/smoke
@@ -616,17 +616,17 @@ movingTabsKeepsSemanticTargetsAligned | tests/NavigationTabsModelTest.cpp | D+A 
 collectionHistoryLocationsUseSemanticIdentity | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 historyIdentityIncludesAccountForChatsAndCollections | tests/NavigationTabsModelTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 widgetsUseTheSameLocationAsTheViewSession | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 externalImageTransportRespectsServerModeAndCredentialBoundary | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 callsPluginRequestUsesServerRootNotApiV4 | tests/NetworkRequestTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
 preservesEndpointSpecificHeaders | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-perSessionLogoutAndOriginChecksRemainIsolated | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | partial | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
-unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
-neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+perSessionLogoutAndOriginChecksRemainIsolated | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | pass | [Private media cache](docs/checks/transport.md#private-media-cache), transport::tests::assets
+unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | pass | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 destroyedSessionCannotLeaveActionableTarget | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 closingAnAccountOrCallDoesNotClearAnotherAccountsPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
@@ -1113,9 +1113,9 @@ genericProjectionPreservesResidentIdentity | tests/VirtualListModelTest.cpp | D+
 microphoneOnlyForEmptyComposer | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 fileSizeBound | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
 recordingClockHasNoArbitraryDurationLimit | tests/VoiceRecordingPolicyTest.cpp | D+A | base | pass | [Recording tests](docs/checks/playback.md#voice-messages)
-authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | partial | [Live recovery](docs/checks/transport.md#live-connection-recovery), live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
-rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | open | —
-materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | partial | live::tests::materialized_history_suppresses_replayed_alerts_in_only_one_session, fallback::tests
+authenticatedHelloAndReplayAreRequired | tests/WebSocketContinuityTest.cpp | D+A | base | pass | [Live recovery](docs/checks/transport.md#live-connection-recovery), live::tests::handshake_replay_and_gap, loopback_resume_and_sequence_loss
+rawEventsRespectResidencyAndSessionLifetime | tests/WebSocketPostedReplayTest.cpp | D+A | base | partial | live::tests::materialized_history_suppresses_replayed_alerts_in_only_one_session, timeline::tests::reconnect_removes_holes_and_preserves_live_mutations, scripts/check-network
+materializedHistoryDoesNotBecomeNewPostOnReplay | tests/WebSocketPostedReplayTest.cpp | D+A | base | pass | live::tests::materialized_history_suppresses_replayed_alerts_in_only_one_session, fallback::tests
 doesNotDownloadOwnNightlyBuild | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 downloadsNewerNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —
 doesNotDowngradeNightly | tests/WindowsUpdateVersionPolicyTest.cpp | D+A | base | open | —

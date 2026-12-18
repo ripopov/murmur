@@ -315,16 +315,24 @@ impl Murmur {
         self.burn.cover();
     }
     fn observe_account(window: &mut Window, cx: &mut Context<Self>) {
-        cx.observe_window_activation(window, |v, w, cx| {
+        let mut backgrounded = None;
+        cx.observe_window_activation(window, move |v, w, cx| {
             if !w.is_window_active() {
+                backgrounded = Some(std::time::Instant::now());
                 if let Some(p) = &mut v.security {
                     p.cover_token();
                 }
                 v.cancel_recording();
-            }
-            if w.is_window_active() && !v.me.is_empty() {
+            } else if !v.me.is_empty() {
                 v.network.hint();
                 v.request(Command::CheckSession);
+            } else if backgrounded
+                .take()
+                .is_some_and(|at| at.elapsed() >= std::time::Duration::from_secs(1))
+            {
+                // Initial focus and brief activation changes during startup
+                // must not skip the first scheduled token check.
+                v.connection_hint(w, cx);
             }
             cx.notify();
         })

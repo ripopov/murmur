@@ -4,7 +4,7 @@ This snapshot covers [03838f6](https://github.com/ripopov/murmur/tree/03838f6) o
 
 There were **3,222 open and 655 partial checks** at this revision. The total includes 1,201 MatterLeast, 282 desktop, 2,389 web and five manual checks. A single feature often has several cases and can appear under multiple references. Some working features still need verification on a second platform or server configuration.
 
-Since that snapshot, the [portable alpha](../checks/portable.md) adds a Windows ZIP, Linux AppImage and tarball. The [workspace](../checks/workspace.md) and [composer](../checks/composer.md) checks cover the new desktop layout, window controls, rich paste and GIF support. See [measurements](../benchmarks/README.md) for the current performance gaps.
+Since that snapshot, [portable builds](../checks/portable.md) provide a Windows ZIP, Linux AppImage and tarball. Version 0.1.1 adds [bundled certificate trust, account-specific HTTP sessions, live connection recovery and polling](../checks/transport.md), plus [sign-in diagnostics and server editing](../checks/signin.md). The [workspace](../checks/workspace.md) and [composer](../checks/composer.md) checks cover the new desktop layout, window controls, rich paste and GIF support. See [measurements](../benchmarks/README.md) for the current performance gaps.
 
 ## Implementation gaps at the snapshot
 
@@ -25,7 +25,7 @@ Migration and release | Import copies of MatterLeast profiles, preserve drafts a
 
 Area | Available in Murmur | Further checks
 ---|---|---
-[Sign-in](../checks/signin.md) | Server discovery, password and token login, [MFA challenge, enrollment and terms](../checks/mfa.md), provider selection, browser return links, registration, recovery and reauthentication | External identity providers, trust settings, account conflicts, sign-out cleanup and permissions on both platforms
+[Sign-in](../checks/signin.md) | Server discovery, password and token login, [MFA challenge, enrollment and terms](../checks/mfa.md), provider selection, browser return links, registration, recovery and reauthentication | External identity providers, enterprise VPN and certificate configurations, account conflicts, sign-out cleanup and permissions on both platforms
 [Account security](../checks/security.md) | Username, email and password changes, active sessions, access history, OAuth disconnect and [personal access tokens](../checks/tokens.md) | Email delivery, external providers, profile locks and Windows interaction
 [Groups](../checks/groups.md) | Custom groups, membership, directory search, archive, restoration, mentions and batch invitations | Licensed deployments, directory synchronization, large groups and guest limits
 [Workspaces](../checks/workspaces.md) and [tabs](../checks/navigation.md) | Profiles, overlapping views, combined sidebar, navigation history, tabs, [docked and detached threads](../checks/threads.md), restart restoration | Multiple monitors, narrow and automatic layouts, concurrent panes, large profiles, keyboard and accessibility

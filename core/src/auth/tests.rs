@@ -364,6 +364,7 @@ fn login_errors_show_the_server_reason_without_credentials_or_untrusted_bodies()
             }
             let rate = reject()?;
             assert_eq!(rate.summary, RATE);
+            assert!(!rate.retry_saved_session());
             assert_eq!(rate.details, "HTTP 429 Too Many Requests");
             assert_eq!(reject()?.details, "HTTP 502 Bad Gateway");
             let long = reject()?;
@@ -397,6 +398,7 @@ fn saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection
             };
             let issue = failed()?;
             assert_eq!(issue.summary, EXPIRED);
+            assert!(!issue.retry_saved_session());
             assert_eq!(
                 issue.details,
                 "Invalid key [redacted]\nHTTP 401 Unauthorized · api.user.session_missing"
@@ -412,8 +414,8 @@ fn saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection
 }
 
 #[test]
-fn automatic_saved_session_retry_is_limited_to_transient_failures() -> fixture::Test {
-    let statuses = [401, 403, 404, 408, 429, 500, 502, 503, 504, 200];
+fn temporary_outages_and_gateways_keep_saved_verification_pending() -> fixture::Test {
+    let statuses = [200, 302, 401, 403, 404, 407, 408, 429, 500, 502, 503, 504];
     fixture::run(
         statuses
             .iter()
@@ -424,10 +426,7 @@ fn automatic_saved_session_retry_is_limited_to_transient_failures() -> fixture::
                 let failure = who(s.get("users/me").send()?, &[])
                     .err()
                     .ok_or("Malformed identity")?;
-                assert_eq!(
-                    failure.retry_saved_session(),
-                    matches!(status, 408 | 429 | 500..=599)
-                );
+                assert!(failure.retry_saved_session(), "gateway response {status}");
             }
             Ok(())
         },

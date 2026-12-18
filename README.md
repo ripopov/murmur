@@ -1,6 +1,8 @@
 # Murmur
 
-**[Download the 0.1.0 alpha](https://github.com/ripopov/murmur/releases/tag/v0.1.0-alpha)** for Windows x64 (ZIP) or Linux x86-64 (AppImage or tarball). No installer is needed. See the [portable guide](docs/checks/portable.md) for checksums, first launch and updates.
+**[Download Murmur 0.1.1](https://github.com/ripopov/murmur/releases/tag/v0.1.1)** for Windows x64 (ZIP) or Linux x86-64 (AppImage or tarball). No installer is needed. See the [portable guide](docs/checks/portable.md) for checksums, first launch and updates.
+
+**Certificate trust** in 0.1.1 includes the Russian Trusted Root CA and two Russian Trusted Sub CA certificates by default, as in MatterLeast. These certificates apply to all hostnames within Murmur. See [trust scope, fingerprints and build options](docs/checks/transport.md#certificate-trust).
 
 [![Murmur with a channel and thread side by side](docs/checks/workspace.png)](docs/checks/workspace.md)
 
