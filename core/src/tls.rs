@@ -33,7 +33,7 @@ fn deployment_roots() -> Option<RootCertStore> {
     Some(roots)
 }
 
-fn provider() -> Arc<CryptoProvider> {
+pub fn provider() -> Arc<CryptoProvider> {
     // Keep reqwest's existing ring provider. Its rustls 0.23 deprecation
     // concerns post-quantum support. A second provider would ship both.
     #[expect(deprecated, reason = "share the existing ring backend with reqwest")]

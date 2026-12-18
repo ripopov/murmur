@@ -524,6 +524,17 @@ impl Murmur {
         viewport: f32,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
+        if p.deleted() {
+            return h_flex()
+                .mx_5()
+                .py_2()
+                .gap_2()
+                .text_sm()
+                .text_color(cx.theme().muted_foreground)
+                .child(Icon::new(I::Trash).small())
+                .child("Message deleted")
+                .into_any_element();
+        }
         if p.protected() {
             return h_flex()
                 .mx_5()

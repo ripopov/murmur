@@ -20,6 +20,7 @@ struct State {
     interval: Duration,
     attempts: usize,
     epoch: u64,
+    deletes: std::collections::HashMap<String, String>,
 }
 
 const PACING: [u64; 6] = [1500, 4000, 15_000, 30_000, 60_000, 120_000];
@@ -102,6 +103,32 @@ impl Connection {
             .and_then(|state| (state.phase == Phase::Offline).then_some(state.epoch))
     }
 
+    // Only the owning account may classify a server echo as a local removal.
+    pub(crate) fn mark_delete(&self, channel: &str, id: &str) {
+        if let Ok(mut state) = self.0.state.lock()
+            && state.phase != Phase::Closed
+        {
+            state.deletes.insert(id.into(), channel.into());
+        }
+    }
+
+    pub(crate) fn take_delete(&self, channel: &str, id: &str) -> bool {
+        self.0.state.lock().is_ok_and(|mut s| {
+            if s.deletes.get(id).is_some_and(|room| room == channel) {
+                s.deletes.remove(id);
+                true
+            } else {
+                false
+            }
+        })
+    }
+
+    pub(crate) fn clear_deletes(&self) {
+        if let Ok(mut state) = self.0.state.lock() {
+            state.deletes.clear();
+        }
+    }
+
     pub(crate) fn fresh(&self, id: &str) -> bool {
         !id.is_empty()
             && self
@@ -165,6 +192,7 @@ impl Connection {
     pub(crate) fn close(&self) {
         if let Ok(mut state) = self.0.state.lock() {
             state.phase = Phase::Closed;
+            state.deletes.clear();
             drop(state);
             self.0.signal.notify_all();
         }

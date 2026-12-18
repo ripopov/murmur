@@ -25,7 +25,10 @@ fn ids(files: &[Attachment]) -> Vec<String> {
 impl Post {
     #[must_use]
     pub fn ordinary(&self) -> bool {
-        !self.id.is_empty() && !self.kind.starts_with("system_") && !self.protected()
+        !self.id.is_empty()
+            && !self.kind.starts_with("system_")
+            && !self.protected()
+            && !self.deleted()
     }
     #[must_use]
     pub fn redirect(&self, server: &str) -> Option<String> {
@@ -134,8 +137,7 @@ impl Session {
             return Ok(RevisionResult::Conflict(post));
         }
         if edit.delete {
-            response(self.request(Method::DELETE, &path))?;
-            return Ok(RevisionResult::Deleted(post));
+            return self.delete_post(&post).map(RevisionResult::Deleted);
         }
         let mut fields = json!({"message":edit.body});
         if edit.files != edit.keep {

@@ -128,7 +128,17 @@ impl Timeline {
         }
     }
     pub fn delete(&mut self, post: &Post) {
-        self.rows.retain(|p| p.id != post.id);
+        if post.deleted() {
+            if let Some(row) = self
+                .rows
+                .iter_mut()
+                .find(|r| r.id == post.id && r.channel == post.channel)
+            {
+                *row = row.deletion(false);
+            }
+        } else {
+            self.rows.retain(|p| p.id != post.id);
+        }
         self.deleted.insert(post.id.clone(), post.revision);
     }
 }

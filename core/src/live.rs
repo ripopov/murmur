@@ -118,7 +118,8 @@ impl Stream {
             .map_err(|_| "Closed")?;
         }
         Ok(if v["event"] == "post_deleted" {
-            Event::Deleted(p)
+            let remove = self.connection.take_delete(&p.channel, &p.id);
+            Event::Deleted(p.deletion(remove))
         } else if v["event"] == "post_edited" {
             Event::LiveEdit(p)
         } else {
@@ -696,6 +697,113 @@ mod tests {
             ]
         ));
         Ok(())
+    }
+    #[test]
+    fn one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean()
+    -> crate::fixture::Test {
+        use crate::fixture::{Exchange, run};
+        let raw = json!({"channel_id":"room","id":"post","user_id":"reader","message":"private",
+            "create_at":42, "file_ids":["file"], "metadata":{"files":[{"id":"file","name":"private.png"}]},
+            "props":{"attachments":[{"text":"private"}]}});
+        run(
+            vec![
+                Exchange::new("DELETE", "posts/post", json!({})).status(403),
+                Exchange::new("DELETE", "posts/post", json!({"status":"OK"})),
+            ],
+            |session| {
+                let post = Post::parse(&raw);
+                let echo = json!({"event":"post_deleted","data":{"post":raw.to_string()}});
+                let link = session.http.connection();
+                let original = Stream {
+                    connection: link.clone(),
+                    ..Stream::default()
+                };
+                let other = Stream::default();
+                let (tx, _rx) = async_channel::unbounded();
+                let receive = |stream: &Stream| -> Result<Post> {
+                    let Event::Deleted(p) = stream.post_event(&echo, "reader", &tx, || {})? else {
+                        return Err("Missing deletion");
+                    };
+                    Ok(p)
+                };
+                assert!(session.delete_post(&post).is_err());
+                assert!(receive(&original)?.deleted());
+                let local = session.delete_post(&post)?;
+                assert!(!local.deleted());
+                let mut rows = crate::Timeline::default();
+                rows.merge(post.clone());
+                assert!(!link.take_delete("other", "post"));
+                let remote = receive(&other)?;
+                assert!(remote.deleted());
+                rows.delete(&remote);
+                rows.merge(post);
+                let marker = rows.rows.first().ok_or("Missing remote marker")?;
+                assert_eq!(marker.body, "Message deleted");
+                assert!(
+                    marker.deleted() && marker.files.is_empty() && marker.presentation.is_none()
+                );
+                assert!(!marker.ordinary() && !marker.authored_by("reader"));
+                assert!(!serde_json::to_string(marker)?.contains("private"));
+                let mut saved = crate::Workspace::default();
+                saved.cache("room", &rows.rows);
+                assert!(saved.cached("room").is_empty());
+                let accepted = receive(&original)?;
+                assert!(!accepted.deleted());
+                rows.delete(&accepted);
+                rows.delete(&local);
+                rows.delete(&receive(&original)?);
+                assert!(rows.rows.is_empty());
+                link.mark_delete("room", "post");
+                other.connection.mark_delete("room", "post");
+                session.http.restart()?;
+                assert!(receive(&original)?.deleted());
+                assert!(!receive(&other)?.deleted());
+                link.mark_delete("room", "post");
+                session.http.shutdown();
+                assert!(receive(&original)?.deleted());
+                Ok(())
+            },
+        )
+    }
+
+    #[test]
+    fn reply_deletions_preserve_thread_position_and_ignore_unrelated_requests()
+    -> crate::fixture::Test {
+        use crate::fixture::{Exchange, run};
+        run(
+            vec![
+                Exchange::new("DELETE", "posts/reply", json!({})),
+                Exchange::new("DELETE", "posts/reply/patch", json!({})),
+                Exchange::new("DELETE", "posts/root", json!({})),
+            ],
+            |session| {
+                let link = session.http.connection();
+                let mut raw = json!({"channel_id":"room","id":"reply","root_id":"root","user_id":"reader","message":"private"});
+                let marker = session.delete_post(&Post::parse(&raw))?;
+                assert!(marker.deleted());
+                assert_eq!(marker.root, "root");
+                session
+                    .request(reqwest::Method::DELETE, "posts/reply/patch")
+                    .send()?;
+                assert!(!link.take_delete("room", "reply"));
+                raw["id"] = "../other".into();
+                assert!(session.delete_post(&Post::parse(&raw)).is_err());
+                raw["id"] = "root".into();
+                raw["root_id"] = "".into();
+                let post = Post::parse(&raw);
+                let mut rows = crate::Timeline::default();
+                rows.merge(post.clone());
+                rows.delete(&session.delete_post(&post)?);
+                assert!(link.take_delete("room", "root"));
+                rows.delete(&post.deletion(true));
+                assert!(rows.rows.is_empty());
+                raw["delete_at"] = 42.into();
+                let already = Post::parse(&raw);
+                assert!(already.deleted());
+                assert!(!already.body.contains("private"));
+                Ok(())
+            },
+        )
     }
     #[test]
     fn replay_deduplicates_activity() -> Result<()> {

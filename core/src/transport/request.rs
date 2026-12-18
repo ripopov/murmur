@@ -163,11 +163,16 @@ impl Transport {
                 }
                 state.pool.clone()
             };
+            let trace =
+                (upload && super::trace::enabled()).then(|| super::trace::Upload::start(&request));
             let result = tokio::select! {
                 biased;
                 ()=pool.retired.cancelled()=>None,
                 reply=pool.client.execute(request)=>Some(reply),
             };
+            if let Some(trace) = trace {
+                trace.finish(result.as_ref());
+            }
             let mut state = self.state();
             if pool.retired.is_cancelled() {
                 if restarts >= 2 || state.pool.retired.is_cancelled() {

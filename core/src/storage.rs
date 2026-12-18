@@ -128,6 +128,7 @@ impl Workspace {
             .rev()
             .filter(|p| {
                 !p.protected()
+                    && !p.deleted()
                     && p.channel == channel_id
                     && !p.id.is_empty()
                     && (root.is_empty() || p.root == root)

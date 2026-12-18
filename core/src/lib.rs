@@ -199,7 +199,9 @@ impl Post {
         }
     }
     fn parse(v: &Value) -> Self {
-        if burn::protected(v) {
+        if v["delete_at"].as_i64().is_some_and(|t| t > 0) {
+            Self::plain(v).deletion(false)
+        } else if burn::protected(v) {
             Self::placeholder(v)
         } else {
             Self::plain(v)

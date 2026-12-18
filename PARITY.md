@@ -372,10 +372,10 @@ manyAndExtremeImages | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [G
 narrowWidthAddsRows | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 roundTripTamperAndContextBinding | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
 noKeyNoPersistence | tests/LocalMessageCryptoTest.cpp | D+A | base | open | —
-unrelatedEndpointsAreNotTracked | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | open | —
-localAndRemoteDeletesOfSameIdHaveIndependentSemantics | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | open | —
-resettingOneStorageLeavesOtherAccountsDeletionIntact | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | open | —
-failedDeleteClearsOnlyItsOwnAccount | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | open | —
+unrelatedEndpointsAreNotTracked | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+localAndRemoteDeletesOfSameIdHaveIndependentSemantics | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+resettingOneStorageLeavesOtherAccountsDeletionIntact | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
+failedDeleteClearsOnlyItsOwnAccount | tests/LocalPostDeleteTrackerTest.cpp | D+A | base | partial | [Deletion origins](docs/checks/transport.md#deletion-origins), live::tests::one_shot_local_deletions_are_isolated_and_remote_placeholders_are_clean, scripts/check-actions, scripts/check-batch
 routineDiagnosticsAreOptIn | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 commandLineEnablesDiagnostics | tests/LoggingConfigurationTest.cpp | D+A | base | open | —
 allQtCategoriesGetMonotonicMillisecondTimestamps | tests/LoggingConfigurationTest.cpp | D+A | base | open | —

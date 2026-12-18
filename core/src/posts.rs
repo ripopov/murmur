@@ -22,7 +22,43 @@ pub fn posts(v: &Value) -> Result<Vec<Post>> {
     Ok(rows)
 }
 
+impl Post {
+    #[must_use]
+    pub fn deleted(&self) -> bool {
+        self.source == crate::delivery::Source::Deleted
+    }
+
+    // Remote deletions retain a position, never the former text, attachments,
+    // integrations or reactions. Local root removals omit the placeholder.
+    pub(super) fn deletion(&self, remove: bool) -> Self {
+        Self::plain(&json!({
+            "id":self.id,"channel_id":self.channel,"root_id":self.root,
+            "user_id":self.author,"create_at":self.time,"update_at":self.revision,
+            "delete_at":i64::from(!remove),
+            "message":if remove { "" } else { "Message deleted" }
+        }))
+    }
+}
+
 impl Session {
+    pub(super) fn delete_post(&self, post: &Post) -> Result<Post> {
+        if !crate::quote::safe_id(&post.id) || !crate::quote::safe_id(&post.channel) {
+            return Err("Invalid deletion target");
+        }
+        let remove = post.root.is_empty() && post.authored_by(&self.me);
+        let link = self.http.connection();
+        if remove {
+            link.mark_delete(&post.channel, &post.id);
+        }
+        let result = response(self.request(Method::DELETE, &format!("posts/{}", post.id)));
+        if result.is_err() && remove {
+            link.take_delete(&post.channel, &post.id);
+        }
+        result?;
+        self.http.clear_cache();
+        Ok(post.deletion(remove))
+    }
+
     pub(super) fn request(&self, method: Method, path: &str) -> RequestBuilder {
         self.http
             .request(method, format!("{}/api/v4/{path}", self.base))
@@ -51,10 +87,7 @@ impl Session {
         }
         let path = format!("posts/{}", post.id);
         let result = match action {
-            Action::Delete => {
-                response(self.request(Method::DELETE, &path))?;
-                return Ok(Event::Deleted(post));
-            }
+            Action::Delete => return self.delete_post(&post).map(Event::Deleted),
             Action::Pin(pin) => {
                 let verb = if pin { "pin" } else { "unpin" };
                 response(self.request(Method::POST, &format!("{path}/{verb}")))?;

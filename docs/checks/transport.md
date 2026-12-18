@@ -67,3 +67,13 @@ A channel and multiple detached threads share a single request. A cursor advance
 
 - `cargo test -p murmur-core --lib fallback::` checks request paths, intervals, stale replies, deduplication and recovery when the cursor no longer exists.
 - `scripts/check-network` opens the desktop, edits both settings, checks input validation, cuts off WebSocket upgrades and posts from a second user. It verifies cursor movement, background counters, backoff, manual retry, cessation of polling after recovery and settings after restart.
+
+## Deletion origins
+
+Only a request to delete an owned top-level post marks it for local removal. A matching server event consumes the marker once, regardless of which response arrives first. Failed requests, account shutdown and transport restarts clear the relevant markers. A remote deletion leaves a content-free placeholder where the post was visible. The same applies to deleted thread replies. Old history responses cannot replace it. The placeholder stays out of encrypted history, selection and editing.
+
+## Upload diagnostics
+
+Set `MURMUR_TRACE_UPLOAD=1` for one run and capture standard error. The default is off. `murmur.upload` reports the HTTP version, status code, elapsed time, numeric body length when known, content category and presence of specific headers. `murmur.tls` records TLS version and cipher suite separately at handshake time because multiple transfers can reuse one connection. Neither trace prints raw headers, identifiers, hosts, paths, bodies, certificates or credentials. A process with another logger already installed retains that logger.
+
+To check the trace with local fixtures, run `MURMUR_TRACE_UPLOAD=1 cargo test -p murmur-core --lib -- transport:: tls:: --nocapture`.

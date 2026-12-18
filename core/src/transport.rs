@@ -4,6 +4,7 @@
 pub mod cache;
 mod cookies;
 mod request;
+mod trace;
 use crate::Result;
 pub use cookies::Cookies;
 use cookies::Identity;
@@ -96,6 +97,7 @@ impl Pool {
     fn new(base: &Url) -> Result<Self> {
         let _entered = runtime()?.enter();
         let builder = crate::tls::asynchronous()?
+            .tls_info(trace::enabled())
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(8))
@@ -161,6 +163,7 @@ impl Transport {
         }
         state.pool.retired.cancel();
         state.pool = pool;
+        self.connection().clear_deletes();
         state.connection_id.clear();
         drop(state);
         Ok(())
