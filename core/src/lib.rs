@@ -279,6 +279,7 @@ pub enum Command {
     Invoke(Invocation),
     ReactTo(Box<Post>, Invocation),
     Preferences,
+    SaveTheme(Box<appearance::server::Change>),
     WriteSearch(SearchWrite),
     PrepareVoice(transfer::Id, voice::Recording),
     PrepareAttachments(String, Selection),
@@ -356,6 +357,7 @@ pub enum Event {
     Groups(transfer::Id, Result<Box<groups::Reply>>),
     Executed(Invocation, Result<CommandReply>),
     Preferences(Preferences),
+    ThemeSaved(uuid::Uuid, Result<appearance::server::Themes>),
     Visibility(direct::Write, Result<()>),
     PreferencesChanged,
     SearchWritten(SearchWrite),
@@ -517,6 +519,7 @@ impl Session {
             Command::DirectLimit(limit) => return self.direct_limit(limit),
             Command::Visibility(request) => self.direct_visibility(request),
             Command::Preferences => return self.preferences(),
+            Command::SaveTheme(change) => Event::ThemeSaved(change.id, change.apply(self)),
             Command::WriteSearch(row) => return self.write_search(row),
             Command::Organize(team, action) => return self.organize(team, &action),
             Command::Directory(team, action) => return self.directory(team, action),
@@ -1193,6 +1196,7 @@ mod tests {
         };
         let channel = channels.first().ok_or("empty team")?.id.clone();
         directory::tests::exercise(&s, &field(&team, "id"), &name)?;
+        appearance::server::tests::exercise(&s, &field(&team, "id"))?;
         completion::tests::exercise(&s, &field(&team, "id"), &channel, &name)?;
         custom::tests::exercise(&s)?;
         let direct = response(

@@ -1,6 +1,7 @@
 //! Account-specific appearance choices. Mode changes never overwrite a palette.
 mod exchange;
 mod rgb;
+pub mod server;
 mod typography;
 pub use rgb::Rgb;
 use serde::{Deserialize, Serialize};
@@ -90,6 +91,7 @@ impl Scheme {
 #[serde(default)]
 pub struct Settings {
     pub mode: Mode,
+    pub follow_server: bool,
     pub typography: Typography,
     pub layout: Layout,
     dark: String,

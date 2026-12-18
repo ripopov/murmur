@@ -35,6 +35,7 @@ pub enum Feature {
 }
 #[derive(Clone)]
 pub struct Capabilities {
+    pub themes: crate::appearance::server::Policy,
     pub(crate) admission: crate::security::Policy,
     pub typing: crate::signals::Policy,
     pub collapsed: bool,
@@ -116,6 +117,7 @@ impl Capabilities {
         }
         Self {
             admission: crate::security::Policy::default(),
+            themes: crate::appearance::server::Policy::parse(config),
             typing: crate::signals::Policy::parse(config),
             collapsed: crate::threads::collapsed(&field(config, "CollapsedThreads"), pref),
             post_limit,

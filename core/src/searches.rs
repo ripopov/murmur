@@ -66,6 +66,7 @@ pub struct Searches {
 pub struct SearchWrite(String, Option<SavedSearch>);
 
 pub struct Preferences {
+    pub themes: crate::appearance::server::Themes,
     pub sync_drafts: bool,
     pub direct: crate::direct::Settings,
     searches: Vec<SavedSearch>,
@@ -110,6 +111,7 @@ impl Preferences {
             }
         }
         Ok(Self {
+            themes: crate::appearance::server::Themes::read(rows, user),
             sync_drafts,
             direct,
             searches,
