@@ -358,14 +358,14 @@ incomingForwardIndicatorIsIndependentOfOutgoingSetting_data | tests/ForwardPostD
 incomingForwardIndicatorIsIndependentOfOutgoingSetting | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 standaloneModeDoesNotDropAttachments | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
 privateOriginOnlyOffersItsOwnChannel | tests/ForwardPostDialogTest.cpp | D+A | base | partial | core/src/forward.rs, [Linux forward](docs/checks/composer.md)
-releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
+releaseHeldResponses | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+simultaneousContextsDoNotShareAuthentication | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 completeCacheEntryIsAccountAndUrlScoped | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-anonymousConnectorDoesNotReplayResponseCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
+anonymousConnectorDoesNotReplayResponseCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 postDeletionTrackingDoesNotCrossHttpConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-reconnectOfOneAccountDoesNotRestartOtherAccount | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
-redirectedOriginCannotModifyContextCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | open | —
+accountResetCancelsOnlyItsBoundConnectors | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+reconnectOfOneAccountDoesNotRestartOtherAccount | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+redirectedOriginCannotModifyContextCookies | tests/HttpConnectorSessionTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 empty | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 justifiedRow | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
 manyAndExtremeImages | tests/ImageGridLayoutTest.cpp | D+A | base | partial | [Gallery](docs/checks/files.md#image-gallery), src/gallery/grid.rs, scripts/check-gallery
@@ -616,17 +616,17 @@ movingTabsKeepsSemanticTargetsAligned | tests/NavigationTabsModelTest.cpp | D+A 
 collectionHistoryLocationsUseSemanticIdentity | tests/NavigationTabsModelTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
 historyIdentityIncludesAccountForChatsAndCollections | tests/NavigationTabsModelTest.cpp | D+A | base | partial | [Conversation tabs](docs/checks/navigation.md), scripts/check-tabs
 widgetsUseTheSameLocationAsTheViewSession | tests/NavigationTabsModelTest.cpp | D+A | base | open | —
-appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | open | —
-externalImageTransportRespectsServerModeAndCredentialBoundary | tests/NetworkRequestTest.cpp | D+A | base | open | —
+appliesOfficialDesktopProfile | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+externalImageTransportRespectsServerModeAndCredentialBoundary | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 callsPluginRequestUsesServerRootNotApiV4 | tests/NetworkRequestTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17
-preservesEndpointSpecificHeaders | tests/NetworkRequestTest.cpp | D+A | base | open | —
-mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | open | —
-isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | open | —
-perSessionLogoutAndOriginChecksRemainIsolated | tests/NetworkRequestTest.cpp | D+A | base | open | —
-perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | base | open | —
+preservesEndpointSpecificHeaders | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+mirrorsSessionCookiesAndCsrf | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+isolatedSessionsNeverShareTokensOrCookies | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+perSessionLogoutAndOriginChecksRemainIsolated | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+perSessionCookieReplacementAndRemoval | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 accountCacheNamespaceIsStableAndScoped | tests/NetworkRequestTest.cpp | D+A | base | open | —
-unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | open | —
-neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | open | —
+unauthenticatedClientProfileDoesNotSynthesizeCredentials | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
+neverLeaksSessionHeadersToAnotherOrigin | tests/NetworkRequestTest.cpp | D+A | base | partial | [Transport](docs/checks/transport.md), core/src/transport/tests.rs, scripts/check-desktop-chat
 clickResolvesOnlyLatestServersPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 destroyedSessionCannotLeaveActionableTarget | tests/NotificationMessageOwnerTest.cpp | D+A | base | partial | [Desktop alerts](docs/checks/notifications.md), scripts/check-notifications
 closingAnAccountOrCallDoesNotClearAnotherAccountsPopup | tests/NotificationMessageOwnerTest.cpp | D+A | base | deferred | Scope decision, 2026-12-17

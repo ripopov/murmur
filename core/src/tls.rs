@@ -68,10 +68,18 @@ fn config() -> crate::Result<ClientConfig> {
         .with_no_client_auth())
 }
 
-fn http_with(mut tls: ClientConfig) -> ClientBuilder {
-    // This build of reqwest uses HTTP/1.1. WSS performs its own HTTP upgrade.
-    tls.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Client::builder().use_preconfigured_tls(tls)
+fn negotiate(mut tls: ClientConfig) -> ClientConfig {
+    // Secure WebSockets use their own HTTP/1.1 upgrade.
+    tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    tls
+}
+
+fn http_with(tls: ClientConfig) -> ClientBuilder {
+    Client::builder().use_preconfigured_tls(negotiate(tls))
+}
+
+pub fn asynchronous() -> crate::Result<reqwest::ClientBuilder> {
+    Ok(reqwest::Client::builder().use_preconfigured_tls(negotiate(config()?)))
 }
 
 pub fn http() -> crate::Result<ClientBuilder> {

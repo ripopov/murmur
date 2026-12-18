@@ -8,7 +8,7 @@ import time
 
 import requests
 import gui
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import login, logged_in, reader, url, wait_for, xdo
 
 config=reader.get(url+'config/client?format=old',timeout=6).json()
@@ -33,10 +33,10 @@ def observe(method,path,body,headers):
     if path=='config/client?format=old':
         return 200,dict(config,MaximumPersonalAccessTokenLifetimeDays=str(maximum))
     if path.startswith(route+'?'):
-        assert method=='GET' and 'Authorization' in headers
+        assert method=='GET' and bool(session_token(headers))
         reads.append(True)
     if method=='POST' and (path==route or path.startswith('users/tokens/')):
-        assert 'Authorization' in headers
+        assert bool(session_token(headers))
         data=json.loads(body)
         assert not set(data)-{'token_id','description','expires_at'}
         actions.append((path.split('/')[-1],data))

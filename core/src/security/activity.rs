@@ -172,8 +172,7 @@ pub(super) fn disconnect(s: &Session, target: &Target) -> Result<()> {
     // Deauthorization is a site route even for installations with a subpath.
     accepted(
         s.http
-            .post(format!("{}/oauth/deauthorize", s.base))
-            .bearer_auth(&s.token)
+            .request(Method::POST, format!("{}/oauth/deauthorize", s.base))
             .json(&json!({"client_id":target.checked(s)?})),
     )
 }

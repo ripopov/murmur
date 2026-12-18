@@ -76,9 +76,9 @@ impl Session {
                     .gifs
                     .as_ref()
                     .map_or_else(giphy::Endpoint::default, giphy::Provider::endpoint);
-                self.http.get(endpoint.address(&job.source))
+                self.http.external(&endpoint.address(&job.source))
             }
-            Some(Route::Ask(_)) if job.consent => self.http.get(&job.source),
+            Some(Route::Ask(_)) if job.consent => self.http.external(&job.source),
             _ => return Err(DENIED),
         };
         let response = request.send().map_err(|_| DENIED)?;

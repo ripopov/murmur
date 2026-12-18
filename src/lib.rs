@@ -339,6 +339,7 @@ impl Murmur {
                 .trim_end_matches('/')
                 .clone_into(&mut self.host);
         }
+        self.auth.issue = None;
         let login = login.map(|mut credentials| {
             credentials.expected.clone_from(&self.auth.bound);
             credentials

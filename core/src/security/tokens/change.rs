@@ -1,9 +1,10 @@
 use super::{
     Expiry, Operation, Reply, Result, Session, Target, Token, access, auth, expiry, response,
 };
+use crate::RequestBuilder;
 use crate::security::{accepted, take_string};
 use jiff::Zoned;
-use reqwest::{Method, blocking::RequestBuilder};
+use reqwest::Method;
 use serde_json::json;
 use zeroize::Zeroizing;
 

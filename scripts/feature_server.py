@@ -1,6 +1,7 @@
 """Loopback-only test double for optional APIs. Never alters Preview's configuration."""
 from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 import json
 import os
 import select
@@ -9,14 +10,24 @@ import threading
 from urllib.parse import urlsplit
 
 
+def session_token(headers):
+    assert 'Authorization' not in headers
+    cookie = SimpleCookie(headers.get('Cookie', '')).get('MMAUTHTOKEN')
+    return cookie.value if cookie else ''
+
+
 class Service(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def send(self, code, data, kind='application/json', token=None):
+    def send(self, code, data, kind='application/json', token=None, cookies=()):
         self.send_response(code)
         if token:
             self.send_header('Token', token)
+            if self.server.preview is None:
+                cookies = [f'MMAUTHTOKEN={token}; Path=/; HttpOnly', 'MMCSRF=fixture-csrf; Path=/']
+        for value in cookies:
+            self.send_header('Set-Cookie', value)
         self.send_header('Content-Type', kind)
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
@@ -34,7 +45,9 @@ class Service(BaseHTTPRequestHandler):
                     return self.server.downstream(self)
                 return self.stream()
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-        headers = {k:self.headers[k] for k in ('Authorization','Content-Type','User-Agent') if self.headers.get(k)}
+        pass_through = ('Cookie', 'X-CSRF-Token', 'X-Requested-With', 'Accept', 'Accept-Language',
+                        'Connection-Id', 'Authorization', 'Content-Type', 'User-Agent')
+        headers = {k:self.headers[k] for k in pass_through if self.headers.get(k)}
         fake = self.server.fixture(self.command, resource, body, headers)
         if fake is not None:
             code, data, *token = fake
@@ -49,7 +62,7 @@ class Service(BaseHTTPRequestHandler):
         response = requests.request(self.command, upstream, data=body, headers=headers,
                                     allow_redirects=False, timeout=15)
         self.send(response.status_code, response.content, response.headers.get('Content-Type', 'application/json'),
-                  response.headers.get('Token'))
+                  response.headers.get('Token'), response.raw.headers.getlist('Set-Cookie'))
 
     do_GET = do_POST = do_DELETE = do_PUT = do_PATCH = serve
 

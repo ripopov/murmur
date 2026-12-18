@@ -6,7 +6,7 @@ use crate::{
     quote::safe_id,
     response,
 };
-use reqwest::{Method, blocking::multipart};
+use reqwest::{Method, multipart};
 use serde_json::Value;
 use std::{fs, path::Path, sync::Arc};
 
@@ -95,7 +95,7 @@ impl Session {
             .get(&format!("teams/{}/image", stamp.team))
             .query(&[("_", stamp.updated)])
             .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
+            .and_then(|reply| reply.error_for_status().map_err(|_| "Request failed"))
             .map_err(|_| DENIED)?;
         media::team_icon(image, 1024 * 1024)
     }

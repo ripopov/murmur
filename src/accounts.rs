@@ -223,7 +223,7 @@ impl Accounts {
                     if active == i {
                         this.tabs[i].update(cx, |v, cx| {
                             v.foreground.set(true);
-                            v.login_rejected(murmur_core::auth::EXPIRED, window, cx);
+                            v.login_rejected(murmur_core::auth::EXPIRED.into(), window, cx);
                         });
                     }
                 }

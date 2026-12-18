@@ -228,9 +228,9 @@ impl Session {
         else {
             return false;
         };
-        match crate::auth::who(reply) {
+        match crate::auth::who(reply, &[&self.token]) {
             Ok((user, _)) => user != self.me,
-            Err(e) => e == crate::auth::EXPIRED,
+            Err(e) => e.summary == crate::auth::EXPIRED,
         }
     }
 
@@ -374,8 +374,14 @@ pub mod tests {
                 let saved = login(&s.encoded()?, Some(&account(&s.base, &s.me))).ok_or(ERROR)?;
                 let mut foreign = saved.clone();
                 foreign.server = "https://other.invalid".into();
-                assert_eq!(crate::authenticate(Some(foreign)).err(), Some(WRONG_USER));
-                assert_eq!(crate::authenticate(Some(saved)).err(), Some(WRONG_USER));
+                assert_eq!(
+                    crate::authenticate(Some(foreign)).err().map(|e| e.summary),
+                    Some(WRONG_USER)
+                );
+                assert_eq!(
+                    crate::authenticate(Some(saved)).err().map(|e| e.summary),
+                    Some(WRONG_USER)
+                );
                 Ok(())
             },
         )
@@ -385,18 +391,20 @@ pub mod tests {
         if std::env::var("MURMUR_TEST_KEYRING").as_deref() != Ok("isolated") {
             return Ok(());
         }
-        let make = |host: &str, token: &str| Session {
-            immediate: std::sync::Mutex::default(),
-            username: "reader".into(),
-            managed: false,
-            base: host.into(),
-            me: "same".into(),
-            config: crate::Capabilities::default(),
-            token: token.into(),
-            http: reqwest::blocking::Client::new(),
+        let make = |host: &str, token: &str| -> Result<Session> {
+            Ok(Session {
+                immediate: std::sync::Mutex::default(),
+                username: "reader".into(),
+                managed: false,
+                base: host.into(),
+                me: "same".into(),
+                config: crate::Capabilities::default(),
+                token: token.into(),
+                http: crate::transport::Transport::new(host, token, crate::Cookies::default())?,
+            })
         };
-        let a = make("https://a.invalid", "one");
-        let b = make("https://b.invalid", "two");
+        let a = make("https://a.invalid", "one")?;
+        let b = make("https://b.invalid", "two")?;
         let old = super::super::vault().map_err(|_| ERROR)?;
         old.set_password("https://a.invalid\none")
             .map_err(|_| ERROR)?;
@@ -419,7 +427,7 @@ pub mod tests {
         a.remember()?;
         assert!(matches!(old.get_password(), Err(keyring::Error::NoEntry)));
         b.remember()?;
-        let refreshed = make("https://a.invalid", "new");
+        let refreshed = make("https://a.invalid", "new")?;
         refreshed.remember()?;
         a.rename("stale")?;
         identity.forget()?;

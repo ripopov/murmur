@@ -8,7 +8,7 @@ import time
 import threading
 import uuid
 import gui
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gtk_drag import drag
 from gui import channel, click_in, logged_in, reader, url, wait_for, xdo
 
@@ -38,7 +38,7 @@ def service(method, resource, body, headers):
         return None
     if '/bookmarks' not in resource:
         return None
-    assert headers['Authorization'].startswith('Bearer ')
+    assert session_token(headers)
     if resource != path and not resource.startswith(path+'/'):
         return 200, []
     if method == 'GET':

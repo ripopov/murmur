@@ -1,7 +1,7 @@
 use super::{
-    INVALID, RATE, address,
+    Attempt, Failure, INVALID, RATE, address,
     browser::{self, Grant},
-    client, login_error, network, read, session_token,
+    client, login_error, read, session_token,
 };
 use crate::{Login, Result};
 use reqwest::Url;
@@ -153,40 +153,50 @@ impl Action {
     ///
     /// # Errors
     /// Invalid or expired links, incomplete fields, network failure or rejected requests.
-    pub fn run(self, input: &str) -> Result<Outcome> {
+    pub fn run(self, input: &str) -> Attempt<Outcome> {
         let server = address(input)?;
         let (path, body) = self.payload(&server)?;
         let reply = client()?
             .post(format!("{server}/api/v4/{path}"))
             .json(&body)
             .send()
-            .map_err(|e| network(&e))?;
+            .map_err(Failure::connection)?;
         let status = reply.status();
-        if status.as_u16() == 429 {
-            return Err(RATE);
+        let sign_in = matches!(self, Self::Desktop(_) | Self::Confirm(Topic::Guest, ..));
+        if !status.is_success() {
+            let secrets = body
+                .as_object()
+                .into_iter()
+                .flat_map(|o| o.values())
+                .filter_map(Value::as_str)
+                .chain(path.split_once('=').map(|p| p.1))
+                .collect::<Vec<_>>();
+            return Err(Failure::response(reply, &secrets, |data| {
+                match status.as_u16() {
+                    429 => RATE,
+                    401 if sign_in => "Sign-in link rejected or expired. Start a new sign-in.",
+                    _ if sign_in => login_error(data),
+                    _ => rejected(data),
+                }
+            }));
         }
-        if matches!(self, Self::Desktop(_) | Self::Confirm(Topic::Guest, ..)) {
-            if status.as_u16() == 401 {
-                return Err("Sign-in link rejected or expired. Start a new sign-in.");
-            }
-            let secret = session_token(reply)?;
+        if sign_in {
+            let (secret, cookies) = session_token(reply, &[])?;
             return Ok(Outcome::Signed(Login {
                 server,
                 secret,
+                cookies: Some(Box::new(cookies)),
                 user: String::new(),
                 code: String::new(),
                 managed: true,
                 ..Login::default()
             }));
         }
-        let data = read(reply)?;
-        if !status.is_success() {
-            return Err(rejected(&data));
-        }
+        let data = read(reply).map_err(|_| Failure::invalid(status))?;
         match self {
-            Self::Request(Topic::Guest, _) if data["is_deactivated"] == true => Err(login_error(
-                &json!({"id":"api.user.login.inactive.app_error"}),
-            )),
+            Self::Request(Topic::Guest, _) if data["is_deactivated"] == true => {
+                Err(login_error(&json!({"id":"api.user.login.inactive.app_error"})).into())
+            }
             Self::Request(Topic::Guest, _) if data["auth_service"] != "magic_link" => {
                 Ok(Outcome::UsePassword)
             }
@@ -196,11 +206,11 @@ impl Action {
             {
                 Ok(Outcome::Created(username.trim().to_owned()))
             }
-            _ if data["status"] != "OK" => Err(INVALID),
+            _ if data["status"] != "OK" => Err(INVALID.into()),
             Self::Request(topic, _) => Ok(Outcome::Sent(topic)),
             Self::Confirm(Topic::Password, ..) => Ok(Outcome::PasswordChanged),
             Self::Confirm(Topic::Email, ..) => Ok(Outcome::Verified),
-            _ => Err(INVALID),
+            _ => Err(INVALID.into()),
         }
     }
 }

@@ -69,7 +69,7 @@ impl Session {
             .get(&format!("files/{id}"))
             .timeout(Duration::from_secs(300))
             .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
+            .and_then(|reply| reply.error_for_status().map_err(|_| "Request failed"))
             .map_err(|_| INVALID)?;
         let total = response.content_length();
         spool(response, total, control, MAX)

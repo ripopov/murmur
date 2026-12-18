@@ -8,6 +8,8 @@ Enter your server address and press Tab or Enter. Murmur adds HTTPS when you ent
 
 Choose **Password** for an email address, username or directory login. If the server requires a second factor, enter the current code. A rejected code leaves the password available for a retry. Switching methods or editing the server clears secrets. **Access token** uses a token directly and checks the account identity with the server. Use Escape to go back.
 
+If sign-in fails, read the message under the form. **Copy sign-in error** copies the displayed text for a support request. Certificate failures include the TLS verifier's reason. A Mattermost rejection includes its public message, HTTP status and error ID, plus the request ID if supplied. Some servers intentionally give the same answer for a wrong username and a wrong password. Gateway HTML and private server diagnostics stay hidden. Murmur redacts submitted secrets and limits diagnostic length. Review the text before sharing it because it can still include hostnames or account information.
+
 ![Second factor after a rejected password and retry](mfa.png)
 
 Select a provider to sign in through the browser. When Murmur handles Mattermost links, the browser can open the original window directly. Otherwise paste the complete desktop return link into Murmur. Treat it as a credential. The server, installation path and one-time challenge must match the attempt in this window. A guest can request a sign-in link on servers that offer guest links.

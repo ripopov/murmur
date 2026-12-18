@@ -156,7 +156,16 @@ fn probe(
                 .send();
             match response {
                 Ok(row) => row.text()? == "OK",
-                Err(e) if e.is_connect() => false,
+                Err(e) if e.is_connect() => {
+                    let failure = crate::auth::Failure::connection(e);
+                    assert_eq!(
+                        failure.summary, "TLS certificate verification failed.",
+                        "{failure:?}"
+                    );
+                    assert!(failure.details.contains("certificate"), "{failure:?}");
+                    assert!(!failure.details.contains("/users/me"));
+                    false
+                }
                 Err(e) => return Err(e.into()),
             }
         };

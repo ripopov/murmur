@@ -4,6 +4,7 @@ from queue import Empty, Queue
 import select
 from threading import Event
 from uuid import uuid4
+from feature_server import session_token
 from wsproto import WSConnection, ConnectionType
 from wsproto.events import AcceptConnection, CloseConnection, Ping, Request, TextMessage
 
@@ -50,7 +51,8 @@ class Events:
                     if isinstance(event, TextMessage) and seq == 0:
                         challenge = json.loads(event.data)
                         assert challenge['action'] == 'authentication_challenge'
-                        assert handler.headers['Authorization'] == 'Bearer ' + challenge['data']['token']
+                        assert session_token(handler.headers) == challenge['data']['token']
+                        assert handler.headers['Origin'] == 'http://' + handler.headers['Host']
                         send(status='OK', seq_reply=challenge['seq'])
                         send(event='hello', seq=seq, data=dict(connection_id=uuid4().hex))
                         seq += 1

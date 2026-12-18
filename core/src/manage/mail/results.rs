@@ -43,7 +43,7 @@ impl Report {
     }
     pub(super) fn from_response(
         invitation: &Invitation,
-        response: reqwest::Result<reqwest::blocking::Response>,
+        response: crate::Result<reqwest::blocking::Response>,
     ) -> Self {
         let Ok(response) = response else {
             return Self::all(invitation, Delivery::Unknown);

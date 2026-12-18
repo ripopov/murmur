@@ -32,3 +32,13 @@ MURMUR_EXTRA_CA_CERTIFICATES='certs/office.pem;certs/lab.der' cargo build --lock
 ```
 
 Run `cargo test --locked -p murmur-core --lib tls::` for the fingerprints, bundle integrity, TLS 1.2 and TLS 1.3, both issuer paths, missing issuers, incorrect names and expired certificates. The tests use isolated loopback HTTPS and WSS servers and fresh keys. Run `python3 scripts/check-ca` to exercise custom builds. The portable checks also look for the exact PEM bytes in each executable before publication.
+
+## HTTP sessions and sign-in errors
+
+Each account owns a reqwest connection pool and an in-memory `cookie_store` jar. Its requests carry the Mattermost Desktop 6.3.0 profile, Murmur version, locale and XMLHttpRequest header. TLS supports HTTP/2 and HTTP/1.1. A validated login supplies the session cookie or Token header. A saved token can also supply MMAUTHTOKEN. MMCSRF supplies the mutation header when available. Uploads include the current socket ID. WebSocket upgrades use the server Origin and attach cookies only on the matching origin. The application rejects credentialed redirects on login or writes. It follows at most five API redirects for same-origin reads inside the installation.
+
+External artwork does not receive session headers or contribute cookies. A change of transport cancels pending requests for only the affected account. A pending GET can be sent again through the replacement pool. A write may already have reached the server, so it is never automatically repeated. Logout clears credentials and prevents reuse of the old transport.
+
+- `cargo test -p murmur-core --lib transport::` exercises cookie rotation and deletion, explicit headers, origin boundaries, concurrent accounts, held requests, redirect isolation, cancellation and logout.
+- `cargo test -p murmur-core --lib auth::` checks error messages and redaction, HTTP status, server identity, expired sessions, MFA and recovery links. An HTTP 401 on a session check is definitive only with a matching status in the JSON body and a Mattermost API error ID.
+- `scripts/check-desktop-chat` checks the native login, wrong-password retry, session headers, WebSocket and posts on both platforms. `scripts/check-login` reads a redacted error from the desktop clipboard, then exercises registration, a real password rejection and MFA on an isolated local server.

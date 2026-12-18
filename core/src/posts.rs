@@ -1,5 +1,6 @@
+use crate::RequestBuilder;
 use crate::{Event, Post, Result, Session, field, response};
-use reqwest::{Method, blocking::RequestBuilder};
+use reqwest::Method;
 use serde_json::{Value, json};
 
 #[derive(Clone)]
@@ -25,7 +26,6 @@ impl Session {
     pub(super) fn request(&self, method: Method, path: &str) -> RequestBuilder {
         self.http
             .request(method, format!("{}/api/v4/{path}", self.base))
-            .bearer_auth(&self.token)
     }
     pub(super) fn set_reaction(&self, id: &str, emoji: &str, add: bool) -> Result<()> {
         if !crate::quote::safe_id(id)

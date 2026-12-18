@@ -3,7 +3,7 @@
 import json
 import time
 import gui
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, data, logged_in, reader, url, wait_for, xdo
 
 config=reader.get(url+'config/client?format=old',timeout=6).json()
@@ -24,7 +24,7 @@ def observe(method,path,body,headers):
         return 200,dict(config,EnableEmailInvitations='true',EnableGuestAccounts='true',
                         BuildEnterpriseReady='true',EnableGuestMagicLink='true')
     if method=='POST' and 'invite' in path:
-        assert 'Authorization' in headers
+        assert bool(session_token(headers))
         letter=json.loads(body)
         sent.append((path,letter))
         if len(sent)==1:

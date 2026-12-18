@@ -5,7 +5,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 import gui
 from av import region
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, data, history, logged_in, reader, url, wait_for, wait_for_editor, xdo
 
 config = reader.get(url+'config/client?format=old', timeout=8).json()
@@ -38,7 +38,7 @@ def service(method, path, body, headers):
         names.append(q['name'][0])
         return 503, {}
     if route.path == 'groups':
-        assert method == 'GET' and headers['Authorization'].startswith('Bearer ')
+        assert method == 'GET' and session_token(headers)
         assert q['filter_allow_reference'] == ['true']
         assert q['include_member_count'] == ['true']
         term = q['q'][0]

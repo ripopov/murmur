@@ -1,8 +1,9 @@
 //! Treat a settings form as a snapshot. Recheck the relevant account fields
 //! before writing, and submit only the one attribute the user chose to edit.
 use super::{Reply, Request, Result, Session, Target, response};
+use crate::RequestBuilder;
 use crate::{auth, field};
-use reqwest::{Method, blocking::RequestBuilder};
+use reqwest::Method;
 use serde::Serialize;
 use serde_json::Value;
 use zeroize::Zeroizing;

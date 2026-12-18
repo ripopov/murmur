@@ -244,13 +244,7 @@ impl Stream {
         tcp.set_write_timeout(Some(TIMEOUT)).map_err(|_| OFFLINE)?;
         let timeout = tcp.try_clone().map_err(|_| OFFLINE)?;
         let mut request = url.as_str().into_client_request().map_err(|_| OFFLINE)?;
-        // Mattermost resolves the replay cursor during HTTP upgrade. The
-        // subsequent challenge also supports proxies that strip Authorization.
-        let mut auth =
-            tungstenite::http::HeaderValue::from_str(&format!("Bearer {}", session.token))
-                .map_err(|_| OFFLINE)?;
-        auth.set_sensitive(true);
-        request.headers_mut().insert("authorization", auth);
+        session.http.socket_headers(request.headers_mut(), &url)?;
         let (mut socket, _) =
             tungstenite::client_tls_with_config(request, tcp, None, Some(crate::tls::websocket()?))
                 .map_err(|_| OFFLINE)?;
@@ -281,6 +275,9 @@ impl Stream {
         let mut last = start;
         let mut ping = None;
         while !tx.is_closed() {
+            if session.http.must_verify() && session.invalidated() {
+                return Err(crate::auth::EXPIRED);
+            }
             if !self.ready && start.elapsed() >= TIMEOUT {
                 self.reset();
                 return Err(OFFLINE);
@@ -296,6 +293,7 @@ impl Stream {
             }
             if self.ready {
                 if let Some(output) = control.take() {
+                    session.http.socket_id(&self.id);
                     tx.send_blocking(Event::Socket(Some(output)))
                         .map_err(|_| "Closed")?;
                 }
@@ -409,7 +407,11 @@ mod tests {
             managed: false,
             me: "person".into(),
             config: crate::Capabilities::default(),
-            http: reqwest::blocking::Client::new(),
+            http: crate::transport::Transport::new(
+                &format!("http://{}", listener.local_addr()?),
+                "test",
+                crate::Cookies::default(),
+            )?,
             token: "test".into(),
             base: format!("http://{}", listener.local_addr()?),
         };

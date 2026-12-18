@@ -5,7 +5,7 @@ import time
 import gui
 import requests
 from av import region
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, data, history, logged_in, login, password, reader, url, wait_for, xdo
 
 devices = []
@@ -25,7 +25,7 @@ def ids():
 
 def observe(method,path,body,headers):
     if path == 'users/login':
-        assert headers['User-Agent'].startswith('Murmur/') and 'Linux' in headers['User-Agent']
+        assert 'Murmur/' in headers['User-Agent'] and 'Linux' in headers['User-Agent']
         attempts.append(True)
     if path == route:
         # Keep the actual Preview response and choose devices by ID, never by
@@ -51,11 +51,11 @@ def observe(method,path,body,headers):
             return 200,(records*50)[:50]
         return 200,records
     if path.startswith('users/me/oauth/apps/authorized?'):
-        assert 'Authorization' in headers
+        assert bool(session_token(headers))
         apps.append(path)
         return 200,([grant] if len(removed)<2 else [])
     if path == '/oauth/deauthorize':
-        assert method == 'POST' and 'Authorization' in headers
+        assert method == 'POST' and bool(session_token(headers))
         assert json.loads(body) == {'client_id':grant['id']}
         removed.append(True)
         return (403,{}) if len(removed)==1 else (200,{'status':'OK'})

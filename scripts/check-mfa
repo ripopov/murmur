@@ -6,7 +6,7 @@ import gui
 import pyotp
 import requests
 from av import region
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, history, logged_in, reader, url, wait_for, xdo
 
 config=reader.get(url+'config/client?format=old',timeout=6).json()
@@ -33,13 +33,13 @@ def observe(method,path,body,headers):
         if path=='license/client?format=old':
             return 200,{'IsLicensed':'true','MFA':'true'}
         if path=='terms_of_service':
-            assert method=='GET' and 'Authorization' in headers
+            assert method=='GET' and bool(session_token(headers))
             terms.append(version)
             return 200,dict(id=version,text='## Orbit Studio · '+version.title()+' edition\n\n'
                 'Only share material approved for this workspace. Follow the project’s data handling guidelines.\n\n'
                 '### Working together\n\n- Respect other team members.\n- Keep private conversations confidential.')
         if path=='users/me/terms_of_service':
-            assert method=='POST' and 'Authorization' in headers
+            assert method=='POST' and bool(session_token(headers))
             decisions.append(json.loads(body))
             if mode=='enforce' and len(decisions)==1:
                 return 409,{}
@@ -57,7 +57,7 @@ def observe(method,path,body,headers):
         apps.append(pyotp.TOTP(r.json()['secret']))
         return 200,r.json()
     if path=='users/me/mfa':
-        assert method=='PUT' and 'Authorization' in headers
+        assert method=='PUT' and bool(session_token(headers))
         changes.append(json.loads(body)['activate'])
     return None
 

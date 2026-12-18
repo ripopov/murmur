@@ -1,5 +1,7 @@
 //! Public sign-in metadata, one-time actions and session validation.
 //! Never forward credentials through a redirect or display an API error body.
+mod failure;
+pub use failure::{Attempt, Failure};
 mod access;
 pub(crate) use access::{email, rejected};
 mod browser;
@@ -50,20 +52,13 @@ pub fn address(input: &str) -> Result<String> {
 }
 pub(super) fn client() -> Result<Client> {
     crate::tls::http()?
+        .default_headers(crate::transport::profile())
+        .retry(reqwest::retry::never())
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|_| OFFLINE)
-}
-fn network(error: &reqwest::Error) -> &'static str {
-    if error.is_timeout() {
-        "The server took too long to respond. Try again."
-    } else if error.is_connect() {
-        "Connection failed. Check the server address, certificate and VPN."
-    } else {
-        OFFLINE
-    }
 }
 pub(crate) fn read(reply: Response) -> Result<Value> {
     let mut body = zeroize::Zeroizing::new(Vec::new());
@@ -169,7 +164,7 @@ impl Site {
     ///
     /// # Errors
     /// Invalid addresses, unsafe redirects, network and configuration failures.
-    pub fn discover(input: &str) -> Result<Self> {
+    pub fn discover(input: &str) -> Attempt<Self> {
         let server = address(input)?;
         let mut at = Url::parse(&format!("{server}/api/v4/config/client?format=old"))
             .map_err(|_| INVALID)?;
@@ -180,7 +175,7 @@ impl Site {
                 .header("Accept", "application/json")
                 .timeout(Duration::from_secs(5))
                 .send()
-                .map_err(|e| network(&e))?;
+                .map_err(Failure::connection)?;
             if response.status().is_redirection() {
                 let next = response
                     .headers()
@@ -194,24 +189,32 @@ impl Site {
                     || next.fragment().is_some()
                 {
                     return Err(
-                        "This server redirects to a different address. Enter its final URL.",
+                        "This server redirects to a different address. Enter its final URL.".into(),
                     );
                 }
                 at = next;
                 continue;
             }
             if !response.status().is_success() {
-                return Err("Unable to read server sign-in settings");
+                return Err(Failure::response(
+                    response,
+                    &[],
+                    |_| "Unable to read server sign-in settings",
+                ));
             }
-            let data = read(response)?;
+            let status = response.status();
+            let data = read(response).map_err(|_| Failure::invalid(status))?;
             if !data.is_object()
                 || data.get("SiteName").is_none() && data.get("EnableSignInWithEmail").is_none()
             {
-                return Err("This address did not return Mattermost settings");
+                return Err(Failure::status(
+                    "This address did not return Mattermost settings",
+                    status,
+                ));
             }
             return Ok(Self::parse(server, &data));
         }
-        Err("Too many server redirects")
+        Err("Too many server redirects".into())
     }
 }
 
@@ -235,64 +238,65 @@ pub(super) fn login_error(error: &Value) -> &'static str {
         _ => LOGIN_FAILED,
     }
 }
-fn session_token(reply: Response) -> Result<String> {
+fn session_token(reply: Response, secrets: &[&str]) -> Attempt<(String, crate::Cookies)> {
     let status = reply.status();
-    if status.as_u16() == 429 {
-        return Err(RATE);
-    }
-    if status.is_server_error() {
-        return Err(OFFLINE);
-    }
     if !status.is_success() {
-        return Err(login_error(&read(reply).unwrap_or_default()));
+        return Err(Failure::response(reply, secrets, |data| {
+            match status.as_u16() {
+                429 => RATE,
+                500.. => "The server could not complete sign-in.",
+                403 if login_error(data) == LOGIN_FAILED => "Access denied.",
+                _ => login_error(data),
+            }
+        }));
     }
-    reply
+    let cookies = crate::Cookies::from_response(reply.url(), reply.headers());
+    let token = reply
         .headers()
         .get("Token")
         .and_then(|v| v.to_str().ok())
-        .filter(|v| !v.is_empty())
-        .map(str::to_owned)
-        .ok_or(INVALID)
+        .filter(|v| !v.is_empty());
+    let secret = token
+        .or_else(|| cookies.token())
+        .ok_or_else(|| Failure::status("The server did not issue a session token.", status))?;
+    if cookies.token().is_some_and(|t| t != secret) {
+        return Err(Failure::invalid(status));
+    }
+    Ok((secret.to_owned(), cookies))
 }
-// Let the server identify the desktop platform in the user's session list.
-// Do not send a machine name, installation identifier or OS build number.
-fn login_agent() -> String {
-    let platform = match std::env::consts::OS {
-        "linux" => "X11; Linux",
-        "windows" => "Windows",
-        other => other,
-    };
-    format!("Murmur/{} ({platform})", env!("CARGO_PKG_VERSION"))
-}
-pub(super) fn sign_in(http: &Client, server: &str, input: &Login) -> Result<String> {
+pub(super) fn sign_in(
+    http: &Client,
+    server: &str,
+    input: &Login,
+) -> Attempt<(String, crate::Cookies)> {
     if input.user.trim().is_empty() || input.secret.is_empty() {
-        return Err(LOGIN_FAILED);
+        return Err(LOGIN_FAILED.into());
     }
     let res = http
         .post(format!("{server}/api/v4/users/login"))
-        .header(reqwest::header::USER_AGENT, login_agent())
         .json(&input.password_request())
         .send()
-        .map_err(|e| network(&e))?;
-    session_token(res)
+        .map_err(Failure::connection)?;
+    session_token(res, &[&input.secret, input.code.trim()])
 }
-pub(super) fn who(reply: Response) -> Result<(String, String)> {
+pub(super) fn who(reply: Response, secrets: &[&str]) -> Attempt<(String, String)> {
     let status = reply.status();
-    let data = read(reply).map_err(|_| INTERRUPTED)?;
-    if status.as_u16() == 401
-        && data["status_code"] == 401
-        && data["id"].as_str().is_some_and(|id| {
-            id.starts_with("api.context.") || id.starts_with("api.user.get_user.")
-        })
-    {
-        return Err(EXPIRED);
-    }
     if !status.is_success() {
-        return Err(INTERRUPTED);
+        return Err(Failure::response(reply, secrets, |data| {
+            if status.as_u16() == 401
+                && data["status_code"] == 401
+                && data["id"].as_str().is_some_and(|id| id.starts_with("api."))
+            {
+                EXPIRED
+            } else {
+                INTERRUPTED
+            }
+        }));
     }
+    let data = read(reply).map_err(|_| Failure::status(INTERRUPTED, status))?;
     let id = field(&data, "id");
     if !crate::quote::safe_id(&id) {
-        return Err(INTERRUPTED);
+        return Err(Failure::status(INTERRUPTED, status));
     }
     let username = label(&data, "username", "");
     Ok((id, username))

@@ -419,11 +419,6 @@ impl Murmur {
         let register = form.site.as_ref().map_or(Signup::Disabled, |s| s.signup);
         let password = form.site.as_ref().is_none_or(|s| s.password);
         let busy = self.signing_in();
-        let issue = if self.notice.is_empty() {
-            form.issue.unwrap_or_default()
-        } else {
-            self.notice
-        };
         v_flex()
             .gap_2()
             .when(form.page != Page::Password || password, |d| {
@@ -490,13 +485,97 @@ impl Murmur {
                         .on_click(cx.listener(|v, _, w, cx| v.retry_session(w, cx))),
                 )
             })
-            .child(
-                div()
-                    .min_h(px(42.))
-                    .text_sm()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(issue),
-            )
+            .child(self.sign_in_notice(cx))
+    }
+
+    fn sign_in_notice(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.auth;
+        let busy = self.signing_in();
+        let issue = form
+            .issue
+            .as_ref()
+            .or(form.site_issue.as_ref())
+            .filter(|e| !busy && (self.notice.is_empty() || self.notice == e.summary));
+        div().map(|form| {
+            if let Some(error) = issue.filter(|e| !e.details.is_empty()) {
+                let report = format!("{}\n{}", error.summary, error.details);
+                let (message, metadata) = error
+                    .details
+                    .split_once('\n')
+                    .map_or((error.details.as_str(), None), |(message, info)| {
+                        (message, Some(info))
+                    });
+                let accent = if error.summary == murmur_core::auth::MFA {
+                    cx.theme().primary
+                } else {
+                    cx.theme().danger
+                };
+                form.child(
+                    v_flex()
+                        .w_full()
+                        .min_w_0()
+                        .gap_1()
+                        .p_3()
+                        .rounded_lg()
+                        .bg(accent.opacity(0.07))
+                        .border_1()
+                        .border_color(accent.opacity(0.32))
+                        .child(
+                            h_flex()
+                                .w_full()
+                                .gap_2()
+                                .child(Icon::new(I::Info).small().text_color(accent))
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .flex_1()
+                                        .text_sm()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(error.summary),
+                                )
+                                .child(
+                                    Button::new("copy-signin-error")
+                                        .ghost()
+                                        .small()
+                                        .icon(I::Copy)
+                                        .tooltip("Copy sign-in error")
+                                        .on_click(move |_, _, cx| {
+                                            cx.write_to_clipboard(
+                                                gpui_kit::ClipboardItem::new_string(report.clone()),
+                                            );
+                                        }),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .id("signin-details")
+                                .min_w_0()
+                                .w_full()
+                                .max_h(px(144.))
+                                .overflow_y_scroll()
+                                .text_sm()
+                                .child(message.to_owned())
+                                .when_some(metadata, |d, info| {
+                                    d.child(
+                                        div()
+                                            .mt_1()
+                                            .text_xs()
+                                            .text_color(cx.theme().muted_foreground)
+                                            .child(info.replace(" · ", "\n")),
+                                    )
+                                }),
+                        ),
+                )
+            } else {
+                form.child(
+                    div()
+                        .min_h(px(42.))
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(issue.map_or(self.notice, |e| e.summary)),
+                )
+            }
+        })
     }
     fn session_options(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = &self.auth;

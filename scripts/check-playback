@@ -4,7 +4,7 @@ from threading import Event
 import time
 import gui
 from av import recording, region, share
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, logged_in, url, wait_for, writer, xdo
 
 item=share('Sound study.wav','audio/wav',recording(12),'A first pass at the notification sound')
@@ -15,7 +15,7 @@ release=Event()
 
 def observe(method,path,_body,headers):
     if method=='GET' and path=='files/'+file_id:
-        assert headers.get('Authorization','').startswith('Bearer ')
+        assert session_token(headers)
         loads.append(path)
         if len(loads)==1:
             assert release.wait(10)

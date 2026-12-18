@@ -2,9 +2,10 @@
 """Exercise public discovery, account recovery and a server MFA challenge."""
 from contextlib import contextmanager
 import json
+import subprocess as sp
 import time
 import uuid
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, data, history, launch, login, password, reader, url, wait_for, xdo
 
 config = reader.get(url+'config/client?format=old', timeout=6).json()
@@ -22,18 +23,22 @@ def observe(method, path, body, headers):
     if path == 'config/client?format=old':
         return 200, config
     if path.startswith(('users/password/reset', 'users/email/verify')):
-        assert method == 'POST' and 'Authorization' not in headers
+        assert method == 'POST' and not session_token(headers)
         recovery.append((path, json.loads(body)))
         return 200, {'status':'OK'}
     if path == 'users' and method == 'POST':
         created.append(json.loads(body))
     if path == 'users/login' and method == 'POST':
         entry = json.loads(body)
+        if entry['password'] == 'private-signin':
+            return 401, dict(id='api.user.login.invalid_credentials', status_code=401,
+                             message='Invalid credentials. private-signin', request_id='r42',
+                             detailed_error='must never be copied')
         attempts.append(entry)
         if entry['password'] == password and entry.get('token') != '012345':
             return 401, {'id':'api.user.check_user_mfa.bad_code.app_error'}
     if path == 'users/me':
-        views.append('Authorization' in headers)
+        views.append(bool(session_token(headers)))
     return None
 
 
@@ -108,6 +113,25 @@ with feature_server(url, observe) as proxy:
         time.sleep(.8)
         assert created == [dict(username=signup,email=signup+'@example.invalid',password=password)]
         assert login(signup).get(url+'users/me', timeout=6).json()['username'] == signup
+    with signin() as window:
+        # Keep the error and its copy control visible even on short displays.
+        xdo('windowsize', window, 960, 680)
+        xdo('type',data['user'])
+        xdo('key','Tab')
+        enter('private-signin')
+        from av import region
+        from desktop import wait_for as await_error
+        def error_top():
+            band = region(window, 704, 420, 1, 150).convert('RGB')
+            return next((420+i for i,(r,g,b) in enumerate(band.getdata())
+                         if r>g+18 and r>b+18), None)
+        top = await_error(error_top, 'Sign-in error did not appear')
+        click(842,top+24)
+        report = sp.check_output(['xclip','-selection','clipboard','-o'],text=True,timeout=4)
+        assert report.splitlines()[1:] == ['Invalid credentials. [redacted]',
+            'HTTP 401 Unauthorized · api.user.login.invalid_credentials · Request r42']
+        assert 'private-signin' not in report and 'must never' not in report
+        print('Visible sign-in error and redacted diagnostic copy passed', flush=True)
     with signin() as window:
         xdo('type',data['user'])
         xdo('key','Tab')

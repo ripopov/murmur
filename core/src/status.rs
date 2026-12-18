@@ -1,6 +1,6 @@
 use crate::{Details, Event, Result, Session, response};
 use jiff::{Timestamp, ToSpan, Zoned, civil::DateTime};
-use reqwest::{Method, blocking::multipart};
+use reqwest::{Method, multipart};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -131,8 +131,7 @@ impl Session {
                 })))?;
             }
             ProfileChange::Photo(Some(file)) => {
-                let part =
-                    multipart::Part::file(file).map_err(|_| "Cannot open the profile image")?;
+                let part = crate::transport::file_part(file)?;
                 response(
                     self.request(Method::POST, &format!("{path}/image"))
                         .multipart(multipart::Form::new().part("image", part)),

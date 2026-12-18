@@ -1,5 +1,6 @@
 use super::{Group, Reply, Result, Rights, Session, checked, path, safe_id, valid_name};
-use reqwest::{Method, blocking::RequestBuilder};
+use crate::RequestBuilder;
+use reqwest::Method;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 

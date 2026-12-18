@@ -109,6 +109,7 @@ impl Murmur {
         if self.signing_in() || !self.me.is_empty() {
             return;
         }
+        self.auth.issue = None;
         let server = match self.auth.address(cx) {
             Ok(server) => server,
             Err(error) => {
@@ -176,7 +177,7 @@ impl Murmur {
     }
     fn access_complete(
         &mut self,
-        result: Result<Outcome, &'static str>,
+        result: murmur_core::auth::Attempt<Outcome>,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -185,7 +186,8 @@ impl Murmur {
                 if self.auth.page == Page::Browser {
                     self.auth_page(Page::Password, w, cx);
                 }
-                self.notice = message;
+                self.notice = message.summary;
+                self.auth.issue = Some(message);
             }
             Ok(Outcome::Sent(topic)) => {
                 self.auth_page(Page::Confirm(topic), w, cx);

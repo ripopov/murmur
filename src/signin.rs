@@ -49,7 +49,8 @@ pub struct Form {
     page: Page,
     site: Option<Site>,
     lookup: Option<Task<()>>,
-    pub issue: Option<&'static str>,
+    pub issue: Option<auth::Failure>,
+    site_issue: Option<auth::Failure>,
     busy: bool,
     restored: Option<Login>,
     pub bound: Option<murmur_core::Account>,
@@ -104,6 +105,7 @@ impl Form {
             site: None,
             lookup: None,
             issue: None,
+            site_issue: None,
             busy: false,
             restored: None,
             bound: None,
@@ -130,6 +132,8 @@ impl Form {
         self.browser = None;
         self.lookup = None;
         self.site = None;
+        self.issue = None;
+        self.site_issue = None;
         self.challenge = false;
     }
 }
@@ -151,7 +155,7 @@ impl Murmur {
                 .update(cx, |field, cx| field.set_value(name, w, cx));
         }
         if login.secret.is_empty() {
-            self.login_rejected(auth::EXPIRED, w, cx);
+            self.login_rejected(auth::EXPIRED.into(), w, cx);
         } else {
             self.auth.restored = Some(login);
             self.retry_session(w, cx);
@@ -163,6 +167,7 @@ impl Murmur {
         self.worker = None;
         self.auth.challenge = false;
         self.auth.clear_secrets(w, cx);
+        self.auth.issue = None;
         self.notice = "Sign-in canceled.";
         if self.auth.bound.is_some() {
             self.auth.password.read(cx).focus_handle(cx).focus(w, cx);
@@ -206,7 +211,14 @@ impl Murmur {
             cx.notify();
         }
     }
-    pub fn login_rejected(&mut self, reason: &'static str, w: &mut Window, cx: &mut Context<Self>) {
+    pub fn login_rejected(
+        &mut self,
+        failure: auth::Failure,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let reason = failure.summary;
+        self.auth.issue = Some(failure);
         self.commands = None;
         if reason != auth::INTERRUPTED {
             self.auth.restored = None;
@@ -249,6 +261,7 @@ impl Murmur {
         self.auth.lookup = None;
         self.auth.browser = None;
         self.auth.issue = None;
+        self.auth.site_issue = None;
         self.auth.restored = None;
         self.auth.challenge = false;
         self.auth.clear_secrets(w, cx);
@@ -262,21 +275,21 @@ impl Murmur {
         let Ok(url) = self.auth.address(cx) else {
             return;
         };
+        let at = url.clone();
         let task = cx.background_spawn(async move { Site::discover(&url) });
         self.auth.lookup = Some(cx.spawn_in(w, async move |this, cx| {
             let site = task.await;
             let _ = this.update_in(cx, |v, _, cx| {
                 v.auth.lookup = None;
-                if !v.me.is_empty() {
+                if !v.me.is_empty() || v.auth.address(cx).as_deref() != Ok(at.as_str()) {
                     return;
                 }
                 match site {
-                    Ok(site) if v.auth.address(cx).as_deref() == Ok(site.server.as_str()) => {
+                    Ok(site) => {
                         v.auth.site = Some(site);
-                        v.auth.issue = None;
+                        v.auth.site_issue = None;
                     }
-                    Ok(_) => {}
-                    Err(e) => v.auth.issue = Some(e),
+                    Err(e) => v.auth.site_issue = Some(e),
                 }
                 cx.notify();
             });
@@ -328,6 +341,7 @@ impl Murmur {
         self.auth.cancel_forget();
         self.auth.browser = None;
         self.auth.page = page;
+        self.auth.issue = None;
         self.notice = "";
         let placeholder = if page == Page::Token {
             "Personal access token"

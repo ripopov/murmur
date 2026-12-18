@@ -235,7 +235,7 @@ fn ambiguous_receipts_never_retry_unconfirmed_delivery() -> Test {
                     usize::from((400..500).contains(&code))
                 );
             }
-            let failed = Report::from_response(&invitation, s.http.get("bad url").send());
+            let failed = Report::from_response(&invitation, s.http.external("bad url").send());
             assert_eq!(failed.recipients[0].1, Delivery::Unknown);
             Ok(())
         },

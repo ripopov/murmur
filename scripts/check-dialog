@@ -4,7 +4,7 @@ import json
 import time
 import gui
 from feature_events import Events
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, data, logged_in, reader, url, wait_for, xdo
 
 me = reader.get(url+'users/me', timeout=6).json()['id']
@@ -73,7 +73,7 @@ def service(method, path, body, headers):
         return 200, dict(trigger_id=trigger)
     if path.startswith('actions/dialogs/'):
         payload = json.loads(body)
-        assert method == 'POST' and headers['Authorization'].startswith('Bearer ')
+        assert method == 'POST' and session_token(headers)
         if path.endswith('/execute'):
             assert payload['url'] == destination+'/owners' and payload['context'] == dict(project='orbit')
             show('child', owners)

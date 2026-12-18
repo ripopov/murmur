@@ -9,7 +9,7 @@ from PIL import Image
 import gui
 from gui import channel, click_in, logged_in, post, url, wait_for, writer, xdo
 from av import region
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 
 root = Path('documents/tests/data')
 files = {}
@@ -29,7 +29,7 @@ def upload(name, mime, body=None):
 
 def observe(method, path, _body, headers):
     if method == 'GET' and path.startswith('files/'):
-        assert headers.get('Authorization','').startswith('Bearer ')
+        assert session_token(headers)
         loads.append(path)
         if len(loads) == 1:
             return 403, {}

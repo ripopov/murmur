@@ -79,13 +79,11 @@ impl Exchange {
             if let Some(raw) = header.strip_prefix("content-length: ") {
                 size = raw.parse::<usize>().map_err(io::Error::other)?;
             }
-            if header.starts_with("authorization:") {
+            assert!(!header.starts_with("authorization:"));
+            if header.starts_with("cookie:") {
                 assert!(self.auth);
-                assert_eq!(header, "authorization: bearer test");
+                assert_eq!(header, "cookie: mmauthtoken=test");
                 auth = true;
-            }
-            if !self.auth {
-                assert!(!header.starts_with("cookie:"));
             }
         }
         assert_eq!(auth, self.auth);
@@ -113,10 +111,11 @@ pub fn run(script: Vec<Exchange>, test: impl FnOnce(&mut Session) -> Test) -> Te
         username: "reader".into(),
         managed: false,
         me: "reader".into(),
-        http: reqwest::blocking::Client::builder()
-            .no_proxy()
-            .timeout(Duration::from_secs(5))
-            .build()?,
+        http: crate::transport::Transport::new(
+            &format!("http://{}", listener.local_addr()?),
+            "test",
+            crate::Cookies::default(),
+        )?,
         base: format!("http://{}", listener.local_addr()?),
         token: "test".into(),
         config: Capabilities::default(),

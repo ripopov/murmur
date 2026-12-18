@@ -7,7 +7,7 @@ import time
 from desktop import Windows, desktop, wait_for
 from feature_events import Events
 from gif_fixture import COLORS, GIF, SETTINGS, gif_server, message, source
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 
 events = Events()
 token = 'x' * 26
@@ -22,7 +22,7 @@ channels = [dict(id=slug[0]*26, name=slug, type='O', team_id=team['id'],
 messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
                  message='Greetings from '+ch['name'], create_at=start, update_at=start)
             for n, ch in enumerate(channels)]
-sent, loaded, views, errors = [], [], [], []
+sent, loaded, views, errors, rejected = [], [], [], [], []
 preferences, reads, changes, configs = [], [], [], []
 default_theme = 'denim'
 parser = argparse.ArgumentParser(description=__doc__)
@@ -36,18 +36,30 @@ mentions = {}
 def service(method, resource, body, headers):
     path = resource.partition('?')[0]
     print(method, path, flush=True)
+    if headers.get('X-Requested-With') != 'XMLHttpRequest' or not headers.get('Accept-Language'):
+        errors.append('Missing desktop request headers')
+    agent = headers.get('User-Agent', '')
+    if not all(name in agent for name in ('Mattermost/6.3.0', 'Electron/43.0.0', 'Murmur/')):
+        errors.append('Missing desktop user agent')
     if path == 'config/client':
         configs.append(time.monotonic())
         return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true',
                          **gif_config, EnableThemeSelection='true', AllowCustomThemes='true', DefaultTheme=default_theme)
     if path == 'users/login':
+        if method == 'POST' and json.loads(body) == dict(login_id='reader', password='bad-secret'):
+            rejected.append(True)
+            return 401, dict(id='api.user.login.invalid_credentials', status_code=401,
+                             message='Invalid credentials. bad-secret', detailed_error='private')
         if method != 'POST' or json.loads(body) != dict(login_id='reader', password='client1234'):
             errors.append('Bad sign-in payload')
             return 401, {}
         return 200, me, token
-    if headers.get('Authorization') != 'Bearer ' + token:
+    if session_token(headers) != token:
         errors.append('Missing authorization for ' + path)
         return 401, {}
+    if headers.get('X-CSRF-Token') != (None if method == 'GET' else 'fixture-csrf'):
+        errors.append('Incorrect CSRF header for ' + path)
+        return 403, {}
     if path == gif_path and method == 'GET':
         return 200, GIF, 'image/gif'
     if path == 'users/me/preferences':
@@ -408,6 +420,11 @@ with (nullcontext() if portable else gif_server()) as gifs, feature_server(None,
     ui.key('Tab')
     ui.type(me['username'])
     ui.key('Tab')
+    ui.type('bad-secret')
+    ui.key('Return')
+    wait_for(lambda: rejected or errors, 'No sign-in request')
+    assert not errors and rejected == [True] and not loaded
+    time.sleep(.8)
     ui.type('client1234')
     ui.key('Return')
     wait_for(lambda: errors or loaded, 'No history request after sign-in')

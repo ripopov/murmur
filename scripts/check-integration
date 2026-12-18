@@ -5,7 +5,7 @@ import threading
 import time
 import gui
 from av import region
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
 
 card=dict(color='#35c4ac',pretext='A preview is ready for **Orbit Studio**.',
@@ -30,7 +30,7 @@ release=threading.Event()
 
 def service(method,path,body,headers):
     if path.startswith(actions):
-        assert method=='POST' and headers['Authorization'].startswith('Bearer ')
+        assert method=='POST' and session_token(headers)
         action=path[len(actions):]
         payload=json.loads(body)
         assert payload['integration_format']=='attachment'

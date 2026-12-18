@@ -5,7 +5,7 @@ import time
 import gui
 from av import region
 from PIL import Image,ImageDraw
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, logged_in, post, reader, url, wait_for, writer, xdo
 
 config=reader.get(url+'config/client?format=old',timeout=6).json()
@@ -49,7 +49,7 @@ def service(method,path,body,headers):
                           images=[dict(url='https://images.example.invalid/external.png')]))])
         return 200,history
     if path==source or path.startswith('image?'):
-        assert method=='GET' and headers['Authorization'].startswith('Bearer ')
+        assert method=='GET' and session_token(headers)
         images.append(path)
     return None
 

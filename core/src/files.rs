@@ -7,7 +7,7 @@ use crate::{
     Event, Post, Result, Session, field, response,
     transfer::{self, Control},
 };
-use reqwest::{Method, blocking::multipart};
+use reqwest::{Method, multipart};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 pub use staged::Manifest;
@@ -192,8 +192,8 @@ impl Session {
         } else {
             return Err(FILE_ERROR);
         };
-        let part = multipart::Part::reader_with_length(
-            control.reader(reader, Some(size), index, count),
+        let part = multipart::Part::stream_with_length(
+            crate::transport::upload(control.reader(reader, Some(size), index, count)),
             size,
         );
         let form = multipart::Form::new()
@@ -308,24 +308,16 @@ impl Session {
             return Err(FILE_ERROR);
         }
         let path = format!("files/{id}");
-        let data = self
+        let mut data = self
             .get(&format!("{path}/preview"))
             .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
-            .or_else(|e| {
-                // A missing derivative may be read from the original. Never
-                // retry a permission failure through a different route.
-                if !e
-                    .status()
-                    .is_some_and(|s| matches!(s.as_u16(), 400 | 404 | 415 | 501))
-                {
-                    return Err(e);
-                }
-                self.get(&path)
-                    .send()
-                    .and_then(reqwest::blocking::Response::error_for_status)
-            })
             .map_err(|_| FILE_ERROR)?;
+        // A missing derivative may be read from the original. Never retry
+        // a permission failure through a different route.
+        if matches!(data.status().as_u16(), 400 | 404 | 415 | 501) {
+            data = self.get(&path).send().map_err(|_| FILE_ERROR)?;
+        }
+        let data = data.error_for_status().map_err(|_| FILE_ERROR)?;
         let mut bytes = Vec::new();
         data.take(1_048_577)
             .read_to_end(&mut bytes)

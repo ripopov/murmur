@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Event
 import time
 import gui
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, logged_in, post, url, wait_for, writer, xdo
 
 home=Path.home()
@@ -32,7 +32,7 @@ requests=[]
 
 def observe(method,path,_body,headers):
     if method=='GET' and path in paths:
-        assert headers.get('Authorization','').startswith('Bearer ')
+        assert session_token(headers)
         requests.append(path)
         if len(requests)==2 and not release.is_set():
             hold.set()

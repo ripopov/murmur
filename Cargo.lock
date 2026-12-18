@@ -1267,6 +1267,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "cookie"
+version = "0.18.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
+dependencies = [
+ "percent-encoding",
+ "time",
+ "version_check",
+]
+
+[[package]]
+name = "cookie_store"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b2c103cf610ec6cae3da84a766285b42fd16aad564758459e6ecf128c75206"
+dependencies = [
+ "cookie",
+ "document-features",
+ "idna",
+ "log",
+ "time",
+ "url",
+]
+
+[[package]]
 name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5020,6 +5045,7 @@ dependencies = [
  "async-channel",
  "chacha20poly1305",
  "color",
+ "cookie_store",
  "data-encoding",
  "dirs 6.0.0",
  "email_address",
@@ -5027,7 +5053,9 @@ dependencies = [
  "event-listener",
  "file-id",
  "futures-lite",
+ "futures-util",
  "htmd",
+ "http",
  "image",
  "jiff 0.2.46",
  "keyring",
@@ -5046,8 +5074,11 @@ dependencies = [
  "spellkit",
  "sys-locale",
  "tempfile",
+ "tokio",
+ "tokio-util",
  "tungstenite",
  "unicode-segmentation",
+ "url",
  "uuid",
  "webpki-roots 1.0.12",
  "x509-parser",
@@ -8229,8 +8260,20 @@ dependencies = [
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
+ "tokio-macros",
  "tracing",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -8252,6 +8295,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

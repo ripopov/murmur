@@ -8,7 +8,7 @@ import gui
 from av import region
 from io import BytesIO
 from PIL import Image
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import channel, click_in, history, logged_in, reader, url, wait_for, writer, xdo
 
 me = reader.get(url+'users/me',timeout=6).json()['id']
@@ -69,7 +69,7 @@ def service(method,path,body,headers):
             assert payload['type']=='burn_on_read' and not payload['root_id']
             return 201,make(me,payload['message'])
     if path.startswith('posts/') and path.split('/')[1] in posts:
-        assert headers['Authorization'].startswith('Bearer ')
+        assert session_token(headers)
         key=path.split('/')[1]
         p=posts[key]
         if path.endswith('/reveal'):

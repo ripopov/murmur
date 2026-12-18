@@ -152,7 +152,10 @@ fn distinguish_vpn_outage_and_expired_session() -> fixture::Test {
             probe(200, json!({"id":"me"})),
         ],
         |session| {
-            let request = || who(session.get("users/me").send().map_err(|_| OFFLINE)?);
+            let request = || {
+                who(session.get("users/me").send().map_err(|_| OFFLINE)?, &[])
+                    .map_err(|e| e.summary)
+            };
             assert_eq!(request().err(), Some(EXPIRED));
             assert_eq!(request().err(), Some(INTERRUPTED));
             assert_eq!(request().err(), Some(INTERRUPTED));
@@ -232,8 +235,14 @@ fn email_actions_and_guest_login_routes_are_distinct() -> fixture::Test {
             ));
             assert!(matches!(request(Topic::Guest)?, Outcome::UsePassword));
             assert!(request(Topic::Guest).is_err());
-            assert!(matches!(request(Topic::Email), Err(RATE)));
-            assert!(matches!(request(Topic::Email), Err(INVALID)));
+            assert!(matches!(
+                request(Topic::Email).map_err(|e| e.summary),
+                Err(RATE)
+            ));
+            assert!(matches!(
+                request(Topic::Email).map_err(|e| e.summary),
+                Err(INVALID)
+            ));
             Ok(())
         },
     )
@@ -282,8 +291,122 @@ fn invitation_and_open_signup_validate_before_posting() -> fixture::Test {
             ));
         }
         for _ in 0..8 {
-            assert!(!create("").err().ok_or("must fail")?.contains("secret"));
+            assert!(
+                !create("")
+                    .err()
+                    .ok_or("must fail")?
+                    .summary
+                    .contains("secret")
+            );
         }
         Ok(())
     })
+}
+
+#[test]
+fn login_errors_show_the_server_reason_without_credentials_or_untrusted_bodies() -> fixture::Test {
+    let bad = "Enter a valid email address or username and/or password.";
+    let rejected = |status, body| public("users/login", body).status(status);
+    let data = json!({
+        "message": bad,
+        "id":"api.user.login.invalid_credentials_email_username",
+        "status_code":401,
+        "detailed_error":"private query",
+        "request_id":"r33"
+    });
+    let echoed = json!({
+        "id":"api.user.check_user_mfa.bad_code.app_error",
+        "message":"Wrong code. \u{202e}p#a1 745291 p%23a1 local-token local-cookie https://user:other@foo.test/hi?token=other Unrecognized \nAuthorization: Bearer private",
+    });
+    fixture::run(
+        vec![
+            rejected(401, data),
+            rejected(401, echoed).header("Token: local-token\r\nSet-Cookie: TEST=local-cookie\r\n"),
+            rejected(429, json!({"message":"Untrusted","error":"private"})),
+            rejected(
+                502,
+                json!({"id":"gateway","message":"<html>private</html>"}),
+            ),
+            rejected(
+                403,
+                json!({"id":"api.login.blocked", "message":"Нет доступа. ".repeat(800)}),
+            ),
+            rejected(200, json!({"message":"private"})),
+        ],
+        |s| {
+            let input = Login {
+                user: "reader".into(),
+                secret: "p#a1".into(),
+                code: "745291".into(),
+                ..Login::default()
+            };
+            let http = client()?;
+            let reject = || {
+                sign_in(&http, &s.base, &input)
+                    .err()
+                    .ok_or("unexpected login")
+            };
+            let failure = reject()?;
+            assert_eq!(failure.summary, LOGIN_FAILED);
+            assert_eq!(
+                failure.details,
+                format!(
+                    "{bad}\nHTTP 401 Unauthorized · api.user.login.invalid_credentials_email_username · Request r33"
+                )
+            );
+            let mfa = reject()?;
+            assert_eq!(mfa.summary, MFA);
+            assert!(mfa.details.starts_with("Wrong code. [redacted]"));
+            for hidden in [
+                "local-", "p#a1", "745291", "p%23a1", "other", "private", "\u{202e}",
+            ] {
+                assert!(!mfa.details.contains(hidden));
+            }
+            let rate = reject()?;
+            assert_eq!(rate.summary, RATE);
+            assert_eq!(rate.details, "HTTP 429 Too Many Requests");
+            assert_eq!(reject()?.details, "HTTP 502 Bad Gateway");
+            let long = reject()?;
+            assert!(long.details.starts_with("Нет доступа."));
+            assert!(long.details.contains('…') && long.details.len() < 2110);
+            assert_eq!(reject()?.details, "HTTP 200 OK");
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn saved_and_manual_token_errors_keep_the_cause_and_only_expire_on_api_rejection() -> fixture::Test
+{
+    let expired =
+        json!({"status_code":401,"id":"api.user.session_missing","message":"Invalid key xyz123"});
+    let route = |status, body| Exchange::new("GET", "users/me", body).status(status);
+    fixture::run(
+        vec![
+            route(401, expired.clone()),
+            route(403, expired),
+            route(401, json!({"id":"gateway.auth","status_code":401})),
+            route(404, json!({})),
+            route(200, json!({"message":"login form"})),
+        ],
+        |s| {
+            let failed = || -> std::result::Result<Failure, &'static str> {
+                who(s.get("users/me").send()?, &["xyz123"])
+                    .err()
+                    .ok_or("unexpected success")
+            };
+            let issue = failed()?;
+            assert_eq!(issue.summary, EXPIRED);
+            assert_eq!(
+                issue.details,
+                "Invalid key [redacted]\nHTTP 401 Unauthorized · api.user.session_missing"
+            );
+            for status in ["403", "401", "404", "200"] {
+                let issue = failed()?;
+                assert_eq!(issue.summary, INTERRUPTED);
+                assert!(issue.details.contains(status));
+            }
+            Ok(())
+        },
+    )
 }

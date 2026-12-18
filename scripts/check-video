@@ -7,7 +7,7 @@ import time
 
 import gui
 from av import region, share
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, logged_in, url, wait_for, writer, xdo
 
 with TemporaryDirectory() as work:
@@ -22,7 +22,7 @@ loads=[]
 
 def observe(method,path,_body,headers):
     if method=='GET' and path=='files/'+item['file_ids'][0]:
-        assert headers.get('Authorization','').startswith('Bearer ')
+        assert session_token(headers)
         loads.append(path)
     return None
 

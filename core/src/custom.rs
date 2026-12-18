@@ -2,7 +2,7 @@
 //! separately. The client never passes a session token to a Markdown renderer.
 use crate::{Feature, Result, Session, emoji, field, response};
 use image::{AnimationDecoder, ImageFormat, ImageReader};
-use reqwest::{Method, blocking::multipart};
+use reqwest::{Method, multipart};
 use serde_json::{Value, json};
 use std::{
     io::{Cursor, Read},
@@ -161,7 +161,7 @@ impl Session {
         let data = self
             .get(&format!("emoji/{}/image", row.id))
             .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
+            .and_then(|reply| reply.error_for_status().map_err(|_| "Request failed"))
             .map_err(|_| "Emoji image unavailable")?;
         Ok((row, decode(limited(data)?)?))
     }

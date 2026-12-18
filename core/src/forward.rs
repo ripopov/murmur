@@ -387,14 +387,10 @@ pub(crate) mod tests {
         wrong.author = "other".into();
         assert!(deliver(&wrong, direct.target.clone(), false).is_err());
         let recipient = format!("other{}", uuid::Uuid::new_v4().simple());
-        let user = response(
-            s.http
-                .post(format!("{}/api/v4/users", s.base))
-                .json(&json!({
-                    "username":recipient,"email":format!("{recipient}@example.invalid"),
-                    "password":format!("{}Aa!",uuid::Uuid::new_v4())
-                })),
-        )?;
+        let user = response(s.request(reqwest::Method::POST, "users").json(&json!({
+            "username":recipient,"email":format!("{recipient}@example.invalid"),
+            "password":format!("{}Aa!",uuid::Uuid::new_v4())
+        })))?;
         let person = field(&user, "id");
         response(
             s.request(Method::POST, &format!("teams/{team}/members"))

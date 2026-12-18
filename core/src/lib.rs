@@ -49,7 +49,10 @@ mod sidebar;
 pub use sidebar::{Category, Organize, Section, Sort};
 mod live;
 mod tls;
+mod transport;
 pub use directory::{Directory, Membership, Memberships};
+pub use transport::Cookies;
+use transport::RequestBuilder;
 mod accounts;
 pub use accounts::{Account, Accounts, saved_sessions};
 mod people;
@@ -79,10 +82,7 @@ pub mod navigation;
 pub mod teams;
 pub mod workspaces;
 pub use collections::Collection;
-use reqwest::{
-    Url,
-    blocking::{Client, RequestBuilder},
-};
+use reqwest::Url;
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
 pub use storage::{ComposerOptions, Drain, Workspace, Writer};
@@ -417,7 +417,7 @@ pub enum Event {
     Availability(u64, String),
     RecentStatuses(u64, Vec<Status>),
     Notice(&'static str),
-    Rejected(&'static str),
+    Rejected(auth::Failure),
     Connected,
     Reconnected(bool),
     Reaction(String, String, String, bool),
@@ -430,7 +430,7 @@ struct Session {
     me: String,
     base: String,
     token: String,
-    http: Client,
+    http: transport::Transport,
     config: Capabilities,
 }
 fn response(request: RequestBuilder) -> Result<Value> {
@@ -448,9 +448,7 @@ fn decode_response(r: reqwest::blocking::Response) -> Result<Value> {
 }
 impl Session {
     fn get(&self, path: &str) -> RequestBuilder {
-        self.http
-            .get(format!("{}/api/v4/{path}", self.base))
-            .bearer_auth(&self.token)
+        self.request(reqwest::Method::GET, path)
     }
     fn unread_counts(&self, channel: String) -> Result<Event> {
         let v = response(self.get(&format!("users/me/channels/{channel}/unread")))?;
@@ -590,6 +588,8 @@ pub struct Login {
     pub server: String,
     pub user: String,
     pub secret: String,
+    #[doc(hidden)]
+    pub cookies: Option<Box<Cookies>>,
     pub code: String,
 }
 pub const MFA_REQUIRED: &str = auth::MFA;
@@ -605,7 +605,7 @@ impl Login {
 fn vault() -> keyring::Result<keyring::Entry> {
     keyring::Entry::new("murmur", "active-session")
 }
-fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
+fn authenticate(input: Option<Login>) -> auth::Attempt<(Session, String)> {
     let login = if let Some(l) = input {
         l
     } else {
@@ -617,17 +617,20 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         .as_ref()
         .is_some_and(|expected| expected.server != base)
     {
-        return Err(accounts::WRONG_USER);
+        return Err(accounts::WRONG_USER.into());
     }
-    let http = auth::client()?;
-    let token = if login.user.is_empty() {
+    let (token, cookies) = if login.user.is_empty() {
         if login.secret.trim().is_empty() {
-            return Err("Enter an access token.");
+            return Err("Enter an access token.".into());
         }
-        login.secret.trim().to_owned()
+        (
+            login.secret.trim().to_owned(),
+            login.cookies.map_or_else(Cookies::default, |jar| *jar),
+        )
     } else {
-        auth::sign_in(&http, &base, &login)?
+        auth::sign_in(&auth::client()?, &base, &login)?
     };
+    let http = transport::Transport::new(&base, &token, cookies)?;
     let mut session = Session {
         username: accounts::Label::default(),
         managed: login.managed || !login.user.is_empty(),
@@ -641,9 +644,17 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
     let (user, username) = auth::who(
         session
             .get("users/me")
-            .send()
-            .map_err(|_| auth::INTERRUPTED)?,
-    )?;
+            .send_detailed()
+            .map_err(|e| e.context(auth::INTERRUPTED))?,
+        &[&session.token, &login.secret, login.code.trim()],
+    )
+    .map_err(|e| {
+        if e.summary == auth::EXPIRED && login.expected.is_none() && !session.managed {
+            e.context("The server rejected this access token.")
+        } else {
+            e
+        }
+    })?;
     session.me = user;
     session.username = username.as_str().into();
     if login
@@ -654,7 +665,7 @@ fn authenticate(input: Option<Login>) -> Result<(Session, String)> {
         if !login.user.is_empty() {
             session.end_login();
         }
-        return Err(accounts::WRONG_USER);
+        return Err(accounts::WRONG_USER.into());
     }
     session.config = session.configure();
     let id = session.me.clone();
@@ -695,7 +706,7 @@ pub fn connect_with_notifications(
                 if fresh {
                     session.end_login();
                 }
-                let _ = tx.send_blocking(Event::Rejected(e));
+                let _ = tx.send_blocking(Event::Rejected(e.into()));
                 return;
             }
         };
@@ -706,7 +717,7 @@ pub fn connect_with_notifications(
             if message == security::DECLINED {
                 let _ = session.forget();
             }
-            let _ = tx.send_blocking(Event::Rejected(message));
+            let _ = tx.send_blocking(Event::Rejected(message.into()));
             return;
         }
         let storage = storage::Store::open(&session.base, &id)
@@ -757,6 +768,7 @@ pub fn connect_with_notifications(
         let session = std::sync::Arc::new(session);
         socket_worker(session.clone(), tx.clone(), id, notify);
         command_worker(&session, &tx, &rx, persisted);
+        session.http.shutdown();
         drop(claim);
     });
     (commands, events)
@@ -782,6 +794,7 @@ fn socket_worker(ws: std::sync::Arc<Session>, updates: Sender<Event>, id: String
                 break;
             }
             thread::sleep(Duration::from_secs(3));
+            let _ = ws.http.restart();
         }
     });
 }
@@ -1124,7 +1137,7 @@ mod tests {
         Ok(())
     }
 
-    fn token_login(base: &str, s: &Session, id: &str) -> Result<()> {
+    fn token_login(base: &str, s: &Session, id: &str) -> auth::Attempt<()> {
         assert!(
             authenticate(Some(Login {
                 server: base.into(),
@@ -1152,7 +1165,7 @@ mod tests {
             .unwrap_or(18065);
         format!("http://127.0.0.1:{listen_port}")
     }
-    fn register(base: &str, name: &str) -> Result<(Session, String)> {
+    fn register(base: &str, name: &str) -> auth::Attempt<(Session, String)> {
         let password = Uuid::new_v4().to_string() + "Aa!";
         let site = auth::Site::discover(base)?;
         assert!(site.password && site.signup == auth::Signup::Open);
@@ -1172,7 +1185,7 @@ mod tests {
             ..Login::default()
         }));
         assert_eq!(
-            rejected.err(),
+            rejected.err().map(|e| e.summary),
             Some("Check your sign-in details and try again.")
         );
         let (s, id) = authenticate(Some(Login {
@@ -1191,11 +1204,9 @@ mod tests {
         let host = local_server();
         let base = host.as_str();
         let name = format!("test{}", Uuid::new_v4().simple());
-        let http = Client::new();
         let (s, id) = register(base, &name)?;
         let team = response(
-            http.post(format!("{base}/api/v4/teams"))
-                .bearer_auth(&s.token)
+            s.request(reqwest::Method::POST, "teams")
                 .json(&json!({"name":name,"display_name":"Example","type":"O"})),
         )?;
         let Event::Teams(_, teams, _) = s.execute(Command::Teams(0))? else {
@@ -1213,8 +1224,7 @@ mod tests {
         completion::tests::exercise(&s, &field(&team, "id"), &channel, &name)?;
         custom::tests::exercise(&s)?;
         let direct = response(
-            http.post(format!("{base}/api/v4/channels/direct"))
-                .bearer_auth(&s.token)
+            s.request(reqwest::Method::POST, "channels/direct")
                 .json(&json!([id, id])),
         )?;
         let Event::Channels(_, _, with_direct, _, _) =

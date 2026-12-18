@@ -7,7 +7,7 @@ import subprocess as sp
 import time
 import gui
 import requests
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, data, history, launch, password, sign_in, url, wait_for, xdo
 
 active = []
@@ -22,7 +22,7 @@ def observe(method,path,body,headers):
         if gateway:
             gateway.append(True)
             return 401, {}
-        active.append(headers['Authorization'])
+        active.append('Bearer ' + session_token(headers))
     if path == 'users/logout':
         logout.append(True)
     if path == 'users/login':

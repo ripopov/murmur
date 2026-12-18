@@ -6,7 +6,7 @@ import subprocess as sp
 import time
 import gui
 from av import share
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 from gui import click_in, logged_in, wait_for, xdo
 
 home=Path.home()
@@ -34,7 +34,7 @@ traffic=[]
 
 def observe(method,path,_body,headers):
     if method=='GET' and path in (remote,remote+'/info'):
-        assert headers.get('Authorization','').startswith('Bearer ')
+        assert session_token(headers)
         traffic.append(path)
     return None
 

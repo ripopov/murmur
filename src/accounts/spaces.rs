@@ -157,7 +157,7 @@ impl Accounts {
             && let Some(view) = self.tabs.get(self.active)
         {
             view.update(cx, |v, cx| {
-                v.auth.issue = Some(issue);
+                v.auth.issue = Some(issue.into());
                 cx.notify();
             });
         }

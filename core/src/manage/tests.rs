@@ -107,7 +107,7 @@ fn route_and_role_guards_apply_before_changes() -> Test {
 fn user(s: &Session) -> Result<(Session, String)> {
     let name = format!("test{}", Uuid::new_v4().simple());
     let password = Uuid::new_v4().to_string() + "Qp!";
-    response(s.http.post(format!("{}/api/v4/users", s.base)).json(
+    response(s.request(reqwest::Method::POST, "users").json(
         &json!({"username":name,"email":format!("{name}@example.invalid"),"password":password}),
     ))?;
     let (peer, _) = authenticate(Some(Login {
@@ -116,7 +116,8 @@ fn user(s: &Session) -> Result<(Session, String)> {
         secret: password,
         code: String::new(),
         ..Login::default()
-    }))?;
+    }))
+    .map_err(|e| e.summary)?;
     Ok((peer, name))
 }
 fn check_details(s: &Session, scope: &Scope) -> Result<()> {

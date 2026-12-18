@@ -1,6 +1,7 @@
 """Model licensed group endpoints while delegating users, permissions and login to Preview."""
 import json
 from urllib.parse import parse_qs, urlsplit
+from feature_server import session_token
 from gui import reader, url, writer
 
 
@@ -39,7 +40,7 @@ class Groups:
                     return 200, [p for p in matches if (p['id'] in group['member_ids']) == (k == 'in_group_id')]
         if parts[0] != 'groups':
             return None
-        assert headers['Authorization'].startswith('Bearer ')
+        assert session_token(headers)
         if len(parts) == 1 and method == 'GET':
             assert q['filter_allow_reference'] == ['true']
             term = q.get('q', [''])[0]

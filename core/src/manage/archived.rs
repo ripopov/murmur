@@ -1,8 +1,9 @@
 //! Membership of an archived channel is separate from permission to read it.
 //! Capture the exact archive and action the user confirmed, then revalidate.
 use super::{Access, Info, Reply, Scope};
+use crate::RequestBuilder;
 use crate::{Result, Session, decode_response, discover, field, quote::safe_id, response};
-use reqwest::{Method, StatusCode, blocking::RequestBuilder};
+use reqwest::{Method, StatusCode};
 use serde_json::Value;
 
 pub(super) fn membership(request: RequestBuilder) -> (Value, bool) {

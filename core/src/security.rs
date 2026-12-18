@@ -12,9 +12,9 @@ pub use identity::{Change, Field, Identity};
 #[cfg(test)]
 mod tests;
 
+use crate::RequestBuilder;
 use crate::{Result, Session, field, quote::safe_id, response, storage::account};
 pub use activity::{Application, Audit, Device, Page};
-use reqwest::blocking::RequestBuilder;
 use serde_json::Value;
 use zeroize::Zeroizing;
 

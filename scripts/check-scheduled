@@ -6,7 +6,7 @@ import time
 import uuid
 import gui
 from gui import channel, click_in, data, history, logged_in, reader, url, wait_for, xdo
-from feature_server import feature_server
+from feature_server import feature_server, session_token
 
 os.environ['TZ']='Europe/Paris'
 config = reader.get(url+'config/client?format=old', timeout=10).json()
@@ -22,7 +22,7 @@ def schedule(method, resource, body, headers):
         return 200, {'IsLicensed':'true'}
     if not resource.startswith('posts/schedule'):
         return None
-    assert headers['Authorization'].startswith('Bearer ')
+    assert session_token(headers)
     if method == 'GET':
         assert resource == f"posts/scheduled/team/{data['team']}?includeDirectChannels=true"
         return 200, {data['team']:list(entries.values()), 'directChannels':None}
