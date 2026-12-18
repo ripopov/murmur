@@ -18,7 +18,10 @@ impl Link {
             .find('\n')
             .map_or(body.len(), |i| selection.end + i);
         let line = &body[start..end];
-        if !line.contains("](") || line.len() > 65_536 {
+        if !line.contains("](")
+            || line.len() > 65_536
+            || super::enter::fence(body, selection.start).is_some()
+        {
             return None;
         }
         let doc = markdown::to_mdast(line, &markdown::ParseOptions::gfm()).ok()?;
@@ -107,7 +110,7 @@ pub fn link(label: &str, url: &str) -> Option<String> {
 #[must_use]
 pub fn paste(body: &str, selection: Range<usize>, insert: &str) -> Option<String> {
     let selected = body.get(selection.clone())?;
-    if selected.contains(['\n', '\r']) {
+    if selected.contains(['\n', '\r']) || super::enter::in_code(body, selection.start) {
         return None;
     }
     let before = &body[..selection.start];
@@ -127,7 +130,12 @@ pub fn paste(body: &str, selection: Range<usize>, insert: &str) -> Option<String
     let prefix = &line[..line.len() - line.trim_start_matches(['>', ' ', '\t']).len()];
     // Never allocate an unbounded product of a long quote prefix and a
     // many-line paste. A very large paste can still be sent as a text file.
-    if !prefix.contains('>') || prefix.len().saturating_mul(insert.lines().count()) > 1_048_576 {
+    if !prefix.contains('>')
+        || prefix
+            .len()
+            .saturating_mul(insert.matches(['\n', '\r']).count())
+            > 1_048_576
+    {
         return None;
     }
     Some(
@@ -160,6 +168,9 @@ mod tests {
         );
         assert!(paste("one\ntwo", 0..7, "https://new.example").is_none());
         assert!(paste("ab > x", 6..6, "a\nb").is_none());
+        assert!(paste("```\nhello", 4..9, "https://example.com").is_none());
+        assert!(paste("a `hello`", 3..8, "https://example.com").is_none());
+        assert!(paste("> hi", 4..4, &"\r".repeat(600_000)).is_none());
         assert!(paste("> a\nb", 2..5, "c\nd").is_none());
         assert_eq!(paste("> x", 3..3, "a\rb").as_deref(), Some("a\n> b"));
         assert!(Link::fields(draft, 1..1).is_none());

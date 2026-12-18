@@ -868,6 +868,11 @@ impl Murmur {
         if self.voice.is_some() {
             return;
         }
+        if self.pasting(false) {
+            self.notice = "Wait for the paste to finish";
+            cx.notify();
+            return;
+        }
         if self.importing.contains_key(&self.slot()) {
             self.notice = "Wait for attachments to finish preparing";
             cx.notify();

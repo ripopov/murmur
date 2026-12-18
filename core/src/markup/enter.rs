@@ -110,6 +110,39 @@ pub(super) fn fence(body: &str, caret: usize) -> Option<(u8, usize, usize)> {
     lines.fence.map(|(marker, n)| (marker, n, opened))
 }
 
+/// Rich paste and link expansion must leave literal source literal.
+pub(super) fn in_code(body: &str, caret: usize) -> bool {
+    if fence(body, caret).is_some() {
+        return true;
+    }
+    let Some(prefix) = body.get(..caret) else {
+        return false;
+    };
+    let start = prefix.rfind('\n').map_or(0, |i| i + 1);
+    let line = body[start..].split('\n').next().unwrap_or_default();
+    if line.len() > 65_536 || !prefix[start..].contains('`') {
+        return false;
+    }
+    let Ok(doc) = markdown::to_mdast(line, &markdown::ParseOptions::gfm()) else {
+        return false;
+    };
+    let mut stack = vec![&doc];
+    while let Some(node) = stack.pop() {
+        if let markdown::mdast::Node::InlineCode(code) = node
+            && code
+                .position
+                .as_ref()
+                .is_some_and(|p| start + p.start.offset < caret && caret < start + p.end.offset)
+        {
+            return true;
+        }
+        if let Some(children) = node.children() {
+            stack.extend(children);
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

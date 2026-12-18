@@ -562,8 +562,8 @@ prefixOnFirstBlankLineDoesNotSkipIt | tests/MessageTextEditWidgetTest.cpp | D+A 
 markdownBlockHelpersPrefixSelectedLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/markup.rs and [formatting checks](docs/checks/composer.md#formatting-and-links)
 fencedCodeHelperWrapsRawMarkdown | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/markup.rs and [formatting checks](docs/checks/composer.md#formatting-and-links)
 postLimitCountsUnicodeCodePoints | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/capabilities.rs tests
-pastedUrlWrapsSelectedLabel | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/markup.rs and [formatting checks](docs/checks/composer.md#formatting-and-links)
-multilinePasteContinuesMarkdownQuote | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | core/src/markup.rs and [formatting checks](docs/checks/composer.md#formatting-and-links)
+pastedUrlWrapsSelectedLabel | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Rich paste](docs/checks/composer.md#paste), scripts/check-rich-paste
+multilinePasteContinuesMarkdownQuote | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Rich paste](docs/checks/composer.md#paste), scripts/check-rich-paste
 growsAndShrinksWithExplicitLines | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)
 capsGrowthAtMaximumComposerHeight | tests/MessageTextEditWidgetTest.cpp | D+A | base | open | —
 submitShortcutFollowsLiveOption | tests/MessageTextEditWidgetTest.cpp | D+A | base | partial | [Linux composer](docs/checks/composer.md)

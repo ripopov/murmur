@@ -48,6 +48,7 @@ wayland-protocols={version="0.32",features=["client","staging"]}
 
 [target.'cfg(target_os = "windows")'.dependencies]
 user-idle={version="0.6",default-features=false}
+arboard={version="3.7",default-features=false}
 uds_windows="1.2.1"
 tray-icon={version="0.28",default-features=false}
 winsafe={version="0.0.29",features=["user"]}

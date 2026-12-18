@@ -18,6 +18,16 @@ Ctrl+K on selected text or within an existing Markdown link opens the link edito
 
 `scripts/check-formatting` on Linux verifies all five inline and code shortcuts, ordinary Copy while the contents remain selected, one-step Undo, both emphasis styles on the same word, multiline code, brackets in labels and editing a link at the caret. It also checks a post revision while a separate draft stays in the composer. The checks read the clipboard and fetch the resulting Markdown from Mattermost. The tests in `core/src/markup` run on both desktops.
 
+### Paste
+
+Ctrl+V, Shift+Insert or **Paste with formatting** converts supported clipboard HTML to editable Markdown. Ctrl+Shift+V and **Paste as plain text** take the text version. Open formatting with Ctrl+Up to find both buttons. Paste a URL on a selected label to create a link. Paste several lines within a quote to repeat its prefix. Plain paste bypasses both transformations. Code spans and fenced source keep literal text.
+
+The converter uses [htmd](https://crates.io/crates/htmd) (Apache-2.0) with Mattermost rules for links, tables, mentions, wrapped code lines and strikeout. It reads no remote resources. HTML above 1 MiB or nested beyond 64 elements falls back to plain text. Rich clipboard images represented only by HTML use their descriptions. A native bitmap or a file-manager selection can still stage attachments in a draft. Text exceeding the server limit becomes a text attachment when uploads are allowed. A revision cannot acquire new attachments through paste.
+
+- `scripts/check-rich-paste` offers text and HTML together under X11. It verifies the exact table and raw TSV including the final newline on a headerless table, Undo, paste on escaped link labels, nested quotes, code, replacement, editing in the middle of a post, thread routing and a delayed clipboard response after new typing.
+- `scripts/check-desktop-chat` uses the real buttons with a Unicode table and checks the outgoing body on a loopback server on Linux and Windows. The Windows fixture publishes CF_HTML with UTF-8 byte offsets and CF_UNICODETEXT. The X11 fixture publishes text/html and UTF8_STRING.
+- `scripts/check-file-list` and `scripts/check-paste` exercise native files, an image, encrypted recovery, long text and exact bytes received by Mattermost.
+
 ### Send shortcut
 
 Open formatting with Ctrl+Up. The button next to the pin cycles through **Enter**, **Ctrl+Enter** and **Code blocks**. The account keeps its previous choice across upgrades. In Code blocks mode, Enter adds a line inside fenced code and sends ordinary prose. Ctrl+Enter sends from inside the block and adds a matching closing fence if there is code and the closer is missing. In Enter mode, Ctrl+Enter inserts a line. Shift+Enter always inserts a line.

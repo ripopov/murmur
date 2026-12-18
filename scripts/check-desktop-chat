@@ -228,6 +228,25 @@ def check_indicators(ui, row, custom, channel):
     print('Online, away, DND and mention badge foreground and background passed', flush=True)
 
 
+def check_paste(ui, channel):
+    from rich_clip import contents
+    rich = '<table><tr><td>Résultat</td><td>bar</td></tr></table>'
+    plain = 'Résultat\tbar'
+    # Both buttons operate on precisely the same clipboard offers.
+    for x, expected in [(639, '| Résultat | bar |\n| --- | --- |\n'), (667, plain)]:
+        count = len(sent)
+        ui.click(343, ui.height - 35)
+        with contents(ui.window, rich, plain):
+            ui.click(x, ui.height - 82)
+            time.sleep(.85)
+            ui.key('Return')
+            wait_for(lambda: len(sent) > count, 'Clipboard button did not insert text')
+        assert len(sent) == count + 1 and sent[-1]['channel_id'] == channel
+        assert sent[-1]['message'] == expected, repr(sent[-1]['message'])
+        time.sleep(.65)
+    print('Rich and plain clipboard formats and exact outgoing Unicode table passed', flush=True)
+
+
 def check_syntax(ui, row, custom, channel):
     # Change only the code setting on a single existing unlabelled block.
     now = int(time.time() * 1000)
@@ -300,6 +319,8 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     assert all(p['pending_post_id'].startswith(me['id'] + ':') and not p['root_id'] for p in sent)
     assert sent[0]['pending_post_id'] != sent[1]['pending_post_id']
     print('Sign-in, live connection, history, channel switch, draft restoration and both sends passed')
+
+    check_paste(ui, first)
 
     # Open Appearance from the account menu and edit the active team. These
     # dialogs center on the logical client area, including at non-100% DPI.

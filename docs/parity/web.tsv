@@ -1407,7 +1407,7 @@ MM-T2146 · Remove all text post no attachment	e2e-tests/cypress/tests/integrati
 MM-T5381_1 · Show restore older versions message	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_history_spec.ts:38	D+A	base	open	—
 MM-T5381_2 · Show restore older versions message click undo toast	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_history_spec.ts:67	D+A	base	open	—
 MM-T5381_3 · Edit history not available user lacks edit own	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_history_spec.ts:92	D+A	base	open	—
-MM-T99 · Edit Post attachment paste text middle	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_with_attachment_spec.js:26	D+A	files enabled	open	—
+MM-T99 · Edit Post attachment paste text middle	e2e-tests/cypress/tests/integration/channels/messaging/message_edit_post_with_attachment_spec.js:26	D+A	files enabled	partial	scripts/check-rich-paste and scripts/check-desktop-chat
 MM-T162 · Emojis show as jumbo reply thread	e2e-tests/cypress/tests/integration/channels/messaging/message_emoji_jumbo_spec.js:45	D+A	base	open	—
 MM-T2197 · Ephemeral message disappears center after refresh	e2e-tests/cypress/tests/integration/channels/messaging/message_ephemeral_spec.js:24	D+A	base	open	—
 MM-T196 · Markdown correctly parses doesn t break channel	e2e-tests/cypress/tests/integration/channels/messaging/message_parse_spec.js:20	D+A	base	open	—
@@ -2515,7 +2515,7 @@ MM-T113 · Delete message during reply show other user message	e2e-tests/playwri
 MM-T94 · RHS fetches messages reconnect while different channel center	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:9	D+A	base	open	—
 MM-T175 · Channel short-linking still works placed brackets	e2e-tests/playwright/specs/functional/channels/messaging/message_delivery_and_links.spec.ts:57	D+A	base	open	—
 MM-T106 · Webapp Message too long warning text	e2e-tests/playwright/specs/functional/channels/messaging/message_reply_too_long.spec.ts:9	D+A	base	open	—
-MM-T1434 · pasting Ctrl Cmd+Shift+V skips Mattermost paste formatting	e2e-tests/playwright/specs/functional/channels/messaging/paste_without_formatting.spec.ts:11	D+A	base	open	—
+MM-T1434 · pasting Ctrl Cmd+Shift+V skips Mattermost paste formatting	e2e-tests/playwright/specs/functional/channels/messaging/paste_without_formatting.spec.ts:11	D+A	base	partial	scripts/check-rich-paste and scripts/check-desktop-chat
 MM-T176 · highlights center post its timestamp clicked	e2e-tests/playwright/specs/functional/channels/messaging/permalinks.spec.ts:9	D+A	base	open	—
 MM-T3308 · follows permalink first post without endless loading	e2e-tests/playwright/specs/functional/channels/messaging/permalinks.spec.ts:45	D+A	base	open	—
 MM-T212 · keeps long draft expanded reply input	e2e-tests/playwright/specs/functional/channels/messaging/post_textbox_height.spec.ts:9	D+A	base	open	—

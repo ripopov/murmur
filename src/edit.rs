@@ -93,6 +93,11 @@ impl Murmur {
         cx.notify();
     }
     fn save_revision(&mut self, confirmed: bool, w: &mut Window, cx: &mut Context<Self>) {
+        if self.pasting(true) {
+            self.notice = "Wait for the paste to finish";
+            cx.notify();
+            return;
+        }
         let Some(e) = &mut self.tools.edit else {
             return;
         };
@@ -352,7 +357,16 @@ impl Editor {
             .when_some(self.link.as_ref(), |d, f| {
                 d.child(app.link_form(f, true, cx))
             })
-            .child(Textarea::new(&self.field).aria_label("Edit message"))
+            .child(
+                div()
+                    .capture_action(
+                        app.listen(cx, |v, _: &gpui_kit::base::input::Paste, w, cx| {
+                            cx.stop_propagation();
+                            v.paste_selection(true, false, w, cx);
+                        }),
+                    )
+                    .child(Textarea::new(&self.field).aria_label("Edit message")),
+            )
             .when(!self.files.is_empty(), |d| {
                 d.child(self.attachments(app, cx))
             })

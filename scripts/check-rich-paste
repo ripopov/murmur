@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Paste identical multi-format data in drafts, revisions and a thread."""
+import time
+from gui import click_in, history, logged_in, wait_for, wait_for_editor, xdo
+from rich_clip import contents
+
+
+def key(*chords):
+    xdo('key', *chords)
+    time.sleep(.25)
+
+
+def paste(html, text, shortcut='ctrl+v'):
+    with contents(window, html, text):
+        key(shortcut)
+        time.sleep(.5)
+
+
+def send(text):
+    key('Return')
+    wait_for(lambda: history()[0]['message'] == text, 'Missing source ' + repr(text))
+    time.sleep(.65)
+    return history()[0]
+
+
+with logged_in() as window:
+    click_in(window, 445, 727)
+    html = '<table><tr><td>foo</td><td>bar</td></tr></table>'
+    plain = 'foo\tbar'
+    table = '| foo | bar |\n| --- | --- |\n'
+    paste(html, plain)
+    wait_for_editor(table)
+    key('ctrl+z')
+    paste(html, plain, 'ctrl+shift+v')
+    wait_for_editor(plain)
+    key('ctrl+a', 'BackSpace')
+    xdo('type', 'Link [1]')
+    key('ctrl+a')
+    paste('<a href="https://example.org">Example</a>', 'https://example.org')
+    wait_for_editor(r'[Link \[1\]](https://example.org)')
+    key('ctrl+a')
+    paste('<b>ignored</b>', 'https://example.org', 'ctrl+shift+v')
+    wait_for_editor('https://example.org')
+    key('ctrl+a', 'BackSpace')
+
+    xdo('type', '> > before ')
+    paste('<p>one</p><p>two</p>', 'one\r\ntwo\r')
+    wait_for_editor('> > before one\n> > two\n> > ')
+    key('ctrl+a', 'BackSpace')
+    xdo('type', 'Body')
+    key('ctrl+a')
+    paste('<strong>Résumé</strong> <em>now</em> <del>old</del>', 'Résumé now old')
+    post = send('**Résumé** *now* ~~old~~')
+    key('Up')
+    key('Home', 'Right', 'Right')
+    paste('<code>x_y</code>', 'x_y', 'shift+Insert')
+    edited = send('**`x_y`Résumé** *now* ~~old~~')
+    assert edited['id'] == post['id']
+    key('shift+Up')
+    time.sleep(.8)
+    paste('<blockquote>Client</blockquote>', 'Client')
+    reply = send('> Client')
+    assert reply['root_id'] == post['id']
+    xdo('type', '```txt')
+    key('shift+Return')
+    paste('<b>word</b>', 'word')
+    key('shift+Return')
+    xdo('type', '```')
+    send('```txt\nword\n```')
+
+    # Changing the draft before a slow selection owner replies must not
+    # move the delayed content into a new insertion point.
+    with contents(window, '<b>outdated</b>', 'outdated', delayed=True) as (request, resume):
+        xdo('key', 'ctrl+v')
+        assert request.wait(5)
+        xdo('type', 'Still typing')
+        time.sleep(.35)
+        resume.set()
+        time.sleep(.45)
+    send('Still typing')
+    assert not any('outdated' in row['message'] for row in history())
+
+print('Verified HTML and raw clipboard, Undo, links, code, edits, thread routing and stale paste')
