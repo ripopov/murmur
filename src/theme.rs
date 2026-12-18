@@ -115,10 +115,6 @@ fn configure(
     server: Option<&ServerTheme>,
 ) -> Option<Palette> {
     surfaces(theme, id, scheme);
-    let navigation = server.map_or_else(
-        || navigation::mixed_local(scheme),
-        |t| Some(server::apply(theme, t)),
-    );
     let c = &mut theme.colors;
     c.switch_thumb = c.primary_foreground;
     c.button_primary = c.primary;
@@ -129,15 +125,19 @@ fn configure(
     c.button_secondary_foreground = c.secondary_foreground;
     c.button_secondary_hover = c.secondary_hover;
     c.button_secondary_active = c.secondary_active;
+    let navigation = server.map_or_else(
+        || navigation::mixed_local(scheme),
+        |t| Some(server::apply(theme, t)),
+    );
+    let c = &mut theme.colors;
     c.sidebar_border = c.border;
     c.popover = c.muted;
     c.popover_foreground = c.secondary_foreground;
     c.list = c.background;
     c.list_hover = c.accent;
     c.list_active = c.sidebar_accent;
-    // Buttons keep the author's background. A standalone highlight must
-    // contrast with the content surface, and a glyph on that highlight
-    // (for example the team initial) needs its own contrast check.
+    // A standalone highlight must contrast with the surface. A glyph on
+    // the highlight (the team initial, for example) needs a separate check.
     let highlight = scheme.colors.accent.readable_on(scheme.colors.surface);
     c.primary = color(highlight);
     c.primary_foreground = color(scheme.colors.accent_text.readable_on(highlight));
@@ -180,9 +180,9 @@ fn surfaces(theme: &mut Theme, id: &str, scheme: &Scheme) {
         c.foreground = color(p.text.readable_on(surface));
         c.muted = color(p.header);
         c.muted_foreground = color(p.muted.readable_on(surface));
-        c.border = color(p.divider);
-        c.input = color(p.divider.mix(p.text, 0.15));
-        let hover = surface.mix(p.accent, 0.16);
+        c.border = color(p.divider.tint_on(surface));
+        c.input = color(p.divider.mix(p.text, 0.15).tint_on(surface));
+        let hover = surface.mix(p.accent, 0.16).tint_on(surface);
         c.accent = color(hover);
         c.accent_foreground = color(p.text.readable_on(hover));
         c.secondary = c.muted;
@@ -263,11 +263,23 @@ mod tests {
                     configure(&mut theme, "mattermost", &remote.scheme(), Some(&remote));
                 assert!(navigation.is_some());
                 let c = &theme.colors;
-                assert_eq!(color(remote.colors().button_bg), c.button_primary);
+                if !equal {
+                    assert_eq!(color(remote.colors().button_bg), c.button_primary);
+                }
+                let bg = remote.colors().center_channel_bg;
+                assert!(Rgb::try_from(c.button_primary.to_hex())?.contrast(bg) >= 3.);
+                if equal {
+                    for tint in [c.border, c.input, c.button_secondary, c.accent] {
+                        assert!(Rgb::try_from(tint.to_hex())?.contrast(bg) >= 1.04);
+                    }
+                }
                 for (fg, bg) in [
                     (c.primary, c.background),
                     (c.primary_foreground, c.primary),
                     (c.button_primary_foreground, c.button_primary),
+                    (c.button_primary_foreground, c.button_primary_hover),
+                    (c.button_primary_foreground, c.button_primary_active),
+                    (c.button_secondary_foreground, c.button_secondary),
                     (c.accent_foreground, c.accent),
                     (c.sidebar_primary_foreground, c.sidebar_primary),
                     (c.sidebar_accent_foreground, c.sidebar_accent),

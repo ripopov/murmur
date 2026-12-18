@@ -22,6 +22,7 @@ messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
 sent, loaded, views, errors = [], [], [], []
 preferences, reads, changes, configs = [], [], [], []
 default_theme = 'denim'
+mentions = {}
 
 
 def service(method, resource, body, headers):
@@ -77,7 +78,8 @@ def service(method, resource, body, headers):
         if path == f'channels/{cid}/stats':
             return 200, dict(channel_id=cid, member_count=2)
         if path == f'users/me/channels/{cid}/unread':
-            return 200, dict(channel_id=cid, msg_count=0, mention_count=0)
+            count = mentions.get(cid, 0)
+            return 200, dict(channel_id=cid, msg_count=count, mention_count=count)
 
     resources = {
         'users/me': me,
@@ -137,6 +139,56 @@ def matches(rgb, target, tolerance=3):
     return all(abs(a - b) <= tolerance for a, b in zip(rgb, target))
 
 
+def check_pickers(ui):
+    # Reopen the edited groups after hiding the palette. The swatches and
+    # both preview surfaces must retain the edits before any server write.
+    cx, cy = ui.width // 2, ui.height // 2
+
+    def expect_pixel(x, y, value):
+        wait_for(lambda: matches(ui.pixels([(x, y)])[0], bytes.fromhex(value)),
+                 f'Missing #{value} at {x},{y}')
+
+    def pick(index, column, value):
+        x, y = cx - 272 + 266 * (index % 3), 299 + 32 * (index // 3)
+        ui.click(x, y)
+        # Kit clamps the popover at both window edges. Locate its first
+        # row by the featured swatches. The pointer can tint one of them.
+        line = [(u, ui.height - 340) for u in range(0, ui.width, 2)]
+
+        def palette():
+            pixels = ui.pixels(line)
+            colors = [(220, 38, 38), (248, 113, 113), (37, 99, 235), (96, 165, 250)]
+            for i in range(len(pixels) - 36):
+                if sum(matches(pixels[i + n * 12], rgb) for n, rgb in enumerate(colors)) >= 3:
+                    return line[i][0] + 8
+            return None
+
+        start = wait_for(palette, f'Missing picker for field {index}')
+        target = start + 24 * column
+        ui.click(target, ui.height - 340)
+        expect_pixel(x, y, value)
+
+    ui.click(cx - 364, cy - 75)  # Customize
+    choices = [(1, 'f87171'), (3, '60a5fa'), (2, '2563eb'), (5, '4ade80'), (7, 'facc15')]
+    for index in range(9):
+        pick(index, *choices[index % len(choices)])
+    expect_pixel(5, 8, 'f87171')
+    ui.click(cx - 207, 263)  # Indicators
+    for index, choice in enumerate(choices):
+        pick(index, *choice)
+    ui.click(cx - 289, 263)  # Messages
+    pick(0, 3, '60a5fa')
+    expect_pixel(cx - 405, 51, '60a5fa')
+    pick(3, 2, '2563eb')
+    ui.click(cx - 364, 227)  # Hide colors
+    ui.click(cx - 364, cy - 75)
+    expect_pixel(cx - 272, 299, 'f87171')
+    ui.click(cx - 289, 263)
+    expect_pixel(cx - 272, 299, '60a5fa')
+    expect_pixel(cx - 272, 331, '2563eb')
+    print('All 14 sidebar and status pickers, center channel and link preview passed', flush=True)
+
+
 def check_monochrome(ui, row, custom):
     points = [(x, y) for y in range(225, 260) for x in range(9, 17)]
     title = [(x, y) for y in range(18, 45, 2) for x in range(60, 118, 2)]
@@ -150,6 +202,30 @@ def check_monochrome(ui, row, custom):
         assert sum(matches(p, (marker,) * 3) for p in ui.pixels(points)) >= 20, 'Lost active stripe'
         assert sum(matches(p, (ink,) * 3, 18) for p in ui.pixels(title)) >= 8, 'Lost title'
     print('Black, mid-gray and white themes kept a visible active marker and title', flush=True)
+
+
+def check_indicators(ui, row, custom, channel):
+    colors = dict(custom, onlineIndicator='#49aa72', awayIndicator='#f7aa17',
+                  dndIndicator='#ec4779', mentionBg='#fdcd35', mentionColor='#721060')
+    preferences[:] = [dict(row, value=json.dumps(colors))]
+    events.emit('preferences_changed', preferences=json.dumps(preferences))
+    points = [(x, y) for y in range(ui.height - 44, ui.height - 10) for x in range(25, 60)]
+    for status in ('online', 'away', 'dnd'):
+        events.emit('status_change', user_id=me['id'], status=status)
+        color = bytes.fromhex(colors[status + 'Indicator'][1:])
+        wait_for(lambda: sum(matches(p, color) for p in ui.pixels(points)) > 12,
+                 f'Missing {status} indicator')
+    now = int(time.time() * 1000)
+    post = dict(id='b' * 26, channel_id=channel, user_id=peer['id'],
+                message='@reader Please review.', create_at=now, update_at=now)
+    messages.append(post)
+    mentions[channel] = 1
+    events.emit('posted', post=json.dumps(post), mentions=json.dumps([me['id']]))
+    badge = [(x, y) for y in range(254, 303) for x in range(202, 255)]
+    wait_for(lambda: sum(matches(p, (253, 205, 53)) for p in ui.pixels(badge)) > 120,
+             'Missing custom mention badge')
+    assert sum(matches(p, (114, 16, 96), 30) for p in ui.pixels(badge)) >= 3, 'Lost badge text'
+    print('Online, away, DND and mention badge foreground and background passed', flush=True)
 
 
 def check_syntax(ui, row, custom, channel):
@@ -247,6 +323,7 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     expect_surface(ui, '1543a3')
     ui.key('Right')
     expect_surface(ui, 'f4f4f6')
+    check_pickers(ui)
     ui.key('Escape')
     ui.key('Escape')
     expect_sidebar(ui, '1543a3')
@@ -319,6 +396,7 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
 
     check_monochrome(ui, row, custom)
     check_syntax(ui, row, custom, first)
+    check_indicators(ui, row, custom, second)
     preferences.clear()
     events.emit('preferences_deleted', preferences=json.dumps([row]))
     expect_sidebar(ui, '151e32')

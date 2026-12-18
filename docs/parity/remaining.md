@@ -14,7 +14,7 @@ Writing | Rich clipboard cases, more autocomplete sources and formatting control
 Message content | Reporting, translation display, classification warnings and policy-driven visibility
 Search | Deeper paging, archived and cross-team cases
 Files | File sharing, resumable downloads, further document formats and extraction, and system menu integration
-Appearance and language | Fonts, backgrounds, sizes, custom and system-following themes, interface translations, time formats, timezone, emoji defaults and animation controls
+Display and language | Interface translations, time formats, timezone, emoji defaults and animation controls
 Desktop integration | Native menus, startup controls, shortcuts, remaining notification actions and per-thread settings, diagnostics and log export, help links
 Optional MatterLeast build | Local opt-in thread agent, its permissions, cancellation, resumption and standard input/output bridge
 Migration and release | Import copies of MatterLeast profiles, preserve drafts and settings, account mapping, reauthentication, interrupted import and rollback. Build Windows installer, portable ZIP and updates plus Linux DEB, RPM and AppImage. Validate stable and nightly distribution.
@@ -28,6 +28,7 @@ Area | Available in Murmur | Further checks
 [Groups](../checks/groups.md) | Custom groups, membership, directory search, archive, restoration, mentions and batch invitations | Licensed deployments, directory synchronization, large groups and guest limits
 [Workspaces](../checks/workspaces.md) and [tabs](../checks/navigation.md) | Profiles, overlapping views, combined sidebar, navigation history, tabs, [docked and detached threads](../checks/threads.md), restart restoration | Multiple monitors, narrow and automatic layouts, concurrent panes, large profiles, keyboard and accessibility
 [Teams](../checks/teams.md) and [channels](../checks/manage.md) | Team directory and creation, joining, invite review, details, roles and membership, privacy changes, leave, archive, restoration and conversion | More role schemes, guest and directory-managed cases, membership churn and external changes
+[Appearance](../checks/appearance.md) | Local palettes, chat backgrounds, fonts and sizes, system mode, Mattermost presets, all 23 colors, four code themes, per-team overrides and live synchronization | Screen readers, Windows with a live web session, multi-monitor scaling and the full settings dialog across languages
 [Sidebar](../checks/sidebar.md) and [Activity](../checks/activity.md) | Categories, filters, favorites, mute, close and reopen DMs, Personal, mentions, unread across accounts, scoped bulk read | Large organizations, live order changes, draft and read races, hidden rows and merges
 [Search](../checks/search.md) and [bookmarks](../checks/bookmarks.md) | Team and all-team queries, named and recent queries, files by type, filter suggestions, date picker, result highlights, Saved, pins, jump to post, link and file bookmarks | Live updates, result paging, keyboard overflow, licensed bookmark server
 [History](../checks/read.md) and [signals](../checks/signals.md) | Virtual list, context jumps, read checkpoints, mark unread, follow, typing and idle presence | Deep gaps, stable anchors under deletion and reconnect, controlled prefetch, large histories and concurrent clients

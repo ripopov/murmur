@@ -34,7 +34,7 @@ def sidebar():
     colors = dict(sidebarBg='#151529', sidebarText='#151529', sidebarHeaderBg='#ffe05c',
                   sidebarHeaderTextColor='#ffe05c', sidebarTextHoverBg='#ddeeff',
                   sidebarUnreadText='#fecd76', sidebarTextActiveBorder='#34ccbb',
-                  sidebarTextActiveColor='#ddffe7', mentionBg='#fdcd35', mentionColor='#121122',
+                  sidebarTextActiveColor='#ddffe7', mentionBg='#fdcd35', mentionColor='#721060',
                   onlineIndicator='#49aa72', awayIndicator='#f7aa17', dndIndicator='#ec4779',
                   mentionHighlightBg='#0d6e6e')
     theme('custom', **colors)
@@ -44,6 +44,7 @@ def sidebar():
     assert paint('ddffe7', 22, 225, 125, 35) > 18, 'Missing active channel color'
     post(writer, 'posts', dict(channel_id=data['channels'][1], message=name + ' Please review.'))
     wait_for(lambda: paint('fdcd35', 202, 241, 53, 80) > 120, 'Missing mention badge')
+    assert paint('721060', 202, 241, 53, 80, tolerance=25) >= 5, 'Missing badge text color'
     assert paint('fecd76', 20, 262, 155, 37) > 25, 'Missing unread channel color'
     xdo('mousemove', '--window', window, 94, 280)
     wait_for(lambda: paint('ddeeff', 8, 245, 251, 85) > 4000, 'Missing hover surface')

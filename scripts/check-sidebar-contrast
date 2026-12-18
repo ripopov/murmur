@@ -43,6 +43,34 @@ def check_local(mode, light_sidebar):
     assert not prefs(), 'Local settings leaked to Mattermost'
 
 
+def gray(level):
+    return bytes([level] * 3).hex()
+
+
+def check_controls(base, selected, hover, pressed):
+    enter()
+    key('ctrl+e')
+    # The scope label and the review button vary with the installed font.
+    def filled(bounds, tone):
+        colors = region(window, *bounds).convert('RGB').getcolors(65536)
+        return sum(n for n, rgb in colors if all(abs(c - tone) <= 2 for c in rgb)) > 350
+
+    wait_for(lambda: filled((214, 93, 110, 39), selected), 'No selected scope')
+    assert filled((145, 251, 85, 44), base), 'No selected group'
+    assert filled((810, 678, 150, 54), base), 'Missing review button'
+    xdo('mousemove', '--window', window, 900, 702)
+    wait_for(lambda: filled((810, 678, 150, 54), hover), 'No hover on review')
+    xdo('mousedown', 1)
+    try:
+        wait_for(lambda: filled((810, 678, 150, 54), pressed), 'No pressed state on review')
+    finally:
+        xdo('mousemove', '--window', window, 10, 8)
+        xdo('mouseup', 1)
+    key('Escape')
+    key('Escape')
+    xdo('mousemove', '--window', window, 95, 280)
+
+
 with logged_in() as window:
     check_local('1', False)
     check_local('2', True)
@@ -52,19 +80,22 @@ with logged_in() as window:
     key('alt+f')
     key('ctrl+Return')
     xdo('mousemove', '--window', window, 95, 280)
-    for tone, stripe, hover in [(0, 90, 28), (119, 46, 105), (255, 148, 232)]:
-        mono = {k: '#' + bytes([tone] * 3).hex() for k in base if k != 'codeTheme'}
+    for tone, stripe, hover, over, down in [
+        (0, 90, 28, 81, 72), (119, 46, 105, 41, 37), (255, 148, 232, 159, 169)
+    ]:
+        mono = {k: '#' + gray(tone) for k in base if k != 'codeTheme'}
         mono.update(type='custom', codeTheme='github')
         row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(mono))
         reader.put(path, json=[row], timeout=6).raise_for_status()
         expect(window, mono['sidebarBg'][1:])
-        expect(window, bytes([stripe] * 3).hex(), 12, 243)
-        expect(window, bytes([hover] * 3).hex(), 189, 280)
+        expect(window, gray(stripe), 12, 243)
+        expect(window, gray(hover), 189, 280)
 
         def visible_status():
             colors = region(window, 40, 730, 15, 16).convert('RGB').getcolors(512)
             return sum(n for n, rgb in colors if all(abs(c - stripe) < 7 for c in rgb)) >= 8
 
         wait_for(visible_status, 'Status ring disappeared against the chat background')
+        check_controls(stripe, hover, over, down)
         assert prefs() == {data['team']: mono}, 'Display adjustments changed saved colors'
-    print('Black, gray and white themes retained the active marker, hover and presence ring')
+    print('Black, gray and white themes retained the active marker, controls and presence ring')

@@ -94,6 +94,7 @@ pub fn display_colors(original: &Palette) -> Palette {
     let mut p = *original;
     p.sidebar_text_active_border = p.sidebar_text_active_border.marker_on(p.sidebar_bg);
     p.sidebar_text_hover_bg = p.sidebar_text_hover_bg.tint_on(p.sidebar_bg);
+    p.button_bg = p.button_bg.marker_on(p.center_channel_bg);
     p.mention_bg = p.mention_bg.tint_on(p.sidebar_bg);
     p.mention_highlight_bg = p.mention_highlight_bg.tint_on(p.center_channel_bg);
     p
@@ -116,7 +117,34 @@ pub(super) fn apply(theme: &mut Theme, remote: &ServerTheme) -> Palette {
         p.center_channel_color
             .readable_on(p.center_channel_bg.mix(p.center_channel_color, 0.06)),
     );
+    buttons(theme, &p);
     p
+}
+
+/// Kit reuses a single label color for the normal, hovered and pressed
+/// states. Shade the button away from its label to preserve text contrast.
+fn buttons(theme: &mut Theme, p: &Palette) {
+    use murmur_core::appearance::Rgb;
+    let c = &mut theme.colors;
+    let bg = p.button_bg;
+    let label = p.button_color.readable_on(bg);
+    let toward = if label.contrast(Rgb::BLACK) > label.contrast(Rgb::WHITE) {
+        Rgb::BLACK
+    } else {
+        Rgb::WHITE
+    };
+    c.button_primary = color(bg);
+    c.button_primary_foreground = color(label);
+    c.button_primary_hover = color(bg.mix(toward, 0.1));
+    c.button_primary_active = color(bg.mix(toward, 0.2));
+    // Selected scopes and syntax options sit beside transparent buttons.
+    // They need their own fill even if muted and background are identical.
+    let secondary = p
+        .center_channel_bg
+        .mix(p.center_channel_color, 0.06)
+        .tint_on(p.center_channel_bg);
+    c.button_secondary = color(secondary);
+    c.button_secondary_foreground = color(p.center_channel_color.readable_on(secondary));
 }
 
 pub fn code_style(theme: &Theme) -> TextViewStyle {

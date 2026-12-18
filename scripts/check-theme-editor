@@ -5,7 +5,7 @@ import time
 
 from av import region
 from gui import channel, data, logged_in, post, reader, url, wait_for, writer, xdo
-from theme_tools import clipboard, expect, path, prefs
+from theme_tools import clipboard, enter, expect, path, prefs, save
 
 me = reader.get(url + 'users/me', timeout=6).json()['id']
 groups = [
@@ -37,8 +37,9 @@ def match(pixel, expected):
     return all(abs(a - b) <= 3 for a, b in zip(pixel, expected))
 
 
-def code_colors(bg, fg):
-    pixels = region(window, 352, 580, 550, 110).convert('RGB').getcolors(65536)
+def code_colors(bg, fg, *, preview=False):
+    bounds = (355, 470, 580, 70) if preview else (352, 580, 550, 110)
+    pixels = region(window, *bounds).convert('RGB').getcolors(65536)
 
     def count(value):
         expected = bytes.fromhex(value)
@@ -114,6 +115,50 @@ with logged_in() as window:
     expect(window, '244868')
     print('Preset focus, cancel, alpha normalization and all 23 color fields passed', flush=True)
 
+    # A saved dark preset should reopen selected, even after a restart.
+    enter()
+    key('Left')  # Custom -> Onyx -> Indigo
+    key('Left')
+    expect(window, '151e32')
+    save()
+    wait_for(lambda: prefs()[data['team']]['type'] == 'Indigo', 'Missing saved Indigo')
+    expect(window, '151e32')
+
+
+def restored(profile):
+    name, bg, fg = profile
+    wait_for(lambda: code_colors(bg, fg), f'Wrong code style on restart for {name}')
+    assert prefs()[data['team']]['codeTheme'] == name
+
+
+# Check the actual renderer before saving, on the post after closing the
+# panel and on that same post after a fresh application launch.
+for index, (name, bg, fg) in enumerate(profiles):
+    with logged_in(resume=True) as window:
+        if index:
+            restored(profiles[index - 1])
+        enter()
+        if not index:
+            expect(window, '151e32')
+            key('Right')
+            expect(window, '202228')
+            key('Left')
+            expect(window, '151e32')
+            print('Indigo reopened as the active preset', flush=True)
+        key('alt+4')
+        for _ in range(index):
+            key('Tab', .17)
+        key('Return')
+        wait_for(lambda: code_colors(bg, fg, preview=True), f'Missing code preview for {name}')
+        assert clipboard()['codeTheme'] == name
+        save()
+        wait_for(lambda: code_colors(bg, fg), f'Wrong code color after saving {name}')
+        print(f'{name} preview and saved post match', flush=True)
+
+
+with logged_in(resume=True) as window:
+    restored(profiles[-1])
+    print('All four code profiles survived a restart', flush=True)
     # Reuse a single existing code block and change only the server preference.
     for name, bg, fg in [profiles[-1], *profiles]:
         custom = dict(shared, type='custom', codeTheme=name)
