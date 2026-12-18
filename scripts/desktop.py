@@ -154,12 +154,47 @@ class Windows:
 
 
 @contextmanager
+def hosted_animations(windows):
+    """Ensure the animated GIF path is exercised even on a headless Win32 VM.
+
+    GPUI Kit honors SPI_GETCLIENTAREAANIMATION at startup. Confine the
+    temporary session preference to our disposable hosted test desktop.
+    Use no SPIF_UPDATEINIFILE or broadcast and restore it on every exit.
+    """
+    if not windows:
+        yield
+        return
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('MURMUR_DESKTOP_RUNNER') != 'github-hosted':
+        raise RuntimeError('Use a disposable hosted Windows runner')
+    import ctypes
+    from ctypes import wintypes
+    system = ctypes.windll.user32.SystemParametersInfoW
+    system.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
+    system.restype = wintypes.BOOL
+
+    def enabled():
+        state = wintypes.BOOL()
+        if not system(0x1042, 0, ctypes.byref(state), 0):
+            raise ctypes.WinError()
+        return bool(state.value)
+
+    original = enabled()
+    print(f'Windows client animations at launch: {original}', flush=True)
+    try:
+        if not original and not system(0x1043, 0, 1, 0):
+            raise ctypes.WinError()
+        assert enabled(), 'Client animations disabled on hosted runner'
+        yield
+    finally:
+        if not original and not system(0x1043, 0, 0, 0):
+            raise ctypes.WinError()
+        assert enabled() == original, 'Animation preference was not restored'
+
+
+@contextmanager
 def desktop():
     windows = os.name == 'nt'
-    if windows:
-        if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('MURMUR_DESKTOP_RUNNER') != 'github-hosted':
-            raise RuntimeError('Use a disposable hosted Windows runner')
-    else:
+    if not windows:
         if os.environ.get('MURMUR_TEST_KEYRING') != 'isolated':
             raise RuntimeError('Run under Xvfb with scripts/isolated-test')
         os.environ.pop('WAYLAND_DISPLAY', None)
@@ -167,7 +202,7 @@ def desktop():
     # DirectComposition's WS_EX_NOREDIRECTIONBITMAP windows do not keep
     # a GDI-readable surface. Use GPUI's HWND swap chain for this test.
     env = dict(os.environ, GPUI_DISABLE_DIRECT_COMPOSITION='1') if windows else None
-    with sp.Popen([binary], env=env) as client:
+    with hosted_animations(windows), sp.Popen([binary], env=env) as client:
         try:
             driver = (Windows if windows else X11)(client)
             time.sleep(2.5)
