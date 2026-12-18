@@ -110,7 +110,18 @@ impl Catalog {
                 catalog.scan(&base.join(name));
             }
         }
+        // Portable archives carry a fallback dictionary. Prefer the user's
+        // and system dictionaries, and never search the working directory.
+        if let Ok(exe) = env::current_exe() {
+            catalog.scan_portable(&exe);
+        }
         catalog
+    }
+
+    pub(super) fn scan_portable(&mut self, exe: &Path) {
+        if let Some(base) = exe.parent() {
+            self.scan(&base.join("share/hunspell"));
+        }
     }
 
     pub(super) fn scan(&mut self, dir: &Path) {

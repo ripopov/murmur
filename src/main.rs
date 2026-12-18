@@ -7,6 +7,10 @@ fn main() {
     let request = args.next().unwrap_or_default();
     let Some(link) = request.to_str() else { return };
     let extra = args.next().is_some();
+    if !extra && matches!(link, "--version" | "-V") {
+        println!("Murmur {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     if !extra && link == murmur_documents::SWITCH {
         if murmur_documents::worker().is_err() {
             std::process::exit(1);
@@ -14,7 +18,7 @@ fn main() {
         return;
     }
     if extra || (!link.is_empty() && !link.starts_with("mattermost://")) {
-        eprintln!("Usage: murmur [mattermost://…]");
+        eprintln!("Usage: murmur [--version | mattermost://…]");
         return;
     }
     let links = match instance::launch(link) {

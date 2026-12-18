@@ -135,6 +135,34 @@ fn preferences_are_account_local_and_ignores_are_not_persistent() -> Test {
 }
 
 #[test]
+fn portable_dictionary_is_relative_to_the_binary_and_preserves_user_choices() -> Test {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("Murmur portable");
+    let fallback = root.join("share/hunspell");
+    fs::create_dir_all(&fallback)?;
+    fs::write(fallback.join("en_US.aff"), b"SET UTF-8\n")?;
+    fs::write(fallback.join("en_US.dic"), b"1\nbundled\n")?;
+    let mut catalog = Catalog::default();
+    catalog.scan_portable(&root.join("murmur"));
+    let mut engine = Engine::new(catalog);
+    let prefs = Settings {
+        languages: vec!["en_US".into()],
+        ..Settings::default()
+    };
+    let report = engine.evaluate(&prefs, "bundled local");
+    assert_eq!(report.active, ["en_US"]);
+    assert_eq!(report.misses[0].word, "local");
+    fs::write(root.join("en_US.aff"), b"SET UTF-8\n")?;
+    fs::write(root.join("en_US.dic"), b"1\nlocal\n")?;
+    let mut preferred = Catalog::default();
+    preferred.scan(&root);
+    preferred.scan_portable(&root.join("murmur.exe"));
+    let report = Engine::new(preferred).evaluate(&prefs, "bundled local");
+    assert_eq!(report.misses[0].word, "bundled");
+    Ok(())
+}
+
+#[test]
 fn worker_does_not_require_a_system_dictionary() -> Test {
     let report = futures_lite::future::block_on(check(Settings::default(), String::new()))?;
     assert_eq!(report.active.len(), 0);
