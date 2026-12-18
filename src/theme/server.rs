@@ -1,6 +1,6 @@
 //! Adapt the embedded Syntect profiles to Kit's semantic code styles once.
 //! Syntax parsing stays with `TextView`, including clipboard and selection.
-use super::{ServerTheme, color};
+use super::{Palette, ServerTheme, color};
 use gpui_kit::{
     Hsla, StyleRefinement, Styled,
     component::{
@@ -88,9 +88,20 @@ fn highlight(code: Code) -> Arc<HighlightTheme> {
     ALL[index].clone()
 }
 
-pub(super) fn apply(theme: &mut Theme, remote: &ServerTheme) {
+/// The editor and wire format always use the author's original values. Resolve
+/// background-dependent marks once when the active theme changes.
+pub fn display_colors(original: &Palette) -> Palette {
+    let mut p = *original;
+    p.sidebar_text_active_border = p.sidebar_text_active_border.marker_on(p.sidebar_bg);
+    p.sidebar_text_hover_bg = p.sidebar_text_hover_bg.tint_on(p.sidebar_bg);
+    p.mention_bg = p.mention_bg.tint_on(p.sidebar_bg);
+    p.mention_highlight_bg = p.mention_highlight_bg.tint_on(p.center_channel_bg);
+    p
+}
+
+pub(super) fn apply(theme: &mut Theme, remote: &ServerTheme) -> Palette {
     theme.highlight_theme = highlight(remote.code());
-    let p = remote.colors();
+    let p = display_colors(remote.colors());
     let c = &mut theme.colors;
     // Search results, quotes, jump targets and Kit lists share the shell's
     // selection token. The navigation surface has its own contrast pair.
@@ -105,6 +116,7 @@ pub(super) fn apply(theme: &mut Theme, remote: &ServerTheme) {
         p.center_channel_color
             .readable_on(p.center_channel_bg.mix(p.center_channel_color, 0.06)),
     );
+    p
 }
 
 pub fn code_style(theme: &Theme) -> TextViewStyle {
@@ -120,6 +132,41 @@ pub fn code_style(theme: &Theme) -> TextViewStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn collapsed_colors_keep_a_visible_selection_without_changing_shared_values()
+    -> Result<(), &'static str> {
+        use murmur_core::appearance::Rgb;
+        let mut theme = ServerTheme::parse(r#"{"type":"Onyx"}"#)?;
+        let original = theme.colors();
+        let painted = display_colors(original);
+        assert_eq!(&painted, original, "preserve a subtle but visible hover");
+
+        for bg in [Rgb::WHITE, Rgb::BLACK, Rgb::from_packed(0x0077_7777)] {
+            let p = theme.customize();
+            p.center_channel_bg = bg;
+            p.sidebar_bg = bg;
+            p.sidebar_text_hover_bg = bg;
+            p.sidebar_text_active_border = bg;
+            p.mention_bg = bg;
+            p.mention_highlight_bg = bg;
+            let source = theme.share_json();
+            let rendered = display_colors(theme.colors());
+            let edge = rendered.sidebar_text_active_border;
+            assert!(edge.contrast(bg) >= 3.);
+            assert_ne!(bg.mix(edge, 0.22), bg);
+            for tint in [
+                rendered.sidebar_text_hover_bg,
+                rendered.mention_bg,
+                rendered.mention_highlight_bg,
+            ] {
+                assert!(tint.contrast(bg) >= 1.22);
+            }
+            assert_eq!(source, theme.share_json());
+            assert_eq!(theme, ServerTheme::parse(&source)?);
+        }
+        Ok(())
+    }
+
     #[test]
     fn code_profiles_are_distinct_and_shared() {
         let profiles = [

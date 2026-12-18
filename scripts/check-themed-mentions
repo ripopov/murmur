@@ -71,7 +71,7 @@ def sidebar():
     assert paint('9f4d15', 202, 195, 53, 22, tolerance=25) >= 5, 'Category actions kept stale tint'
     key('ctrl+shift+u')
     wait_for(lambda: inbox('9f4d15'), 'Inactive filter icon kept its selected or old tint')
-    assert paint('5b695f', 20, 230, 21, 26, tolerance=5) > 10, 'Channel icon lost active tint'
+    assert paint('556359', 20, 230, 21, 26, tolerance=5) > 10, 'Channel icon lost active tint'
     print('Sidebar contrast, toolbar tints, unread badge, hover and presence colors passed', flush=True)
 
 

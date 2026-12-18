@@ -14,7 +14,7 @@ use murmur_core::workspaces::tree::Branch;
 
 impl Projection {
     fn header_style<T: Styled>(view: T, selected: bool, category: bool, cx: &Context<Murmur>) -> T {
-        if selected && crate::theme::server_colors(cx).is_some() {
+        if selected && crate::theme::navigation_colors(cx).is_some() {
             return crate::theme::Navigation::selected(view, cx);
         }
         let fallback = if selected {

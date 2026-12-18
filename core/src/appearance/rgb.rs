@@ -12,6 +12,11 @@ impl Rgb {
     pub const WHITE: Self = Self([255; 3]);
 
     #[must_use]
+    pub const fn from_packed(value: u32) -> Self {
+        let [_, r, g, b] = value.to_be_bytes();
+        Self([r, g, b])
+    }
+    #[must_use]
     pub const fn packed(self) -> u32 {
         let [r, g, b] = self.0;
         u32::from_be_bytes([0, r, g, b])
@@ -43,7 +48,25 @@ impl Rgb {
     /// readable endpoint and test the quantized color that will be painted.
     #[must_use]
     pub fn readable_on(self, background: Self) -> Self {
-        if self.contrast(background) >= 4.5 {
+        self.contrasting(background, 4.5)
+    }
+    /// Non-text indicators that convey selection, such as the active row stripe.
+    #[must_use]
+    pub fn marker_on(self, background: Self) -> Self {
+        self.contrasting(background, 3.)
+    }
+    /// Preserve subtle tints (including Onyx's hover). Only separate a fill
+    /// that would be practically indistinguishable from the surrounding area.
+    #[must_use]
+    pub fn tint_on(self, background: Self) -> Self {
+        if self.contrast(background) < 1.04 {
+            self.contrasting(background, 1.22)
+        } else {
+            self
+        }
+    }
+    fn contrasting(self, background: Self, minimum: f32) -> Self {
+        if self.contrast(background) >= minimum {
             return self;
         }
         let target = if Self::WHITE.contrast(background) > Self::BLACK.contrast(background) {
@@ -56,7 +79,7 @@ impl Rgb {
         for _ in 0..8 {
             let t = f32::midpoint(lo, hi);
             let candidate = self.mix(target, t);
-            if candidate.contrast(background) >= 4.5 {
+            if candidate.contrast(background) >= minimum {
                 best = candidate;
                 hi = t;
             } else {
@@ -74,10 +97,9 @@ impl TryFrom<String> for Rgb {
         if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(INVALID);
         }
-        let [_, r, g, b] = u32::from_str_radix(digits, 16)
-            .map_err(|_| INVALID)?
-            .to_be_bytes();
-        Ok(Self([r, g, b]))
+        u32::from_str_radix(digits, 16)
+            .map(Self::from_packed)
+            .map_err(|_| INVALID)
     }
 }
 impl fmt::Display for Rgb {

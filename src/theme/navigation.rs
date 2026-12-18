@@ -1,10 +1,32 @@
 //! Navigation can use a dark sidebar beside a light message surface, or vice versa.
-use super::{App, Button, ButtonVariants, ElementId, Hsla, IconName, color, icon, server_colors};
+use super::{
+    App, Button, ButtonVariants, ElementId, Hsla, IconName, color, icon, navigation_colors,
+};
 use gpui_kit::{
     Styled,
     component::{ActiveTheme, button::ButtonCustomVariant},
 };
 use murmur_core::appearance::{Rgb, server::Palette};
+
+// Imported local palettes also allow a light navigation pane next to a
+// dark conversation. Derive only navigation roles. Markdown, status colors,
+// wallpaper and settings continue to use the original local scheme.
+pub(super) fn mixed_local(scheme: &super::Scheme) -> Option<Palette> {
+    let c = scheme.colors;
+    if c.window == c.surface
+        || [c.text, c.muted]
+            .into_iter()
+            .all(|ink| ink.readable_on(c.surface).contrast(c.window) >= 4.5)
+    {
+        return None;
+    }
+    let mut p = *super::ServerTheme::from_local(scheme).colors();
+    p.sidebar_header_bg = c.window;
+    p.sidebar_team_bar_bg = c.window;
+    p.sidebar_unread_text = c.text.readable_on(c.window);
+    p.sidebar_text_hover_bg = c.window.mix(c.header_text.readable_on(c.window), 0.14);
+    Some(super::display_colors(&p))
+}
 
 #[derive(Clone, Copy)]
 pub enum Navigation {
@@ -23,7 +45,7 @@ impl Navigation {
         (bg, text.readable_on(bg))
     }
     pub fn selected<S: Styled>(view: S, cx: &App) -> S {
-        if let Some(p) = server_colors(cx) {
+        if let Some(p) = navigation_colors(cx) {
             let bg = p.sidebar_bg.mix(p.sidebar_text_active_border, 0.22);
             return view
                 .bg(color(bg))
@@ -34,11 +56,11 @@ impl Navigation {
     }
 
     pub fn foreground(self, cx: &App, fallback: Hsla) -> Hsla {
-        server_colors(cx).map_or(fallback, |p| color(self.colors(p).1))
+        navigation_colors(cx).map_or(fallback, |p| color(self.colors(p).1))
     }
 
     pub fn background(self, cx: &App) -> Hsla {
-        server_colors(cx).map_or(cx.theme().sidebar, |p| color(self.colors(p).0))
+        navigation_colors(cx).map_or(cx.theme().sidebar, |p| color(self.colors(p).0))
     }
 
     pub fn icon(
@@ -49,11 +71,11 @@ impl Navigation {
         label: &'static str,
     ) -> Button {
         let button = icon(id, name, label);
-        let Some(p) = server_colors(cx) else {
+        let Some(p) = navigation_colors(cx) else {
             return button;
         };
-        let (_, text) = self.colors(p);
-        let hover = p.sidebar_text_hover_bg;
+        let (bg, text) = self.colors(p);
+        let hover = p.sidebar_text_hover_bg.tint_on(bg);
         button.custom(
             ButtonCustomVariant::new(cx)
                 .foreground(color(text))
@@ -64,12 +86,13 @@ impl Navigation {
     }
 
     pub fn hover<S: Styled>(self, view: S, cx: &App) -> S {
-        let Some(p) = server_colors(cx) else {
+        let Some(p) = navigation_colors(cx) else {
             return view.bg(cx.theme().accent);
         };
-        let bg = p.sidebar_text_hover_bg;
-        view.bg(color(bg))
-            .text_color(color(self.colors(p).1.readable_on(bg)))
+        let (bg, text) = self.colors(p);
+        let hover = p.sidebar_text_hover_bg.tint_on(bg);
+        view.bg(color(hover))
+            .text_color(color(text.readable_on(hover)))
     }
 }
 

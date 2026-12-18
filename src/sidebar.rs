@@ -183,7 +183,7 @@ impl Murmur {
             .map_or_else(|| "Murmur".to_owned(), |r| r.name.clone());
         h_flex()
             .h(px(48.))
-            .when_some(crate::theme::server_colors(cx), |d, _| {
+            .when_some(crate::theme::navigation_colors(cx), |d, _| {
                 d.rounded_lg()
                     .bg(Header.background(cx))
                     .text_color(Header.foreground(cx, cx.theme().foreground))
@@ -654,6 +654,9 @@ impl Murmur {
             .when(self.tab_view.picking, |d| d.child(Self::tab_picker(cx)))
             .child(
                 Input::new(&self.filter)
+                    .when(crate::theme::navigation_colors(cx).is_some(), |i| {
+                        i.bg(cx.theme().background)
+                    })
                     .prefix(Icon::new(I::Search).small())
                     .cleanable(true),
             )
@@ -832,7 +835,7 @@ impl Murmur {
             }))
     }
     fn room_color(m: &Membership, cx: &App) -> gpui_kit::Hsla {
-        let remote = crate::theme::server_colors(cx);
+        let remote = crate::theme::navigation_colors(cx);
         if m.attention() {
             remote.map_or(cx.theme().foreground, |p| {
                 crate::theme::color(p.sidebar_unread_text.readable_on(p.sidebar_bg))
@@ -864,7 +867,7 @@ impl Murmur {
             && !self.drafts.open
             && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
-        let remote = crate::theme::server_colors(cx);
+        let remote = crate::theme::navigation_colors(cx);
         let normal = Self::room_color(m, cx);
         let profile = self.contacts.people.get(&m.peer);
         let title = self.room_title(row);
@@ -927,7 +930,7 @@ impl Murmur {
                 d.child(
                     div()
                         .text_xs()
-                        .when(crate::theme::server_colors(cx).is_none(), |d| {
+                        .when(crate::theme::navigation_colors(cx).is_none(), |d| {
                             d.text_color(cx.theme().muted_foreground)
                         })
                         .max_w(px(86.))
@@ -1007,13 +1010,13 @@ impl Murmur {
             .text_xs()
             .font_weight(FontWeight::SEMIBOLD)
             .bg(if m.mentions > 0 {
-                crate::theme::server_colors(cx)
+                crate::theme::navigation_colors(cx)
                     .map_or(cx.theme().primary, |p| crate::theme::color(p.mention_bg))
             } else {
                 cx.theme().accent
             })
             .text_color(if m.mentions > 0 {
-                crate::theme::server_colors(cx).map_or(cx.theme().primary_foreground, |p| {
+                crate::theme::navigation_colors(cx).map_or(cx.theme().primary_foreground, |p| {
                     crate::theme::color(p.mention_color.readable_on(p.mention_bg))
                 })
             } else {

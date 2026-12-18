@@ -97,7 +97,17 @@ def service(method, resource, body, headers):
     return 404, {}
 
 
-def expect_sidebar(ui, expected, *, dark_text=False):
+def open_themes(ui):
+    cx, cy = ui.width // 2, ui.height // 2
+    ui.click(240, ui.height - 32)
+    ui.click(66, ui.height - 182)
+    before = len(configs)
+    ui.click(cx + 150, cy - 246)
+    wait_for(lambda: len(configs) > before, 'Did not open Mattermost themes')
+    time.sleep(.8)
+
+
+def expect_surface(ui, expected):
     target = bytes.fromhex(expected)
 
     last = None
@@ -108,15 +118,71 @@ def expect_sidebar(ui, expected, *, dark_text=False):
         if last != color:
             print(f'Sidebar sample #{bytes(color).hex()}', flush=True)
             last = color
-        return all(abs(a - b) <= 3 for a, b in zip(color, target))
+        return matches(color, target)
 
     wait_for(matched, f'Expected rendered sidebar color #{expected}')
+
+
+def expect_sidebar(ui, expected, *, dark_text=False):
+    expect_surface(ui, expected)
     # Sample inside the title, clear of the team icon and toolbar.
     points = [(x, y) for y in range(20, 45, 2) for x in range(59, 120, 2)]
     samples = ui.pixels(points)
     ink = sum(max(rgb) < 100 if dark_text else min(rgb) > 180 for rgb in samples)
     assert ink >= 8, 'Team title lost its contrast'
     print(f'Rendered sidebar #{expected} with a legible team title', flush=True)
+
+
+def matches(rgb, target, tolerance=3):
+    return all(abs(a - b) <= tolerance for a, b in zip(rgb, target))
+
+
+def check_monochrome(ui, row, custom):
+    points = [(x, y) for y in range(225, 260) for x in range(9, 17)]
+    title = [(x, y) for y in range(18, 45, 2) for x in range(60, 118, 2)]
+    for tone, marker, ink in [(0, 90, 117), (119, 46, 6), (255, 148, 118)]:
+        bg = (tone,) * 3
+        colors = {k: '#' + bytes(bg).hex() for k in custom if k not in ('codeTheme', 'type')}
+        colors.update(codeTheme='github', type='custom')
+        preferences[:] = [dict(row, value=json.dumps(colors))]
+        events.emit('preferences_changed', preferences=json.dumps(preferences))
+        wait_for(lambda: matches(ui.pixels([(5, 8)])[0], bg), 'Missing monochrome override')
+        assert sum(matches(p, (marker,) * 3) for p in ui.pixels(points)) >= 20, 'Lost active stripe'
+        assert sum(matches(p, (ink,) * 3, 18) for p in ui.pixels(title)) >= 8, 'Lost title'
+    print('Black, mid-gray and white themes kept a visible active marker and title', flush=True)
+
+
+def check_syntax(ui, row, custom, channel):
+    # Change only the code setting on a single existing unlabelled block.
+    now = int(time.time() * 1000)
+    example = dict(id='w' * 26, channel_id=channel, user_id=peer['id'],
+                   message='~~~\nWWMM WWMM WMWM WWMM WMWM\n~~~', create_at=now, update_at=now)
+    messages.append(example)
+    events.emit('posted', post=json.dumps(example))
+    ys = range(ui.height - 185, ui.height - 52, 3)
+    xs = range(362, 643, 22)
+    grid = [(x, y) for y in ys for x in xs]
+
+    def rows(bg):
+        # A previous solid white surface can otherwise look like GitHub.
+        pixels = iter(ui.pixels([(5, 8), *grid]))
+        if not matches(next(pixels), bytes.fromhex(custom['sidebarBg'][1:])):
+            return None
+        band = [y for y in ys if sum(matches(next(pixels), bg) for _ in xs) > len(xs) // 2]
+        return band if len(band) >= 9 else None
+
+    for code, bg, fg in [('github', 'ffffff', '24292e'), ('monokai', '272822', 'dddddd'),
+                         ('solarized-light', 'fdf6e3', '586e75'), ('solarized-dark', '002b36', '93a1a1')]:
+        colors = dict(custom, codeTheme=code)
+        preferences[:] = [dict(row, value=json.dumps(colors))]
+        events.emit('preferences_changed', preferences=json.dumps(preferences))
+        target = bytes.fromhex(bg)
+        band = wait_for(lambda: rows(target), f'Missing {code} background')
+        # Sample only inside the painted block, away from metadata and borders.
+        points = [(x, y) for y in range(min(band) + 2, max(band) - 1) for x in range(360, 630)]
+        ink = bytes.fromhex(fg)
+        assert sum(matches(p, ink, 18) for p in ui.pixels(points)) >= 10, f'Missing {code} text'
+        print(f'Rendered {code} background #{bg} and foreground #{fg}', flush=True)
 
 
 with feature_server(None, service, downstream=events) as url, desktop() as ui:
@@ -162,12 +228,7 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     # Open Appearance from the account menu and edit the active team. These
     # dialogs center on the logical client area, including at non-100% DPI.
     cx, cy = ui.width // 2, ui.height // 2
-    ui.click(240, ui.height - 32)
-    ui.click(66, ui.height - 182)
-    before = len(configs)
-    ui.click(cx + 150, cy - 246)
-    wait_for(lambda: len(configs) > before, 'Did not open Mattermost themes')
-    time.sleep(.65)
+    open_themes(ui)
     ui.key('Right')
     ui.click(cx + 340, cy + 257)
     assert not changes, 'Preview or review changed the server'
@@ -179,6 +240,18 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     assert row['user_id'] == me['id'] and row['name'] == team['id']
     assert json.loads(row['value'])['type'] == 'Sapphire'
     expect_sidebar(ui, '1543a3')
+
+    # Reopen the just-saved preset. One step to the right of Sapphire is
+    # Quartz. Cancelling its preview must keep both clients on Sapphire.
+    open_themes(ui)
+    expect_surface(ui, '1543a3')
+    ui.key('Right')
+    expect_surface(ui, 'f4f4f6')
+    ui.key('Escape')
+    ui.key('Escape')
+    expect_sidebar(ui, '1543a3')
+    assert len(changes) == 1
+    print('Reopening the saved preset and cancelling the next preview passed', flush=True)
     before = len(reads)
     preferences[:] = [dict(row, value=json.dumps(dict(type='Indigo')))]
     events.emit('preferences_changed', preferences=json.dumps(preferences))
@@ -194,12 +267,7 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
 
     # Reopen the synced team theme and edit the first color by keyboard.
     # This team now has an override, adding Use default to the focus order.
-    ui.click(240, ui.height - 32)
-    ui.click(66, ui.height - 182)
-    before = len(configs)
-    ui.click(cx + 150, cy - 246)
-    wait_for(lambda: len(configs) > before, 'Did not reopen team themes')
-    time.sleep(.8)
+    open_themes(ui)
     # Reload, three scope buttons, five presets, Customize.
     for _ in range(10):
         ui.key('Tab')
@@ -248,3 +316,10 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     expect_sidebar(ui, '151e32')
     assert len(changes) == 2 and not errors, errors
     print('Reconnect, team and account removal, and a live server default change passed')
+
+    check_monochrome(ui, row, custom)
+    check_syntax(ui, row, custom, first)
+    preferences.clear()
+    events.emit('preferences_deleted', preferences=json.dumps([row]))
+    expect_sidebar(ui, '151e32')
+    assert len(changes) == 2 and not errors, errors

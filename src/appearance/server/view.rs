@@ -299,7 +299,25 @@ impl Editor {
             .when(!notice.is_empty(), |d| {
                 d.child(div().rounded_md().p_2().text_sm().bg(cx.theme().muted).child(notice))
             })
-            .child(label(format!("{} preview", self.preview().scheme().name)).text_sm())
+            .child(
+                h_flex().gap_3()
+                    .child(label(format!("{} preview", self.preview().scheme().name)).text_sm())
+                    .when(self.preview().name() == "custom", |d| {
+                        d.child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .child(if compact {
+                                    "Contrast adapts locally"
+                                } else {
+                                    "Murmur adjusts contrast for display. Your colors sync as entered."
+                                }),
+                        )
+                    }),
+            )
             .child(preview(self.preview(),compact,cx))
             .when(self.editable() && self.policy.enabled, |d| {
                 d.child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.description()))

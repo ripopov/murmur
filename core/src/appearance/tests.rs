@@ -207,3 +207,25 @@ fn save_as_creates_an_independent_palette_and_reset_restores_the_original() -> c
     assert_eq!(settings.get(LIGHT), Some(&BUILTINS[LIGHT]));
     Ok(())
 }
+
+#[test]
+fn markers_and_tints_keep_distinct_roles_across_the_gray_scale() {
+    for step in 0..=255 {
+        let surface = Rgb::from_packed(step * 0x0001_0101);
+        assert_eq!(surface.packed(), step * 0x0001_0101);
+        for ink in [Rgb::BLACK, Rgb::WHITE, surface] {
+            let marker = ink.marker_on(surface);
+            assert!(marker.contrast(surface) >= 3.);
+            assert_eq!(marker.marker_on(surface), marker);
+            let tint = ink.tint_on(surface);
+            assert!(tint.contrast(surface) >= 1.04);
+            assert_eq!(tint.tint_on(surface), tint);
+            if ink == surface {
+                assert!(tint.contrast(surface) >= 1.22);
+            }
+            if ink.contrast(surface) >= 3. {
+                assert_eq!(marker, ink);
+            }
+        }
+    }
+}

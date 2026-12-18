@@ -88,9 +88,14 @@ fn sidebar(p: &Palette, compact: bool) -> impl IntoElement + use<> {
                         .px_3()
                         .py_1()
                         .gap_2()
-                        .children(
-                            status.map(|rgb| div().rounded_full().size(px(10.)).bg(color(rgb))),
-                        )
+                        .children(status.map(|rgb| {
+                            div()
+                                .rounded_full()
+                                .size(px(10.))
+                                .bg(color(rgb))
+                                .border_1()
+                                .border_color(color(bg.marker_on(rgb)))
+                        }))
                         .when(!compact, |d| d.child("Team")),
                 ),
         )
@@ -175,7 +180,7 @@ fn conversation(p: &Palette, compact: bool, cx: &App) -> impl IntoElement + use<
 }
 
 pub(super) fn preview(t: &Theme, compact: bool, cx: &App) -> impl IntoElement + use<> {
-    let p = t.colors();
+    let p = &theme::display_colors(t.colors());
     h_flex()
         .w_full()
         .items_stretch()

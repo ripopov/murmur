@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Exercise competing surfaces in local and synced themes on a signed-in client."""
+import json
+
+from av import region
+from gui import data, logged_in, reader, url, wait_for, xdo
+from theme_tools import clipboard, enter, expect, key, paste, path, prefs, save
+
+me = reader.get(url + 'users/me', timeout=6).json()['id']
+
+
+def check_local(mode, light_sidebar):
+    key('ctrl+alt+a')
+    key('alt+' + mode)
+    doc = clipboard()
+    value = '#ffffff' if light_sidebar else '#000000'
+    doc['scheme']['name'] = 'Contrasting sidebar ' + mode
+    doc['scheme']['colors']['window'] = value
+    paste(doc)
+    assert clipboard()['scheme']['colors']['window'] == value
+    key('ctrl+Return')
+    expect(window, value[1:])
+    sidebar = region(window, 0, 0, 268, 760).convert('RGB')
+
+    def visible(bounds, *, unread=False):
+        # Look for the intended ink at the center of the glyphs. Subpixel
+        # antialiasing can leave the red channel darker than the other two.
+        if unread:
+            fg = (116, 118, 122) if light_sidebar else (109, 117, 127)
+        else:
+            fg = (111, 119, 129) if light_sidebar else (103, 118, 135)
+        ink = sidebar.crop(bounds).getcolors(65536)
+        return sum(n for n, rgb in ink if all(abs(a - b) <= 5 for a, b in zip(rgb, fg))) >= 10
+
+    assert visible((62, 18, 162, 41)), 'Unreadable team title'
+    assert visible((23, 103, 238, 154)), 'Unreadable navigation shortcuts'
+    assert visible((46, 269, 138, 290), unread=True), 'Unreadable unread channel'
+    assert visible((56, 710, 171, 730)), 'Unreadable account name'
+    # Kit uses a translucent field in dark mode. Its opaque backing should
+    # keep the search text legible even when the sidebar is white.
+    field = sidebar.getpixel((205, 75))
+    assert (max(field) < 95 if light_sidebar else min(field) > 190), field
+    assert not prefs(), 'Local settings leaked to Mattermost'
+
+
+with logged_in() as window:
+    check_local('1', False)
+    check_local('2', True)
+    print('Local navigation, search and unread contrast passed in both directions', flush=True)
+    enter()
+    base = clipboard()
+    key('alt+f')
+    key('ctrl+Return')
+    xdo('mousemove', '--window', window, 95, 280)
+    for tone, stripe, hover in [(0, 90, 28), (119, 46, 105), (255, 148, 232)]:
+        mono = {k: '#' + bytes([tone] * 3).hex() for k in base if k != 'codeTheme'}
+        mono.update(type='custom', codeTheme='github')
+        row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(mono))
+        reader.put(path, json=[row], timeout=6).raise_for_status()
+        expect(window, mono['sidebarBg'][1:])
+        expect(window, bytes([stripe] * 3).hex(), 12, 243)
+        expect(window, bytes([hover] * 3).hex(), 189, 280)
+
+        def visible_status():
+            colors = region(window, 40, 730, 15, 16).convert('RGB').getcolors(512)
+            return sum(n for n, rgb in colors if all(abs(c - stripe) < 7 for c in rgb)) >= 8
+
+        wait_for(visible_status, 'Status ring disappeared against the chat background')
+        assert prefs() == {data['team']: mono}, 'Display adjustments changed saved colors'
+    print('Black, gray and white themes retained the active marker, hover and presence ring')

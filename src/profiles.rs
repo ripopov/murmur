@@ -16,10 +16,11 @@ use gpui_kit::{
     },
     div,
     prelude::*,
-    px, rgb,
+    px,
 };
 use murmur_core::{
     Command, Details, Directory, Event, People, Post, Profile, ProfileChange, Status,
+    appearance::Rgb,
 };
 use std::{
     collections::{HashMap, VecDeque},
@@ -75,23 +76,24 @@ pub fn role_badge(label: &'static str, cx: &App) -> impl IntoElement + use<> {
         .font_weight(FontWeight::MEDIUM)
         .child(label)
 }
-fn availability(value: &str, cx: &App) -> (&'static str, u32) {
+fn availability(value: &str, cx: &App) -> (&'static str, Rgb) {
     if let Some(p) = crate::theme::server_colors(cx) {
         match value {
-            "online" => return ("Online", p.online_indicator.packed()),
-            "away" => return ("Away", p.away_indicator.packed()),
-            "dnd" => return ("Do not disturb", p.dnd_indicator.packed()),
+            "online" => return ("Online", p.online_indicator),
+            "away" => return ("Away", p.away_indicator),
+            "dnd" => return ("Do not disturb", p.dnd_indicator),
             _ => {}
         }
     }
-    match value {
+    let (label, color) = match value {
         "online" => ("Online", 0x002c_c88b),
         "away" => ("Away", 0x00fa_b942),
         "dnd" => ("Do not disturb", 0x00f0_5968),
         "ooo" => ("Out of office", 0x009b_89e8),
         "offline" => ("Offline", 0x0080_8b9b),
         _ => ("Unknown", 0x0080_8b9b),
-    }
+    };
+    (label, Rgb::from_packed(color))
 }
 fn local_time(profile: &Profile) -> Option<String> {
     let zone = jiff::tz::TimeZone::get(&profile.timezone).ok()?;
@@ -234,8 +236,14 @@ impl Murmur {
                     .size(px(badge))
                     .rounded_full()
                     .border_2()
-                    .border_color(cx.theme().background)
-                    .bg(rgb(color)),
+                    // Preserve the selected fill. The ring separates the
+                    // indicator from both the photo and the chat surface.
+                    .border_color(
+                        crate::theme::server_colors(cx).map_or(cx.theme().background, |p| {
+                            crate::theme::color(p.center_channel_bg.marker_on(color))
+                        }),
+                    )
+                    .bg(crate::theme::color(color)),
             )
     }
     pub fn show_profile(&mut self, id: String, cx: &mut Context<Self>) {
@@ -277,7 +285,7 @@ impl Murmur {
                         div()
                             .truncate()
                             .text_xs()
-                            .when(crate::theme::server_colors(cx).is_none(), |d| {
+                            .when(crate::theme::navigation_colors(cx).is_none(), |d| {
                                 d.text_color(cx.theme().muted_foreground)
                             })
                             .child(subtitle),
@@ -365,6 +373,7 @@ impl Murmur {
             "Deactivated"
         };
         let (availability, color) = availability(&p.presence, cx);
+        let color = color.readable_on(crate::theme::active(cx).colors.header);
         let mut lines = vec![p.details.position.clone(), p.email.clone()];
         lines.extend(local_time(p));
         v_flex()
@@ -388,7 +397,12 @@ impl Murmur {
                             h_flex()
                                 .gap_2()
                                 .flex_wrap()
-                                .child(div().text_sm().text_color(rgb(color)).child(availability))
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .text_color(crate::theme::color(color))
+                                        .child(availability),
+                                )
                                 .when(!role.is_empty(), |d| d.child(role_badge(role, cx))),
                         ),
                 ),

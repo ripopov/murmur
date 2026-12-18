@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 use murmur_core::appearance::server::{Palette, Theme as ServerTheme};
 pub use navigation::Navigation;
-pub use server::code_style;
+pub use server::{code_style, display_colors};
 
 pub fn icon(id: impl Into<ElementId>, name: IconName, label: &'static str) -> Button {
     Button::new(id)
@@ -30,6 +30,7 @@ struct Applied {
     scheme: Scheme,
     fonts: fonts::Fonts,
     server: Option<ServerTheme>,
+    navigation: Option<Palette>,
 }
 impl gpui_kit::Global for Applied {}
 
@@ -42,6 +43,8 @@ pub fn panel(cx: &App) -> Hsla {
     use gpui_kit::component::ActiveTheme as _;
     if server_colors(cx).is_some() {
         cx.theme().muted
+    } else if navigation_colors(cx).is_some() {
+        cx.theme().background
     } else {
         cx.theme().sidebar
     }
@@ -56,10 +59,13 @@ pub fn color(value: Rgb) -> Hsla {
 }
 
 pub fn server_colors(cx: &App) -> Option<&Palette> {
-    cx.global::<Applied>()
-        .server
-        .as_ref()
-        .map(ServerTheme::colors)
+    let applied = cx.global::<Applied>();
+    applied.server.as_ref()?;
+    applied.navigation.as_ref()
+}
+
+pub fn navigation_colors(cx: &App) -> Option<&Palette> {
+    cx.global::<Applied>().navigation.as_ref()
 }
 
 pub fn apply(settings: &Settings, server: Option<ServerTheme>, system_dark: bool, cx: &mut App) {
@@ -87,25 +93,32 @@ pub fn apply(settings: &Settings, server: Option<ServerTheme>, system_dark: bool
         None,
         cx,
     );
-    Theme::update(cx, |theme| {
+    let navigation = Theme::update(cx, |theme| {
         fonts.apply(theme);
         theme.radius = px(7.);
         theme.radius_lg = px(12.);
-        configure(theme, id, scheme, server.as_ref());
+        configure(theme, id, scheme, server.as_ref())
     });
     cx.set_global(Applied {
         id: id.to_owned(),
         scheme: scheme.clone(),
         server,
+        navigation,
         fonts,
     });
 }
 
-fn configure(theme: &mut Theme, id: &str, scheme: &Scheme, server: Option<&ServerTheme>) {
+fn configure(
+    theme: &mut Theme,
+    id: &str,
+    scheme: &Scheme,
+    server: Option<&ServerTheme>,
+) -> Option<Palette> {
     surfaces(theme, id, scheme);
-    if let Some(t) = server {
-        server::apply(theme, t);
-    }
+    let navigation = server.map_or_else(
+        || navigation::mixed_local(scheme),
+        |t| Some(server::apply(theme, t)),
+    );
     let c = &mut theme.colors;
     c.switch_thumb = c.primary_foreground;
     c.button_primary = c.primary;
@@ -130,6 +143,7 @@ fn configure(theme: &mut Theme, id: &str, scheme: &Scheme, server: Option<&Serve
     c.primary_foreground = color(scheme.colors.accent_text.readable_on(highlight));
     c.ring = c.primary;
     c.list_active_border = c.primary;
+    navigation
 }
 
 fn surfaces(theme: &mut Theme, id: &str, scheme: &Scheme) {
@@ -245,7 +259,9 @@ mod tests {
                     p.sidebar_text = p.sidebar_text_active_border;
                 }
                 let mut theme = Theme::default();
-                configure(&mut theme, "mattermost", &remote.scheme(), Some(&remote));
+                let navigation =
+                    configure(&mut theme, "mattermost", &remote.scheme(), Some(&remote));
+                assert!(navigation.is_some());
                 let c = &theme.colors;
                 assert_eq!(color(remote.colors().button_bg), c.button_primary);
                 for (fg, bg) in [
