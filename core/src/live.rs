@@ -238,7 +238,6 @@ impl Stream {
             .ok_or(OFFLINE)?;
         tcp.set_read_timeout(Some(TIMEOUT)).map_err(|_| OFFLINE)?;
         tcp.set_write_timeout(Some(TIMEOUT)).map_err(|_| OFFLINE)?;
-        let timeout = tcp.try_clone().map_err(|_| OFFLINE)?;
         let mut request = url.as_str().into_client_request().map_err(|_| OFFLINE)?;
         session.http.socket_headers(request.headers_mut(), &url)?;
         let (mut socket, _) =
@@ -254,7 +253,15 @@ impl Stream {
                     }
                     _ => OFFLINE,
                 })?;
-        timeout
+        // Set the polling timeout on the socket that actually reads. On
+        // Windows changing SO_RCVTIMEO through a duplicated socket can leave
+        // the reader waiting for the full handshake timeout.
+        let reader = match socket.get_ref() {
+            MaybeTlsStream::Plain(tcp) => tcp,
+            MaybeTlsStream::Rustls(stream) => &stream.sock,
+            _ => return Err(OFFLINE),
+        };
+        reader
             .set_read_timeout(Some(Duration::from_millis(450)))
             .map_err(|_| OFFLINE)?;
         socket
@@ -484,7 +491,9 @@ mod tests {
                     }
                     assert!(link.online());
                     link.network_changed();
-                    let ping = ws.read().map_err(|_| OFFLINE)?;
+                    let ping = ws
+                        .read()
+                        .map_err(|_| "No heartbeat within five seconds of a network hint")?;
                     let value: Value =
                         serde_json::from_slice(&ping.into_data()).map_err(|_| OFFLINE)?;
                     assert_eq!(value, json!({"seq":2,"action":"ping"}));

@@ -47,8 +47,13 @@ def ensure_test_keyring():
     owner = sp.check_output(['gdbus','call','--session','--dest','org.freedesktop.DBus',
                             '--object-path','/org/freedesktop/DBus',
                             '--method','org.freedesktop.DBus.NameHasOwner',service], timeout=6)
-    if owner.strip() == b'(true,)' and sp.check_output(check, timeout=6).strip() == b'(<false>,)':
-        return
+    if owner.strip() == b'(true,)':
+        # The daemon can lose its default collection before dropping the bus
+        # name. An absent alias is not an unlocked collection. Recover using
+        # the same disposable daemon path and require a successful check below.
+        probe = sp.run(check, timeout=6, capture_output=True, check=False)
+        if probe.returncode == 0 and probe.stdout.strip() == b'(<false>,)':
+            return
     print('Restarting the isolated test keyring', flush=True)
     env = dict(os.environ, GIO_USE_VFS='local')
     for key in ['DISPLAY', 'WAYLAND_DISPLAY', 'GNOME_KEYRING_CONTROL']:
