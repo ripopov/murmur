@@ -192,7 +192,13 @@ impl Group {
                             .people
                             .get(&m.peer)
                             .map_or_else(|| room.name.clone(), crate::Profile::display);
-                        direct.push((m.last_post, title, Node::Room(address, s.label.clone())));
+                        let partial = !m.exact_person(room, &term, Some(s.people));
+                        direct.push((
+                            partial,
+                            m.last_post,
+                            title,
+                            Node::Room(address, s.label.clone()),
+                        ));
                     } else {
                         rows.push(Node::Room(address, String::new()));
                     }
@@ -203,11 +209,13 @@ impl Group {
             rows.push(Node::Header(Branch::Direct, "Direct messages".into()));
             if show(&Branch::Direct) {
                 if self.sidebar.alphabetical {
-                    direct.sort_by_cached_key(|(_, name, _)| name.to_lowercase());
+                    direct.sort_by_cached_key(|(partial, _, name, _)| {
+                        (*partial, name.to_lowercase())
+                    });
                 } else {
-                    direct.sort_by_key(|(time, _, _)| Reverse(*time));
+                    direct.sort_by_key(|(partial, time, _, _)| (*partial, Reverse(*time)));
                 }
-                rows.extend(direct.into_iter().map(|(_, _, row)| row));
+                rows.extend(direct.into_iter().map(|(_, _, _, row)| row));
             }
         }
         rows

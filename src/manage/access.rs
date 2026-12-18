@@ -16,7 +16,7 @@ impl Murmur {
             }
             Change::Members(scope) => {
                 if !scope.team() && scope.id() == self.channel {
-                    self.request(Command::MemberCount(self.channel.clone()));
+                    self.load_members(self.channel.clone());
                 }
                 if let Some(f) = &self.manage
                     && f.scope == scope
@@ -135,6 +135,7 @@ impl Murmur {
             self.preview = None;
             self.picker = None;
             self.reply.clear();
+            self.signals.clear_roster();
             self.channel.clear();
             self.burn = crate::burn::State::default();
             self.bookmarks = crate::bookmarks::Bar::default();

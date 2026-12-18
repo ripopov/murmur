@@ -442,7 +442,7 @@ impl Murmur {
         if self.channel != id {
             self.completion.invalidate_members();
             self.signals.members = None;
-            self.request(Command::MemberCount(id.clone()));
+            self.load_members(id.clone());
         }
         let slot = Workspace::slot(&id, &root);
         self.drafts.close();
@@ -759,6 +759,7 @@ impl Murmur {
             | Event::Followed(..)) => self.thread_event(e),
             e @ (Event::Socket(_)
             | Event::Typing(_)
+            | Event::Participants(..)
             | Event::MemberCount(..)
             | Event::Posts(..)
             | Event::LiveEdit(_)) => self.signal_event(e, cx),

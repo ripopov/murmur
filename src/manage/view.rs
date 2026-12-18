@@ -290,14 +290,11 @@ impl Panel {
         let invite = self.tab == Tab::Invite;
         let controls = !invite && !me;
         let busy = self.pending.is_some();
-        let label = if invite {
-            ""
-        } else if row.admin {
-            " · Admin"
-        } else if row.guest {
-            " · Guest"
+        let label = if row.admin { " · Admin" } else { "" };
+        let badge = if row.guest {
+            Some("Guest")
         } else {
-            ""
+            user.role.label()
         };
         let suffix = if me { " · You" } else { "" };
         let username = format!("@{}{label}{suffix}", user.username);
@@ -328,7 +325,15 @@ impl Panel {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(name),
                     )
-                    .child(note(username, cx)),
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .flex_wrap()
+                            .child(note(username, cx))
+                            .when_some(badge, |d, role| {
+                                d.child(crate::profiles::role_badge(role, cx))
+                            }),
+                    ),
             )
             .when(invite, |d| d.child(self.add_controls(user, cx)))
             .when(controls && !row.guest && info.allows(Right::Roles), |d| {

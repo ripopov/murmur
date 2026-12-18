@@ -1,7 +1,9 @@
 //! Resolve only the users needed by this account. REST snapshots and live
 //! status updates can arrive in either order.
+mod roster;
 use crate::{Command, Event, Preview, Result, Session, Status, field, files, response};
 use reqwest::Method;
+pub use roster::Participants;
 use serde_json::Value;
 use std::{collections::HashMap, io::Read};
 
@@ -66,16 +68,7 @@ impl Profile {
             picture: row["last_picture_update"].as_i64().unwrap_or_default(),
             active: row["delete_at"].as_i64().unwrap_or_default() == 0,
             token_role: crate::security::tokens::granted(row),
-            role: if row["is_bot"] == true {
-                Role::Bot
-            } else if field(row, "roles")
-                .split_whitespace()
-                .any(|r| r == "system_guest")
-            {
-                Role::Guest
-            } else {
-                Role::Member
-            },
+            role: Role::parse(row),
         }
     }
 

@@ -117,9 +117,10 @@ impl Session {
                 } else {
                     *roles.get(&profile.id)?
                 };
+                let guest = guest || profile.role == crate::Role::Guest;
                 Some(Member {
                     profile,
-                    admin,
+                    admin: admin && !guest,
                     guest,
                 })
             })

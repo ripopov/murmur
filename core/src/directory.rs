@@ -21,6 +21,20 @@ pub struct Membership {
     pub category: String,
 }
 impl Membership {
+    /// An exact DM match should precede group names containing that username.
+    pub(crate) fn exact_person(
+        &self,
+        row: &Item,
+        term: &str,
+        people: Option<&crate::People>,
+    ) -> bool {
+        self.kind == "D"
+            && !term.is_empty()
+            && (row.name.trim_start_matches('@').eq_ignore_ascii_case(term)
+                || people.and_then(|all| all.get(&self.peer)).is_some_and(|p| {
+                    p.username.eq_ignore_ascii_case(term) || p.display().to_lowercase() == term
+                }))
+    }
     #[must_use]
     pub const fn attention(&self) -> bool {
         self.mentions > 0 || self.unread > 0 && !self.muted

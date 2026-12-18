@@ -11,7 +11,7 @@ use gpui_kit::{
     px,
 };
 use murmur_core::{
-    Command, Profile,
+    Profile,
     manage::{Invitations, Right, SELECTION_LIMIT, Selection},
 };
 use std::fmt::Write as _;
@@ -180,7 +180,7 @@ impl Murmur {
             return;
         }
         if !f.scope.team() && !self.channel.is_empty() {
-            self.request(Command::MemberCount(self.channel.clone()));
+            self.load_members(self.channel.clone());
         }
         self.manage_page(0, cx);
         if let Some(f) = &mut self.manage {

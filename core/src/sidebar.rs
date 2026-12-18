@@ -127,7 +127,7 @@ impl Category {
         people: Option<&crate::People>,
     ) -> Vec<Section<'a>> {
         let term = query.trim().trim_start_matches(['#', '@']).to_lowercase();
-        Self::arranged(groups, rows, members, |group, row, m| {
+        let mut sections = Self::arranged(groups, rows, members, |group, row, m| {
             let active = m.attention();
             (!m.suppressed || !term.is_empty() || active)
                 && (!unread || active)
@@ -138,7 +138,15 @@ impl Category {
                     || people
                         .and_then(|all| all.get(&m.peer))
                         .is_some_and(|p| p.matches(&term)))
-        })
+        });
+        if !term.is_empty() {
+            for section in &mut sections {
+                section
+                    .rows
+                    .sort_by_cached_key(|row| !members[&row.id].exact_person(row, &term, people));
+            }
+        }
+        sections
     }
 
     pub(crate) fn arranged<'a>(
@@ -356,6 +364,48 @@ impl Session {
 pub mod tests {
     use super::*;
     use crate::{Command, Membership};
+
+    #[test]
+    fn exact_user_search_precedes_newer_group_in_the_same_section() {
+        let rows: Vec<_> = [("dm", "@alex"), ("group", "alex, cam, jo")]
+            .into_iter()
+            .map(|(id, name)| Item {
+                id: id.into(),
+                slug: id.into(),
+                name: name.into(),
+            })
+            .collect();
+        let members = [("dm", "D", 1), ("group", "G", 2)]
+            .into_iter()
+            .map(|(id, kind, last_post)| {
+                (
+                    id.to_owned(),
+                    Membership {
+                        kind: kind.into(),
+                        last_post,
+                        ..Membership::default()
+                    },
+                )
+            })
+            .collect();
+        for (term, first) in [
+            ("", "group"),
+            ("ale", "group"),
+            ("@ALEX", "dm"),
+            ("alex", "dm"),
+        ] {
+            let groups = Category::fallback();
+            let sections = Category::sections(&groups, &rows, &members, term, false, "");
+            assert_eq!(
+                sections
+                    .iter()
+                    .flat_map(|s| &s.rows)
+                    .next()
+                    .map(|v| v.id.as_str()),
+                Some(first)
+            );
+        }
+    }
 
     #[test]
     fn filter_and_sort() -> Result<()> {

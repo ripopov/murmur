@@ -814,6 +814,9 @@ impl Murmur {
                     })
                     .child(title),
             )
+            .when_some(profile.and_then(|p| p.role.label()), |d, label| {
+                d.child(crate::profiles::role_badge(label, cx))
+            })
             .when(!source.is_empty(), |d| {
                 d.child(
                     div()

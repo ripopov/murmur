@@ -2,7 +2,7 @@
 use crate::{Murmur, accounts::Accounts};
 use gpui_kit::{Context, Focusable, Task, Window};
 use murmur_core::{
-    Event, Feature,
+    Command, Event, Feature, Participants,
     signals::{Publisher, Writer, Writers},
 };
 use std::{
@@ -16,9 +16,37 @@ pub struct Session {
     writers: Writers,
     timer: Option<Task<()>>,
     pub members: Option<u64>,
+    revision: u64,
+    group: Option<(String, Participants)>,
     pub publisher: Publisher,
 }
+impl Session {
+    pub fn clear_roster(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
+        self.group = None;
+    }
+    pub fn group(&self, room: &str) -> Option<&Participants> {
+        self.group
+            .as_ref()
+            .filter(|(id, _)| id == room)
+            .map(|(_, group)| group)
+    }
+}
 impl Murmur {
+    pub fn load_members(&mut self, room: String) {
+        self.signals.clear_roster();
+        if self
+            .browser
+            .members
+            .get(&room)
+            .is_some_and(|m| m.kind == "G")
+        {
+            self.request(Command::Participants(self.signals.revision, room));
+        } else {
+            self.request(Command::MemberCount(room));
+        }
+    }
+
     pub fn typing_changed(&mut self, w: &Window, cx: &Context<Self>) {
         let area = self.composer.read(cx);
         if (self.in_window() || self.foreground.get())
@@ -71,6 +99,18 @@ impl Murmur {
             Event::Socket(output) => {
                 self.leave_typing();
                 self.signals.publisher.connect(output, Instant::now());
+            }
+            Event::Participants(rev, room, result)
+                if rev == self.signals.revision && room == self.channel =>
+            {
+                if let Ok(group) = result {
+                    let ids: Vec<_> = group.ids().map(str::to_owned).collect();
+                    self.signals.members = Some(ids.len() as u64);
+                    self.load_profiles(ids, false);
+                    self.signals.group = Some((room, group));
+                } else {
+                    self.request(Command::MemberCount(room));
+                }
             }
             Event::MemberCount(room, result) if room == self.channel => {
                 self.signals.members = result.ok();

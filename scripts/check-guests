@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Overlay one guest role on a real local account, without changing its server permissions."""
+import json
+import time
+import gui
+from av import region
+from feature_server import feature_server
+from gui import channel, click_in, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+
+def get(resource):
+    response=reader.get(url+resource,timeout=8)
+    response.raise_for_status()
+    return response.json()
+
+
+me=get('users/me')['id']
+peer=writer.get(url+'users/me',timeout=6).json()['id']
+third=next(p['id'] for p in get('users?in_channel='+channel) if p['id'] not in (peer,me))
+direct=post(reader,'channels/direct',[me,peer])['id']
+group=post(reader,'channels/group',[me,peer,third])
+post(writer,'posts',dict(channel_id=direct,message='I can see the shared channel.'))
+post(writer,'posts',dict(channel_id=group['id'],message='First group note'))
+seen=[]
+
+
+def mark(rows):
+    for row in rows:
+        if row.get('id')==peer:
+            row['roles']='system_guest'
+        elif row.get('user_id')==peer:
+            row['scheme_guest']=True
+
+
+def observe(method,path,body,headers):
+    if method=='GET' and path.startswith('channels/'+group['id']+'/members?'):
+        rows=get(path)
+        mark(rows)
+        seen.append('participants')
+        return 200,rows
+    if method=='POST' and (path=='users/ids' or path.endswith('/members/ids')):
+        rows=reader.post(url+path,json=json.loads(body),timeout=7).json()
+        mark(rows)
+        if any(peer in (row.get('id'),row.get('user_id')) for row in rows):
+            seen.append(path)
+        return 200,rows
+    if method=='GET' and path.startswith('users?'):
+        rows=get(path)
+        mark(rows)
+        return 200,rows
+    if method=='GET' and path.startswith('users/autocomplete?'):
+        data=get(path)
+        mark(data.get('users') or [])
+        seen.append('completion')
+        return 200,data
+    return None
+
+
+def key(value):
+    xdo('key',value)
+    time.sleep(.48)
+
+
+def jump(text):
+    key('ctrl+k')
+    key('ctrl+a')
+    xdo('type',text)
+    time.sleep(.4)
+    key('Return')
+    time.sleep(.62)
+
+
+def badge(x,y,w,h):
+    # The role tag uses the Kit accent on the dark test palette. Measure
+    # inside the name row so the surrounding avatars cannot satisfy it.
+    colors=region(window,x,y,w,h).convert('RGB').getcolors(w*h)
+    return any(260<n<920 and color==(38,53,75) for n,color in colors)
+
+
+with feature_server(url,observe) as gui.url, logged_in() as window:
+    # A newer group with this username must not supersede an exact DM.
+    jump(data['author'])
+    wait_for(lambda:badge(375,10,180,44),'Guest tag missing from DM title')
+    wait_for(lambda:badge(385,590,170,88),'Guest tag missing on a post')
+    assert badge(175,500,78,143)
+    xdo('mousemove','--window',window,308,650)
+    time.sleep(.5)
+    click_in(window,308,650)
+    wait_for(lambda:badge(475,103,230,54),'Profile has no guest tag')
+    key('Escape')
+    jump(group['display_name'])
+    wait_for(lambda:'participants' in seen,'No group roster')
+    time.sleep(.52)
+    assert not badge(375,10,180,44)
+    jump('Design')
+    for shortcut,path in [('ctrl+shift+i','channels/'+channel),('ctrl+alt+i','teams/'+data['team'])]:
+        key(shortcut)
+        time.sleep(.54)
+        click_in(window,277,80)
+        wait_for(lambda:path+'/members/ids' in seen,'Missing membership check')
+        wait_for(lambda:badge(255,154,175,185),'No guest role on the roster')
+        key('Escape')
+    click_in(window,444,725)
+    xdo('type','@alex')
+    wait_for(lambda:'completion' in seen,'No mention query')
+    key('Escape')
+    key('ctrl+k')
+    xdo('type',data['author'])
+    click_in(window,241,34)
+    click_in(window,123,118)
+    wait_for(lambda:badge(116,315,140,110),'Missing role in DM search')
+    print('Guest in direct, group, profile, post, member lists, mentions and people search verified')

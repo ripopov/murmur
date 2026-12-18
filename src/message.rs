@@ -12,7 +12,7 @@ use gpui_kit::{
     px, relative,
 };
 use jiff::{Timestamp, Zoned, civil::Date, tz::TimeZone};
-use murmur_core::{Post, Profile, Role};
+use murmur_core::{Post, Profile};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn local(ms: i64) -> Option<Zoned> {
@@ -88,13 +88,9 @@ impl Murmur {
         let name = hook
             .and_then(|a| a.username(&self.config))
             .map_or(name, str::to_owned);
-        let role = hook.map(|_| "Webhook").or_else(|| {
-            profile.and_then(|v| match v.role {
-                Role::Member => None,
-                Role::Guest => Some("Guest"),
-                Role::Bot => Some("Bot"),
-            })
-        });
+        let role = hook
+            .map(|_| "Webhook")
+            .or_else(|| profile.and_then(|v| v.role.label()));
         h_flex()
             .gap_2()
             .min_w_0()
@@ -111,16 +107,7 @@ impl Murmur {
                     ),
             )
             .when_some(status, gpui_kit::ParentElement::child)
-            .when_some(role, |d, r| {
-                d.child(
-                    div()
-                        .rounded_sm()
-                        .px_1()
-                        .bg(cx.theme().accent)
-                        .text_xs()
-                        .child(r),
-                )
-            })
+            .when_some(role, |d, r| d.child(crate::profiles::role_badge(r, cx)))
             .child(Self::time_label(p, cx))
     }
     fn time_label(p: &Post, cx: &Context<Self>) -> impl IntoElement + use<> {

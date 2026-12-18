@@ -370,41 +370,70 @@ impl Murmur {
         panel
             .child(div().text_xs().child(self.notice))
             .child(format!("{} results", self.browser.results.len()))
-            .children(self.browser.results.iter().map(|r| {
-                let row = r.clone();
-                let selected = self.browser.selected.contains(r);
-                let joined = self.browser.members.contains_key(&r.id);
-                let prefix = if people {
-                    if selected { "✓ " } else { "@ " }
+            .children(
+                self.browser
+                    .results
+                    .iter()
+                    .map(|r| self.directory_row(r, people, cx)),
+            )
+    }
+    fn directory_row(
+        &self,
+        r: &Item,
+        people: bool,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let row = r.clone();
+        let selected = self.browser.selected.contains(r);
+        let joined = self.browser.members.contains_key(&r.id);
+        let prefix = if people {
+            if selected { "✓ " } else { "@ " }
+        } else if joined {
+            "Open · "
+        } else {
+            "Join · "
+        };
+        div()
+            .id(SharedString::from(format!("found-{}", r.id)))
+            .rounded_md()
+            .p_2()
+            .cursor_pointer()
+            .hover(|d| d.bg(cx.theme().accent))
+            .when(selected, |d| d.font_weight(FontWeight::BOLD))
+            .child(
+                h_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .child(format!("{prefix}{}", r.name)),
+                    )
+                    .when_some(
+                        self.contacts
+                            .people
+                            .get(&r.id)
+                            .filter(|_| people)
+                            .and_then(|p| p.role.label()),
+                        |d, label| d.child(crate::profiles::role_badge(label, cx)),
+                    ),
+            )
+            .on_click(cx.listener(move |this, _, w, cx| {
+                if people {
+                    let items = &mut this.browser.selected;
+                    if items.contains(&row) {
+                        items.retain(|u| u != &row);
+                    } else {
+                        items.push(row.clone());
+                    }
                 } else if joined {
-                    "Open · "
+                    this.browser.panel = false;
+                    this.navigate(&row, false, w, cx);
                 } else {
-                    "Join · "
-                };
-                div()
-                    .id(SharedString::from(format!("found-{}", r.id)))
-                    .rounded_md()
-                    .p_2()
-                    .cursor_pointer()
-                    .hover(|d| d.bg(cx.theme().accent))
-                    .when(selected, |d| d.font_weight(FontWeight::BOLD))
-                    .child(format!("{prefix}{}", r.name))
-                    .on_click(cx.listener(move |this, _, w, cx| {
-                        if people {
-                            let items = &mut this.browser.selected;
-                            if items.contains(&row) {
-                                items.retain(|u| u != &row);
-                            } else {
-                                items.push(row.clone());
-                            }
-                        } else if joined {
-                            this.browser.panel = false;
-                            this.navigate(&row, false, w, cx);
-                        } else {
-                            this.directory(Directory::Join(row.id.clone()));
-                        }
-                        cx.notify();
-                    }))
+                    this.directory(Directory::Join(row.id.clone()));
+                }
+                cx.notify();
             }))
     }
 }

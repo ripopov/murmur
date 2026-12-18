@@ -58,7 +58,7 @@ pub use threads::{Thread, ThreadAction, Threads};
 mod read;
 pub use read::{Mark, Reading};
 mod status;
-pub use people::{Batch, Details, People, Picture, Profile, Profiles, Role};
+pub use people::{Batch, Details, Participants, People, Picture, Profile, Profiles, Role};
 pub use status::{ProfileChange, Status};
 mod storage;
 use async_channel::Sender;
@@ -245,6 +245,7 @@ pub enum Command {
     CheckSession,
     Manage(u64, manage::Scope, manage::Request),
     MemberCount(String),
+    Participants(u64, String),
     Overview(u64, activity::Request),
     Bookmarks(String, bookmarks::Request, transfer::Control),
     Burn(burn::Request, transfer::Control),
@@ -314,6 +315,7 @@ pub enum Event {
     Socket(Option<signals::Output>),
     Typing(signals::Writer),
     MemberCount(String, Result<u64>),
+    Participants(u64, String, Result<Participants>),
     LiveEdit(Post),
     Overview(u64, activity::Response),
     Schedule(String, u64, Result<scheduled::Reply>),
@@ -459,6 +461,7 @@ impl Session {
             Command::Manage(ticket, scope, req) => self.managed_event(ticket, scope, &req),
             Command::Security(id, job) => Event::Security(id, job.execute(self).map(Box::new)),
             Command::Groups(id, req) => Event::Groups(id, req.execute(self).map(Box::new)),
+            Command::Participants(revision, id) => self.roster_event(revision, id),
             Command::MemberCount(id) => self.count_event(id),
             Command::Overview(id, request) => Event::Overview(id, self.activity(&request)),
             Command::Choices(ticket, team, source, query) => {
@@ -802,6 +805,7 @@ fn command_worker(
             | Command::Security(..)
             | Command::Groups(..)
             | Command::Mentions(_)
+            | Command::Participants(..)
             | Command::MemberCount(_) => Some(&background),
             _ => None,
         };

@@ -19,7 +19,7 @@ use gpui_kit::{
     px, rgb,
 };
 use murmur_core::{
-    Command, Details, Directory, Event, People, Post, Profile, ProfileChange, Role, Status,
+    Command, Details, Directory, Event, People, Post, Profile, ProfileChange, Status,
 };
 use std::{
     collections::{HashMap, VecDeque},
@@ -64,6 +64,17 @@ impl Contacts {
     }
 }
 
+pub fn role_badge(label: &'static str, cx: &App) -> impl IntoElement + use<> {
+    div()
+        .flex_shrink_0()
+        .rounded_sm()
+        .px_1()
+        .bg(cx.theme().accent)
+        .text_color(cx.theme().accent_foreground)
+        .text_xs()
+        .font_weight(FontWeight::MEDIUM)
+        .child(label)
+}
 fn availability(value: &str) -> (&'static str, u32) {
     match value {
         "online" => ("Online", 0x002c_c88b),
@@ -331,16 +342,12 @@ impl Murmur {
         let user = p.id.clone();
         let name = format!("@{}", p.username);
         let role = if p.active {
-            match p.role {
-                Role::Guest => "Guest",
-                Role::Bot => "Bot",
-                Role::Member => "",
-            }
+            p.role.label().unwrap_or_default()
         } else {
             "Deactivated"
         };
         let (availability, color) = availability(&p.presence);
-        let mut lines = vec![p.details.position.clone(), role.into(), p.email.clone()];
+        let mut lines = vec![p.details.position.clone(), p.email.clone()];
         lines.extend(local_time(p));
         v_flex()
             .p_4()
@@ -359,7 +366,13 @@ impl Murmur {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(p.display()),
                         )
-                        .child(div().text_sm().text_color(rgb(color)).child(availability)),
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .flex_wrap()
+                                .child(div().text_sm().text_color(rgb(color)).child(availability))
+                                .when(!role.is_empty(), |d| d.child(role_badge(role, cx))),
+                        ),
                 ),
             )
             .child(

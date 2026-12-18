@@ -408,7 +408,7 @@ impl Murmur {
                 }
                 if !scope.team() && !self.team.is_empty() {
                     self.request(Command::Channels(self.access_revision, self.team.clone()));
-                    self.request(Command::MemberCount(self.channel.clone()));
+                    self.load_members(self.channel.clone());
                 }
                 if details {
                     self.manage_send(Request::Inspect, cx);

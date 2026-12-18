@@ -57,11 +57,20 @@ impl Murmur {
     }
     fn channel_title(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let current = self.browser.members.get(&self.channel);
+        let role = current
+            .and_then(|m| self.contacts.people.get(&m.peer))
+            .and_then(|u| u.role.label());
         let title = self
-            .channels
-            .iter()
-            .find(|r| r.id == self.channel)
-            .map_or_else(|| "Conversations".into(), |r| self.room_title(r));
+            .signals
+            .group(&self.channel)
+            .and_then(|group| group.title(&self.contacts.people, &self.me))
+            .or_else(|| {
+                self.channels
+                    .iter()
+                    .find(|r| r.id == self.channel)
+                    .map(|r| self.room_title(r))
+            })
+            .unwrap_or_else(|| "Conversations".into());
         let mark = match current.map(|m| m.kind.as_str()) {
             Some("P") => I::LockKeyhole,
             Some("G") => I::Users,
@@ -107,6 +116,9 @@ impl Murmur {
                                     .font_weight(FontWeight::BOLD)
                                     .child(title),
                             )
+                            .when_some(role, |d, label| {
+                                d.child(crate::profiles::role_badge(label, cx))
+                            })
                             .child(
                                 Icon::new(I::ChevronDown)
                                     .small()

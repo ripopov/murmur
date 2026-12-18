@@ -162,13 +162,8 @@ impl Suggestion {
         if !name.is_empty() {
             labels.push(name.as_str());
         }
-        if row["is_bot"] == true {
-            labels.push("Bot");
-        } else if field(row, "roles")
-            .split_ascii_whitespace()
-            .any(|r| r == "system_guest")
-        {
-            labels.push("Guest");
+        if let Some(label) = crate::Role::parse(row).label() {
+            labels.push(label);
         }
         if outsider {
             labels.push("Outside this channel");

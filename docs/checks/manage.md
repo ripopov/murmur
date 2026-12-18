@@ -49,3 +49,11 @@ Enter addresses (Ctrl+L), filter channels (Ctrl+F), toggle the first match with 
 The core uses `email_address` 0.3.0 with default features disabled for address parsing. Its MIT or Apache-2.0 terms are compatible with this project. The parser adds no transitive dependencies to the locked build. The client deduplicates normalized addresses and leaves server-specific domain and account restrictions to Mattermost.
 
 Run `scripts/isolated-test scripts/check-email` in Xvfb at 1280×900. The relay uses local Preview teams, accounts and channel membership. It supplies guest configuration, entitlement and permission changes and captures all invitation requests without sending email. The test checks editing, keyboard focus, invalid input, address normalization, retries, sign-in links and loss of permission. Real email receipt, existing guests on a licensed server, domain policy and Windows interaction still need verification.
+
+## Guest and bot identification
+
+Guest and bot labels use Mattermost account roles. In [direct messages](guest-direct.png) they appear by the conversation title, in the sidebar and next to the sender. [Group conversations](guest-group.png) label individual participants. Equal display names also show usernames. [Profile cards](guest-profile.png), mentions, People results and [member lists](guest-members.png) retain the role. The member list uses both account and membership information and omits the admin action for guests.
+
+Ctrl+K gives an exact username or direct-message display name priority over a partial group conversation match in the same section. Recency and the selected sorting mode still decide equal matches.
+
+Run `scripts/isolated-test scripts/check-guests` in Xvfb at 1280×900. It overlays a guest identity on Preview responses and exercises the real direct, group, profile, members, mentions and people flows. Automated checks measure the rendered role chips and verify the roster and mention requests. The group and mention text were also inspected in the running app. This test does not grant guest permissions or verify licensed-server behavior. The core suite checks duplicate display names, extra or missing members, stale memberships, mismatched channels and exact DM search ordering.
