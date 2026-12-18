@@ -24,7 +24,8 @@ class X11:
     def __init__(self, process):
         self.window = xdo('search', '--onlyvisible', '--sync', '--pid', process.pid).splitlines()[0]
         xdo('windowfocus', self.window)
-        xdo('windowsize', self.window, 1100, 760)
+        self.width, self.height = 960, 680
+        xdo('windowsize', self.window, self.width, self.height)
 
     def click(self, x, y):
         xdo('mousemove', '--window', self.window, x, y, 'click', 1)
@@ -68,12 +69,17 @@ class Windows:
         dpi = ctypes.windll.user32.GetDpiForWindow(ctypes.c_void_p(self.window))
         assert dpi > 0
         self.scale = dpi / 96
-        width, height = round(1100 * self.scale), round(760 * self.scale)
+        width, height = round(960 * self.scale), round(680 * self.scale)
         x, y, r, b = gui.GetWindowRect(self.window)
         _, _, cw, ch = gui.GetClientRect(self.window)
         gui.MoveWindow(self.window, 10, 10, width + r - x - cw, height + b - y - ch, True)
-        wait_for(lambda: gui.GetClientRect(self.window)[2:] == (width, height),
-                 f'Could not resize the client to {width} x {height}')
+        # Windows can constrain the requested outer bounds to the work area.
+        # Measure the actual client in logical pixels after the resize settles.
+        time.sleep(1)
+        _, _, cw, ch = gui.GetClientRect(self.window)
+        self.width, self.height = round(cw / self.scale), round(ch / self.scale)
+        print(f'Murmur client {self.width} x {self.height}, {dpi} dpi', flush=True)
+        assert self.width >= 860 and self.height >= 620, 'Insufficient desktop area'
 
     def post(self, msg, wparam=0, lparam=0):
         assert self.owner(self.window) == self.pid

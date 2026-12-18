@@ -83,7 +83,8 @@ def service(method, resource, body, headers):
 
 
 with feature_server(None, service, downstream=events) as url, desktop() as ui:
-    ui.click(734, 265)
+    # The sign-in column takes the right 58% of a wide window.
+    ui.click(round(ui.width * .71), ui.height // 2 - 115)
     ui.type(url.removesuffix('/api/v4/'))
     ui.key('Tab')
     ui.type(me['username'])
@@ -96,20 +97,20 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     assert loaded[0] == channels[0]['id']
     time.sleep(2)
     first, second = [ch['id'] for ch in channels]
-    ui.click(445, 725)
+    ui.click(445, ui.height - 35)
     ui.type('Review the design')
     time.sleep(.65)
     ui.click(86, 280)
     wait_for(lambda: second in loaded, 'Second channel did not open')
     time.sleep(1)
-    ui.click(445, 725)
+    ui.click(445, ui.height - 35)
     ui.type('Morning team')
     ui.key('Return')
     wait_for(lambda: sent, 'No post in the second channel')
     time.sleep(.8)
     ui.click(86, 242)
     time.sleep(1)
-    ui.click(535, 725)
+    ui.click(535, ui.height - 35)
     ui.key('Return')
     wait_for(lambda: len(sent) >= 2, 'The draft was not restored')
     time.sleep(1)
