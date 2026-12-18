@@ -1017,7 +1017,7 @@ impl Murmur {
                     crate::theme::color(p.mention_color.readable_on(p.mention_bg))
                 })
             } else {
-                cx.theme().foreground
+                cx.theme().accent_foreground
             })
             .child(label)
     }

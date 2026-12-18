@@ -100,8 +100,14 @@ def service(method, resource, body, headers):
 def expect_sidebar(ui, expected, *, dark_text=False):
     target = bytes.fromhex(expected)
 
+    last = None
+
     def matched():
+        nonlocal last
         color, = ui.pixels([(5, 8)])
+        if last != color:
+            print(f'Sidebar sample #{bytes(color).hex()}', flush=True)
+            last = color
         return all(abs(a - b) <= 3 for a, b in zip(color, target))
 
     wait_for(matched, f'Expected rendered sidebar color #{expected}')

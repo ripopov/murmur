@@ -304,6 +304,11 @@ impl RenderOnce for Formatted {
                     gpui_kit::component::ActiveTheme::theme(cx),
                 ))
             })
+            // MatterLeast tints inline code from the current text color,
+            // independent of the syntax profile for fenced blocks.
+            .inline_code_style(
+                gpui_kit::StyleRefinement::default().bg(w.text_style().color.opacity(22. / 255.)),
+            )
             .image_source(|_| gpui_kit::ImageSource::Custom(Arc::new(|_, _| None)))
             .selectable(true)
             .code_block_actions(|block, _, _| {

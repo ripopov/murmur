@@ -137,4 +137,16 @@ with logged_in() as window:
         row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(custom))
         reader.put(path, json=[row], timeout=6).raise_for_status()
         wait_for(lambda: code_colors(bg, fg), f'Wrong code foreground or background for {name}')
-print('GitHub, Monokai and both Solarized profiles repainted a live code block')
+    # Inline code takes a 22/255 tint of the current text color in MatterLeast.
+    post(writer, 'posts', dict(channel_id=channel, message='Review `inline()` with normal text.'))
+
+    def inline_tint(value):
+        pixels = region(window, 342, 647, 346, 40).convert('RGB').getcolors(65536)
+        return sum(n for n, rgb in pixels if match(rgb, (value,) * 3)) > 150
+
+    for bg, fg, tone in [('#ffffff', '#000000', 233), ('#000000', '#ffffff', 22)]:
+        custom = dict(shared, type='custom', centerChannelBg=bg, centerChannelColor=fg)
+        row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(custom))
+        reader.put(path, json=[row], timeout=6).raise_for_status()
+        wait_for(lambda: inline_tint(tone), 'Inline code did not follow text color')
+print('GitHub, Monokai, Solarized Light and Dark, and inline code repainted on live posts')

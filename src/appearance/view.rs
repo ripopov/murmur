@@ -169,8 +169,13 @@ impl Panel {
             } else {
                 cx.theme().background
             })
+            .when(selected, |s| s.text_color(cx.theme().accent_foreground))
             .cursor_pointer()
-            .hover(|style| style.bg(cx.theme().accent))
+            .hover(|style| {
+                style
+                    .bg(cx.theme().accent)
+                    .text_color(cx.theme().accent_foreground)
+            })
             .child(
                 h_flex()
                     .rounded_md()

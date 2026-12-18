@@ -97,7 +97,7 @@ pub(super) fn apply(theme: &mut Theme, remote: &ServerTheme) {
     c.sidebar_accent = c.accent;
     c.sidebar_accent_foreground = c.accent_foreground;
     c.sidebar_primary = color(p.sidebar_text_active_border);
-    c.sidebar_primary_foreground = color(p.sidebar_text);
+    c.sidebar_primary_foreground = color(p.sidebar_text.readable_on(p.sidebar_text_active_border));
     c.link_hover = c.link;
     c.link_active = c.link;
     c.danger = color(p.error_text_color.readable_on(p.center_channel_bg));

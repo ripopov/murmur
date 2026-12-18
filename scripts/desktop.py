@@ -92,17 +92,32 @@ class Windows:
     def pixels(self, points):
         import ctypes
         assert self.owner(self.window) == self.pid
-        dc = self.gui.GetDC(self.window)
+        # The hosted desktop may have an empty visible clip region. Capture
+        # only our client's content in a memory DC, independent of occlusion.
+        gui = self.gui
+        _, _, width, height = gui.GetClientRect(self.window)
+        source = gui.GetDC(self.window)
         try:
+            dc = gui.CreateCompatibleDC(source)
+            bitmap = gui.CreateCompatibleBitmap(source, width, height)
+        finally:
+            gui.ReleaseDC(self.window, source)
+        previous = gui.SelectObject(dc, bitmap)
+        try:
+            # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+            ok = ctypes.windll.user32.PrintWindow(
+                ctypes.c_void_p(self.window), ctypes.c_void_p(int(dc)), 3)
+            assert ok, 'Could not render the client surface'
             result = []
             for x, y in points:
-                color = ctypes.windll.gdi32.GetPixel(ctypes.c_void_p(dc),
-                                                    round(x * self.scale), round(y * self.scale))
-                assert color >= 0, 'Could not read the client surface'
+                color = gui.GetPixel(dc, round(x * self.scale), round(y * self.scale))
+                assert 0 <= color <= 0xffffff, 'Could not read the client bitmap'
                 result.append((color & 255, (color >> 8) & 255, (color >> 16) & 255))
             return result
         finally:
-            self.gui.ReleaseDC(self.window, dc)
+            gui.SelectObject(dc, previous)
+            gui.DeleteObject(bitmap)
+            gui.DeleteDC(dc)
 
     def post(self, msg, wparam=0, lparam=0):
         assert self.owner(self.window) == self.pid
@@ -143,7 +158,10 @@ def desktop():
             raise RuntimeError('Run under Xvfb with scripts/isolated-test')
         os.environ.pop('WAYLAND_DISPLAY', None)
     binary = Path('target/debug') / ('murmur.exe' if windows else 'murmur')
-    with sp.Popen([binary]) as client:
+    # DirectComposition's WS_EX_NOREDIRECTIONBITMAP windows do not keep
+    # a GDI-readable surface. Use GPUI's HWND swap chain for this test.
+    env = dict(os.environ, GPUI_DISABLE_DIRECT_COMPOSITION='1') if windows else None
+    with sp.Popen([binary], env=env) as client:
         try:
             driver = (Windows if windows else X11)(client)
             time.sleep(2.5)

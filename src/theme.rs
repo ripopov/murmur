@@ -91,30 +91,7 @@ pub fn apply(settings: &Settings, server: Option<ServerTheme>, system_dark: bool
         fonts.apply(theme);
         theme.radius = px(7.);
         theme.radius_lg = px(12.);
-        surfaces(theme, id, scheme);
-        if let Some(t) = &server {
-            server::apply(theme, t);
-        }
-        let c = &mut theme.colors;
-        c.switch_thumb = c.primary_foreground;
-        c.ring = c.primary;
-        c.button_primary = c.primary;
-        c.button_primary_foreground = c.primary_foreground;
-        c.button_primary_hover = c.primary_hover;
-        c.button_primary_active = c.primary_active;
-        c.button_secondary = c.secondary;
-        c.button_secondary_foreground = c.secondary_foreground;
-        c.button_secondary_hover = c.secondary_hover;
-        c.button_secondary_active = c.secondary_active;
-        c.sidebar_border = c.border;
-        c.popover = c.muted;
-        c.popover_foreground = c.secondary_foreground;
-        c.list = c.background;
-        c.list_hover = c.accent;
-        c.list_active = c.sidebar_accent;
-        // The highlight color also appears as text on the content surface.
-        c.primary = color(scheme.colors.accent.readable_on(scheme.colors.surface));
-        c.list_active_border = c.primary;
+        configure(theme, id, scheme, server.as_ref());
     });
     cx.set_global(Applied {
         id: id.to_owned(),
@@ -122,6 +99,37 @@ pub fn apply(settings: &Settings, server: Option<ServerTheme>, system_dark: bool
         server,
         fonts,
     });
+}
+
+fn configure(theme: &mut Theme, id: &str, scheme: &Scheme, server: Option<&ServerTheme>) {
+    surfaces(theme, id, scheme);
+    if let Some(t) = server {
+        server::apply(theme, t);
+    }
+    let c = &mut theme.colors;
+    c.switch_thumb = c.primary_foreground;
+    c.button_primary = c.primary;
+    c.button_primary_foreground = c.primary_foreground;
+    c.button_primary_hover = c.primary_hover;
+    c.button_primary_active = c.primary_active;
+    c.button_secondary = c.secondary;
+    c.button_secondary_foreground = c.secondary_foreground;
+    c.button_secondary_hover = c.secondary_hover;
+    c.button_secondary_active = c.secondary_active;
+    c.sidebar_border = c.border;
+    c.popover = c.muted;
+    c.popover_foreground = c.secondary_foreground;
+    c.list = c.background;
+    c.list_hover = c.accent;
+    c.list_active = c.sidebar_accent;
+    // Buttons keep the author's background. A standalone highlight must
+    // contrast with the content surface, and a glyph on that highlight
+    // (for example the team initial) needs its own contrast check.
+    let highlight = scheme.colors.accent.readable_on(scheme.colors.surface);
+    c.primary = color(highlight);
+    c.primary_foreground = color(scheme.colors.accent_text.readable_on(highlight));
+    c.ring = c.primary;
+    c.list_active_border = c.primary;
 }
 
 fn surfaces(theme: &mut Theme, id: &str, scheme: &Scheme) {
@@ -160,8 +168,9 @@ fn surfaces(theme: &mut Theme, id: &str, scheme: &Scheme) {
         c.muted_foreground = color(p.muted.readable_on(surface));
         c.border = color(p.divider);
         c.input = color(p.divider.mix(p.text, 0.15));
-        c.accent = color(surface.mix(p.accent, 0.16));
-        c.accent_foreground = c.foreground;
+        let hover = surface.mix(p.accent, 0.16);
+        c.accent = color(hover);
+        c.accent_foreground = color(p.text.readable_on(hover));
         c.secondary = c.muted;
         c.secondary_foreground = color(p.header_text.readable_on(p.header));
         c.secondary_hover = c.accent;
@@ -215,4 +224,46 @@ pub fn wallpaper(scheme: &Scheme, sample: bool) -> impl gpui_kit::IntoElement + 
     )
     .absolute()
     .inset_0()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::component::Colorize;
+
+    #[test]
+    fn button_and_standalone_highlight_contrast_use_the_actual_background()
+    -> Result<(), &'static str> {
+        for name in ["Denim", "Sapphire", "Quartz", "Indigo", "Onyx"] {
+            let mut remote = ServerTheme::parse(&format!(r#"{{"type":"{name}"}}"#))?;
+            for equal in [false, true] {
+                if equal {
+                    let p = remote.customize();
+                    p.button_bg = p.center_channel_bg;
+                    p.button_color = p.button_bg;
+                    p.center_channel_color = p.center_channel_bg;
+                    p.sidebar_text = p.sidebar_text_active_border;
+                }
+                let mut theme = Theme::default();
+                configure(&mut theme, "mattermost", &remote.scheme(), Some(&remote));
+                let c = &theme.colors;
+                assert_eq!(color(remote.colors().button_bg), c.button_primary);
+                for (fg, bg) in [
+                    (c.primary, c.background),
+                    (c.primary_foreground, c.primary),
+                    (c.button_primary_foreground, c.button_primary),
+                    (c.accent_foreground, c.accent),
+                    (c.sidebar_primary_foreground, c.sidebar_primary),
+                    (c.sidebar_accent_foreground, c.sidebar_accent),
+                    (c.sidebar_foreground, c.sidebar),
+                    (c.popover_foreground, c.popover),
+                ] {
+                    let ink = Rgb::try_from(fg.to_hex())?;
+                    let surface = Rgb::try_from(bg.to_hex())?;
+                    assert!(ink.contrast(surface) >= 4.5, "{name} {ink} on {surface}");
+                }
+            }
+        }
+        Ok(())
+    }
 }
