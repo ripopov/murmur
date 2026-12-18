@@ -21,6 +21,7 @@ messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
             for n, ch in enumerate(channels)]
 sent, loaded, views, errors = [], [], [], []
 preferences, reads, changes, configs = [], [], [], []
+default_theme = 'denim'
 
 
 def service(method, resource, body, headers):
@@ -29,7 +30,7 @@ def service(method, resource, body, headers):
     if path == 'config/client':
         configs.append(time.monotonic())
         return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true',
-                         EnableThemeSelection='true', AllowCustomThemes='true')
+                         EnableThemeSelection='true', AllowCustomThemes='true', DefaultTheme=default_theme)
     if path == 'users/login':
         if method != 'POST' or json.loads(body) != dict(login_id='reader', password='client1234'):
             errors.append('Bad sign-in payload')
@@ -96,7 +97,7 @@ def service(method, resource, body, headers):
     return 404, {}
 
 
-def expect_sidebar(ui, expected):
+def expect_sidebar(ui, expected, *, dark_text=False):
     target = bytes.fromhex(expected)
 
     def matched():
@@ -106,7 +107,9 @@ def expect_sidebar(ui, expected):
     wait_for(matched, f'Expected rendered sidebar color #{expected}')
     # Sample inside the title, clear of the team icon and toolbar.
     points = [(x, y) for y in range(20, 45, 2) for x in range(59, 120, 2)]
-    assert sum(min(rgb) > 180 for rgb in ui.pixels(points)) >= 8, 'Team title lost its contrast'
+    samples = ui.pixels(points)
+    ink = sum(max(rgb) < 100 if dark_text else min(rgb) > 180 for rgb in samples)
+    assert ink >= 8, 'Team title lost its contrast'
     print(f'Rendered sidebar #{expected} with a legible team title', flush=True)
 
 
@@ -218,3 +221,24 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     expect_sidebar(ui, '244868')
     time.sleep(.8)
     print('Tab traversal, direct hex entry and saving a customized remote theme passed')
+
+    # A preference edit made while disconnected has no notification to replay.
+    before, old_config = len(reads), len(configs)
+    account = dict(row, name='', value=json.dumps(dict(type='Quartz')))
+    preferences[:] = [account, dict(row, value=json.dumps(dict(type='Onyx')))]
+    events.disconnect()
+    assert events.connected.wait(15), 'No WebSocket reconnect'
+    wait_for(lambda: len(reads) > before and len(configs) > old_config,
+             'Missed theme or policy after reconnect')
+    expect_sidebar(ui, '202228')
+    preferences[:] = [account]
+    events.emit('preferences_deleted', preferences=json.dumps([row]))
+    expect_sidebar(ui, 'f4f4f6', dark_text=True)
+    preferences.clear()
+    events.emit('preferences_deleted', preferences=json.dumps([account]))
+    expect_sidebar(ui, '1e325c')
+    default_theme = 'indigo'
+    events.emit('config_changed')
+    expect_sidebar(ui, '151e32')
+    assert len(changes) == 2 and not errors, errors
+    print('Reconnect, team and account removal, and a live server default change passed')

@@ -3,6 +3,7 @@ import json
 from queue import Empty, Queue
 import select
 from threading import Event
+from uuid import uuid4
 from wsproto import WSConnection, ConnectionType
 from wsproto.events import AcceptConnection, CloseConnection, Ping, Request, TextMessage
 
@@ -14,6 +15,10 @@ class Events:
 
     def emit(self, event, **data):
         self.queue.put((event, data))
+
+    def disconnect(self):
+        self.connected.clear()
+        self.queue.put(None)
 
     def __call__(self, handler):
         sock = handler.connection
@@ -47,13 +52,17 @@ class Events:
                         assert challenge['action'] == 'authentication_challenge'
                         assert handler.headers['Authorization'] == 'Bearer ' + challenge['data']['token']
                         send(status='OK', seq_reply=challenge['seq'])
-                        send(event='hello', seq=seq, data=dict(connection_id='preview-fixture'))
+                        send(event='hello', seq=seq, data=dict(connection_id=uuid4().hex))
                         seq += 1
                         self.connected.set()
             if seq > 0:
                 try:
-                    name, payload = self.queue.get_nowait()
+                    entry = self.queue.get_nowait()
                 except Empty:
                     continue
+                if entry is None:
+                    sock.sendall(ws.send(CloseConnection(code=1001)))
+                    return
+                name, payload = entry
                 send(event=name, seq=seq, data=payload)
                 seq += 1

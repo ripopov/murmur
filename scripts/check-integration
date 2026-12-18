@@ -55,7 +55,9 @@ def enter():
 
 
 def target():
-    return region(window,501,588,114,15).tobytes()
+    # Compare the label itself. The control keeps a focus ring after both
+    # outcomes, including a rejected selection that restores the placeholder.
+    return region(window,501,582,114,15).tobytes()
 
 
 with feature_server(url,service) as gui.url, logged_in() as window:
