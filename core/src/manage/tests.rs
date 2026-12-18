@@ -189,6 +189,9 @@ pub fn exercise(s: &Session, team: &str) -> Result<()> {
     check_members(s, &t, team, &peer.me, &name)?;
     crate::teams::icon::tests::exercise(s, &peer, team)?;
     crate::discover::tests::exercise(s, &peer, team)?;
+    let (other, _) = user(s)?;
+    s.manage(&t, &Request::Add(vec![other.me.clone()]))?;
+    crate::discover::chats::tests::exercise(s, &peer, &other, team, &name)?;
     let Event::Opened(_, room) =
         s.directory(team.into(), Directory::Create("Manage tests".into(), false))?
     else {

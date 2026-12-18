@@ -1,6 +1,7 @@
 //! Server-scoped channel and conversation discovery. Only explicit actions
 //! create or join rooms. Reads use independent tickets and can be retired.
 mod channels;
+pub mod chats;
 mod pages;
 use crate::{Command, Event, Result, Session};
 pub use channels::{Channel, Creation};
@@ -29,6 +30,15 @@ enum Action {
         term: String,
         ticket: Ticket,
     },
+    Find {
+        term: String,
+        ticket: Ticket,
+    },
+    Roster {
+        room: String,
+        slug: String,
+    },
+    Start(Vec<String>),
     Join(String),
     Create(Creation),
 }
@@ -45,6 +55,7 @@ pub enum Reply {
         ticket: Ticket,
         data: Result<Batch<Channel>>,
     },
+    Chats(chats::Update),
     Opened(Uuid, Result<String>),
 }
 impl Request {
@@ -74,6 +85,16 @@ impl Request {
                 ticket: *ticket,
                 data: s.discover_channels(&self.team, *source, term, ticket.page),
             },
+            Action::Find { term, ticket } => Reply::Chats(chats::Update::People(
+                *ticket,
+                s.find_people(term, ticket.page),
+            )),
+            Action::Roster { room, slug } => Reply::Chats(chats::Update::Group(
+                self.id,
+                room.clone(),
+                s.group_ids(room, slug),
+            )),
+            Action::Start(ids) => Reply::Opened(self.id, s.direct(ids)),
             Action::Join(id) => Reply::Opened(self.id, s.join_public(&self.team, id)),
             Action::Create(form) => Reply::Opened(self.id, s.create_room(&self.team, form)),
         };

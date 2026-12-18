@@ -1,7 +1,7 @@
 use crate::{Event, Item, Result, Session, field, items, response};
 use reqwest::Method;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 #[derive(Default, Clone)]
 pub struct Membership {
@@ -145,23 +145,7 @@ impl Session {
                 return Ok(Event::Found(team, action, rows));
             }
             Directory::Join(id) => self.join_public(&team, id)?,
-            Directory::Direct(ids) => {
-                let group = ids.len() > 1;
-                let mut peers = ids.clone();
-                peers.push(self.me.clone());
-                if group && peers.iter().collect::<HashSet<_>>().len() != peers.len() {
-                    return Err("Choose distinct group members");
-                }
-                let path = if group {
-                    "channels/group"
-                } else {
-                    "channels/direct"
-                };
-                field(
-                    &response(self.request(Method::POST, path).json(&peers))?,
-                    "id",
-                )
-            }
+            Directory::Direct(ids) => self.direct(ids)?,
             Directory::Create(name, private) => self.create_room(
                 &team,
                 &crate::discover::Creation {

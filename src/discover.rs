@@ -268,6 +268,7 @@ impl Murmur {
             return;
         };
         match reply {
+            Reply::Chats(_) => return,
             Reply::Channels {
                 source,
                 ticket,

@@ -96,13 +96,15 @@ impl Participants {
 }
 
 impl Session {
+    pub(crate) fn roster(&self, room: &str) -> Result<Participants> {
+        if !safe_id(room) {
+            return Err(INVALID);
+        }
+        let data = response(self.get(&format!("channels/{room}/members?page=0&per_page=9")))?;
+        Participants::parse(&data, room, &self.me)
+    }
     pub(crate) fn roster_event(&self, revision: u64, room: String) -> Event {
-        let result = if safe_id(&room) {
-            response(self.get(&format!("channels/{room}/members?page=0&per_page=9")))
-                .and_then(|v| Participants::parse(&v, &room, &self.me))
-        } else {
-            Err(INVALID)
-        };
+        let result = self.roster(&room);
         Event::Participants(revision, room, result)
     }
 }
