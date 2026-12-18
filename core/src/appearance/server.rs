@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 mod preferences;
-pub use preferences::{Change, Scope, Themes};
+pub use preferences::{Change, Scope, Snapshot, Themes};
 #[cfg(test)]
 pub(crate) mod tests;
 
@@ -223,7 +223,7 @@ impl Theme {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Policy {
     pub enabled: bool,
     pub custom: bool,

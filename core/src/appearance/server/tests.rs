@@ -125,6 +125,50 @@ fn get(rows: &Value) -> Exchange {
 }
 
 #[test]
+fn refresh_reads_policy_and_user_settings_together() -> Test {
+    let list = json!([row("team", &PRESETS[4])]);
+    let locked = Exchange::new(
+        "GET",
+        "config/client?format=old",
+        json!({
+            "EnableThemeSelection":false,"DefaultTheme":"Sapphire"
+        }),
+    );
+    fixture::run(
+        vec![
+            config(),
+            get(&list),
+            locked,
+            get(&list),
+            Exchange::new("GET", "config/client?format=old", Value::Null),
+            config(),
+            get(&json!([row("oops!", &PRESETS[0])])),
+        ],
+        |s| {
+            let ticket = uuid::Uuid::new_v4();
+            let Event::ThemeSnapshot(Some(id), Ok(first)) =
+                s.execute(Command::RefreshTheme(Some(ticket)))?
+            else {
+                return Err("Missing server theme reply".into());
+            };
+            assert_eq!(id, ticket);
+            assert!(first.policy.custom);
+            assert_eq!(first.themes.resolve("team", &first.policy), &PRESETS[4]);
+            let Event::ThemeSnapshot(None, Ok(next)) = s.execute(Command::RefreshTheme(None))?
+            else {
+                return Err("Missing updated policy".into());
+            };
+            assert!(!next.policy.enabled && !next.policy.custom);
+            assert_eq!(next.themes.resolve("another", &next.policy), &PRESETS[1]);
+            assert_eq!(next.themes, first.themes);
+            assert!(s.theme_snapshot().is_err());
+            assert!(s.theme_snapshot().is_err());
+            Ok(())
+        },
+    )
+}
+
+#[test]
 fn stale_or_forbidden_settings_never_send_or_delete() -> Test {
     let old = json!([row("team", &PRESETS[2])]);
     let themes = Themes::read(&old, "reader");

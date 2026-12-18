@@ -18,6 +18,12 @@ pub enum Scope {
     Everywhere,
 }
 
+/// A fresh pair of client policy and per-user settings from the same session.
+pub struct Snapshot {
+    pub policy: Policy,
+    pub themes: Themes,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Themes {
     entries: BTreeMap<String, Theme>,
@@ -107,7 +113,7 @@ impl Change {
         if self.user != session.me {
             return Err(LOCKED);
         }
-        let policy = Policy::parse(&response(session.get("config/client?format=old"))?);
+        let policy = session.theme_policy()?;
         if !policy.enabled
             || (!matches!(self.scope, Scope::Inherit(_)) && !policy.allows(&self.theme))
         {
@@ -170,6 +176,21 @@ impl Change {
 }
 
 impl Session {
+    fn theme_policy(&self) -> Result<Policy> {
+        let config = response(self.get("config/client?format=old"))?;
+        if !config.is_object() {
+            return Err(INVALID);
+        }
+        Ok(Policy::parse(&config))
+    }
+
+    pub(crate) fn theme_snapshot(&self) -> Result<Snapshot> {
+        Ok(Snapshot {
+            policy: self.theme_policy()?,
+            themes: self.current_themes()?,
+        })
+    }
+
     fn current_themes(&self) -> Result<Themes> {
         let themes = Themes::read(&response(self.get(PATH))?, &self.me);
         themes.complete.then_some(themes).ok_or(INVALID)

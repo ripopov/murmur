@@ -170,6 +170,9 @@ impl Stream {
                     crate::alerts::Override::parse(&member["notify_props"]),
                 )
             }
+            // The event only invalidates a policy. Read authoritative settings
+            // over the authenticated session before using or displaying them.
+            Some("config_changed") => Event::ThemePolicyChanged,
             Some("preference_changed" | "preferences_changed" | "preferences_deleted") => {
                 Event::PreferencesChanged
             }
@@ -622,6 +625,9 @@ mod tests {
         emit(
             json!({"event":"channel_member_updated","seq":10,"data":{"channelMember":json!({"user_id":"me","channel_id":"c","notify_props":{"mark_unread":"mention"}}).to_string()}}),
         )?;
+        emit(
+            json!({"event":"config_changed","seq":11,"data":{"config":{"DefaultTheme":"unexpected"}}}),
+        )?;
         let events: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
         assert!(matches!(
             &events[..],
@@ -635,7 +641,8 @@ mod tests {
                 Event::PreferencesChanged,
                 Event::Presence(id,status),
                 Event::ProfileChanged(a),
-                Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None,_)
+                Event::ProfileChanged(b),Event::UnreadFrom(_,12),Event::Member(_,true,None,_),
+                Event::ThemePolicyChanged
             ] if id=="peer" && status=="online" && a=="peer" && a==b
         ));
         Ok(())
