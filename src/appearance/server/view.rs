@@ -6,7 +6,9 @@ use gpui_kit::{
     component::{
         ActiveTheme, Disableable, Icon, Sizable,
         button::{Button, ButtonVariants},
-        h_flex, v_flex,
+        h_flex,
+        scroll::ScrollableElement,
+        v_flex,
     },
     div,
     prelude::*,
@@ -54,6 +56,7 @@ impl Editor {
                             .ghost()
                             .label(title)
                             .tooltip(tip)
+                            .aria_selected(scope == self.scope)
                             .when(scope == self.scope, ButtonVariants::secondary)
                             .on_click(
                                 cx.listener(move |v, _, _, cx| v.remote_scope(scope.clone(), cx)),
@@ -75,6 +78,7 @@ impl Editor {
                         } else {
                             "Hide colors"
                         })
+                        .aria_expanded(self.group.is_some())
                         .tooltip("Custom colors (Ctrl+E)")
                         .on_click(cx.listener(|v, _, w, cx| v.custom_colors(w, cx))),
                 )
@@ -133,6 +137,7 @@ impl Editor {
                             .ghost()
                             .label(name)
                             .tooltip(tip)
+                            .aria_selected(group == value)
                             .when(group == value, ButtonVariants::primary)
                             .on_click(
                                 cx.listener(move |v, _, w, cx| v.custom_group(Some(value), w, cx)),
@@ -161,6 +166,8 @@ impl Editor {
                     .small()
                     .ghost()
                     .label(name)
+                    .when(code == Code::GitHub, |b| b.track_focus(&self.first_code))
+                    .aria_selected(code == self.selected.code())
                     .when(code == self.selected.code(), ButtonVariants::secondary)
                     .on_click(cx.listener(move |v, _, _, cx| v.select_code(code, cx)))
             }))
@@ -298,13 +305,13 @@ impl Editor {
                 d.child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.description()))
             });
         v_flex()
+            .min_h_0()
+            .overflow_y_scrollbar()
             .id(if self.confirm {
                 "mattermost-theme-review"
             } else {
                 "mattermost-theme-body"
             })
-            .min_h_0()
-            .overflow_y_scroll()
             .child(content)
     }
 
@@ -316,6 +323,7 @@ impl Editor {
     ) -> impl IntoElement + use<> {
         v_flex()
             .track_focus(&form.focus)
+            .tab_group()
             .size_full()
             .justify_center()
             .items_center()

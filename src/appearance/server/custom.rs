@@ -1,11 +1,5 @@
-use super::Murmur;
-use gpui_kit::{
-    AppContext, Context, Window,
-    component::{
-        Colorize,
-        color_picker::{ColorPickerEvent, ColorPickerState},
-    },
-};
+use super::{Murmur, picker};
+use gpui_kit::{Context, Focusable, Window};
 use murmur_core::appearance::{
     Rgb,
     server::{Code, Palette, Scope},
@@ -72,7 +66,6 @@ impl Murmur {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let focus = self.appearance.as_ref().map(|f| f.focus.clone());
         let Some(editor) = self
             .edit_remote()
             .filter(|e| e.editable() && e.policy.custom)
@@ -84,37 +77,42 @@ impl Murmur {
         if matches!(editor.scope, Scope::Inherit(_)) {
             editor.scope = Scope::Team(editor.team.clone());
         }
-        if let Some(f) = focus {
-            f.focus(w, cx);
-        }
         editor.group = group;
         editor.controls.clear();
         if let Some(section) = group {
             let mut colors = *editor.selected.colors();
             for &(name, role) in section.roles() {
-                let initial = crate::theme::color(*role(&mut colors));
-                let picker = cx.new(|cx| ColorPickerState::new(w, cx).default_value(initial));
-                cx.subscribe(&picker, move |v, source, e: &ColorPickerEvent, cx| {
-                    if let Some(editor) = v.edit_remote()
-                        && editor.editable()
-                        && editor.policy.custom
-                        && editor.controls.iter().any(|(_, p)| p == &source)
-                        && let ColorPickerEvent::Change(Some(hsla)) = e
-                    {
-                        let mut opaque = *hsla;
-                        opaque.a = 1.;
-                        if let Ok(value) = Rgb::try_from(opaque.to_hex()) {
+                editor.controls.push(picker::field(
+                    name,
+                    *role(&mut colors),
+                    w,
+                    cx,
+                    move |v, source, value, cx| {
+                        if let Some(editor) = v.edit_remote()
+                            && editor.editable()
+                            && editor.policy.custom
+                            && editor.controls.iter().any(|(_, p)| p == source)
+                        {
                             *role(editor.selected.customize()) = value;
                             editor.clipboard = None;
                             Self::update_appearance(cx);
                         }
-                    }
-                })
-                .detach();
-                editor.controls.push((name, picker));
+                    },
+                ));
             }
         }
         Self::update_appearance(cx);
+    }
+
+    pub(super) fn jump_to_group(&mut self, group: Group, w: &mut Window, cx: &mut Context<Self>) {
+        self.custom_group(Some(group), w, cx);
+        if let Some(editor) = self.remote_editor().filter(|e| e.group == Some(group)) {
+            if let Some((_, picker)) = editor.controls.first() {
+                picker.focus_handle(cx).focus(w, cx);
+            } else {
+                editor.first_code.focus(w, cx);
+            }
+        }
     }
 
     pub(super) fn select_code(&mut self, code: Code, cx: &mut Context<Self>) {

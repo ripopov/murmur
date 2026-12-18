@@ -143,6 +143,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-palettes
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-typography
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-server-theme
+          xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-theme-editor
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-theme-policy
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-themed-mentions
           xvfb-run -a -s "-screen 0 1280x900x24" scripts/isolated-test scripts/check-credentials

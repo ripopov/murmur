@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Exercise all keyboard color fields and verify syntax profiles on a live post."""
+import json
+import subprocess as sp
+import time
+
+from av import region
+from gui import channel, data, logged_in, post, reader, url, wait_for, writer, xdo
+
+me = reader.get(url + 'users/me', timeout=6).json()['id']
+path = url + 'users/me/preferences'
+groups = [
+    dict(sidebarBg='#244868', sidebarText='#ffedfb', sidebarUnreadText='#efc677',
+         sidebarTextHoverBg='#1b3c58', sidebarTextActiveBorder='#70bcee',
+         sidebarTextActiveColor='#ffffff', sidebarHeaderBg='#102f51',
+         sidebarHeaderTextColor='#fffff0', sidebarTeamBarBg='#102030'),
+    dict(centerChannelBg='#eceff6', centerChannelColor='#282e39',
+         newMessageSeparator='#915310', linkColor='#335baa', buttonBg='#244ba8',
+         buttonColor='#fffeee', errorTextColor='#a6104f'),
+    dict(onlineIndicator='#30b55b', awayIndicator='#d3b340', dndIndicator='#d94444',
+         mentionBg='#ffdd55', mentionColor='#171829',
+         mentionHighlightBg='#ffdd99', mentionHighlightLink='#442909'),
+]
+profiles = [
+    ('github', 'ffffff', '24292e'),
+    ('monokai', '272822', 'dddddd'),
+    ('solarized-light', 'fdf6e3', '586e75'),
+    ('solarized-dark', '002b36', '93a1a1'),
+]
+
+
+def key(value, delay=.3):
+    xdo('key', value)
+    time.sleep(delay)
+
+
+def copy():
+    key('ctrl+c')
+    return json.loads(sp.check_output(['xclip', '-selection', 'clipboard', '-o'], timeout=3))
+
+
+def match(pixel, expected):
+    return all(abs(a - b) <= 3 for a, b in zip(pixel, expected))
+
+
+def expect_color(hexcode):
+    sample = bytes.fromhex(hexcode)
+    wait_for(lambda: match(region(window, 5, 8, 1, 1).getpixel((0, 0)), sample),
+             f'Sidebar did not change to {hexcode}')
+
+
+def saved():
+    rows = reader.get(path, timeout=6).json()
+    return {r['name']: json.loads(r['value']) for r in rows if r['category'] == 'theme'}
+
+
+def code_colors(bg, fg):
+    pixels = region(window, 352, 580, 550, 110).convert('RGB').getcolors(65536)
+
+    def count(value):
+        expected = bytes.fromhex(value)
+        return sum(n for n, rgb in pixels if match(rgb, expected))
+
+    return count(bg) > 16000 and count(fg) >= 10
+
+
+def edit(hexcode, cancel=False):
+    key('Return', .36)
+    xdo('type', '--delay', '14', hexcode)
+    time.sleep(.09)
+    key('Escape' if cancel else 'Return', .24)
+
+
+plain = 'WMWM the quick brown fox WMWM'
+post(writer, 'posts', dict(channel_id=channel, message=f'```\n{plain}\n```'))
+with logged_in() as window:
+    key('ctrl+alt+a', .5)
+    key('alt+m', .8)
+    expect_color('1e325c')
+    for _ in range(3):  # Reload and the two available scopes.
+        key('Tab', .17)
+    for index, value in enumerate(('1e325c', '1543a3', 'f4f4f6', '151e32', '202228')):
+        key('Tab', .17)
+        key('space' if index % 2 else 'Return')
+        expect_color(value)
+    key('Tab')
+    key('Return')
+    key('alt+1')
+    edit('#eee', cancel=True)
+    expect_color('202228')
+    edit('#13575400')
+    expect_color('135754')
+    key('Tab')
+    key('shift+Tab')
+    # The last sidebar control starts below the footer at this size.
+    xdo('windowsize', window, 560, 550)
+    time.sleep(.55)
+    for number, group in enumerate(groups, 1):
+        if number != 1:
+            key(f'alt+{number}')
+        for index, value in enumerate(group.values()):
+            if index:
+                key('Tab', .14)
+            edit(value)
+        if number == 1:
+            sample = region(window, 8, 345, 540, 147).convert('RGB').getcolors(65536)
+            bar = bytes.fromhex(group['sidebarTeamBarBg'][1:])
+            assert sum(n for n, rgb in sample if match(rgb, bar)) > 40, 'Focus stayed behind footer'
+            xdo('windowsize', window, 1100, 760)
+            time.sleep(.55)
+        shared = copy()
+        for role, value in group.items():
+            assert shared[role] == value, (role, value, shared[role])
+    assert shared['mentionBj'] == shared['mentionBg']
+    key('alt+4')
+    for index, (name, _, _) in enumerate(profiles):
+        if index:
+            key('Tab', .16)
+        key('Return')
+        shared = copy()
+        assert shared['codeTheme'] == name, name
+    for group in groups:
+        assert group.items() <= shared.items()
+    expect_color('244868')
+    key('ctrl+Return')
+    assert not saved(), 'Review wrote to the server'
+    key('ctrl+Return', .7)
+    wait_for(lambda: saved() == {data['team']: shared}, 'Not all custom colors persisted')
+    expect_color('244868')
+    print('Preset focus, cancel, alpha normalization and all 23 color fields passed', flush=True)
+
+    # Reuse a single existing code block and change only the server preference.
+    for name, bg, fg in [profiles[-1], *profiles]:
+        custom = dict(shared, codeTheme=name)
+        row = dict(user_id=me, category='theme', name=data['team'], value=json.dumps(custom))
+        reader.put(path, json=[row], timeout=6).raise_for_status()
+        wait_for(lambda: code_colors(bg, fg), f'Wrong code foreground or background for {name}')
+print('GitHub, Monokai and both Solarized profiles repainted a live code block')

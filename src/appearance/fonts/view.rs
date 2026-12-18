@@ -7,6 +7,7 @@ use gpui_kit::{
         ActiveTheme, Icon, Sizable,
         button::{Button, ButtonVariants},
         h_flex,
+        scroll::ScrollableElement,
         select::Select,
         slider::Slider,
         v_flex,
@@ -255,9 +256,9 @@ impl Editor {
                     .child(Self::header(cx))
                     .child(
                         v_flex()
-                            .id("font-controls")
                             .min_h_0()
-                            .overflow_y_scroll()
+                            .overflow_y_scrollbar()
+                            .id("font-controls")
                             .child(
                                 v_flex()
                                     .flex_shrink_0()

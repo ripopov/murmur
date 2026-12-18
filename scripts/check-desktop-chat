@@ -166,3 +166,38 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     time.sleep(.6)
     assert len(changes) == 1 and not errors, errors
     print('Team theme review, verified write, live synchronization and policy reload passed')
+
+    # Reopen the synced team theme and edit the first color by keyboard.
+    # This team now has an override, adding Use default to the focus order.
+    ui.click(240, ui.height - 32)
+    ui.click(66, ui.height - 182)
+    before = len(configs)
+    ui.click(cx + 150, cy - 246)
+    wait_for(lambda: len(configs) > before, 'Did not reopen team themes')
+    time.sleep(.8)
+    # Reload, three scope buttons, five presets, Customize.
+    for _ in range(10):
+        ui.key('Tab')
+    ui.key('Return')
+    time.sleep(.4)
+    # Local, copy, paste, four group buttons, first color.
+    for _ in range(8):
+        ui.key('Tab')
+    ui.key('Return')
+    time.sleep(.65)
+    ui.type('#244868')
+    time.sleep(.45)
+    ui.key('Return')
+    time.sleep(.65)
+    ui.click(cx + 340, ui.height - 45)
+    assert len(changes) == 1, 'Typing a hex value wrote to the server'
+    verified = len(reads)
+    ui.click(cx + 340, cy + 217)
+    wait_for(lambda: len(changes) >= 2 and len(reads) >= verified + 2, 'No custom theme write')
+    assert len(changes) == 2 and not errors, errors
+    assert changes[-1]['name'] == team['id']
+    custom = json.loads(changes[-1]['value'])
+    assert custom['type'] == 'custom' and custom['sidebarBg'] == '#244868', custom
+    assert custom['sidebarHeaderBg'] == '#182339', 'Did not edit the live Indigo theme'
+    time.sleep(.8)
+    print('Tab traversal, direct hex entry and saving a customized remote theme passed')

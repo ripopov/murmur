@@ -2,6 +2,7 @@
 mod editor;
 mod exchange;
 mod fonts;
+mod picker;
 mod server;
 mod view;
 use crate::{AccountEvent, Murmur, theme};

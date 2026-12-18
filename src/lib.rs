@@ -374,6 +374,7 @@ impl Murmur {
         }
     }
     fn team(&mut self, id: String) {
+        self.team_theme_changed(&id);
         self.team_icons.retry(&id);
         self.discovery = None;
         self.archive = None;

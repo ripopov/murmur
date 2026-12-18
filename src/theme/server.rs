@@ -28,12 +28,14 @@ fn highlight(code: Code) -> Arc<HighlightTheme> {
     static ALL: LazyLock<[Arc<HighlightTheme>; 4]> = LazyLock::new(|| {
         let set = theme::extra();
         [
-            Name::Github,
-            Name::MonokaiExtendedBright,
-            Name::SolarizedLight,
-            Name::SolarizedDark,
+            // Match Mattermost's code_theme_colors_spec.js base pairs. Use the
+            // embedded Syntect profiles for per-language token accents.
+            (Name::Github, 0x00ff_ffff, 0x0024_292e),
+            (Name::MonokaiExtendedBright, 0x0027_2822, 0x00dd_dddd),
+            (Name::SolarizedLight, 0x00fd_f6e3, 0x0058_6e75),
+            (Name::SolarizedDark, 0x0000_2b36, 0x0093_a1a1),
         ]
-        .map(|name| {
+        .map(|(name, bg, fg)| {
             let profile = set.get(name);
             let highlighter = Highlighter::new(profile);
             let mut out = if matches!(name, Name::Github | Name::SolarizedLight) {
@@ -43,12 +45,18 @@ fn highlight(code: Code) -> Arc<HighlightTheme> {
             };
             let theme = Arc::make_mut(&mut out);
             name.as_name().clone_into(&mut theme.name);
-            theme.style.editor_background = profile.settings.background.map(ink);
-            theme.style.editor_foreground = profile.settings.foreground.map(ink);
+            let foreground: Hsla = rgb(fg).into();
+            theme.style.editor_background = Some(rgb(bg).into());
+            theme.style.editor_foreground = Some(foreground);
             let style = |s: &str| -> Option<ThemeStyle> {
                 let token = Scope::new(s).ok()?;
                 let c = highlighter.style_for_stack(&[token]).foreground;
-                serde_json::from_value(serde_json::json!({"color":ink(c)})).ok()
+                let token_ink = if Some(c) == profile.settings.foreground {
+                    foreground
+                } else {
+                    ink(c)
+                };
+                serde_json::from_value(serde_json::json!({"color":token_ink})).ok()
             };
             let syntax = &mut theme.style.syntax;
             syntax.comment = style("comment.line");
@@ -115,19 +123,17 @@ mod tests {
     #[test]
     fn code_profiles_are_distinct_and_shared() {
         let profiles = [
-            Code::GitHub,
-            Code::Monokai,
-            Code::SolarizedLight,
-            Code::SolarizedDark,
+            (Code::GitHub, [255, 255, 255], [36, 41, 46]),
+            (Code::Monokai, [39, 40, 34], [221, 221, 221]),
+            (Code::SolarizedLight, [253, 246, 227], [88, 110, 117]),
+            (Code::SolarizedDark, [0, 43, 54], [147, 161, 161]),
         ];
-        let mut loaded = Vec::new();
-        for code in profiles {
+        let expected = |[r, g, b]: [u8; 3]| Some(ink(Color { r, g, b, a: 255 }));
+        for (code, bg, fg) in profiles {
             let item = highlight(code);
             assert!(Arc::ptr_eq(&item, &highlight(code)));
-            assert!(item.style.editor_foreground.is_some());
-            let bg = item.style.editor_background;
-            assert!(bg.is_some() && !loaded.contains(&bg));
-            loaded.push(bg);
+            assert_eq!(item.style.editor_background, expected(bg));
+            assert_eq!(item.style.editor_foreground, expected(fg));
             let tokens = &item.style.syntax;
             assert!(
                 tokens.number.is_some()

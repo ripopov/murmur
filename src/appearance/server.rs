@@ -1,10 +1,7 @@
 //! Server themes are a separate, explicit transaction. Editing a local color
 //! or following a server preference never writes to the remote account.
-use super::{Murmur, Panel};
-use gpui_kit::{
-    ClipboardItem, Context, Entity, KeystrokeEvent, Window,
-    component::color_picker::ColorPickerState,
-};
+use super::{Murmur, Panel, picker};
+use gpui_kit::{ClipboardItem, Context, FocusHandle, KeystrokeEvent, Window};
 use murmur_core::{
     Command,
     appearance::server::{Policy, Scope, Snapshot, Theme, Themes},
@@ -26,7 +23,8 @@ pub(super) struct Editor {
     selected: Theme,
     scope: Scope,
     group: Option<Group>,
-    controls: Vec<(&'static str, Entity<ColorPickerState>)>,
+    controls: Vec<picker::Field>,
+    first_code: FocusHandle,
     confirm: bool,
     loading: Option<Id>,
     pending: Option<Id>,
@@ -36,7 +34,7 @@ pub(super) struct Editor {
 }
 
 impl Editor {
-    fn open(m: &Murmur) -> Self {
+    fn open(m: &Murmur, cx: &Context<Murmur>) -> Self {
         let team = m.team.clone();
         let policy = m.config.themes.clone();
         let original = m.server_themes.clone();
@@ -60,6 +58,7 @@ impl Editor {
             scope,
             group: None,
             controls: Vec::new(),
+            first_code: cx.focus_handle(),
             confirm: false,
             loading: None,
             pending: None,
@@ -128,6 +127,20 @@ impl Murmur {
         self.appearance.as_mut()?.remote.as_deref_mut()
     }
 
+    pub fn team_theme_changed(&mut self, team: &str) {
+        if let Some(editor) = self.edit_remote()
+            && editor.team != team
+            && editor.pending.is_none()
+        {
+            editor.stale = true;
+            editor.confirm = false;
+            editor.loading = None;
+            editor.clipboard = None;
+            "Team changed. Reload to edit the active team (Ctrl+R)."
+                .clone_into(&mut editor.message);
+        }
+    }
+
     pub fn theme_preferences(&mut self, themes: Themes, cx: &mut Context<Self>) {
         if self.server_themes == themes {
             return;
@@ -147,7 +160,7 @@ impl Murmur {
         }
     }
     pub(super) fn open_server_theme(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        let mut editor = Editor::open(self);
+        let mut editor = Editor::open(self, cx);
         let id = Id::new_v4();
         editor.loading = Some(id);
         if let Some(f) = self.appearance.as_mut() {
@@ -195,7 +208,7 @@ impl Murmur {
         self.config.themes = current.policy;
         self.theme_preferences(current.themes, cx);
         if id.is_some() {
-            let fresh = Editor::open(self);
+            let fresh = Editor::open(self, cx);
             if let Some(editor) = self.edit_remote() {
                 *editor = fresh;
             }
@@ -371,7 +384,7 @@ impl Murmur {
         let Some(editor) = self.remote_editor() else {
             return;
         };
-        if editor.controls.iter().any(|(_, p)| p.read(cx).is_open()) {
+        if picker::handle_key(&editor.controls, e, w, cx) {
             return;
         }
         let m = e.keystroke.modifiers;
@@ -390,10 +403,10 @@ impl Murmur {
             }
             "l" if m.alt => self.import_local_theme(cx),
             "e" if m.control => self.custom_colors(w, cx),
-            "1" if m.alt => self.custom_group(Some(Group::Sidebar), w, cx),
-            "2" if m.alt => self.custom_group(Some(Group::Messages), w, cx),
-            "3" if m.alt => self.custom_group(Some(Group::Indicators), w, cx),
-            "4" if m.alt => self.custom_group(Some(Group::Code), w, cx),
+            "1" if m.alt => self.jump_to_group(Group::Sidebar, w, cx),
+            "2" if m.alt => self.jump_to_group(Group::Messages, w, cx),
+            "3" if m.alt => self.jump_to_group(Group::Indicators, w, cx),
+            "4" if m.alt => self.jump_to_group(Group::Code, w, cx),
             "c" if m.control => self.copy_remote(cx),
             "v" if m.control && editor.policy.enabled => self.paste_remote(cx),
             "left" | "right" if editor.policy.enabled => {

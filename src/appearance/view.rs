@@ -3,10 +3,13 @@ use crate::theme::{color, icon};
 use gpui_kit::{
     FontWeight,
     assets::IconName as I,
+    base::A11yDisabledExt,
     component::{
         ActiveTheme, Icon, Sizable,
         button::{Button, ButtonVariants},
-        h_flex, v_flex,
+        h_flex,
+        scroll::ScrollableElement,
+        v_flex,
     },
     div,
     prelude::*,
@@ -133,6 +136,24 @@ impl Panel {
         let swatches = [p.window, p.accent, scheme.chat.outgoing, p.text];
         v_flex()
             .id(gpui_kit::SharedString::from(format!("palette-{id}")))
+            .tab_index(0)
+            .role(gpui_kit::Role::Button)
+            .aria_label(name.clone())
+            .aria_selected(selected)
+            .aria_toggled(if selected {
+                gpui_kit::Toggled::True
+            } else {
+                gpui_kit::Toggled::False
+            })
+            .focus_visible(|s| {
+                s.shadow(vec![gpui_kit::BoxShadow {
+                    inset: false,
+                    color: cx.theme().foreground,
+                    offset: gpui_kit::point(px(0.), px(0.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(2.),
+                }])
+            })
             .w(px(145.))
             .p_2()
             .gap_2()
@@ -178,6 +199,8 @@ impl Panel {
                     v.choose_palette(&id, cx);
                 }
             }))
+            // Register this custom control's bounds for Kit's focus scrolling.
+            .a11y_disabled(false)
     }
 
     fn palettes(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
@@ -320,6 +343,7 @@ impl Panel {
         v_flex()
             .size_full()
             .track_focus(&self.focus)
+            .tab_group()
             .items_center()
             .justify_center()
             .bg(cx.theme().sidebar)
@@ -336,9 +360,9 @@ impl Panel {
                     .child(self.heading(compact, cx))
                     .child(
                         v_flex()
-                            .id("appearance-body")
                             .min_h_0()
-                            .overflow_y_scroll()
+                            .overflow_y_scrollbar()
+                            .id("appearance-body")
                             .child(
                                 v_flex()
                                     .flex_shrink_0()
@@ -389,10 +413,7 @@ use super::editor::Editor;
 use gpui_kit::component::{color_picker::ColorSelect, input::Input, slider::Slider};
 
 pub(super) fn color_fields(
-    controls: &[(
-        &'static str,
-        gpui_kit::Entity<gpui_kit::component::color_picker::ColorPickerState>,
-    )],
+    controls: &[super::picker::Field],
     cx: &Context<Murmur>,
 ) -> impl IntoElement + use<> {
     h_flex()
@@ -541,9 +562,9 @@ impl Editor {
                     )
                     .child(
                         v_flex()
-                            .id("edit-colors")
                             .min_h_0()
-                            .overflow_y_scroll()
+                            .overflow_y_scrollbar()
+                            .id("edit-colors")
                             .child(
                                 v_flex()
                                     .p_5()

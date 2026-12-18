@@ -1,11 +1,9 @@
 //! Palette controls own a tentative copy. Only Apply changes the parent draft.
-use super::{Murmur, Panel, theme::color};
+use super::{Murmur, Panel, picker};
 use gpui_kit::AppContext;
 use gpui_kit::{
     Context, Entity, Focusable, KeystrokeEvent, Window,
     component::{
-        Colorize,
-        color_picker::{ColorPickerEvent, ColorPickerState},
         input::InputState,
         slider::{SliderEvent, SliderState, SliderValue},
     },
@@ -35,7 +33,7 @@ pub(super) struct Editor {
     target: Option<String>,
     pub palette: Scheme,
     pub name: Entity<InputState>,
-    pub controls: Vec<(&'static str, Entity<ColorPickerState>)>,
+    pub controls: Vec<picker::Field>,
     pub opacity: Entity<SliderState>,
 }
 
@@ -53,23 +51,21 @@ impl Editor {
         });
         let mut controls = Vec::with_capacity(ROLES.len());
         for &(title, role) in ROLES {
-            let initial = color(*role(&mut palette));
-            let picker = cx.new(|cx| ColorPickerState::new(w, cx).default_value(initial));
-            cx.subscribe(&picker, move |v, source, e: &ColorPickerEvent, cx| {
-                if let Some(editor) = v.appearance.as_mut().and_then(|f| f.editor.as_mut())
-                    && editor.controls.iter().any(|(_, p)| p == &source)
-                    && let ColorPickerEvent::Change(Some(hsla)) = e
-                {
-                    let mut opaque = *hsla;
-                    opaque.a = 1.;
-                    if let Ok(value) = Rgb::try_from(opaque.to_hex()) {
+            let initial = *role(&mut palette);
+            controls.push(picker::field(
+                title,
+                initial,
+                w,
+                cx,
+                move |v, source, value, cx| {
+                    if let Some(editor) = v.appearance.as_mut().and_then(|f| f.editor.as_mut())
+                        && editor.controls.iter().any(|(_, p)| p == source)
+                    {
                         *role(&mut editor.palette) = value;
                         cx.notify();
                     }
-                }
-            })
-            .detach();
-            controls.push((title, picker));
+                },
+            ));
         }
         let opacity = cx.new(|_| {
             SliderState::new()
@@ -108,11 +104,6 @@ impl Editor {
     }
     pub const fn copy_only(&self) -> bool {
         self.target.is_none()
-    }
-    pub fn picker_open(&self, cx: &Context<Murmur>) -> bool {
-        self.controls
-            .iter()
-            .any(|(_, picker)| picker.read(cx).is_open())
     }
 }
 
@@ -203,7 +194,7 @@ impl Murmur {
         let Some(editor) = self.appearance.as_ref().and_then(|f| f.editor.as_ref()) else {
             return;
         };
-        if editor.picker_open(cx) {
+        if picker::handle_key(&editor.controls, e, w, cx) {
             return;
         }
         let m = e.keystroke.modifiers;
