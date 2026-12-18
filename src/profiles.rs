@@ -75,7 +75,15 @@ pub fn role_badge(label: &'static str, cx: &App) -> impl IntoElement + use<> {
         .font_weight(FontWeight::MEDIUM)
         .child(label)
 }
-fn availability(value: &str) -> (&'static str, u32) {
+fn availability(value: &str, cx: &App) -> (&'static str, u32) {
+    if let Some(p) = crate::theme::server_colors(cx) {
+        match value {
+            "online" => return ("Online", p.online_indicator.packed()),
+            "away" => return ("Away", p.away_indicator.packed()),
+            "dnd" => return ("Do not disturb", p.dnd_indicator.packed()),
+            _ => {}
+        }
+    }
     match value {
         "online" => ("Online", 0x002c_c88b),
         "away" => ("Away", 0x00fa_b942),
@@ -200,7 +208,7 @@ impl Murmur {
         let row = self.contacts.people.get(user);
         let name = row.map(Profile::display);
         let colors = crate::theme::active(cx).colors;
-        let (_, color) = availability(row.map_or("", |r| &r.presence));
+        let (_, color) = availability(row.map_or("", |r| &r.presence), cx);
         let badge = (size * 0.32).clamp(10., 19.);
         div()
             .relative()
@@ -253,7 +261,7 @@ impl Murmur {
             .rounded_md()
             .p_1()
             .cursor_pointer()
-            .hover(|d| d.bg(cx.theme().accent))
+            .hover(|d| crate::theme::Navigation::Sidebar.hover(d, cx))
             .child(self.avatar(&self.me, 36., cx))
             .child(
                 v_flex()
@@ -269,7 +277,9 @@ impl Murmur {
                         div()
                             .truncate()
                             .text_xs()
-                            .text_color(cx.theme().muted_foreground)
+                            .when(crate::theme::server_colors(cx).is_none(), |d| {
+                                d.text_color(cx.theme().muted_foreground)
+                            })
                             .child(subtitle),
                     ),
             )
@@ -354,7 +364,7 @@ impl Murmur {
         } else {
             "Deactivated"
         };
-        let (availability, color) = availability(&p.presence);
+        let (availability, color) = availability(&p.presence, cx);
         let mut lines = vec![p.details.position.clone(), p.email.clone()];
         lines.extend(local_time(p));
         v_flex()
@@ -467,7 +477,7 @@ impl Murmur {
                         .into_iter()
                         .map(|value| {
                             Button::new(value)
-                                .label(availability(value).0)
+                                .label(availability(value, cx).0)
                                 .when(p.presence == value, ButtonVariants::primary)
                                 .on_click(cx.listener(move |v, _, w, cx| {
                                     if value == "dnd" {

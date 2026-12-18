@@ -246,6 +246,11 @@ impl RenderOnce for Formatted {
         let (family, size) = crate::theme::fonts::chat(cx);
         view.font_family(family)
             .text_size(size)
+            .when(crate::theme::server_colors(cx).is_some(), |v| {
+                v.style(crate::theme::code_style(
+                    gpui_kit::component::ActiveTheme::theme(cx),
+                ))
+            })
             .image_source(|_| gpui_kit::ImageSource::Custom(Arc::new(|_, _| None)))
             .selectable(true)
             .code_block_actions(|block, _, _| {

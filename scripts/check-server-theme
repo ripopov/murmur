@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Exercise remote themes with real preferences, WebSockets and an isolated keyring."""
+import json
+import subprocess as sp
+import time
+
+from av import region
+from gui import click_in, data, logged_in, reader, url, wait_for, wait_for_editor, xdo
+
+me = reader.get(url + 'users/me', timeout=6).json()['id']
+team = data['team']
+path = url + 'users/me/preferences'
+denim, quartz, indigo, onyx = '1e325c', 'f4f4f6', '151e32', '202228'
+
+
+def key(name):
+    xdo('key', name)
+    time.sleep(.42)
+
+
+def expect(hexcode, x=5, y=8):
+    def matches():
+        pixel = region(window, x, y, 1, 1).getpixel((0, 0))
+        return all(abs(a - b) <= 2 for a, b in zip(pixel, bytes.fromhex(hexcode)))
+    wait_for(matches, f'{hexcode} missing at {x},{y}')
+
+
+def prefs():
+    values = reader.get(path, timeout=6).json()
+    return {i['name']: json.loads(i['value']) for i in values if i['category'] == 'theme'}
+
+
+def external(theme, name='', remove=False):
+    row = dict(user_id=me, category='theme', name=name, value=json.dumps(dict(type=theme)))
+    if remove:
+        response = reader.post(path + '/delete', json=[row], timeout=6)
+    else:
+        response = reader.put(path, json=[row], timeout=6)
+    response.raise_for_status()
+
+
+def clipboard():
+    key('ctrl+c')
+    return json.loads(sp.check_output(['xclip', '-selection', 'clipboard', '-o'], timeout=3))
+
+
+def paste(doc):
+    proc = sp.Popen(['xclip', '-selection', 'clipboard', '-in', '-quiet'],
+                    stdin=sp.PIPE, stderr=sp.DEVNULL)
+    try:
+        proc.stdin.write(json.dumps(doc).encode())
+        proc.stdin.close()
+        time.sleep(.15)
+        key('ctrl+v')
+        time.sleep(.3)
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+        proc.wait(timeout=4)
+
+
+def enter():
+    key('ctrl+alt+a')
+    key('alt+m')
+    time.sleep(.35)
+
+
+def save():
+    before = prefs()
+    key('ctrl+Return')
+    assert prefs() == before, 'Review wrote to the server'
+    key('ctrl+Return')
+    time.sleep(.65)
+
+
+def light_text(x, y, w, h):
+    # Avoid avatars, indicators and input backgrounds. Test glyphs themselves.
+    pixels = region(window, x, y, w, h).convert('RGB').getcolors(65536)
+    return sum(count for count, rgb in pixels if min(rgb) > 205) > 40
+
+
+with logged_in() as window:
+    click_in(window, 521, 726)
+    xdo('type', 'Theme test draft')
+    enter()
+    expect(denim)
+    key('ctrl+e')
+    click_in(window, 288, 310)
+    click_in(window, 309, 392)
+    expect('f87171')
+    assert clipboard()['sidebarBg'] == '#f87171'
+    key('alt+4')
+    click_in(window, 454, 337)
+    custom = clipboard()
+    assert custom['codeTheme'] == 'solarized-light'
+    save()
+    wait_for(lambda: prefs() == {team: custom}, 'Missing custom team theme')
+    wait_for_editor('Theme test draft')
+
+    external('Indigo')
+    time.sleep(.75)
+    expect('f87171')
+    enter()
+    key('alt+i')
+    expect(indigo)
+    save()
+    wait_for(lambda: list(prefs()) == [''], 'Team override not removed')
+    expect(indigo)
+    external('Quartz')
+    expect(quartz)
+    enter()
+    key('Right')
+    expect(indigo)
+    key('ctrl+Return')
+    external('Denim', team)
+    time.sleep(.9)
+    key('ctrl+Return')
+    assert prefs()[team]['type'] == 'Denim', 'A conflicting client change was lost'
+    key('ctrl+r')
+    expect(denim)
+    paste({'type': 'custom', 'sidebarBg': '#233853', 'codeTheme': 'monokai'})
+    expect('233853')
+    pasted = clipboard()
+    assert pasted['codeTheme'] == 'monokai'
+    paste({'type': 'custom', 'sidebarBg': 'not a color'})
+    assert clipboard() == pasted
+    key('Escape')
+    key('Escape')
+    expect(denim)
+    wait_for_editor('Theme test draft')
+    assert light_text(58, 12, 100, 38), 'Unreadable team title'
+    assert light_text(25, 98, 212, 89), 'Unreadable navigation actions'
+    assert light_text(28, 194, 146, 26), 'Unreadable sidebar heading'
+    assert light_text(65, 702, 146, 44), 'Unreadable account label'
+    enter()
+    key('alt+a')
+    key('Left')
+    expect(onyx)
+    save()
+    wait_for(lambda: {k: v['type'] for k, v in prefs().items()} == {'': 'Onyx'},
+             'Account theme did not replace team overrides')
+    wait_for_editor('Theme test draft')
+    time.sleep(.6)
+
+with logged_in(resume=True) as window:
+    expect(onyx)
+    external('Onyx', remove=True)
+    expect(denim)
+    external('Quartz')
+    expect(quartz)
+    key('ctrl+alt+a')
+    key('alt+2')
+    key('ctrl+Return')
+    expect('0e1521')
+    external('Indigo')
+    time.sleep(.7)
+    expect('0e1521')
+    enter()
+    expect(indigo)
+    key('alt+f')
+    key('ctrl+Return')
+    expect(indigo)
+    assert prefs() == {'': {'type': 'Indigo'}}, 'Following a theme rewrote the preference'
+    wait_for_editor('Theme test draft')
+
+print('Server theme editor, contrast, conflicts, account and team scope, live sync and restart passed')

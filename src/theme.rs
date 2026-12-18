@@ -1,5 +1,7 @@
 //! Shared Kit theme for shell, overlays, inputs and controls.
 pub mod fonts;
+mod navigation;
+mod server;
 use gpui_kit::{
     App, ElementId, Hsla,
     assets::IconName,
@@ -9,6 +11,9 @@ use gpui_kit::{
     },
     px, rgb,
 };
+use murmur_core::appearance::server::{Palette, Theme as ServerTheme};
+pub use navigation::Navigation;
+pub use server::code_style;
 
 pub fn icon(id: impl Into<ElementId>, name: IconName, label: &'static str) -> Button {
     Button::new(id)
@@ -24,11 +29,22 @@ struct Applied {
     id: String,
     scheme: Scheme,
     fonts: fonts::Fonts,
+    server: Option<ServerTheme>,
 }
 impl gpui_kit::Global for Applied {}
 
 pub fn active(cx: &App) -> &Scheme {
     &cx.global::<Applied>().scheme
+}
+
+/// Non-navigation surfaces that normally use the sidebar as a neutral tint.
+pub fn panel(cx: &App) -> Hsla {
+    use gpui_kit::component::ActiveTheme as _;
+    if server_colors(cx).is_some() {
+        cx.theme().muted
+    } else {
+        cx.theme().sidebar
+    }
 }
 
 pub fn system_dark(window: &gpui_kit::Window) -> bool {
@@ -39,10 +55,24 @@ pub fn color(value: Rgb) -> Hsla {
     rgb(value.packed()).into()
 }
 
-pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
-    let (id, scheme) = settings.resolve(system_dark);
+pub fn server_colors(cx: &App) -> Option<&Palette> {
+    cx.global::<Applied>()
+        .server
+        .as_ref()
+        .map(ServerTheme::colors)
+}
+
+pub fn apply(settings: &Settings, server: Option<ServerTheme>, system_dark: bool, cx: &mut App) {
+    let remote = server.as_ref().map(ServerTheme::scheme);
+    let (id, scheme) = remote.as_ref().map_or_else(
+        || settings.resolve(system_dark),
+        |theme| ("mattermost", theme),
+    );
     if cx.try_global::<Applied>().is_some_and(|a| {
-        a.id == id && a.scheme == *scheme && a.fonts.settings == settings.typography
+        a.id == id
+            && a.scheme == *scheme
+            && a.fonts.settings == settings.typography
+            && a.server == server
     }) {
         return;
     }
@@ -62,6 +92,9 @@ pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
         theme.radius = px(7.);
         theme.radius_lg = px(12.);
         surfaces(theme, id, scheme);
+        if let Some(t) = &server {
+            server::apply(theme, t);
+        }
         let c = &mut theme.colors;
         c.switch_thumb = c.primary_foreground;
         c.ring = c.primary;
@@ -86,6 +119,7 @@ pub fn apply(settings: &Settings, system_dark: bool, cx: &mut App) {
     cx.set_global(Applied {
         id: id.to_owned(),
         scheme: scheme.clone(),
+        server,
         fonts,
     });
 }

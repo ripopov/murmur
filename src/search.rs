@@ -45,9 +45,10 @@ impl Murmur {
         }
         self.request(Command::Preferences);
     }
-    pub fn preference_event(&mut self, event: Event) {
+    pub fn preference_event(&mut self, event: Event, cx: &mut Context<Self>) {
         match event {
             Event::Preferences(mut data) => {
+                self.theme_preferences(std::mem::take(&mut data.themes), cx);
                 self.directs.replace(std::mem::take(&mut data.direct));
                 self.sort_directs();
                 self.drafts_enabled(data.sync_drafts);

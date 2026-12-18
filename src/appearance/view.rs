@@ -18,7 +18,7 @@ fn label(text: impl Into<String>) -> gpui_kit::Div {
     div().font_weight(FontWeight::SEMIBOLD).child(text.into())
 }
 
-fn preview(s: &Scheme, compact: bool) -> impl IntoElement + use<> {
+pub(super) fn preview(s: &Scheme, compact: bool) -> impl IntoElement + use<> {
     let chat = s.chat;
     let bubble = |own: bool, message: &'static str| {
         let surface = if own { chat.outgoing } else { chat.incoming };
@@ -109,7 +109,10 @@ impl Panel {
             .map(|(mode, image, text, tip)| {
                 Button::new(text)
                     .ghost()
-                    .when(self.draft.mode == mode, ButtonVariants::primary)
+                    .when(
+                        !self.draft.follow_server && self.draft.mode == mode,
+                        ButtonVariants::primary,
+                    )
                     .label(text)
                     .icon(image)
                     .tooltip(tip)
@@ -118,7 +121,8 @@ impl Panel {
         )
     }
 
-    fn tile(
+    pub(super) fn tile(
+        server: Option<&'static murmur_core::appearance::server::Theme>,
         id: String,
         scheme: &Scheme,
         selected: bool,
@@ -167,7 +171,13 @@ impl Panel {
                         d.child(Icon::new(I::Check).small().text_color(cx.theme().primary))
                     }),
             )
-            .on_click(cx.listener(move |v, _, _, cx| v.choose_palette(&id, cx)))
+            .on_click(cx.listener(move |v, _, _, cx| {
+                if let Some(t) = server {
+                    v.choose_remote(t.clone(), cx);
+                } else {
+                    v.choose_palette(&id, cx);
+                }
+            }))
     }
 
     fn palettes(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
@@ -179,7 +189,11 @@ impl Panel {
                     .gap_2()
                     .flex_wrap()
                     .justify_between()
-                    .child(label("Palettes"))
+                    .child(label(if self.draft.follow_server {
+                        "Local palettes"
+                    } else {
+                        "Palettes"
+                    }))
                     .child(
                         h_flex().gap_1().children(
                             [
@@ -206,12 +220,14 @@ impl Panel {
                     self.draft
                         .choices(self.dark)
                         .into_iter()
-                        .map(|(id, scheme)| Self::tile(id.to_owned(), scheme, id == selected, cx)),
+                        .map(|(id, scheme)| {
+                            Self::tile(None, id.to_owned(), scheme, id == selected, cx)
+                        }),
                 ),
             )
     }
 
-    fn heading(cx: &Context<Murmur>) -> impl IntoElement + use<> {
+    fn heading(&self, compact: bool, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         h_flex()
             .px_5()
             .py_4()
@@ -219,13 +235,25 @@ impl Panel {
             .border_b_1()
             .border_color(cx.theme().border)
             .child(Icon::new(I::Palette).text_color(cx.theme().primary))
-            .child(label("Appearance").text_xl().flex_1())
+            .child(label("Appearance").text_xl().flex_1().min_w_0().truncate())
+            .child(
+                Button::new("server-themes")
+                    .small()
+                    .ghost()
+                    .icon(I::Cloud)
+                    .when(!compact, |b| b.label("Mattermost"))
+                    .when(self.draft.follow_server, ButtonVariants::secondary)
+                    .accessibility_label("Mattermost themes")
+                    .tooltip("Team and account themes (Alt+M)")
+                    .on_click(cx.listener(|v, _, w, cx| v.open_server_theme(w, cx))),
+            )
             .child(
                 Button::new("appearance-fonts")
                     .ghost()
                     .small()
                     .icon(I::Type)
-                    .label("Text & layout")
+                    .when(!compact, |b| b.label("Text & layout"))
+                    .accessibility_label("Text & layout")
                     .tooltip("Fonts and chat layout (Alt+T)")
                     .on_click(cx.listener(|v, _, w, cx| v.edit_fonts(false, w, cx))),
             )
@@ -274,13 +302,20 @@ impl Panel {
         compact: bool,
         cx: &Context<Murmur>,
     ) -> impl IntoElement + use<> {
+        if let Some(remote) = &self.remote {
+            return remote.render(self, compact, cx).into_any_element();
+        }
         if let Some(fonts) = &self.fonts {
             return fonts.render(self, w, compact, cx).into_any_element();
         }
         if let Some(editor) = &self.editor {
             return editor.render(self, compact, cx).into_any_element();
         }
-        let (_, selected) = self.draft.selected(self.dark);
+        let selected = if self.draft.follow_server {
+            crate::theme::active(cx)
+        } else {
+            self.draft.selected(self.dark).1
+        };
         let muted = cx.theme().muted_foreground;
         v_flex()
             .size_full()
@@ -298,7 +333,7 @@ impl Panel {
                     .bg(cx.theme().background)
                     .border_1()
                     .border_color(cx.theme().border)
-                    .child(Self::heading(cx))
+                    .child(self.heading(compact, cx))
                     .child(
                         v_flex()
                             .id("appearance-body")
@@ -314,7 +349,11 @@ impl Panel {
                                             .gap_3()
                                             .flex_wrap()
                                             .justify_between()
-                                            .child(label("Color mode"))
+                                            .child(label(if self.draft.follow_server {
+                                                "Following Mattermost"
+                                            } else {
+                                                "Color mode"
+                                            }))
                                             .child(self.mode(cx)),
                                     )
                                     .child(self.palettes(cx))
@@ -349,33 +388,41 @@ impl Panel {
 use super::editor::Editor;
 use gpui_kit::component::{color_picker::ColorSelect, input::Input, slider::Slider};
 
-impl Editor {
-    fn controls(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
-        h_flex()
-            .flex_wrap()
-            .gap_2()
-            .children(self.controls.iter().map(|(name, state)| {
-                h_flex()
-                    .w(px(250.))
-                    .max_w_full()
-                    .gap_1()
-                    .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .text_sm()
-                            .text_color(cx.theme().muted_foreground)
-                            .child(*name),
-                    )
-                    .child(
-                        ColorSelect::new(state)
-                            .small()
-                            .w(px(120.))
-                            .accessibility_label(*name),
-                    )
-            }))
-    }
+pub(super) fn color_fields(
+    controls: &[(
+        &'static str,
+        gpui_kit::Entity<gpui_kit::component::color_picker::ColorPickerState>,
+    )],
+    cx: &Context<Murmur>,
+) -> impl IntoElement + use<> {
+    h_flex()
+        .flex_wrap()
+        .gap_2()
+        .children(controls.iter().map(|(name, state)| {
+            h_flex()
+                .w(px(258.).max(cx.theme().font_size * 16.125))
+                .flex_shrink_0()
+                .max_w_full()
+                .gap_1()
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(*name),
+                )
+                .child(
+                    ColorSelect::new(state)
+                        .small()
+                        .w(px(145.).max(cx.theme().font_size * 9.0625))
+                        .max_w_full()
+                        .accessibility_label(*name),
+                )
+        }))
+}
 
+impl Editor {
     fn header(&self, cx: &Context<Murmur>) -> impl IntoElement + use<> {
         let dark = self.palette.dark;
         h_flex()
@@ -520,7 +567,7 @@ impl Editor {
                                                 div().w(px(48.)).child(format!("{percent:.0}%")),
                                             ),
                                     )
-                                    .child(self.controls(cx)),
+                                    .child(color_fields(&self.controls, cx)),
                             ),
                     )
                     .child(panel.feedback(cx))

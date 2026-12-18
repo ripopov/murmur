@@ -155,7 +155,8 @@ impl Accounts {
     fn refresh_theme(&self, w: &Window, cx: &mut Context<Self>) {
         if let Some(active) = self.tabs.get(self.active) {
             let settings = active.read(cx).display_settings().clone();
-            crate::theme::apply(&settings, crate::theme::system_dark(w), cx);
+            let server = active.read(cx).server_theme().cloned();
+            crate::theme::apply(&settings, server, crate::theme::system_dark(w), cx);
         }
     }
 

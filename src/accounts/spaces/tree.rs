@@ -2,7 +2,7 @@
 //! a view, a live entity and that entity's team and membership.
 mod render;
 use super::{Accounts, Context, Murmur, Window};
-use crate::{AccountEvent, theme::icon};
+use crate::AccountEvent;
 use gpui_kit::{
     EntityId,
     assets::IconName as I,
@@ -61,7 +61,8 @@ impl Accounts {
         } else {
             "Show active account only (Ctrl+Alt+L)"
         };
-        icon("merged", I::Layers, label)
+        crate::theme::Navigation::Accounts
+            .icon(cx, "merged", I::Layers, label)
             .small()
             .when(!separate, ButtonVariants::primary)
             .on_click(cx.listener(|v, _, _, cx| v.toggle_tree(cx)))

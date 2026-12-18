@@ -70,7 +70,7 @@ impl Document {
             .flex_1()
             .min_h_0()
             .w_full()
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .p_3()
             .items_center()
             .child(
@@ -111,7 +111,7 @@ impl Document {
             .min_h_0()
             .min_w_0()
             .w_full()
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .p_3()
             .child(
                 div()
@@ -143,7 +143,7 @@ impl Document {
                                                         .font_weight(FontWeight::SEMIBOLD)
                                                 })
                                                 .when(index > 0, |d| {
-                                                    d.hover(|h| h.bg(cx.theme().sidebar))
+                                                    d.hover(|h| h.bg(crate::theme::panel(cx)))
                                                 })
                                                 .child(
                                                     div()

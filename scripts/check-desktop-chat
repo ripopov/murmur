@@ -20,13 +20,16 @@ messages = [dict(id=str(n+1)*26, channel_id=ch['id'], user_id=peer['id'],
                  message='Greetings from '+ch['name'], create_at=start, update_at=start)
             for n, ch in enumerate(channels)]
 sent, loaded, views, errors = [], [], [], []
+preferences, reads, changes, configs = [], [], [], []
 
 
 def service(method, resource, body, headers):
     path = resource.partition('?')[0]
     print(method, path, flush=True)
     if path == 'config/client':
-        return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true')
+        configs.append(time.monotonic())
+        return 200, dict(EnableSignInWithUsername='true', EnableSignInWithEmail='true',
+                         EnableThemeSelection='true', AllowCustomThemes='true')
     if path == 'users/login':
         if method != 'POST' or json.loads(body) != dict(login_id='reader', password='client1234'):
             errors.append('Bad sign-in payload')
@@ -35,6 +38,18 @@ def service(method, resource, body, headers):
     if headers.get('Authorization') != 'Bearer ' + token:
         errors.append('Missing authorization for ' + path)
         return 401, {}
+    if path == 'users/me/preferences':
+        if method == 'PUT':
+            updates = json.loads(body)
+            if len(updates) != 1 or updates[0].get('category') != 'theme':
+                errors.append('Unexpected preference')
+                return 400, {}
+            changes.append(updates[0])
+            preferences[:] = updates
+            return 200, dict(status='OK')
+        if method == 'GET':
+            reads.append(time.monotonic())
+            return 200, preferences.copy()
     if method == 'POST' and path == 'posts':
         post = json.loads(body)
         now = int(time.time() * 1000)
@@ -67,7 +82,6 @@ def service(method, resource, body, headers):
         'users/me': me,
         'license/client': dict(IsLicensed='false'),
         'users/me/teams': [team],
-        'users/me/preferences': [],
         rooms+'/drafts': [],
         rooms+'/threads': dict(threads=[], total=0),
         rooms+'/channels': channels,
@@ -121,3 +135,34 @@ with feature_server(None, service, downstream=events) as url, desktop() as ui:
     assert all(p['pending_post_id'].startswith(me['id'] + ':') and not p['root_id'] for p in sent)
     assert sent[0]['pending_post_id'] != sent[1]['pending_post_id']
     print('Sign-in, live connection, history, channel switch, draft restoration and both sends passed')
+
+    # Open Appearance from the account menu and edit the active team. These
+    # dialogs center on the logical client area, including at non-100% DPI.
+    cx, cy = ui.width // 2, ui.height // 2
+    ui.click(240, ui.height - 32)
+    ui.click(66, ui.height - 182)
+    before = len(configs)
+    ui.click(cx + 150, cy - 246)
+    wait_for(lambda: len(configs) > before, 'Did not open Mattermost themes')
+    time.sleep(.65)
+    ui.key('Right')
+    ui.click(cx + 340, cy + 257)
+    assert not changes, 'Preview or review changed the server'
+    verified = len(reads)
+    ui.click(cx + 340, cy + 217)
+    wait_for(lambda: changes and len(reads) >= verified + 2, 'No verified theme write')
+    assert len(changes) == 1 and not errors, errors
+    row = changes[0]
+    assert row['user_id'] == me['id'] and row['name'] == team['id']
+    assert json.loads(row['value'])['type'] == 'Sapphire'
+    before = len(reads)
+    preferences[:] = [dict(row, value=json.dumps(dict(type='Indigo')))]
+    events.emit('preferences_changed', preferences=json.dumps(preferences))
+    wait_for(lambda: len(reads) > before, 'The client ignored a remote theme update')
+    time.sleep(.8)
+    before = len(configs)
+    events.emit('config_changed')
+    wait_for(lambda: len(configs) > before, 'Theme policy was not refreshed')
+    time.sleep(.6)
+    assert len(changes) == 1 and not errors, errors
+    print('Team theme review, verified write, live synchronization and policy reload passed')

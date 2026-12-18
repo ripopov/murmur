@@ -173,6 +173,7 @@ impl Murmur {
                 cx.notify();
                 return;
             }
+            f.draft.follow_server = false;
             f.dark = dark;
         }
         f.editor = None;

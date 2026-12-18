@@ -1,7 +1,7 @@
 use super::{
     AccountEvent, Action, Address, Context, Murmur, Node, Projection, Toggle, TreeAction, Visit,
-    icon,
 };
+use crate::theme::Navigation::Sidebar as Menu;
 use gpui_kit::{
     AnyElement, FontWeight, MouseButton, SharedString,
     assets::IconName as I,
@@ -13,6 +13,20 @@ use gpui_kit::{
 use murmur_core::workspaces::tree::Branch;
 
 impl Projection {
+    fn header_style<T: Styled>(view: T, selected: bool, category: bool, cx: &Context<Murmur>) -> T {
+        if selected && crate::theme::server_colors(cx).is_some() {
+            return crate::theme::Navigation::selected(view, cx);
+        }
+        let fallback = if selected {
+            cx.theme().primary
+        } else if category {
+            cx.theme().muted_foreground
+        } else {
+            cx.theme().foreground
+        };
+        view.text_color(Menu.foreground(cx, fallback))
+    }
+
     fn header(
         &self,
         branch: &Branch,
@@ -48,14 +62,8 @@ impl Projection {
                     .rounded_md()
                     .p_1()
                     .when(category, Styled::pl_3)
-                    .hover(|d| d.bg(cx.theme().accent))
-                    .text_color(if selected {
-                        cx.theme().primary
-                    } else if category {
-                        cx.theme().muted_foreground
-                    } else {
-                        cx.theme().foreground
-                    })
+                    .hover(|d| Menu.hover(d, cx))
+                    .map(|d| Self::header_style(d, selected, category, cx))
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(
@@ -77,7 +85,8 @@ impl Projection {
             .when_some(account.filter(|_| !selected), |d, id| {
                 let view = self.view.clone();
                 d.child(
-                    icon(
+                    Menu.icon(
+                        cx,
                         ("activate-account", id.as_u64()),
                         I::ArrowRight,
                         "Switch to this account",
@@ -100,7 +109,8 @@ impl Projection {
                     "Sort by name"
                 };
                 d.child(
-                    icon(
+                    Menu.icon(
+                        cx,
                         "change-order",
                         if alphabetical { I::Clock } else { I::ArrowDown },
                         caption,
@@ -217,7 +227,7 @@ impl Murmur {
                     d.child(
                         div()
                             .text_sm()
-                            .text_color(cx.theme().muted_foreground)
+                            .text_color(Menu.foreground(cx, cx.theme().muted_foreground))
                             .p_2()
                             .child(if self.browser.unread {
                                 "You’re all caught up"

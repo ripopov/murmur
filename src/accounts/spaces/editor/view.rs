@@ -60,7 +60,7 @@ impl Editor {
     fn tree(&self, compact: bool, cx: &Context<Accounts>) -> impl IntoElement + use<> {
         v_flex()
             .id("workspace-list")
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .when(!compact, |d| {
                 d.w(px(236.)).h_full().flex_shrink_0().border_r_1()
             })
@@ -415,7 +415,7 @@ impl Editor {
             .size_full()
             .justify_center()
             .items_center()
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .when(!compact, Styled::p_5)
             .child(
                 v_flex()

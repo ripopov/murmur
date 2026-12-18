@@ -210,6 +210,9 @@ impl Murmur {
                 if rev == self.access_revision && team == self.team =>
             {
                 self.install_channels(&team, rows, members, groups, w, cx);
+                if self.display_settings().follow_server {
+                    cx.emit(crate::AccountEvent::Label);
+                }
             }
             Event::Channels(rev, team, _, members, _) if rev == self.access_revision => {
                 self.pane_directory(&team, &members, w, cx);
@@ -273,7 +276,10 @@ impl Murmur {
                 .child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(
+                            crate::theme::Navigation::Sidebar
+                                .foreground(cx, cx.theme().muted_foreground),
+                        )
                         .child("Current channel"),
                 )
                 .child(
@@ -418,7 +424,7 @@ impl Murmur {
             .rounded_md()
             .p_2()
             .cursor_pointer()
-            .hover(|d| d.bg(cx.theme().accent))
+            .hover(|d| crate::theme::Navigation::Sidebar.hover(d, cx))
             .when(selected, |d| d.font_weight(FontWeight::BOLD))
             .child(
                 h_flex()

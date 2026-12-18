@@ -1,4 +1,11 @@
-use crate::{AccountEvent, Murmur, status::status_label, theme::icon};
+use crate::{
+    AccountEvent, Murmur,
+    status::status_label,
+    theme::{
+        Navigation::{Header, Sidebar},
+        icon,
+    },
+};
 use gpui_kit::{
     App, FontWeight, Pixels, SharedString, Window,
     assets::IconName as I,
@@ -109,11 +116,8 @@ impl Murmur {
             .cursor_pointer()
             .text_sm()
             .text_color(cx.theme().sidebar_foreground)
-            .hover(|b| b.bg(cx.theme().accent))
-            .when(selected, |b| {
-                b.bg(cx.theme().sidebar_accent)
-                    .text_color(cx.theme().sidebar_accent_foreground)
-            })
+            .hover(|b| Sidebar.hover(b, cx))
+            .when(selected, |b| crate::theme::Navigation::selected(b, cx))
             .child(
                 Icon::new(if r.files.is_some() {
                     I::FolderOpen
@@ -179,6 +183,11 @@ impl Murmur {
             .map_or_else(|| "Murmur".to_owned(), |r| r.name.clone());
         h_flex()
             .h(px(48.))
+            .when_some(crate::theme::server_colors(cx), |d, _| {
+                d.rounded_lg()
+                    .bg(Header.background(cx))
+                    .text_color(Header.foreground(cx, cx.theme().foreground))
+            })
             .gap_1()
             .child(
                 h_flex()
@@ -190,7 +199,7 @@ impl Murmur {
                     .py_1()
                     .px_1()
                     .cursor_pointer()
-                    .hover(|d| d.bg(cx.theme().accent))
+                    .hover(|d| Header.hover(d, cx))
                     .child(
                         h_flex()
                             .justify_center()
@@ -226,24 +235,27 @@ impl Murmur {
                     })),
             )
             .child(
-                icon("activity", I::Activity, "Activity (Ctrl+Shift+A)")
+                Header
+                    .icon(cx, "activity", I::Activity, "Activity (Ctrl+Shift+A)")
                     .small()
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Activity))),
             )
             .child(
-                icon(
-                    "discover",
-                    if self.browser.panel { I::X } else { I::Plus },
-                    "Browse, create or join",
-                )
-                .on_click(cx.listener(|v, _, _, cx| {
-                    v.browser.popup = Popup::None;
-                    v.browser.panel = !v.browser.panel;
-                    if v.browser.panel {
-                        v.directory(Directory::Browse(v.filter.read(cx).value().to_string()));
-                    }
-                    cx.notify();
-                })),
+                Header
+                    .icon(
+                        cx,
+                        "discover",
+                        if self.browser.panel { I::X } else { I::Plus },
+                        "Browse, create or join",
+                    )
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.browser.popup = Popup::None;
+                        v.browser.panel = !v.browser.panel;
+                        if v.browser.panel {
+                            v.directory(Directory::Browse(v.filter.read(cx).value().to_string()));
+                        }
+                        cx.notify();
+                    })),
             )
     }
     fn team_names(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -251,6 +263,7 @@ impl Murmur {
             .gap_1()
             .rounded_lg()
             .bg(cx.theme().muted)
+            .text_color(cx.theme().foreground)
             .p_2()
             .child(
                 div()
@@ -344,7 +357,6 @@ impl Murmur {
         }
     }
     fn filters(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let unread = self.unread_label(cx);
         let personal = self
             .browser
             .members
@@ -355,7 +367,13 @@ impl Murmur {
             && !self.inbox.open;
         let term = self.filter.read(cx).value().trim().to_lowercase();
         let matches = |label: &str| label.contains(&term);
-        let saved = icon("saved-nav", I::Bookmark, "Saved messages (Ctrl+Shift+S)")
+        let saved = Sidebar
+            .icon(
+                cx,
+                "saved-nav",
+                I::Bookmark,
+                "Saved messages (Ctrl+Shift+S)",
+            )
             .small()
             .label("Saved")
             .when(
@@ -366,7 +384,13 @@ impl Murmur {
                 v.tab_click(e);
                 v.open_results(Collection::Saved, w, cx);
             }));
-        let notes = icon("personal", I::NotebookPen, "Personal notes (Ctrl+Shift+Y)")
+        let notes = Sidebar
+            .icon(
+                cx,
+                "personal",
+                I::NotebookPen,
+                "Personal notes (Ctrl+Shift+Y)",
+            )
             .small()
             .label("Personal")
             .when(personal, ButtonVariants::primary)
@@ -374,7 +398,8 @@ impl Murmur {
                 v.tab_click(e);
                 v.personal(w, cx);
             }));
-        let mentions = icon("mentions", I::AtSign, "Recent mentions (Ctrl+Shift+M)")
+        let mentions = Sidebar
+            .icon(cx, "mentions", I::AtSign, "Recent mentions (Ctrl+Shift+M)")
             .small()
             .label("Mentions")
             .when(
@@ -406,35 +431,39 @@ impl Murmur {
                         .when(matches("recent mentions"), |d| d.child(mentions.flex_1())),
                 )
             })
+            .child(self.filter_tools(cx))
+    }
+    fn filter_tools(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let unread = self.unread_label(cx);
+        h_flex()
+            .gap_1()
             .child(
-                h_flex()
-                    .gap_1()
-                    .child(
-                        icon("unread", I::Inbox, "Unread only (Ctrl+Shift+U)")
-                            .small()
-                            .label(unread)
-                            .when(self.browser.unread, ButtonVariants::primary)
-                            .on_click(cx.listener(|v, _, _, cx| {
-                                v.browser.unread = !v.browser.unread;
-                                cx.notify();
-                            })),
-                    )
-                    .child(div().flex_1())
-                    .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
-                    .child(
-                        icon("make-category", I::FolderPlus, "Create a category")
-                            .small()
-                            .on_click(cx.listener(|v, _, w, cx| {
-                                v.browser.popup = if v.browser.popup == Popup::NewCategory {
-                                    Popup::None
-                                } else {
-                                    Popup::NewCategory
-                                };
-                                v.category
-                                    .update(cx, |field, cx| field.set_value("", w, cx));
-                                cx.notify();
-                            })),
-                    ),
+                Sidebar
+                    .icon(cx, "unread", I::Inbox, "Unread only (Ctrl+Shift+U)")
+                    .small()
+                    .label(unread)
+                    .when(self.browser.unread, ButtonVariants::primary)
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.browser.unread = !v.browser.unread;
+                        cx.notify();
+                    })),
+            )
+            .child(div().flex_1())
+            .when(self.inbox.collapsed, |d| d.child(self.threads_button(cx)))
+            .child(
+                Sidebar
+                    .icon(cx, "make-category", I::FolderPlus, "Create a category")
+                    .small()
+                    .on_click(cx.listener(|v, _, w, cx| {
+                        v.browser.popup = if v.browser.popup == Popup::NewCategory {
+                            Popup::None
+                        } else {
+                            Popup::NewCategory
+                        };
+                        v.category
+                            .update(cx, |field, cx| field.set_value("", w, cx));
+                        cx.notify();
+                    })),
             )
     }
     fn account_actions(cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -443,6 +472,7 @@ impl Murmur {
             .rounded_lg()
             .p_2()
             .bg(cx.theme().muted)
+            .text_color(cx.theme().foreground)
             .child(
                 Button::new("account-security")
                     .ghost()
@@ -569,7 +599,7 @@ impl Murmur {
                                 div()
                                     .px_2()
                                     .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
+                                    .text_color(Sidebar.foreground(cx, cx.theme().muted_foreground))
                                     .child("Saved queries"),
                             )
                             .children(
@@ -584,7 +614,7 @@ impl Murmur {
                     d.child(
                         div()
                             .text_sm()
-                            .text_color(cx.theme().muted_foreground)
+                            .text_color(Sidebar.foreground(cx, cx.theme().muted_foreground))
                             .p_2()
                             .child(if self.browser.unread {
                                 "You’re all caught up"
@@ -614,6 +644,7 @@ impl Murmur {
             .h_full()
             .flex_shrink_0()
             .bg(cx.theme().sidebar)
+            .text_color(Sidebar.foreground(cx, cx.theme().foreground))
             .border_r_1()
             .border_color(cx.theme().sidebar_border)
             .px_3()
@@ -643,18 +674,30 @@ impl Murmur {
                     .pt_2()
                     .child(div().min_w_0().flex_1().child(self.identity(cx)))
                     .child(
-                        icon("account-menu", I::Settings, "Account and appearance").on_click(
-                            cx.listener(|v, _, _, cx| {
+                        Sidebar
+                            .icon(cx, "account-menu", I::Settings, "Account and appearance")
+                            .on_click(cx.listener(|v, _, _, cx| {
                                 v.browser.popup = if v.browser.popup == Popup::Account {
                                     Popup::None
                                 } else {
                                     Popup::Account
                                 };
                                 cx.notify();
-                            }),
-                        ),
+                            })),
                     ),
             )
+    }
+    fn category_title(g: &Category) -> &str {
+        if g.name.is_empty() {
+            match g.kind.as_str() {
+                "favorites" => "Favorites",
+                "channels" => "Channels",
+                "direct_messages" => "Direct messages",
+                _ => "Other",
+            }
+        } else {
+            &g.name
+        }
     }
     fn section(
         &self,
@@ -667,22 +710,13 @@ impl Murmur {
         let id = g.id.clone();
         let collapsed = g.collapsed;
         let menu = matches!(&self.browser.popup,Popup::Settings(v)|Popup::Delete(v) if *v==id);
-        let title = if g.name.is_empty() {
-            match g.kind.as_str() {
-                "favorites" => "Favorites",
-                "channels" => "Channels",
-                "direct_messages" => "Direct messages",
-                _ => "Other",
-            }
-        } else {
-            &g.name
-        };
+        let title = Self::category_title(g);
         v_flex()
             .gap_0p5()
             .child(
                 h_flex()
                     .gap_1()
-                    .text_color(cx.theme().muted_foreground)
+                    .text_color(Sidebar.foreground(cx, cx.theme().muted_foreground))
                     .child(
                         h_flex()
                             .id(("section", index))
@@ -694,7 +728,7 @@ impl Murmur {
                             .px_1()
                             .gap_1()
                             .rounded_md()
-                            .hover(|d| d.bg(cx.theme().accent))
+                            .hover(|d| Sidebar.hover(d, cx))
                             .child(
                                 Icon::new(if collapsed {
                                     I::ChevronRight
@@ -730,7 +764,8 @@ impl Murmur {
                                 "Browse all channels (Ctrl+Shift+B)"
                             };
                             d.child(
-                                icon(("section-browse", index), I::Plus, tip)
+                                Sidebar
+                                    .icon(cx, ("section-browse", index), I::Plus, tip)
                                     .small()
                                     .on_click(cx.listener(move |v, _, w, cx| {
                                         if chat {
@@ -745,7 +780,13 @@ impl Murmur {
                     .when(!g.id.is_empty(), |d| {
                         let cat = g.clone();
                         d.child(
-                            icon(("section-options", index), I::Ellipsis, "Category options")
+                            Sidebar
+                                .icon(
+                                    cx,
+                                    ("section-options", index),
+                                    I::Ellipsis,
+                                    "Category options",
+                                )
                                 .small()
                                 .on_click(cx.listener(move |v, _, w, cx| {
                                     v.browser.popup = if menu {
@@ -790,6 +831,24 @@ impl Murmur {
                 });
             }))
     }
+    fn room_color(m: &Membership, cx: &App) -> gpui_kit::Hsla {
+        let remote = crate::theme::server_colors(cx);
+        if m.attention() {
+            remote.map_or(cx.theme().foreground, |p| {
+                crate::theme::color(p.sidebar_unread_text.readable_on(p.sidebar_bg))
+            })
+        } else if m.muted {
+            remote.map_or(cx.theme().muted_foreground, |p| {
+                crate::theme::color(
+                    p.sidebar_text
+                        .mix(p.sidebar_bg, 0.25)
+                        .readable_on(p.sidebar_bg),
+                )
+            })
+        } else {
+            cx.theme().sidebar_foreground
+        }
+    }
     pub fn room_tile(
         &self,
         row: &Item,
@@ -805,13 +864,8 @@ impl Murmur {
             && !self.drafts.open
             && !self.inbox.open;
         let pending = self.state.has_draft(&row.id);
-        let normal = if m.attention() {
-            cx.theme().foreground
-        } else if m.muted {
-            cx.theme().muted_foreground
-        } else {
-            cx.theme().sidebar_foreground
-        };
+        let remote = crate::theme::server_colors(cx);
+        let normal = Self::room_color(m, cx);
         let profile = self.contacts.people.get(&m.peer);
         let title = self.room_title(row);
         let status = profile
@@ -830,12 +884,18 @@ impl Murmur {
             .text_sm()
             .text_color(normal)
             .when(selected, |d| {
-                d.bg(cx.theme().sidebar_accent)
-                    .text_color(cx.theme().sidebar_accent_foreground)
+                crate::theme::Navigation::selected(d, cx).when_some(remote, |d, p| {
+                    d.border_l_2()
+                        .border_color(crate::theme::color(p.sidebar_text_active_border))
+                })
             })
             .hover(|d| {
-                d.bg(cx.theme().accent)
-                    .text_color(cx.theme().accent_foreground)
+                d.bg(remote.map_or(cx.theme().accent, |p| {
+                    crate::theme::color(p.sidebar_text_hover_bg)
+                }))
+                .text_color(remote.map_or(cx.theme().accent_foreground, |p| {
+                    crate::theme::color(p.sidebar_text.readable_on(p.sidebar_text_hover_bg))
+                }))
             })
             .when(!m.peer.is_empty(), |d| {
                 d.child(self.avatar(&m.peer, 24., cx))
@@ -867,7 +927,9 @@ impl Murmur {
                 d.child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .when(crate::theme::server_colors(cx).is_none(), |d| {
+                            d.text_color(cx.theme().muted_foreground)
+                        })
                         .max_w(px(86.))
                         .truncate()
                         .child(source.to_owned()),
@@ -945,12 +1007,15 @@ impl Murmur {
             .text_xs()
             .font_weight(FontWeight::SEMIBOLD)
             .bg(if m.mentions > 0 {
-                cx.theme().primary
+                crate::theme::server_colors(cx)
+                    .map_or(cx.theme().primary, |p| crate::theme::color(p.mention_bg))
             } else {
                 cx.theme().accent
             })
             .text_color(if m.mentions > 0 {
-                cx.theme().primary_foreground
+                crate::theme::server_colors(cx).map_or(cx.theme().primary_foreground, |p| {
+                    crate::theme::color(p.mention_color.readable_on(p.mention_bg))
+                })
             } else {
                 cx.theme().foreground
             })
@@ -979,6 +1044,7 @@ impl Murmur {
             .p_2()
             .rounded_md()
             .bg(cx.theme().muted)
+            .text_color(cx.theme().foreground)
             .gap_2()
             .child(self.category_field(cx))
             .child(
@@ -1028,6 +1094,7 @@ impl Murmur {
         });
         v_flex()
             .bg(cx.theme().muted)
+            .text_color(cx.theme().foreground)
             .p_2()
             .gap_2()
             .rounded_md()

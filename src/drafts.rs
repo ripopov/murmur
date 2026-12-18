@@ -223,7 +223,8 @@ impl Murmur {
     }
     pub fn drafts_button(&self, cx: &Context<Self>) -> Button {
         let count = self.draft_slots().count();
-        icon("drafts", I::FilePenLine, "Drafts (Ctrl+Shift+D)")
+        crate::theme::Navigation::Sidebar
+            .icon(cx, "drafts", I::FilePenLine, "Drafts (Ctrl+Shift+D)")
             .small()
             .label(match count {
                 0 => "Drafts".into(),

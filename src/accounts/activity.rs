@@ -493,7 +493,7 @@ impl Accounts {
         v_flex()
             .gap_3()
             .p_4()
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -612,7 +612,7 @@ impl Accounts {
                     .flex_shrink_0()
                     .px_4()
                     .gap_2()
-                    .bg(cx.theme().sidebar)
+                    .bg(crate::theme::panel(cx))
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
                     .child(div().flex_1().child(status))

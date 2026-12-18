@@ -106,7 +106,7 @@ impl Murmur {
             .min_h_0()
             .w_full()
             .overflow_hidden()
-            .bg(cx.theme().sidebar)
+            .bg(crate::theme::panel(cx))
             .on_scroll(cx.listener(|v, e: &ScrollEvent, w, cx| {
                 let delta = e.delta.pixel_delta(px(24.)).y;
                 if delta == px(0.) {

@@ -159,6 +159,7 @@ impl Murmur {
         if resumed {
             self.request(Command::Teams(self.access_revision));
             self.sync_preferences();
+            self.refresh_theme_policy();
             self.refresh_people();
             self.refresh_threads();
             self.refresh_scheduled();
@@ -459,7 +460,9 @@ impl Murmur {
     }
     fn unread_line(cx: &Context<Self>) -> impl IntoElement + use<> {
         use gpui_kit::component::ActiveTheme as _;
-        let color = cx.theme().primary;
+        let color = crate::theme::server_colors(cx).map_or(cx.theme().primary, |p| {
+            crate::theme::color(p.new_message_separator.readable_on(p.center_channel_bg))
+        });
         let rule = || div().flex_1().h(px(1.)).bg(color);
         h_flex()
             .w_full()

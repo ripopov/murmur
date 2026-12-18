@@ -2,6 +2,7 @@
 mod editor;
 mod exchange;
 mod fonts;
+mod server;
 mod view;
 use crate::{AccountEvent, Murmur, theme};
 use gpui_kit::{Context, FocusHandle, Focusable, KeystrokeEvent, Window, component::ActiveTheme};
@@ -13,6 +14,7 @@ pub struct Panel {
     dark: bool,
     bubbles: bool,
     fonts: Option<fonts::Editor>,
+    remote: Option<Box<server::Editor>>,
     editor: Option<editor::Editor>,
     message: String,
     pending: Option<murmur_core::transfer::Id>,
@@ -41,6 +43,7 @@ impl Murmur {
             dark,
             bubbles: self.bubbles(),
             fonts: None,
+            remote: None,
             editor: None,
             message: String::new(),
             pending: None,
@@ -49,6 +52,10 @@ impl Murmur {
     }
 
     pub fn toggle_appearance(&mut self, cx: &mut Context<Self>) {
+        self.state.appearance.follow_server = false;
+        if self.notice == server::FOLLOWING {
+            self.notice = "";
+        }
         self.state.appearance.mode = if cx.theme().is_dark() {
             Mode::Light
         } else {
@@ -68,6 +75,9 @@ impl Murmur {
             if save {
                 self.state.bubbles = Some(panel.bubbles);
                 self.state.appearance = panel.draft;
+                if !self.state.appearance.follow_server && self.notice == server::FOLLOWING {
+                    self.notice = "";
+                }
                 self.for_panes(|p| p.scroll.invalidate());
                 self.scroll.invalidate();
                 self.persist();
@@ -82,6 +92,7 @@ impl Murmur {
 
     fn appearance_mode(&mut self, mode: Mode, w: &Window, cx: &mut Context<Self>) {
         if let Some(f) = self.appearance.as_mut() {
+            f.draft.follow_server = false;
             f.draft.mode = mode;
             f.dark = mode.dark(theme::system_dark(w));
             Self::update_appearance(cx);
@@ -99,6 +110,7 @@ impl Murmur {
         if let Some(f) = self.appearance.as_mut()
             && f.draft.select(id).is_ok()
         {
+            f.draft.follow_server = false;
             Self::update_appearance(cx);
         }
     }
@@ -117,6 +129,10 @@ impl Murmur {
     }
 
     pub fn appearance_key(&mut self, e: &KeystrokeEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.appearance.as_ref().is_some_and(|f| f.remote.is_some()) {
+            self.server_theme_key(e, w, cx);
+            return;
+        }
         if self.appearance.as_ref().is_some_and(|f| f.editor.is_some()) {
             self.palette_key(e, w, cx);
             return;
@@ -130,6 +146,7 @@ impl Murmur {
             "escape" => self.appearance_done(false, w, cx),
             "enter" | "return" if modifiers.control => self.appearance_done(true, w, cx),
             "t" if modifiers.alt => self.edit_fonts(false, w, cx),
+            "m" if modifiers.alt => self.open_server_theme(w, cx),
             "n" if modifiers.control => self.edit_palette(true, w, cx),
             "e" if modifiers.control => self.edit_palette(false, w, cx),
             "delete" => self.remove_palette(cx),

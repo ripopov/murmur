@@ -44,6 +44,7 @@ impl Murmur {
                 let dark = scheme.dark;
                 match f.draft.save_palette(None, scheme) {
                     Ok(()) => {
+                        f.draft.follow_server = false;
                         f.dark = dark;
                         "Palette imported. Save changes to keep it."
                     }

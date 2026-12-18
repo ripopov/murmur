@@ -92,6 +92,7 @@ struct Murmur {
     discovery: Option<discover::Picker>,
     archive: Option<archive::Panel>,
     appearance: Option<appearance::Panel>,
+    server_themes: murmur_core::appearance::server::Themes,
     chat_picker: Option<chats::Picker>,
     groups: Option<groups::Panel>,
     security: Option<security::Panel>,
@@ -243,6 +244,7 @@ impl Murmur {
             discovery: None,
             archive: None,
             appearance: None,
+            server_themes: murmur_core::appearance::server::Themes::default(),
             chat_picker: None,
             groups: None,
             security: None,
@@ -629,6 +631,9 @@ impl Murmur {
         match event {
             Event::Enrolled(id, result) => self.enrolled(id, result, w, cx),
             Event::Document(ticket, result) => self.received_document(ticket, result, w, cx),
+            Event::ThemePolicyChanged => self.refresh_theme_policy(),
+            Event::ThemeSnapshot(id, result) => self.theme_snapshot(id, result, cx),
+            Event::ThemeSaved(ticket, result) => self.theme_saved(ticket, result, w, cx),
             Event::TeamIcon(stamp, result) => self.team_icons.receive(stamp, result, cx),
             Event::Image(job, result) => self.received_image(job, result),
             Event::Inline(job, result) => self.receive_art(job, result, cx),
@@ -679,6 +684,7 @@ impl Murmur {
         self.auth.accepted(w, cx);
         self.inbox.collapsed = config.collapsed;
         self.config = config;
+        self.server_themes = murmur_core::appearance::server::Themes::default();
         self.composer.update(cx, |v, cx| {
             v.set_submit_on_enter(!state.compose.ctrl_enter, cx);
         });
@@ -705,6 +711,8 @@ impl Murmur {
         self.sync_preferences();
     }
     fn end_account_session(&mut self) {
+        self.server_themes = murmur_core::appearance::server::Themes::default();
+        self.appearance = None;
         self.cancel_recording();
         self.stop_playback();
         self.gallery.clear();
@@ -720,7 +728,7 @@ impl Murmur {
                 self.authenticated(me, *state, saver, config, w, cx);
             }
             e @ (Event::Preferences(..) | Event::PreferencesChanged | Event::SearchWritten(..)) => {
-                self.preference_event(e);
+                self.preference_event(e, cx);
             }
             e @ (Event::Drafts(_) | Event::DraftsChanged | Event::DraftPreference(_)) => {
                 self.draft_event(e, w, cx);
@@ -1156,7 +1164,12 @@ pub fn run_with_links(
             gpui_kit::init(cx);
             pending.install(cx);
             install_quit(cx);
-            theme::apply(&murmur_core::appearance::Settings::default(), true, cx);
+            theme::apply(
+                &murmur_core::appearance::Settings::default(),
+                None,
+                true,
+                cx,
+            );
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
                     cx.quit();

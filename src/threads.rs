@@ -184,23 +184,25 @@ impl Murmur {
     }
     pub fn threads_button(&self, cx: &Context<Self>) -> Button {
         let unread = self.inbox.queue.unread;
-        icon(
-            "following",
-            I::MessagesSquare,
-            "Followed threads (Ctrl+Shift+T)",
-        )
-        .small()
-        .label(match unread {
-            0 => "Threads".into(),
-            10.. => "Threads 9+".into(),
-            _ => format!("Threads {unread}"),
-        })
-        .when(self.inbox.open || unread > 0, ButtonVariants::primary)
-        .on_click(cx.listener(|v, e, _, cx| {
-            v.tab_click(e);
-            v.show_threads();
-            cx.notify();
-        }))
+        crate::theme::Navigation::Sidebar
+            .icon(
+                cx,
+                "following",
+                I::MessagesSquare,
+                "Followed threads (Ctrl+Shift+T)",
+            )
+            .small()
+            .label(match unread {
+                0 => "Threads".into(),
+                10.. => "Threads 9+".into(),
+                _ => format!("Threads {unread}"),
+            })
+            .when(self.inbox.open || unread > 0, ButtonVariants::primary)
+            .on_click(cx.listener(|v, e, _, cx| {
+                v.tab_click(e);
+                v.show_threads();
+                cx.notify();
+            }))
     }
     pub fn reply_action(button: Button, id: String, cx: &Context<Self>) -> Button {
         let middle = id.clone();

@@ -1,5 +1,5 @@
 use super::{Accounts, App, Context, Murmur, Window};
-use crate::theme::icon;
+use crate::theme::Navigation::Accounts as AccountBar;
 use gpui_kit::{
     KeystrokeEvent,
     assets::IconName as I,
@@ -102,7 +102,8 @@ impl Accounts {
             .filter(|v| !layout.current().contains(v.account_key()))
             .map(Murmur::badge_count)
             .sum::<u64>();
-        icon("switch-workspace", I::PanelsTopLeft, "Switch workspace")
+        AccountBar
+            .icon(cx, "switch-workspace", I::PanelsTopLeft, "Switch workspace")
             .small()
             .when(layout.current().id != ALL, |b| {
                 b.child(
@@ -116,7 +117,7 @@ impl Accounts {
                 b.child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().link)
+                        .text_color(AccountBar.foreground(cx, cx.theme().link))
                         .child(format!("+{hidden}")),
                 )
                 .tooltip(format!("{hidden} unread outside this view"))
@@ -203,7 +204,7 @@ impl Accounts {
                 .w_full()
                 .gap_1()
                 .p_1()
-                .bg(cx.theme().sidebar)
+                .bg(AccountBar.background(cx))
                 .when(cfg!(target_os = "android"), Styled::pt_8)
                 .child(
                     h_flex()
