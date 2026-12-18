@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise Activity against independent live accounts, hidden updates and CRT."""
 import time
-from gui import channel, click_in, data, logged_in, sign_in, post, reader, url, wait_for, writer, xdo
+from gui import channel, click_in, data, logged_in, sign_in, post, reader, url, wait_for, wait_for_editor, writer, xdo
 
 root = data['root']
 thread = url + f'users/me/teams/{data["team"]}/threads/{root}'
@@ -33,6 +33,7 @@ with logged_in() as window:
     assert unread(engineering)>0 and replies()==1
     click(448,726)
     xdo('type','Activity draft')
+    wait_for_editor('Activity draft')
     key('ctrl+shift+a')
     assert unread(engineering)>0 and replies()==1
     click(909,31)
@@ -76,6 +77,7 @@ with logged_in() as window:
     wait_for(lambda:replies()==0, 'Keyboard selection opened the wrong thread')
     key('Escape')
     click(454,727)
+    wait_for_editor('Activity draft')
     key('Return')
     def draft_sent():
         rows=reader.get(url+f'channels/{channel}/posts',timeout=10).json()['posts'].values()
