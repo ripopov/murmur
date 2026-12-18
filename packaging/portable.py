@@ -48,11 +48,17 @@ def stage(args, directory, release):
 
 
 def include_x11(directory, exe):
-    # Minimal desktop images often have libxkbcommon but not its X11 extension.
-    # A relative RUNPATH avoids setting LD_LIBRARY_PATH for programs we launch.
+    # xkbcommon-x11 and xkbcommon share internal keymap structures. Mixing
+    # versions can crash on the first keyboard event even when ldd succeeds.
+    # A relative RUNPATH keeps these libraries private to Murmur.
+    versions = sp.check_output(["dpkg-query", "-W", "-f=${Version}\n",
+                                "libxkbcommon0", "libxkbcommon-x11-0"], text=True).splitlines()
+    if len(versions) != 2 or versions[0] != versions[1]:
+        raise RuntimeError(f"Incompatible xkbcommon packages {versions}")
     libs = directory / "lib"
     libs.mkdir()
-    for package, library in (("libxkbcommon-x11-0", "libxkbcommon-x11.so.0"),
+    for package, library in (("libxkbcommon0", "libxkbcommon.so.0"),
+                             ("libxkbcommon-x11-0", "libxkbcommon-x11.so.0"),
                              ("libxcb-xkb1", "libxcb-xkb.so.1")):
         path = Path("/usr/lib/x86_64-linux-gnu") / library
         shutil.copyfile(path, libs / library)

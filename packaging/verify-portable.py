@@ -35,7 +35,7 @@ def check_dependencies(exe, platform):
         deps = sp.check_output(["ldd", exe], text=True)
         assert "not found" not in deps, deps
         if exe.name == "murmur":
-            for lib in ("libxkbcommon-x11.so.0", "libxcb-xkb.so.1"):
+            for lib in ("libxkbcommon.so.0", "libxkbcommon-x11.so.0", "libxcb-xkb.so.1"):
                 assert str(exe.parent / "lib" / lib) in deps, deps
         print(deps)
 
