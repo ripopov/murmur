@@ -1,3 +1,5 @@
+mod document;
+pub use document::DOCUMENT_LIMIT;
 mod intake;
 pub use intake::Selection;
 mod staged;
@@ -547,6 +549,7 @@ pub mod tests {
         assert!(
             matches!(s.preview(file.id.clone())?,Event::Preview(_,Preview::Text(t)) if t=="Test text")
         );
+        assert_eq!(s.document(&file.id, &Control::default())?, b"Test text");
         let edit = |p: &crate::Post, body: &str, keep: &[Attachment]| match s
             .revise(&Revision::new(p, body, keep))?
         {

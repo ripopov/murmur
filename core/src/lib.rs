@@ -34,7 +34,7 @@ mod fixture;
 pub mod media;
 pub mod transfer;
 pub mod voice;
-pub use files::{Attachment, Preview, Selection};
+pub use files::{Attachment, DOCUMENT_LIMIT, Preview, Selection};
 pub mod direct;
 mod directory;
 mod sidebar;
@@ -274,6 +274,7 @@ pub enum Command {
     Download(String, std::path::PathBuf, transfer::Control),
     Playback(String, transfer::Control),
     Preview(String),
+    Document(String, transfer::Control),
     Image(media::Job),
     Inline(media::inline::Load),
     Unread(String),
@@ -346,6 +347,7 @@ pub enum Event {
     Prepared(String, usize, Result<Vec<Attachment>>),
     Playback(transfer::Id, Result<std::fs::File>),
     Preview(String, Preview),
+    Document(transfer::Id, Result<Vec<u8>>),
     Image(media::Job, Result<media::Raster>),
     Inline(media::inline::Load, Result<media::Raster>),
     Counts(String, u64, u64),
@@ -532,6 +534,7 @@ impl Session {
                 Event::Playback(control.id(), self.playback(&id, &control))
             }
             Command::Preview(id) => return self.preview(id),
+            Command::Document(id, control) => self.document_event(&id, &control),
             Command::Image(job) => self.image_event(job),
             Command::Inline(job) => self.inline_event(job),
             Command::Send(p, control) => self.send_event(p, &control),
@@ -777,7 +780,7 @@ fn command_worker(
             Command::Dialog(_, job) if job.uploading() => Some(&downloads),
             Command::PrepareVoice(..) | Command::PrepareAttachments(..) => Some(&intake),
             Command::Image(job) if job.thumbnail => Some(&art),
-            Command::Image(_) | Command::Preview(_) => Some(&images),
+            Command::Image(_) | Command::Preview(_) | Command::Document(..) => Some(&images),
             Command::Custom(_) | Command::Inline(_) => Some(&art),
             Command::Complete(_) | Command::Choices(..) | Command::SearchHints(..) => {
                 Some(&complete)
