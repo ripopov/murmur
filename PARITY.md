@@ -25,12 +25,12 @@ resumesWithTheSameMcpConfiguration | tests/AcpClientTest.cpp | D+A | base | open
 refusesUnusableLaunchConfiguration | tests/AcpClientTest.cpp | D+A | base | open | —
 aiMcpServerIsScopedToItsBackend | tests/AiCompileTimeGateTest.cpp | D+A | base | open | —
 aiSettingsMatchBuildFlag | tests/AiCompileTimeGateTest.cpp | D+A | base | open | —
-appearancePaletteRoundTrip | tests/ApplicationFontTest.cpp | D+A | base | open | —
+appearancePaletteRoundTrip | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 applicationSettingsPageOrderAndAppearanceTabs | tests/ApplicationFontTest.cpp | D+A | base | open | —
-customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | open | —
+customSchemesRefreshExistingComboBoxes | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 restoresSavedSizeAndUpdatesExistingAndNewWidgets | tests/ApplicationFontTest.cpp | D+A | base | open | —
 genericRowsKeepFontStateAndRestorePreview | tests/ApplicationFontTest.cpp | D+A | base | open | —
-systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | open | —
+systemPaletteMappingsAreIndependentPreviewSettings | tests/ApplicationFontTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 describedControlsHaveCompactHelpAndAlignedFields | tests/ApplicationFontTest.cpp | D+A | base | open | —
 inlineSettingsLayoutSettlesAfterChangingValue | tests/ApplicationFontTest.cpp | D+A | base | open | —
 soundVolumeUsesSliderWithLivePercentage | tests/ApplicationFontTest.cpp | D+A | base | pass | [Sound tests](docs/checks/notifications.md#event-sounds)
@@ -717,7 +717,7 @@ bubbleWidthSettingUpdatesExistingPost | tests/PostAuthorGroupingTest.cpp | D+A |
 bubbleWithPortraitAttachmentUsesActualPreviewWidth | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubbleOppositeSideSettingMirrorsLayoutDirection | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubblePollRetainsCompleteOptionText | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
-receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
+receiptColorsContrastWithBubbleSurfaces | tests/PostAuthorGroupingTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 desktopChatThemePreservesExistingMessage | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 bubblePendingUsesSameReceiptSlot | tests/PostAuthorGroupingTest.cpp | D+A | base | open | —
 modernReadReceiptAndHoverClockShareGutter | tests/PostAuthorGroupingTest.cpp | D+A | receipt plugins | deferred | MatterLeast docs/following-attention-read-tracking.md, plugin exception
@@ -902,9 +902,9 @@ fencedCodeHasNoFormatting | tests/SpellCheckTest.cpp | D+A | base | partial | [S
 narrowingTabsKeepsServersReachable | tests/TeamToolbarTest.cpp | D+A | base | open | —
 mergedToolbarUsesExplicitAccountAndTeam | tests/TeamToolbarTest.cpp | D+A | base | partial | [Combined sidebar](docs/checks/workspaces.md#combined-sidebar)
 teamButtonsSwitchAndPersistThroughExistingController | tests/TeamToolbarTest.cpp | D+A | base | open | —
-manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
-namedSchemesHaveReadableChatColors | tests/ThemeIconWidgetsTest.cpp | D+A | base | open | —
+manualSchemesHaveCoherentWidgetRoles | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+systemModeSelectsMappedSchemeWithoutChangingManualModes | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
+namedSchemesHaveReadableChatColors | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | core/src/appearance/tests.rs catalog, mappings and color contrast
 trayBadgePriorityAndChannelEligibility | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 trayBadgesCutAnActualTransparentHalo | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray
 trayBadgePainterKeepsLogicalGeometryAtHighDpi | tests/ThemeIconWidgetsTest.cpp | D+A | base | partial | [System tray](docs/checks/tray.md), scripts/check-tray

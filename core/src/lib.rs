@@ -1,6 +1,7 @@
 //! Account-local Mattermost transport and conversation state.
 pub mod activity;
 pub mod alerts;
+pub mod appearance;
 pub mod archive;
 mod attention;
 pub mod auth;

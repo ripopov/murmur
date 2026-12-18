@@ -1,0 +1,242 @@
+{
+  "nordic": {
+    "name": "Nordic",
+    "dark": true,
+    "colors": {
+      "window": "#202E3D",
+      "surface": "#202E3D",
+      "header": "#26394A",
+      "headerText": "#E5EDF4",
+      "text": "#E5EDF4",
+      "muted": "#9CAFC0",
+      "placeholder": "#71889B",
+      "link": "#A2CDDA",
+      "accent": "#417990",
+      "accentText": "#ffffff",
+      "divider": "#40576B",
+      "avatar": "#83BCCF"
+    },
+    "chat": {
+      "background": "#192531",
+      "incoming": "#304353",
+      "outgoing": "#28556D",
+      "patternOpacity": 0.16
+    }
+  },
+  "forest": {
+    "name": "Forest",
+    "dark": true,
+    "colors": {
+      "window": "#233830",
+      "surface": "#233830",
+      "header": "#294438",
+      "headerText": "#E5F0E8",
+      "text": "#E5F0E8",
+      "muted": "#A2BDAA",
+      "placeholder": "#789987",
+      "link": "#B4DDBE",
+      "accent": "#407C5C",
+      "accentText": "#ffffff",
+      "divider": "#466657",
+      "avatar": "#9ACBA6"
+    },
+    "chat": {
+      "background": "#192D26",
+      "incoming": "#30473D",
+      "outgoing": "#36644E",
+      "patternOpacity": 0.16
+    }
+  },
+  "twilight": {
+    "name": "Twilight",
+    "dark": true,
+    "colors": {
+      "window": "#17212B",
+      "surface": "#17212B",
+      "header": "#242F3D",
+      "headerText": "#E5EDF4",
+      "text": "#E5EDF4",
+      "muted": "#BCCBD8",
+      "placeholder": "#B5C5D4",
+      "link": "#85C9FF",
+      "accent": "#3675AA",
+      "accentText": "#ffffff",
+      "divider": "#405365",
+      "avatar": "#5EB5F7"
+    },
+    "chat": {
+      "background": "#0E1621",
+      "incoming": "#182533",
+      "outgoing": "#2B5278",
+      "patternOpacity": 0.16
+    }
+  },
+  "lagoon": {
+    "name": "Lagoon",
+    "dark": false,
+    "colors": {
+      "window": "#D8EBE9",
+      "surface": "#D8EBE9",
+      "header": "#CEE5E2",
+      "headerText": "#23433F",
+      "text": "#23433F",
+      "muted": "#587B75",
+      "placeholder": "#5B7974",
+      "link": "#1A625E",
+      "accent": "#287C77",
+      "accentText": "#ffffff",
+      "divider": "#A9CECA",
+      "avatar": "#287C77"
+    },
+    "chat": {
+      "background": "#E5F1EF",
+      "incoming": "#F8FDFC",
+      "outgoing": "#B8DFD7",
+      "patternOpacity": 0.1
+    }
+  },
+  "sandstone": {
+    "name": "Sandstone",
+    "dark": false,
+    "colors": {
+      "window": "#E8DFD1",
+      "surface": "#E8DFD1",
+      "header": "#E8DCC9",
+      "headerText": "#4B3B2D",
+      "text": "#4B3B2D",
+      "muted": "#88735E",
+      "placeholder": "#78634F",
+      "link": "#794923",
+      "accent": "#94613B",
+      "accentText": "#ffffff",
+      "divider": "#C7B49A",
+      "avatar": "#94613B"
+    },
+    "chat": {
+      "background": "#F2EBE0",
+      "incoming": "#FFF9F0",
+      "outgoing": "#E6CFAD",
+      "patternOpacity": 0.1
+    }
+  },
+  "lavender": {
+    "name": "Lavender",
+    "dark": false,
+    "colors": {
+      "window": "#E2DEEF",
+      "surface": "#E2DEEF",
+      "header": "#DCD5EC",
+      "headerText": "#433650",
+      "text": "#433650",
+      "muted": "#827290",
+      "placeholder": "#756582",
+      "link": "#6B4597",
+      "accent": "#7958A5",
+      "accentText": "#ffffff",
+      "divider": "#C6B9D9",
+      "avatar": "#7958A5"
+    },
+    "chat": {
+      "background": "#F0EDF6",
+      "incoming": "#FCFAFF",
+      "outgoing": "#DDD0EF",
+      "patternOpacity": 0.1
+    }
+  },
+  "light": {
+    "name": "Light",
+    "dark": false,
+    "colors": {
+      "window": "#f0f5f1",
+      "surface": "#ffffff",
+      "header": "#dcece3",
+      "headerText": "#203b31",
+      "text": "#20352e",
+      "muted": "#536c61",
+      "placeholder": "#6a8176",
+      "link": "#17644e",
+      "accent": "#22785d",
+      "accentText": "#ffffff",
+      "divider": "#b8cec1",
+      "avatar": "#d1e6da"
+    },
+    "chat": {
+      "background": "#e4eee7",
+      "incoming": "#ffffff",
+      "outgoing": "#c9e9d6",
+      "patternOpacity": 0.12
+    }
+  },
+  "dark": {
+    "name": "Dark",
+    "dark": true,
+    "colors": {
+      "window": "#15212d",
+      "surface": "#203442",
+      "header": "#1d3548",
+      "headerText": "#f2f7fa",
+      "text": "#f2f7fa",
+      "muted": "#b7ced9",
+      "placeholder": "#788d9e",
+      "link": "#94d9ef",
+      "accent": "#2284a9",
+      "accentText": "#f2f7fa",
+      "divider": "#365163",
+      "avatar": "#3b6578"
+    },
+    "chat": {
+      "background": "#152532",
+      "incoming": "#2b3e4d",
+      "outgoing": "#215d75",
+      "patternOpacity": 0.18
+    }
+  },
+  "murmur-dark": {
+    "name": "Murmur Night",
+    "dark": true,
+    "colors": {
+      "window": "#0e1521",
+      "surface": "#131c29",
+      "header": "#1d2939",
+      "headerText": "#becbdd",
+      "text": "#edf2fa",
+      "muted": "#a3b4cb",
+      "placeholder": "#758ca6",
+      "link": "#83caff",
+      "accent": "#5ee1cd",
+      "accentText": "#0b2730",
+      "divider": "#2c3a4d",
+      "avatar": "#93c5fa"
+    },
+    "chat": {
+      "background": "#131c29",
+      "incoming": "#1d2939",
+      "outgoing": "#163e44",
+      "patternOpacity": 0.0
+    }
+  },
+  "murmur-light": {
+    "name": "Murmur Day",
+    "dark": false,
+    "colors": {
+      "window": "#f4f7fb",
+      "surface": "#ffffff",
+      "header": "#f0f4f9",
+      "headerText": "#384b62",
+      "text": "#162232",
+      "muted": "#526379",
+      "placeholder": "#6e8199",
+      "link": "#0060ad",
+      "accent": "#00746b",
+      "accentText": "#ffffff",
+      "divider": "#d9e1eb",
+      "avatar": "#0060ad"
+    },
+    "chat": {
+      "background": "#ffffff",
+      "incoming": "#f0f4f9",
+      "outgoing": "#d6f4ef",
+      "patternOpacity": 0.0
+    }
+  }
+}
