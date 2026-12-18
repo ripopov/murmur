@@ -5,6 +5,7 @@ mod bookmarks;
 mod burn;
 use accounts::AccountEvent;
 mod chat;
+mod chats;
 mod complete;
 mod composer;
 mod conversation;
@@ -87,6 +88,7 @@ struct Murmur {
     manage: Option<manage::Panel>,
     team_picker: Option<teams::Picker>,
     discovery: Option<discover::Picker>,
+    chat_picker: Option<chats::Picker>,
     groups: Option<groups::Panel>,
     security: Option<security::Panel>,
     admission: Option<security::Gate>,
@@ -235,6 +237,7 @@ impl Murmur {
             manage: None,
             team_picker: None,
             discovery: None,
+            chat_picker: None,
             groups: None,
             security: None,
             admission: None,
@@ -365,6 +368,7 @@ impl Murmur {
     fn team(&mut self, id: String) {
         self.team_icons.retry(&id);
         self.discovery = None;
+        self.chat_picker = None;
         self.burn = burn::State::default();
         self.tab_view.restoring = None;
         self.cancel_recording();
@@ -720,6 +724,9 @@ impl Murmur {
             Event::MentionScope(id, roster) => self.receive_members(id, roster, cx),
             Event::Required(stage) => self.require(stage, w, cx),
             Event::AnswerRejected(message) => self.setup_error(message, w, cx),
+            Event::Discovered(reply) if self.chat_picker.is_some() => {
+                self.chat_results(*reply, w, cx);
+            }
             Event::Discovered(reply) => self.discovered(*reply, w, cx),
             Event::Security(id, reply) => self.access_result(id, reply, w, cx),
             Event::GroupsChanged => self.group_refresh(cx),
@@ -1003,6 +1010,8 @@ impl Render for Murmur {
         } else if let Some(form) = &self.security {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.groups {
+            root.child(form.render(self, compact, cx))
+        } else if let Some(form) = &self.chat_picker {
             root.child(form.render(self, compact, cx))
         } else if let Some(form) = &self.discovery {
             root.child(form.render(self, compact, cx))

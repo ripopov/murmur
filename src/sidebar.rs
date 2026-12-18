@@ -696,17 +696,28 @@ impl Murmur {
                                 }
                             })),
                     )
-                    .when(g.kind == "channels", |d| {
-                        d.child(
-                            icon(
-                                ("section-browse", index),
-                                I::Plus,
-                                "Browse all channels (Ctrl+Shift+B)",
+                    .when(
+                        matches!(g.kind.as_str(), "channels" | "direct_messages"),
+                        |d| {
+                            let chat = g.kind == "direct_messages";
+                            let tip = if chat {
+                                "Direct or group messages (Ctrl+N)"
+                            } else {
+                                "Browse all channels (Ctrl+Shift+B)"
+                            };
+                            d.child(
+                                icon(("section-browse", index), I::Plus, tip)
+                                    .small()
+                                    .on_click(cx.listener(move |v, _, w, cx| {
+                                        if chat {
+                                            v.browse_chats(w, cx);
+                                        } else {
+                                            v.browse_channels(w, cx);
+                                        }
+                                    })),
                             )
-                            .small()
-                            .on_click(cx.listener(|v, _, w, cx| v.browse_channels(w, cx))),
-                        )
-                    })
+                        },
+                    )
                     .when(!g.id.is_empty(), |d| {
                         let cat = g.clone();
                         d.child(
@@ -1191,6 +1202,10 @@ impl Murmur {
             self.group_key(e, w, cx);
             return true;
         }
+        if self.chat_picker.is_some() {
+            self.chat_picker_key(e, w, cx);
+            return true;
+        }
         if self.discovery.is_some() {
             self.discover_key(e, w, cx);
             return true;
@@ -1236,6 +1251,8 @@ impl Murmur {
         match e.keystroke.key.as_str() {
             "g" if m.control && m.shift && self.groups_enabled() => self.open_groups(w, cx),
             "b" if m.control && m.shift => self.browse_channels(w, cx),
+            "k" if m.control && m.shift => self.browse_chats(w, cx),
+            "n" if m.control && !m.alt => self.browse_chats(w, cx),
             "j" if m.control && m.shift => self.choose_team(w, cx),
             "j" if m.control => self.toggle_transfers(w, cx),
             "i" if m.control && m.shift => self.manage_channel(crate::manage::Tab::Details, w, cx),

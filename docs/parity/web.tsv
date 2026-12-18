@@ -1323,8 +1323,8 @@ MM-T1226 · - CTRL CMD+K - Find GM by matching	e2e-tests/cypress/tests/integrati
 MM-T1224 · - CTRL CMD+K - Open DM using mouse	e2e-tests/cypress/tests/integration/channels/messaging/ctrl_cmd_k_open_dm_with_mouse_spec.js:39	D+A	base	open	—
 date separator · MM-21482 Date separators translate correctly	e2e-tests/cypress/tests/integration/channels/messaging/date_separator_spec.js:33	D+A	base	open	—
 MM-T1536 · - Mute Unmute	e2e-tests/cypress/tests/integration/channels/messaging/direct_message_spec.js:38	D+A	base	open	—
-MM-T1665_1 · Deactivated user not shown Direct Messages modal no	e2e-tests/cypress/tests/integration/channels/messaging/dm_list_of_users_spec.js:32	D+A	base	open	—
-MM-T1665_2 · Deactivated user shown Direct Messages modal had previous	e2e-tests/cypress/tests/integration/channels/messaging/dm_list_of_users_spec.js:54	D+A	base	open	—
+MM-T1665_1 · Deactivated user not shown Direct Messages modal no	e2e-tests/cypress/tests/integration/channels/messaging/dm_list_of_users_spec.js:32	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
+MM-T1665_2 · Deactivated user shown Direct Messages modal had previous	e2e-tests/cypress/tests/integration/channels/messaging/dm_list_of_users_spec.js:54	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T5669 · Navigating DM list using Up Down arrow keys	e2e-tests/cypress/tests/integration/channels/messaging/dm_list_of_users_spec.js:84	D+A	base	open	—
 MM-T1667 · - Post only 2 byte characters shouldn t	e2e-tests/cypress/tests/integration/channels/messaging/draft_with_only_2_byte_characters_spec.js:39	D+A	drafts	open	—
 MM-T121 · Escape not close modal autocomplete drop down use	e2e-tests/cypress/tests/integration/channels/messaging/edit_message_spec.js:30	D+A	base	open	—
@@ -1513,7 +1513,7 @@ existing channel name · MM-43881 Channel name already taken for public channel	
 MM-T474 · - GM Favorite close	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/favorite_and_close_spec.js:40	D+A	base	open	—
 MM-T459 · Group Messaging Add first user	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/gm_add_user_spec.js:26	D+A	base	open	—
 MM-T452 · User no teams join open team link direct	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/join_open_team_from_dm_spec.js:52	D+A	base	open	—
-MM-T463 · not create group message more than 8 users	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/max_gm_members_spec.js:26	D+A	base	open	—
+MM-T463 · not create group message more than 8 users	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/max_gm_members_spec.js:26	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T1805 · No infinite loading spinner Select Team page	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/multi_team_join_spec.js:37	D+A	base	open	—
 MM-T451 · Send DM someone no team	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/send_dm_user_no_team_spec.js:35	D+A	base	open	—
 MM-T439 · Town Square not marked as unread for existing	e2e-tests/cypress/tests/integration/channels/multi_team_and_dm/town_square_not_marked_as_unread_spec.js:37	D+A	base	open	—
@@ -2382,16 +2382,16 @@ MM-T448 · does not notify user mentioned different DM	e2e-tests/playwright/spec
 MM-T454 · deletes parent post direct message reply thread	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/direct_message_actions.spec.ts:42	D+A	base	open	—
 MM-T455 · opens direct message profile popover	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/direct_message_actions.spec.ts:86	D+A	base	open	—
 MM-T449 · edits direct message body	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/edit_direct_message.spec.ts:9	D+A	base	open	—
-MM-T460 · Add remove users while creating new Group Message	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:11	D+A	base	open	—
-MM-T465 · Create group message show participant details	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:54	D+A	base	open	—
-MM-T467 · adds user group message create new group message	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:95	D+A	base	open	—
+MM-T460 · Add remove users while creating new Group Message	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:11	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
+MM-T465 · Create group message show participant details	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:54	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
+MM-T467 · adds user group message create new group message	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_creation_members.spec.ts:95	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T475 · Group Message Channel Preferences Mute channel	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_lifecycle.spec.ts:11	D+A	base	open	—
-MM-T478 · Closing group message channels re-opening via Direct Messages	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_lifecycle.spec.ts:53	D+A	base	open	—
+MM-T478 · Closing group message channels re-opening via Direct Messages	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_lifecycle.spec.ts:53	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T476 · closes reopens group message via saved messages DM	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_lifecycle.spec.ts:84	D+A	base	open	—
 MM-T468 · Group Messaging Add member existing GM	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_membership.spec.ts:9	D+A	base	open	—
 MM-T469 · Create group message post mention for another user	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_mentions.spec.ts:11	D+A	base	open	—
 MM-T466 · creates group message mention closes recreates	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_mentions.spec.ts:42	D+A	base	open	—
-group message profiles · MM-65058 Direct Messages modal load group members for	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_profiles.spec.ts:17	D+A	base	open	—
+group message profiles · MM-65058 Direct Messages modal load group members for	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/group_message_profiles.spec.ts:17	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T218 · removes last post without leaving direct message	e2e-tests/playwright/specs/functional/channels/direct_messages_modal/remove_last_post.spec.ts:9	D+A	base	open	—
 discoverable channels · MM-68764 non-member requests join discoverable private channel Browse	e2e-tests/playwright/specs/functional/channels/discoverable_channels/discoverable_channels.spec.ts:31	D+A	base	open	—
 discoverable channels · MM-68764 selecting discoverable private channel Find Channels opens	e2e-tests/playwright/specs/functional/channels/discoverable_channels/discoverable_channels.spec.ts:72	D+A	base	open	—
@@ -2460,7 +2460,7 @@ MM-T4692 · opens closes right sidebar keyboard shortcut	e2e-tests/playwright/sp
 MM-T1262 · opens cancels edit box Up arrow Escape	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_message_editing_composition.spec.ts:13	D+A	base	open	—
 MM-T1267 · composes posts code block using Shift+Enter for new	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_message_editing_composition.spec.ts:68	D+A	base	open	—
 MM-T1259 · moves previous next channel keyboard	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:11	D+A	base	open	—
-MM-T1276 · opens Direct Messages modal keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:39	D+A	base	open	—
+MM-T1276 · opens Direct Messages modal keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:39	D+A	base	partial	docs/checks/chats.md, scripts/check-chats
 MM-T1435 · prefills search box channel filter using keyboard shortcut	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_navigation_modal_search_shortcuts.spec.ts:68	D+A	base	open	—
 MM-T1239 · CTRL CMD+ shortcuts open keyboard shortcuts	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_shortcuts_help_navigation.spec.ts:10	D+A	base	open	—
 MM-T1242 · CTRL CMD+K typed characters are not lost after	e2e-tests/playwright/specs/functional/channels/keyboard_shortcuts/keyboard_shortcuts_help_navigation.spec.ts:48	D+A	base	open	—

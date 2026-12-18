@@ -325,6 +325,7 @@ impl Murmur {
             && !self.bookmarks.open
             && self.team_picker.is_none()
             && self.discovery.is_none()
+            && self.chat_picker.is_none()
             && self.groups.is_none()
             && self.security.is_none()
             && !self.drafts.open

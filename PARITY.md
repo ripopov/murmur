@@ -184,7 +184,7 @@ quickPickerPreservesUnsentChipsAndRechecksPermission | tests/ChannelMemberInvite
 quickDirectoryDoesNotRetryRejectedJoinOrCreation | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 existingMembersOutsideTheCacheRemainVisibleAndCannotBeAdded | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs, scripts/check-member-profile, core/src/manage/tests.rs
 multipleAdditionsRetainFailuresAndRetryOnlyRemainingPeople | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | docs/checks/manage.md, scripts/check-invite, core/src/manage/permissions.rs
-conversationPickerKeepsItsOwnActionsAndSizeLimit | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
+conversationPickerKeepsItsOwnActionsAndSizeLimit | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Direct and group chats](docs/checks/chats.md), scripts/check-chats, core/src/discover/chats
 inlineCustomStatusUpdatesAndEscapesUserText | tests/ChannelMemberInviteTest.cpp | D+A | base | partial | [Managing membership](docs/checks/manage.md), scripts/check-member-profile, core/src/manage/tests.rs
 outOfChannelMentionIsTransientAndInvitable | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
 rawEphemeralDispatchRoutesToConsumerOrFallback | tests/ChannelMemberInviteTest.cpp | D+A | base | open | —
@@ -1082,9 +1082,9 @@ directChatSubscribesToLatePeerPresence | tests/UserProfileRecoveryTest.cpp | D+A
 lateStatusResponseDoesNotOverrideRealtimePresence | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 dottedMentionsRemainClickableAfterBodyRebuild | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
 temporaryProfileHttpFailureRetriesAndResolvesWaiter | tests/UserProfileRecoveryTest.cpp | D+A | base | open | —
-rebuildClearsHiddenRowState | tests/UserSearchDialogTest.cpp | D+A | base | open | —
-participantMatchingDoesNotOpenSupersetGroup | tests/UserSearchDialogTest.cpp | D+A | base | open | —
-usernameMatchSurvivesFourthCharacter | tests/UserSearchDialogTest.cpp | D+A | base | open | —
+rebuildClearsHiddenRowState | tests/UserSearchDialogTest.cpp | D+A | base | partial | [Direct and group chats](docs/checks/chats.md), scripts/check-chats, core/src/discover/chats
+participantMatchingDoesNotOpenSupersetGroup | tests/UserSearchDialogTest.cpp | D+A | base | partial | [Direct and group chats](docs/checks/chats.md), scripts/check-chats, core/src/discover/chats
+usernameMatchSurvivesFourthCharacter | tests/UserSearchDialogTest.cpp | D+A | base | partial | [Direct and group chats](docs/checks/chats.md), scripts/check-chats, core/src/discover/chats
 serializedViewsSurviveRestartWithAccountQualifiedBookmarks | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 legacyMigrationImportsOnlyPinnedTabs | tests/ViewNavigationSessionTest.cpp | D+A | base | open | —
 detachedWindowsSurviveNewFormatRoundTrip | tests/ViewNavigationSessionTest.cpp | D+A | base | pass | core/src/navigation/tests.rs
@@ -1360,7 +1360,7 @@ Recover interrupted outbox | docs/post-sources | D+A | base | partial | storage 
 Virtualized desktop timeline | docs/long-list-architecture.md | D+A | base | partial | prepend_and_append_preserve_reader, page_during_live_traffic
 Windows GPUI launch | README.md | Windows | base | partial | GitHub Actions 50028060859 Windows launch
 Android custom GPUI backend | docs/android-architecture-plan.md | A | base | deferred | Android deferred, 2026-12-17. Earlier evidence in CI 50028865565 Android build and local scripts/android-smoke
-Search for people | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise
+Search for people | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise, [Direct and group chats](docs/checks/chats.md), scripts/check-chats, core/src/discover/chats
 Create public/private channels | docs/channel-discovery.md | D+A | base | partial | directory::tests::exercise, [Channel browser](docs/checks/discovery.md), scripts/check-discovery, core/src/discover
 Favorite channel | sources/backend/ConversationsManager.cpp | D+A | categories API | partial | directory::tests::exercise
 Mute channel | docs/unread-mode.md | D+A | base | partial | directory::tests::exercise

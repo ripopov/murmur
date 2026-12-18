@@ -185,7 +185,9 @@ impl Murmur {
         } else {
             match key {
                 "up" | "down" if !m.alt => self.toolbar_visible(key == "up"),
-                "k" if m.shift => self.prompt_link(w, cx),
+                "k" if m.alt || m.shift && !self.composer.read(cx).selected_range().is_empty() => {
+                    self.prompt_link(w, cx);
+                }
                 "p" if m.shift => self.formatting.preview = !self.formatting.preview,
                 _ => return false,
             }
@@ -295,7 +297,7 @@ impl Murmur {
                     }),
             )
             .child(
-                icon("link", I::Link, "Insert link (Ctrl+Shift+K)")
+                icon("link", I::Link, "Insert link (Ctrl+Alt+K)")
                     .small()
                     .on_click(self.listen(cx, |v, _, w, cx| v.prompt_link(w, cx))),
             )

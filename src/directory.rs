@@ -130,6 +130,7 @@ impl Murmur {
         });
         self.browser.members = members;
         self.discovery_refresh(&rows);
+        self.refresh_chats(&rows);
         self.sort_directs();
         self.browser.loaded = true;
         if self.pending_link.is_some() {
@@ -359,11 +360,23 @@ impl Murmur {
                 );
         }
         panel = panel.child(self.room_options(cx)).child(
-            Button::new("all-channels")
-                .small()
-                .label("Browse all channels")
-                .tooltip("Open the channel browser (Ctrl+Shift+B)")
-                .on_click(cx.listener(|v, _, w, cx| v.browse_channels(w, cx))),
+            h_flex()
+                .flex_wrap()
+                .gap_1()
+                .child(
+                    Button::new("all-channels")
+                        .small()
+                        .label("All channels")
+                        .tooltip("Open the channel browser (Ctrl+Shift+B)")
+                        .on_click(cx.listener(|v, _, w, cx| v.browse_channels(w, cx))),
+                )
+                .child(
+                    Button::new("new-chat")
+                        .small()
+                        .label("New chat")
+                        .tooltip("Direct or group messages (Ctrl+N)")
+                        .on_click(cx.listener(|v, _, w, cx| v.browse_chats(w, cx))),
+                ),
         );
         let people = matches!(self.browser.query, Some(Directory::People(_)));
         if people && !self.browser.selected.is_empty() {

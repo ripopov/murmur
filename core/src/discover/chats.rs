@@ -33,6 +33,7 @@ pub struct Chats {
     groups: HashMap<String, Roster>,
     /// Double clicking a group can join an existing roster request.
     expanding: Option<String>,
+    rejected: Option<String>,
     allowance: usize,
     more_groups: bool,
 }
@@ -49,6 +50,7 @@ impl Chats {
             selected: vec![],
             groups: HashMap::new(),
             expanding: None,
+            rejected: None,
             allowance: WINDOW,
             more_groups: false,
         }
@@ -101,6 +103,9 @@ impl Chats {
         }
         self.groups.retain(|_, r| !matches!(r, Roster::Failed(_)));
         self.allowance = WINDOW;
+        if self.rejected.is_some() {
+            self.expanding = self.rejected.take();
+        }
     }
     #[must_use]
     pub fn loading(&self) -> bool {
@@ -121,10 +126,12 @@ impl Chats {
     pub fn remove(&mut self, id: &str) {
         self.selected.retain(|p| p != id);
         self.expanding = None;
+        self.rejected = None;
     }
     pub fn clear(&mut self) {
         self.selected.clear();
         self.expanding = None;
+        self.rejected = None;
     }
     fn add(&mut self, id: &str) {
         // Keep an entire added group visible even when the selection exceeds
@@ -137,6 +144,7 @@ impl Chats {
         if self.expanding() || self.selected.len() > MAX || !entry.active {
             return None;
         }
+        self.rejected = None;
         match &entry.target {
             Target::Person(id) => self.add(id),
             Target::Group(room) => match self.groups.get(room) {
@@ -190,7 +198,12 @@ impl Chats {
                         }
                         Roster::Available(ids)
                     }
-                    Err(e) => Roster::Failed(e),
+                    Err(e) => {
+                        if expand {
+                            self.rejected = Some(room.clone());
+                        }
+                        Roster::Failed(e)
+                    }
                 };
                 self.groups.insert(room, state);
                 true
@@ -223,6 +236,18 @@ impl Chats {
             })
             .collect();
         self.more_groups = false;
+        if let Some(id) = self.expanding.clone()
+            && !self.groups.contains_key(&id)
+        {
+            if let Some(room) = rooms
+                .iter()
+                .find(|r| r.id == id && members.get(&id).is_some_and(|m| m.kind == "G"))
+            {
+                jobs.push(self.load_group(&id, &room.slug));
+            } else {
+                self.expanding = None;
+            }
+        }
         if self.selected.is_empty() {
             return jobs;
         }
@@ -262,7 +287,18 @@ impl Chats {
             self.expanding = None;
         }
     }
+    #[must_use]
+    pub fn group(&self, id: &str) -> Option<&[String]> {
+        if let Some(Roster::Available(ids)) = self.groups.get(id) {
+            Some(ids)
+        } else {
+            None
+        }
+    }
     pub fn forget(&mut self, id: &str) {
+        if self.rejected.as_deref() == Some(id) {
+            self.rejected = None;
+        }
         self.groups.remove(id);
         if self.expanding.as_deref() == Some(id) {
             self.expanding = None;

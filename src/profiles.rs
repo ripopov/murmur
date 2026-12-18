@@ -153,6 +153,7 @@ impl Murmur {
                             row.name = format!("@{}", user.username);
                         }
                     }
+                    self.chat_profiles();
                     cx.emit(AccountEvent::Label);
                     self.scroll.invalidate();
                 }
@@ -408,6 +409,7 @@ impl Murmur {
                         .on_click(cx.listener(move |v, _, _, cx| {
                             v.contacts.close();
                             v.manage = None;
+                            v.chat_picker = None;
                             v.directory(Directory::Direct(vec![user.clone()]));
                             cx.notify();
                         })),

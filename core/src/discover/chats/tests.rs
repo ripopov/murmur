@@ -162,6 +162,7 @@ fn chips_filter_groups_by_id_and_never_redirect_to_a_superset() -> Test {
             assert_eq!(rows(&c).len(), 1);
             c.select(&matches[1]);
             assert_eq!(c.participants(), ["a", "b", "c"]);
+            assert_eq!(c.group("others").map(<[String]>::len), Some(3));
             c.remove("c");
             c.clear();
             assert_eq!(c.intent(None), Intent::Empty);
@@ -188,7 +189,12 @@ fn incomplete_or_retired_rosters_cannot_add_anyone() -> Test {
             assert!(c.select(g).is_none());
             assert!(c.resolve(update(s, first)?));
             assert!(c.failure().is_some() && c.participants().is_empty());
-            let next = c.select(g).ok_or("retry")?;
+            assert!(c.group("others").is_none());
+            c.retry();
+            let next = c
+                .demand(&rooms, &members, true)
+                .pop()
+                .ok_or("missing group retry")?;
             c.forget("others");
             assert!(!c.expanding() && !c.resolve(update(s, next)?));
             let req = c.select(&entries[1]).ok_or("lookup")?;
@@ -373,6 +379,7 @@ fn cancel_pending_group_selection_preserves_the_result_for_later() -> Result<()>
     assert_eq!(c.participants(), Vec::<String>::new());
     c.select(&rows[0]);
     assert_eq!(c.participants(), ["a", "b", "c"]);
+    assert_eq!(c.group("others").map(<[String]>::len), Some(3));
     let mut fresh = Chats::new("t", "reader");
     assert!(fresh.select(&rows[0]).is_some());
     fresh.retain(&members);
@@ -410,4 +417,53 @@ fn directory_results_are_retired_on_a_changed_search_and_do_not_create_empty_cha
             Ok(())
         },
     )
+}
+
+#[test]
+fn previous_direct_stays_readable_but_deactivated_people_cannot_be_added() -> Test {
+    let inactive = json!({"id":"a","username":"alice","first_name":"Former","delete_at":20});
+    fixture::run(
+        vec![
+            Exchange::new("POST", "users/ids", json!([inactive])).expect(json!(["a"])),
+            Exchange::new("POST", "users/status/ids", json!([])),
+        ],
+        |s| {
+            let mut people = People::default();
+            let cmd = people.queue(["a"], false).pop().ok_or("no profile")?;
+            let Event::Profiles(batch) = s.execute(cmd)? else {
+                return Err("no batch".into());
+            };
+            people.resolve(batch)?;
+            let (rooms, members) = recent();
+            let mut c = Chats::new("t", &s.me);
+            c.search("former");
+            let matches = c.rows(&rooms, &members, &people);
+            let row = matches.first().ok_or("missing inactive direct")?;
+            assert!(!row.active);
+            c.select(row);
+            assert_eq!(c.participants(), Vec::<String>::new());
+            assert_eq!(c.intent(Some(row)), Intent::Open("direct".into()));
+            Ok(())
+        },
+    )
+}
+
+#[test]
+fn retrying_after_access_loss_never_restores_a_group() -> Result<()> {
+    let (rooms, members) = recent();
+    for revoked in [true, false] {
+        let mut c = Chats::new("t", "reader");
+        let row = c.rows(&rooms, &members, &People::default()).remove(0);
+        let Some(Command::Discover(req)) = c.select(&row) else {
+            return Err("no request");
+        };
+        assert!(c.resolve(Update::Group(req.id(), "others".into(), Err("denied"))));
+        if revoked {
+            c.forget("others");
+        }
+        c.retry();
+        assert!(c.demand(&[], &Memberships::default(), true).is_empty() && !c.expanding());
+        assert_eq!(c.intent(None), Intent::Empty);
+    }
+    Ok(())
 }

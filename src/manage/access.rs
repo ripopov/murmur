@@ -169,6 +169,7 @@ impl Murmur {
             self.refresh_threads();
             self.refresh_scheduled();
         }
+        self.chat_access(scope);
         self.persist();
     }
 }

@@ -1,6 +1,6 @@
 # Finding a channel
 
-Press **Ctrl+Shift+B**, click **+** beside Channels or choose **Browse all channels** from the quick picker. The browser starts with public channels for the selected team. The list shows the display name, joined state, available member count and purpose.
+Press **Ctrl+Shift+B**, click **+** beside Channels or choose **All channels** from the quick picker. The browser starts with public channels for the selected team. The list shows the display name, joined state, available member count and purpose.
 
 ![Public channel browser](channel-browser.png)
 
